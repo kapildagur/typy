@@ -1,0 +1,4 @@
+# The development image needs only the toolchain file; the repository is mounted into
+# the container, not copied into the image.
+*
+!rust-toolchain.toml

@@ -1,0 +1,3 @@
+"type" is the soft keyword Type
+"# type: list[int]" is Type, holding "list[int]"
+"# type: ignore[no-untyped-call]" is TypeIgnore, holding "[no-untyped-call]"

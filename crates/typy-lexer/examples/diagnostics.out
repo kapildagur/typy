@@ -1,0 +1,4 @@
+line 1: SyntaxError: invalid digit '2' in binary literal
+line 2: SyntaxError: unterminated string literal (detected at line 2)
+line 3: SyntaxWarning: invalid decimal literal
+refused: true

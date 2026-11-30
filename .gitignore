@@ -1,0 +1,8 @@
+/target/
+/build/
+.tmp/
+# Fetched tools and sources: the documentation tools, and the CPython sources the
+# oracle tests read.
+.cache/
+# Each developer's own editor settings for containers; the image is in docker/dev.
+/.devcontainer/

@@ -1,0 +1,74 @@
+Architecture decision records
+=============================
+
+.. list-table::
+   :widths: 25 75
+
+   * - Document
+     - Architecture decision records
+   * - Version
+     - 0.2
+   * - Status
+     - Draft
+   * - Owner
+     - TyPy contributors
+   * - Last updated
+     - 2026-12-01
+
+Each record states one decision, the options weighed, and why one was chosen. An
+accepted record is not rewritten; a later record supersedes it.
+
+.. list-table::
+   :header-rows: 1
+   :widths: 15 55 15 15
+
+   * - Record
+     - Decision
+     - Status
+     - Date
+   * - :doc:`ADR-0001 <0001-write-the-lexer-following-cpythons-tokenizer>`
+     - Write the lexer following CPython's tokenizer
+     - Accepted
+     - 2026-11-30
+   * - :doc:`ADR-0002 <0002-give-cpythons-token-stream-with-lossless-f-string-middles>`
+     - Give CPython's token stream, with lossless f-string middles
+     - Accepted
+     - 2026-11-30
+   * - :doc:`ADR-0003 <0003-run-typy-langs-development-image>`
+     - Run typy-lang's development image
+     - Superseded by ADR-0009
+     - 2026-11-30
+   * - :doc:`ADR-0004 <0004-take-name-characters-from-cpythons-unicode-data>`
+     - Take name characters from CPython's Unicode data
+     - Accepted
+     - 2026-11-30
+   * - :doc:`ADR-0005 <0005-classify-type-comments-as-cpythons-tokenizer-does>`
+     - Classify type comments as CPython's tokenizer does
+     - Accepted
+     - 2026-11-30
+   * - :doc:`ADR-0006 <0006-follow-python-3-15-alone>`
+     - Follow Python 3.15 alone
+     - Accepted
+     - 2026-11-30
+   * - :doc:`ADR-0007 <0007-run-ci-on-the-runner-without-the-development-image>`
+     - Run CI on the runner without the development image
+     - Accepted
+     - 2026-12-01
+   * - :doc:`ADR-0008 <0008-enforce-module-and-folder-limits-in-the-gate>`
+     - Enforce module and folder limits in the gate
+     - Accepted
+     - 2026-12-01
+   * - :doc:`ADR-0009 <0009-keep-the-development-container-out-of-the-repository>`
+     - Keep the development container out of the repository
+     - Superseded by ADR-0010
+     - 2026-12-01
+   * - :doc:`ADR-0010 <0010-build-a-minimal-development-image-from-this-repository>`
+     - Build a minimal development image from this repository
+     - Accepted
+     - 2026-12-01
+
+.. toctree::
+   :hidden:
+   :glob:
+
+   0*

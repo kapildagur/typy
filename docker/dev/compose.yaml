@@ -1,0 +1,36 @@
+# The development container, where make runs every task unless HOST=1 (ADR-0010). Run it
+# through make, which passes the pinned versions and names the image after them.
+name: typy
+
+services:
+  dev:
+    image: typy-dev:${DEV_IMAGE_TAG:?run make}
+    build:
+      context: ../..
+      dockerfile: docker/dev/Dockerfile
+      args:
+        RUST_IMAGE: ${RUST_IMAGE:?run make}
+        UV_IMAGE: ${UV_IMAGE:?run make}
+        NIGHTLY: ${NIGHTLY:?run make}
+        PYTHON_VERSION: ${PYTHON_VERSION:?run make}
+        CARGO_LLVM_COV_VERSION: ${CARGO_LLVM_COV_VERSION:?run make}
+        USER_ID: ${USER_ID:-1000}
+        GROUP_ID: ${GROUP_ID:-1000}
+    init: true
+    command: ["sleep", "infinity"]
+    working_dir: /workspaces/typy
+    volumes:
+      - ../..:/workspaces/typy:cached
+      # Caches live in volumes, so a new image keeps them and the mounted repository never
+      # holds build output.
+      - cargo-registry:/usr/local/cargo/registry
+      - cargo-git:/usr/local/cargo/git
+      - target:/var/cache/typy/target
+    environment:
+      CARGO_TERM_COLOR: always
+      RUST_BACKTRACE: "1"
+
+volumes:
+  cargo-registry:
+  cargo-git:
+  target:

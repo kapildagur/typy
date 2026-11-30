@@ -1,0 +1,47 @@
+# Tasks of the lexer. Run them here, or from the root, which runs the shared ones in
+# every crate.
+
+include ../../make/common.mk
+
+CPYTHON_SOURCES := .cache/cpython-3.15.2
+ORACLE := env TYPY_ORACLE_PYTHON=$(PYTHON) TYPY_ORACLE_CORPUS=$(HERE)/$(CPYTHON_SOURCES)
+EXAMPLES := $(basename $(notdir $(wildcard examples/*.rs)))
+
+.PHONY: test examples test-int bench coverage unicode-tables tables-check cpython-sources check clean
+
+test: dev examples ## Run the unit, property and diagnostics tests, the doc tests and the examples
+	@$(EXEC) cargo test -p typy-lexer --locked --lib --test properties --test diagnostics
+	@$(EXEC) cargo test -p typy-lexer --locked --doc
+
+examples: dev ## Fail when an example's output differs from examples/<name>.out, which the docs show
+	@for example in $(EXAMPLES); do \
+		$(EXEC) sh -c "cargo run -q --locked --example $$example | diff -u examples/$$example.out -" \
+			|| exit 1; \
+	done
+
+test-int: dev cpython-sources ## Run the oracle tests against CPython 3.15 and its sources
+	@$(EXEC) $(ORACLE) cargo test -p typy-lexer --locked --test oracle
+
+bench: dev ## Measure throughput in release mode against the budget of NFR-01
+	@$(EXEC) cargo bench -p typy-lexer --locked --bench throughput
+
+coverage: dev cpython-sources ## Measure coverage of every test; fail unless every line, function, region and branch is covered
+	@$(EXEC) $(ORACLE) cargo +$(NIGHTLY) llvm-cov -p typy-lexer --locked --branch --no-report
+	@$(EXEC) cargo +$(NIGHTLY) llvm-cov report -p typy-lexer --branch --summary-only \
+		--fail-under-lines 100 --fail-under-functions 100 --fail-under-regions 100
+	@$(EXEC) sh -c 'cargo +$(NIGHTLY) llvm-cov report -p typy-lexer --branch --json --summary-only \
+		| $(PYTHON) ../../make/check-branch-coverage.py 100'
+
+unicode-tables: dev ## Write the name tables from CPython 3.15's Unicode data (ADR-0004)
+	@$(EXEC) $(PYTHON) scripts/generate-unicode-tables.py src/names/unicode_tables.rs
+
+tables-check: dev ## Fail when the committed name tables differ from CPython 3.15's
+	@$(EXEC) $(PYTHON) scripts/generate-unicode-tables.py --check src/names/unicode_tables.rs
+
+cpython-sources: ## Fetch the CPython 3.15.2 sources the oracle tests read, once
+	@scripts/fetch-cpython-sources.sh
+
+check: test tables-check ## Run the lexer's part of the commit gate
+
+clean: ## Remove the fetched CPython sources
+	rm -rf .cache

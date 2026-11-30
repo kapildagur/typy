@@ -1,0 +1,7 @@
+# The compiler version and components every build uses: in the development image
+# (ADR-0010), on a developer's machine and in CI.
+[toolchain]
+channel = "1.99.1"
+# Coverage runs on the pinned nightly, which brings its own llvm-tools.
+components = ["rustfmt", "clippy", "rust-analyzer", "rust-src"]
+profile = "minimal"

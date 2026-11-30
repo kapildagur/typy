@@ -1,0 +1,5 @@
+#!/usr/bin/env bash
+# Runs the gate of a commit in the dev service: formatting, lints, the fast tests,
+# Markdown, ASCII and the generated tables. `make test-int` runs the oracle tests.
+set -euo pipefail
+exec make --no-print-directory check

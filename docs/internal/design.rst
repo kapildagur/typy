@@ -1,0 +1,470 @@
+Detailed design of the lexer
+============================
+
+.. list-table::
+   :widths: 25 75
+
+   * - Document
+     - Detailed design of the lexer
+   * - Version
+     - 0.2
+   * - Status
+     - Draft
+   * - Owner
+     - TyPy contributors
+   * - Last updated
+     - 2026-12-01
+
+1. Purpose and scope
+--------------------
+
+This document describes how the crate ``typy-lexer`` meets the
+:doc:`requirements` under the :doc:`decisions <decisions/index>`: its modules, its
+types, the states of the lexer, what it does after each error, and how each
+requirement is tested. The names here are the names in the code.
+
+2. Package layout
+-----------------
+
+The crate has one module for each section of chapter 2 of the Language Reference,
+so a rule is found where the reference puts it, and a shared kernel of source text,
+tokens and diagnostics. A module with children is ``name.rs`` and a ``name/``
+folder; its unit tests are in ``name/tests.rs``.
+
+.. list-table::
+   :header-rows: 1
+   :widths: 20 50 30
+
+   * - Module
+     - Owns
+     - LR section
+   * - ``source``
+     - ``Source``, ``SourceError``, ``Span``, ``LineIndex``, ``Position``, and the
+       internal ``Cursor``
+     - 2.1.2, 2.1.4
+   * - ``token``
+     - ``Token`` and ``TokenKind``
+     - 2
+   * - ``diagnostics``
+     - ``Diagnostic``, ``DiagnosticKind``, ``DiagnosticClass``, ``Severity``,
+       ``LiteralForm``
+     - 2
+   * - ``layout``
+     - Indentation, brackets and line joins
+     - 2.1
+   * - ``comments``
+     - ``CommentKind`` and type comments
+     - 2.1.3, PEP 484
+   * - ``names``
+     - ``Keyword``, ``SoftKeyword``, and the generated ``unicode_tables``
+     - 2.3
+   * - ``numbers``
+     - ``NumberKind``
+     - 2.4.5 to 2.4.7
+   * - ``strings``
+     - ``StringPrefix`` and ``Quotes``
+     - 2.4.1
+   * - ``interpolation``
+     - ``InterpolatedKind`` and the state of one f-string or t-string
+     - 2.4.3
+   * - ``operators``
+     - ``Operator`` and ``OperatorGroup``
+     - 2.5, 2.6
+   * - ``lexer``
+     - ``Lexer``, ``Tokens`` and ``tokenize``: the state machine of section 5, with
+       its child modules ``lines``, ``quoted``, ``brackets`` and ``tokens``
+     - 2
+
+Layering rules:
+
+- ``source`` and ``diagnostics`` use no other module of the crate, except that a
+  diagnostic names an ``InterpolatedKind``.
+- Each domain module reads from a ``Cursor`` and reports into a list of
+  ``Diagnostic``; no domain module uses another, so each can be read and tested
+  alone.
+- ``token`` composes the domains' types into ``TokenKind``.
+- Only ``lexer`` uses every module; it decides which domain reads next.
+- Modules are private, and the crate root re-exports the public names, so a type
+  can move between modules without changing the API.
+- A module has at most 400 lines, a test module at most 800, and a folder at most 20
+  modules; ``make layout-check`` enforces the limits
+  (:doc:`ADR-0008 <decisions/0008-enforce-module-and-folder-limits-in-the-gate>`).
+  A module that reaches its limit is split by responsibility.
+
+3. Public API
+-------------
+
+The public API is exactly the names the crate root exports. A unit test,
+``the_public_api_is_the_documented_list_of_names``, fails when the exports and
+this list differ.
+
+.. list-table::
+   :header-rows: 1
+   :widths: 25 75
+
+   * - Name
+     - What it is
+   * - ``Source``
+     - Text checked for size and NUL characters; ``Source::new`` refuses the rest
+   * - ``SourceError``
+     - Why a text cannot be lexed: ``TooLarge`` or ``NullCharacter``
+   * - ``MAX_SOURCE_LENGTH``
+     - 16 MiB
+   * - ``Span``
+     - A half-open range of byte offsets
+   * - ``LineIndex``, ``Position``
+     - The line, and the column in characters, of an offset
+   * - ``tokenize``
+     - Every token and diagnostic of a source, as ``Tokens``
+   * - ``Lexer``
+     - An iterator of tokens, with the diagnostics found so far
+   * - ``Tokens``
+     - The tokens and the diagnostics of a whole source
+   * - ``Token``, ``TokenKind``
+     - A kind and a span; the kinds of section 7
+   * - ``Keyword``, ``SoftKeyword``
+     - The 35 keywords, and the 5 soft keywords a parser asks about
+   * - ``NumberKind``
+     - ``Integer``, ``Float`` or ``Imaginary``
+   * - ``StringPrefix``, ``Quotes``
+     - A string's prefix letters and its quotes
+   * - ``InterpolatedKind``
+     - ``FString`` or ``TString``
+   * - ``Operator``, ``OperatorGroup``
+     - The 48 operators and delimiters, and the reference's 7 groups
+   * - ``CommentKind``
+     - ``Plain``, ``Type`` or ``TypeIgnore``, with ``CommentKind::classify``
+   * - ``Diagnostic``, ``DiagnosticKind``
+     - A diagnostic and what it reports, with CPython's message
+   * - ``DiagnosticClass``, ``Severity``
+     - CPython's exception or warning class, and error or warning
+   * - ``LiteralForm``
+     - The form of a numeric literal a message names
+
+Every public type is a value: ``Copy`` where it holds no allocation, immutable
+after construction, and compared by value. Only ``Lexer`` has state.
+
+4. Domain model
+---------------
+
+.. list-table::
+   :header-rows: 1
+   :widths: 20 20 60
+
+   * - Concept
+     - Kind
+     - Rules that always hold
+   * - ``Source``
+     - Value object
+     - At most 16 MiB; no NUL; ``start`` is 3 after a byte-order mark, else 0.
+   * - ``Span``
+     - Value object
+     - ``start <= end``; both on character boundaries of its source.
+   * - ``Token``
+     - Value object
+     - Spans of successive tokens do not overlap and grow; the last token is
+       ``EndOfFile``, and only the last.
+   * - ``Diagnostic``
+     - Value object
+     - Its span is inside the source; its message is CPython's for its kind.
+   * - ``IndentationStack``
+     - Entity
+     - Holds the column 0 at the bottom, never popped; columns grow strictly
+       upwards; at most 100 entries.
+   * - ``Brackets``
+     - Entity
+     - At most 200 open brackets, the innermost last, each with its line.
+   * - ``Interpolation``
+     - Entity
+     - One for each f-string or t-string the lexer is inside, innermost last;
+       ``open_fields`` is at most ``open_brackets``.
+   * - ``Lexer``
+     - Domain service
+     - Gives each token once, in order, and nothing after ``EndOfFile``.
+
+5. States of the lexer
+----------------------
+
+The lexer is in one of two modes, as CPython's tokenizer is. In *regular* mode it
+reads Python tokens; in *literal* mode it reads the literal text of the innermost
+f-string or t-string. A stack of ``Interpolation`` values holds the f-strings and
+t-strings it is inside; the top one decides the mode.
+
+.. list-table::
+   :header-rows: 1
+   :widths: 18 37 45
+
+   * - Mode
+     - Event
+     - Action and next mode
+   * - Regular
+     - Start of a logical line
+     - Measure the indentation; give ``Indent`` or ``Dedent`` tokens unless the line
+       is blank or inside brackets. Regular.
+   * - Regular
+     - ``f``, ``t`` or ``rf`` and a quote
+     - Give the start token; push an ``Interpolation``. Literal.
+   * - Literal
+     - Literal text up to a quote or a brace
+     - Give one middle token; ``{{`` and ``}}`` stay in it. Literal.
+   * - Literal
+     - ``{`` not doubled, or any ``{`` in a format specification
+     - Open a field. Regular.
+   * - Literal
+     - ``}`` not doubled
+     - Regular, which reads the ``}``.
+   * - Regular, in a field
+     - ``:`` with only the field's ``{`` open
+     - Give the colon; start the format specification. Literal.
+   * - Regular, in a field
+     - ``}`` that closes the field's ``{``
+     - Close the field. Literal.
+   * - Literal
+     - The string's quotes
+     - Give the end token; pop the ``Interpolation``. The mode of the next one, or
+       Regular.
+   * - Literal
+     - A newline in a single-quoted string, or the end of the input
+     - Report the string unterminated; close its brackets; pop it.
+   * - Regular
+     - The end of the input
+     - Report the innermost open bracket; give ``Newline`` if the line has tokens,
+       ``Dedent`` for each open block, then ``EndOfFile``. Finished.
+
+6. Recovery after errors
+------------------------
+
+CPython stops at its first error. The lexer reports the error and goes on, so a
+parser or an editor sees every lexical error in one pass (DIA-02). The first
+diagnostic is the one CPython reports (DIA-03).
+
+.. list-table::
+   :header-rows: 1
+   :widths: 40 60
+
+   * - Error
+     - What the lexer does next
+   * - A character that starts no token, such as ``$`` or the euro sign, U+20AC
+     - Gives an ``Unknown`` token for that character; a name before it is a token
+       of its own.
+   * - A malformed numeric literal
+     - Adds the letters, digits and underscores that follow to the literal: one
+       token.
+   * - An unterminated string
+     - Ends the string before its newline, or at the end of the input.
+   * - A string in a field with the f-string's own quotes, unterminated
+     - Reads the quote as the f-string's end: reports the missing ``}``, closes
+       the fields and their brackets.
+   * - A single ``}`` in an f-string
+     - Gives the ``}`` as an operator and returns to literal text.
+   * - A closing bracket with no opening one
+     - Gives the bracket; closes nothing.
+   * - A mismatched closing bracket
+     - Closes the innermost bracket.
+   * - A dedent to an unknown column, or a ``TabError``
+     - Keeps the blocks the dedent closed, and goes on.
+   * - Too many brackets or indentation levels
+     - Opens no more; gives the token.
+   * - A backslash before anything but a newline
+     - Gives an ``Unknown`` token for the backslash.
+
+7. Correspondence with CPython
+------------------------------
+
+``TokenKind::cpython_name`` gives CPython's token type for each kind. The stream
+equals the ``tokenize`` stream in types and spans, except for the two differences
+of :doc:`ADR-0002 <decisions/0002-give-cpythons-token-stream-with-lossless-f-string-middles>`.
+
+.. list-table::
+   :header-rows: 1
+   :widths: 40 30 30
+
+   * - ``TokenKind``
+     - CPython type
+     - Span
+   * - ``Name``, ``Keyword``
+     - ``NAME``
+     - The name
+   * - ``Number``
+     - ``NUMBER``
+     - The literal
+   * - ``String``
+     - ``STRING``
+     - Prefix to closing quotes
+   * - ``FStringStart``, ``TStringStart``
+     - ``FSTRING_START``, ``TSTRING_START``
+     - Prefix and opening quotes
+   * - ``FStringMiddle``, ``TStringMiddle``
+     - ``FSTRING_MIDDLE``, ``TSTRING_MIDDLE``
+     - A run of literal text, ``{{`` and ``}}`` included
+   * - ``FStringEnd``, ``TStringEnd``
+     - ``FSTRING_END``, ``TSTRING_END``
+     - Closing quotes
+   * - ``Operator``
+     - ``OP``
+     - The operator
+   * - ``Comment``
+     - ``COMMENT``
+     - ``#`` to the end of the line
+   * - ``Newline``, ``NonLogicalNewline``
+     - ``NEWLINE``, ``NL``
+     - The newline; empty at the end of text without one
+   * - ``Indent``, ``Dedent``
+     - ``INDENT``, ``DEDENT``
+     - The indentation; empty
+   * - ``EndOfFile``
+     - ``ENDMARKER``
+     - Empty, at the end
+   * - ``Unknown``
+     - ``ERRORTOKEN``
+     - The character
+
+8. Verification
+---------------
+
+8.1 Test levels
+~~~~~~~~~~~~~~~
+
+.. list-table::
+   :header-rows: 1
+   :widths: 20 35 45
+
+   * - Level
+     - Where
+     - What it proves
+   * - Unit
+     - ``src/<module>/tests.rs``
+     - Each module's rules, table by table, through its internal functions.
+   * - Integration
+     - ``tests/diagnostics.rs``
+     - Each of 54 errors and warnings has CPython's class, message and line.
+   * - Oracle
+     - ``tests/oracle.rs``
+     - Tokens equal CPython's on the committed cases, the installed standard
+       library (1,100 modules) and CPython's sources (1,622 files); the error table
+       and comment kinds equal CPython's.
+   * - Property
+     - ``tests/properties.rs``
+     - Coverage, order and kinds of tokens on 8,000 generated inputs a run; deep
+       nesting; the largest source.
+   * - Benchmark
+     - ``benches/throughput.rs``
+     - Throughput of a release build against the budget of NFR-01.
+
+Environment: the pinned tools of ``make/common.mk``, CPython 3.15.2 among them for
+the oracle tests, in the development image of ``docker/dev``
+(:doc:`ADR-0010 <decisions/0010-build-a-minimal-development-image-from-this-repository>`),
+on a developer's machine, and on CI's runner
+(:doc:`ADR-0007 <decisions/0007-run-ci-on-the-runner-without-the-development-image>`). ``make test`` runs the unit, integration and
+property tests; ``make test-int`` the oracle tests; ``make coverage`` all of them,
+and fails unless they cover every line, function, region and branch.
+
+Entry and exit: a change enters review when ``make check`` passes, and is done when
+``make test-int`` and ``make coverage`` pass as well.
+
+8.2 Traceability
+~~~~~~~~~~~~~~~~
+
+.. list-table::
+   :header-rows: 1
+   :widths: 15 85
+
+   * - Requirement
+     - Tests
+   * - SRC-01
+     - ``text_over_the_limit_is_refused_with_its_length``,
+       ``text_at_the_limit_is_accepted``, ``the_largest_source_is_lexed``
+   * - SRC-02
+     - ``a_null_character_is_refused_with_its_offset_and_cpython_message``,
+       ``a_source_is_refused_exactly_when_it_holds_a_null``
+   * - SRC-03
+     - ``a_leading_byte_order_mark_is_skipped``,
+       ``a_byte_order_mark_after_the_start_is_text``, the case ``byte_order_mark.py``
+   * - SRC-04
+     - ``lines_end_at_line_feed_carriage_return_or_both``,
+       ``a_cursor_adds_a_newline_of_zero_width_when_the_text_lacks_one``,
+       ``a_last_line_without_a_newline_ends_with_an_empty_one``
+   * - TOK-01
+     - ``committed_cases_tokenize_as_cpython_does``,
+       ``standard_library_tokenizes_as_cpython_does``,
+       ``cpython_sources_tokenize_as_cpython_does``
+   * - TOK-02
+     - ``tokens_cover_python_like_input_in_order``, ``tokens_cover_any_text_in_order``
+   * - TOK-03
+     - ``the_lexer_is_an_iterator_that_ends_after_the_end_of_file``,
+       ``tokens_give_up_their_parts``
+   * - TOK-04
+     - ``a_column_counts_characters_not_bytes``,
+       ``text_ending_with_a_newline_has_an_empty_last_line``
+   * - LAY-01
+     - ``blank_and_comment_only_lines_give_non_logical_newlines``,
+       ``newlines_inside_brackets_do_not_end_the_logical_line``
+   * - LAY-02
+     - ``indentation_counts_a_tab_to_the_next_multiple_of_eight_and_as_one``,
+       ``indentation_that_depends_on_the_worth_of_a_tab_is_refused``,
+       ``a_dedent_to_a_column_no_block_starts_at_is_inconsistent``
+   * - LAY-03
+     - ``a_backslash_joins_two_lines_into_one``,
+       ``a_backslash_before_anything_but_a_newline_is_unknown``,
+       ``a_backslash_that_joins_the_last_line_to_nothing_is_an_unexpected_end``
+   * - LAY-04
+     - ``the_two_hundred_and_first_bracket_is_refused``,
+       ``the_hundredth_level_of_indentation_is_refused_and_opens_no_block``
+   * - NAM-01
+     - ``a_name_stops_before_a_character_cpython_rejects_in_it``,
+       ``the_generated_tables_are_sorted_ranges_without_overlap``, ``make tables-check``
+   * - NAM-02
+     - ``every_keyword_is_found_by_its_spelling_and_only_by_it``
+   * - NAM-03
+     - ``every_soft_keyword_is_found_by_its_spelling``,
+       ``names_keywords_and_soft_keywords_are_told_apart``
+   * - NUM-01
+     - ``valid_literals_are_read_whole``, the case ``numbers.py``
+   * - NUM-02
+     - ``a_malformed_literal_is_one_token_with_one_error``,
+       ``a_keyword_right_after_a_literal_warns_and_starts_the_next_token``
+   * - STR-01
+     - ``a_prefix_is_letters_from_brfut_each_once_before_a_quote``,
+       ``a_literal_ends_at_its_own_closing_quotes``
+   * - STR-02
+     - ``incompatible_letters_are_reported_in_cpythons_order``,
+       ``an_unterminated_literal_ends_before_its_newline_or_at_the_end``
+   * - FTS-01
+     - ``an_f_string_gives_its_literal_text_and_the_tokens_of_its_fields``,
+       ``a_t_string_gives_t_string_tokens``, the cases ``fstrings.py`` and
+       ``tstrings.py``
+   * - FTS-02
+     - ``the_fourth_nested_field_is_refused``,
+       ``a_missing_closing_brace_ends_the_field_at_the_f_strings_quote``,
+       ``diagnostic_cases_are_what_cpython_reports``
+   * - FTS-03
+     - ``a_backslash_before_a_brace_warns_unless_the_string_is_raw``
+   * - OPR-01
+     - ``the_longest_operator_wins``, ``the_groups_are_those_of_the_language_reference``
+   * - CMT-01
+     - ``a_comment_ends_before_its_newline``
+   * - CMT-02
+     - ``comments_are_classified_as_cpython_reads_type_comments``,
+       ``comment_kinds_are_what_cpython_reads``
+   * - DIA-01
+     - ``each_case_is_reported_as_cpython_reports_it``,
+       ``diagnostic_cases_are_what_cpython_reports``
+   * - DIA-02
+     - ``an_unterminated_string_ends_at_its_line_and_lexing_goes_on``,
+       ``a_character_that_starts_no_token_is_unknown_and_lexing_goes_on``
+   * - DIA-03
+     - ``each_case_is_reported_as_cpython_reports_it``
+   * - NFR-01
+     - ``benches/throughput.rs``
+   * - NFR-02
+     - ``tokens_cover_any_text_in_order``,
+       ``deep_nesting_is_refused_without_exhausting_the_stack``
+   * - NFR-03
+     - ``the_two_hundred_and_first_bracket_is_refused``,
+       ``too_many_nested_f_strings_are_reported``
+   * - NFR-04
+     - ``make coverage``
+   * - NFR-05
+     - ``Cargo.toml`` and the ``unsafe_code = "forbid"`` lint
+   * - NFR-07
+     - ``make layout-check``

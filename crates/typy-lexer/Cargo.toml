@@ -1,0 +1,22 @@
+[package]
+name = "typy-lexer"
+description = "The lexer of TyPy: Python 3.15 source text to tokens, as CPython's tokenizer reads it"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+authors.workspace = true
+publish.workspace = true
+
+[dependencies]
+
+[dev-dependencies]
+proptest.workspace = true
+serde_json.workspace = true
+
+[lints]
+workspace = true
+
+[[bench]]
+name = "throughput"
+harness = false

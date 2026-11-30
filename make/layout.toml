@@ -1,0 +1,14 @@
+# The size limits `make layout-check` enforces, so no module or folder grows past what a
+# reader takes in at once (ADR-0008).
+
+[limits]
+# Lines of a Rust or Python module.
+module-lines = 400
+# Lines of a test module: `tests.rs`, or a file under a crate's `tests/`, which hold tables.
+test-module-lines = 800
+# Modules in one folder, `tests.rs` not counted.
+folder-modules = 20
+
+# Files allowed past a limit, each with its reason.
+[exceptions]
+"crates/typy-lexer/src/names/unicode_tables.rs" = "generated from CPython's Unicode data"

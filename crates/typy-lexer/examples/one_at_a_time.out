@@ -1,0 +1,5 @@
+Name "x"
+Operator(Equal) "="
+Number(Integer) "1"
+Newline "\n"
+diagnostics so far: 0

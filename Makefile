@@ -1,0 +1,87 @@
+# Workspace tasks. Tasks a crate owns are in its own Makefile; the shared ones below run
+# in every crate that has one, with `make -C`.
+
+include make/common.mk
+
+CRATES := $(patsubst %/Makefile,%,$(wildcard crates/*/Makefile))
+in_each_crate = for crate in $(CRATES); do $(MAKE) --no-print-directory -C $$crate $(1) || exit 1; done
+DOCS_VENV := $(TOP)/.cache/docs-venv
+SPHINX := $(DOCS_VENV)/bin/sphinx-build -W --keep-going -n -q
+
+.PHONY: shell fmt fmt-check lint type build test test-int test-all bench coverage tables-check \
+	docs-env docs docs-internal docs-lint ascii-check layout-check check hooks clean
+
+shell: dev ## Open a shell in the dev service
+	$(COMPOSE) exec dev bash
+
+fmt: dev ## Format the Rust code
+	@$(EXEC) cargo fmt --all
+
+fmt-check: dev ## Fail when the Rust code is not formatted
+	@$(EXEC) cargo fmt --all --check
+
+lint: dev ## Run Clippy on every crate and test, with warnings as errors
+	@$(EXEC) cargo clippy --workspace --all-targets --locked -- -D warnings
+
+type: dev ## Type check every crate and test
+	@$(EXEC) cargo check --workspace --all-targets --locked
+
+build: dev ## Build every crate
+	@$(EXEC) cargo build --workspace --locked
+
+test: ## Run the fast tests of every crate
+	@$(call in_each_crate,test)
+
+test-int: ## Run the integration tests of every crate, against CPython
+	@$(call in_each_crate,test-int)
+
+test-all: test test-int ## Run every test of every crate
+
+bench: ## Run the benchmarks of every crate against their budgets
+	@$(call in_each_crate,bench)
+
+coverage: ## Measure coverage in every crate, failing unless it is complete
+	@$(call in_each_crate,coverage)
+
+tables-check: ## Fail when a crate's generated tables differ from their source
+	@$(call in_each_crate,tables-check)
+
+docs-env: dev ## Install the pinned documentation tools, once
+	@$(EXEC) sh -c 'test -x $(DOCS_VENV)/bin/sphinx-build || \
+		(uv venv --quiet --python $(PYTHON) $(DOCS_VENV) && \
+		uv pip install --quiet --python $(DOCS_VENV)/bin/python --require-hashes -r docs/requirements.txt)'
+
+docs: docs-env ## Build the published documentation in strict mode into build/docs, with the API reference
+	@$(EXEC) cargo doc --workspace --locked --no-deps
+	@$(EXEC) $(SPHINX) -b html docs build/docs
+	@$(EXEC) sh -c 'rm -rf build/docs/api && cp -r "$${CARGO_TARGET_DIR:-target}/doc" build/docs/api'
+
+docs-internal: docs-env ## Build the internal engineering documents in strict mode into build/internal
+	@$(EXEC) $(SPHINX) -b html docs/internal build/internal
+
+docs-lint: docs-env ## Check every reStructuredText file without building the sites
+	@$(EXEC) $(SPHINX) -b dummy docs build/lint/docs
+	@$(EXEC) $(SPHINX) -b dummy docs/internal build/lint/internal
+	@$(EXEC) sh -c 'for file in *.rst; do $(DOCS_VENV)/bin/python -m docutils --halt=warning \
+		"$$file" /dev/null || exit 1; done'
+	@$(EXEC) $(PYTHON) make/check-readme-example.py README.rst crates/typy-lexer/examples/quick_start.rs
+
+ascii-check: ## Fail on non-ASCII text in documents, scripts and settings
+	@! grep -rnP '[^\x00-\x7F]' --include='*.rst' --include='*.py' --include='*.toml' \
+		--include='*.yaml' --include='*.yml' --include='*.json' --include='*.sh' --include='*.mk' --include='Makefile' \
+		--exclude-dir=.tmp --exclude-dir=.cache --exclude-dir=target --exclude-dir=build \
+		--exclude-dir=cases . || (echo "non-ASCII text above" >&2; false)
+
+layout-check: ## Fail when a module or a folder is larger than make/layout.toml allows
+	@$(EXEC) $(PYTHON) make/check-layout.py make/layout.toml
+
+check: fmt-check lint layout-check docs-lint ascii-check ## Run the gate of a commit
+	@$(call in_each_crate,check)
+
+hooks: ## Use the hooks in .githooks for this clone
+	git config core.hooksPath .githooks
+
+clean: ## Stop the dev service and remove build outputs and fetched files
+	-$(COMPOSE) down
+	rm -rf build .cache
+	@$(call in_each_crate,clean)
