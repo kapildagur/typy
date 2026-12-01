@@ -137,8 +137,12 @@
      - M
      - 0.1
    * - NUM-03
-     - The lexer shall give the value of a numeric literal. Planned for 0.2.
-     - S
+     - The lexer shall give the value of a numeric literal: an integer of any size in the layout of ADR-0021, a float rounded as CPython rounds it, or an imaginary number (LR 2.6, ADR-0024).
+     - M
+     - 0.2
+   * - NUM-04
+     - A decimal integer literal of more than 4300 digits shall be refused with CPython's message, which names the limit and the number of digits, as CPython refuses it before the program runs (ADR-0021).
+     - M
      - 0.2
 
 4.3.6 String literals
@@ -161,16 +165,20 @@
      - M
      - 0.1
    * - STR-03
-     - The lexer shall decode escape sequences and report invalid ones with CPython's warnings. Planned for 0.2.
-     - S
+     - The lexer shall decode the escape sequences of string and bytes literals and of the literal text of f-strings and t-strings, ``\N{...}`` taking every name and alias of Unicode 17.0.0 that CPython 3.15 takes, and shall report an invalid escape with CPython's ``SyntaxWarning`` at the escape (LR 2.5.4, ADR-0023, ADR-0024).
+     - M
      - 0.2
    * - STR-04
      - Adjacent string literals shall be joined into one string, and adjacent bytes literals into one bytes object, and a string literal beside a bytes literal shall be refused with CPython's message (LR 6.2.3.2).
      - M
      - 0.3
    * - STR-05
-     - A ``\u`` or ``\U`` escape of a surrogate code point, U+D800 to U+DFFF, in a ``str`` literal shall give that code point, as CPython keeps it (LR 2.5.4).
+     - A ``\u`` or ``\U`` escape of a surrogate code point, U+D800 to U+DFFF, in a ``str`` literal shall give that code point, as CPython keeps it, and two such escapes shall stay two code points, a high surrogate before a low one included (LR 2.5.4, ADR-0022).
      - S
+     - 0.2
+   * - STR-06
+     - A truncated ``\x``, ``\u`` or ``\U`` escape, an escape of a code point past U+10FFFF, a ``\N`` without a name in braces, an unknown ``\N{...}`` name, and a non-ASCII character in a bytes literal shall be refused with CPython's message, at the literal (ADR-0024).
+     - M
      - 0.2
 
 4.3.7 f-strings and t-strings
@@ -257,10 +265,14 @@
      - M
      - 0.1
    * - DIA-03
-     - Diagnostics shall be given in the order they are found, so the first is the one CPython reports, as CPython stops at its first.
+     - Diagnostics shall be given in the order they are found, errors in literal values after the others (DIA-14), so the first is the one CPython reports, as CPython stops at its first.
      - M
      - 0.1
    * - DIA-13
-     - Each lexical error and warning shall start at the line and column CPython's ``SyntaxError`` gives as ``lineno`` and ``offset``, and shall end at its ``end_lineno`` and ``end_offset`` where CPython gives an end after the start; a warning, which carries no place, shall take the place CPython gives it raised as an error.
+     - Each lexical error and warning shall start at the line CPython's ``SyntaxError`` gives as ``lineno`` and, where it gives one, the column it gives as ``offset``, and shall end at its ``end_lineno`` and ``end_offset`` where CPython gives an end after the start; a warning, which carries no place, shall take the place CPython gives it raised as an error.
+     - M
+     - 0.2
+   * - DIA-14
+     - An error in a literal's value, such as a decimal integer of more than 4300 digits or a truncated ``\x`` escape, shall follow every other lexical error, as CPython reports the errors of its tokenizer before those it finds while it builds values.
      - M
      - 0.2

@@ -7,7 +7,7 @@ Detailed design of the lexer
    * - Document
      - Detailed design of the lexer
    * - Version
-     - 0.3
+     - 0.4
    * - Status
      - Draft
    * - Owner
@@ -57,20 +57,24 @@ folder; its unit tests are in ``name/tests.rs``.
      - ``CommentKind`` and type comments
      - 2.1.3, PEP 484
    * - ``names``
-     - ``Keyword``, ``SoftKeyword``, and the generated ``unicode_tables``
+     - ``Keyword``, ``SoftKeyword``, ``normalize_name``, and the generated
+       ``unicode_tables`` and ``normalization_tables``
      - 2.3
    * - ``numbers``
-     - ``NumberKind``
-     - 2.4.5 to 2.4.7
+     - ``NumberKind``, and the values of section 8: ``Number``, ``Integer`` and
+       ``decode_number``
+     - 2.6
    * - ``strings``
-     - ``StringPrefix`` and ``Quotes``
-     - 2.4.1
+     - ``StringPrefix`` and ``Quotes``, and the values of section 8: ``Text``,
+       ``StringValue``, the escapes, the generated ``character_names``,
+       ``decode_string`` and ``decode_interpolated_text``
+     - 2.5
    * - ``interpolation``
      - ``InterpolatedKind`` and the state of one f-string or t-string
-     - 2.4.3
+     - 2.5.7, 2.5.8
    * - ``operators``
      - ``Operator`` and ``OperatorGroup``
-     - 2.5, 2.6
+     - 2.7
    * - ``lexer``
      - ``Lexer``, ``Tokens`` and ``tokenize``: the state machine of section 5, with
        its child modules ``lines``, ``quoted``, ``brackets`` and ``tokens``
@@ -141,9 +145,20 @@ this list differ.
      - CPython's exception or warning class, and error or warning
    * - ``LiteralForm``
      - The form of a numeric literal a message names
+   * - ``decode_number``, ``decode_string``, ``decode_interpolated_text``
+     - The value of a literal's text, with the diagnostics decoding finds (section 8)
+   * - ``Decoded``
+     - A decoded value and its diagnostics
+   * - ``Number``, ``Integer``
+     - A numeric literal's value, and an integer of any size in the runtime's layout
+   * - ``StringValue``, ``Text``
+     - A string or bytes literal's value, and a ``str`` value in generalized UTF-8
+   * - ``normalize_name``
+     - A name in NFKC, borrowed when it is ASCII
 
 Every public type is a value: ``Copy`` where it holds no allocation, immutable
-after construction, and compared by value. Only ``Lexer`` has state.
+after construction, and compared by value. Only ``Lexer`` has state. ``Number`` holds
+an ``f64``, so it is ``PartialEq`` but not ``Eq``, and two NaN values are not equal.
 
 4. Domain model
 ---------------
@@ -329,10 +344,143 @@ of :doc:`ADR-0002 <decisions/0002-give-cpythons-token-stream-with-lossless-f-str
      - ``ERRORTOKEN``
      - The character
 
-8. Verification
+8. Literal values
+-----------------
+
+The lexer gives the value of a literal through decode functions (ADR-0024). The
+parser calls them on a token's text; the lexer calls the same functions while lexing,
+so it reports a literal's errors and warnings in the order CPython finds them.
+
+.. list-table::
+   :header-rows: 1
+   :widths: 35 30 35
+
+   * - Function
+     - Decodes
+     - Gives
+   * - ``decode_number(text, start)``
+     - A ``Number`` token
+     - ``Number``: ``Integer``, ``Float(f64)`` or ``Imaginary(f64)``
+   * - ``decode_string(text, start)``
+     - A ``String`` token: prefix, quotes and body
+     - ``StringValue``: ``Text`` or ``Bytes``
+   * - ``decode_interpolated_text(text, start, raw)``
+     - The literal text of an f-string or a t-string: a middle token
+     - ``Text``, each ``{{`` and ``}}`` read as one brace
+
+Each returns ``Decoded<T>``: the value, and the diagnostics in the order found, placed
+in the source by ``start``, the offset of the text. An error is placed at the whole
+literal and a warning at its escape, from the backslash to the escape's end, as CPython
+places them. Where a literal has an error, its value is the value of the text without
+the faulty part, so a parser still builds a tree.
+
+8.1 Numbers
+~~~~~~~~~~~
+
+``Integer`` (ADR-0021) is ``Inline(u64)`` for a value below 2^63, and ``Limbs`` for
+any other: 64-bit limbs, least significant first, the last one not zero. Each value has
+one form, so the derived equality, ordering of forms and hashing are those of the
+values; ``Ord`` compares by value. ``Integer::limbs`` gives the limbs of any value, an
+inline one as one limb, which code generation emits as they are.
+
+- Underscores are dropped before the digits are read.
+- Binary, octal and hexadecimal digits are packed as bits; decimal digits are read in
+  chunks of 19, each multiplying the limbs by 10^19 and adding the chunk.
+- ``Display`` writes decimal digits, dividing the limbs by 10^19 repeatedly.
+- A decimal literal of more than 4,300 digits, not counting underscores and leading
+  zeros, is refused (NUM-04); its value is zero, and the error follows every other
+  lexical error, as CPython reports it after its tokenizer's (DIA-14). The message is
+  CPython's: ``Exceeds the limit (4300 digits) for integer string conversion: value has
+  N digits; use sys.set_int_max_str_digits() to increase the limit - Consider
+  hexadecimal for huge integer literals to avoid decimal conversion limits.`` CPython
+  gives this error a line and no column.
+
+A float's digits, without underscores, are read by ``str::parse::<f64>``, which rounds
+correctly, as CPython's ``PyOS_string_to_double`` does; a value past the largest float
+is infinity in both. An imaginary literal's value is the float its digits before ``j``
+give.
+
+8.2 Strings
+~~~~~~~~~~~
+
+``Text`` (ADR-0022) holds code points in generalized UTF-8: each code point as UTF-8
+writes it, and a surrogate, U+D800 to U+DFFF, as the three bytes ``ED A0..BF 80..BF``,
+never joined with its neighbour. ``Text::as_str`` gives a ``&str`` when it holds no
+surrogate, ``Text::code_points`` its code points, and ``Text::len`` their number. A
+bytes literal's value is a ``Vec<u8>``.
+
+Decoding follows CPython's ``unicode_escape`` and ``escape_decode`` codecs:
+
+.. list-table::
+   :header-rows: 1
+   :widths: 30 35 35
+
+   * - Escape
+     - In ``str``
+     - In bytes
+   * - ``\`` and a newline
+     - Nothing: the lines join
+     - Nothing
+   * - ``\\``, ``\'``, ``\"``, ``\a``, ``\b``, ``\f``, ``\n``, ``\r``, ``\t``, ``\v``
+     - The character
+     - The byte
+   * - ``\ooo``, one to three octal digits
+     - The code point; past ``\377``, with a warning
+     - The byte; past ``\377``, its low eight bits, with a warning
+   * - ``\xhh``
+     - The code point; fewer than two digits is an error
+     - The byte; fewer than two digits is an error
+   * - ``\uhhhh``, ``\Uhhhhhhhh``
+     - The code point; too few digits, or past U+10FFFF, is an error
+     - Kept as written, with a warning
+   * - ``\N{name}``
+     - The named character or alias; an unknown name, or ``\N`` without
+       ``{name}``, is an error
+     - Kept as written, with a warning
+   * - A backslash before anything else
+     - Kept as written, with a warning
+     - Kept as written, with a warning
+
+A raw literal decodes nothing. Every literal reads CR LF and a lone CR in its body as
+LF, since CPython reads the source with universal newlines. A non-ASCII character in a
+bytes literal, raw or not, is an error (STR-06). The messages are CPython's: an error
+starts ``(unicode error) 'unicodeescape' codec can't decode bytes in position A-B`` or
+``(value error)``, with the byte positions in the literal's body, and a warning is
+``"\q" is an invalid escape sequence. Such sequences will not work in the future. Did
+you mean "\\q"? A raw string is also an option.``
+
+The lexer decodes a string while lexing only when it can hold a problem: a backslash in
+a literal that is not raw, or a non-ASCII character in a bytes literal. Every other
+literal is valid as it stands, and lexing it decodes nothing.
+
+8.3 Character names
+~~~~~~~~~~~~~~~~~~~
+
+``strings/character_names.rs`` is generated from CPython 3.15 (ADR-0023). It holds a
+sorted dictionary of the words of the names, each name as the indices of its words,
+sorted, and the aliases of ``NameAliases.txt`` for Unicode 17.0.0. A lookup splits the
+name into words, finds each word, and finds the sequence of indices, case-insensitively,
+as ``unicodedata.lookup`` does. Names that Unicode derives from the code point, such
+as ``CJK UNIFIED IDEOGRAPH-4E00`` and ``TANGUT IDEOGRAPH-17000``, are matched against
+the ranges and prefixes the table lists, and the Hangul syllables are composed from
+their jamo, as CPython computes them. A named sequence is not a character, and
+``\N{...}`` refuses it, as CPython does.
+
+8.4 Normalized names
+~~~~~~~~~~~~~~~~~~~~
+
+``normalize_name`` gives a name in NFKC (NAM-04). An ASCII name is already normalized,
+so it is borrowed, and only a name with a non-ASCII character is normalized: decomposed
+by the compatibility mappings, put in canonical order by combining class, and composed
+again by the canonical compositions, the Hangul syllables by their formula. The
+generated ``names/normalization_tables.rs`` holds the full decomposition of each
+character that has one, the combining classes, and the pairs NFC composes, found by
+asking ``unicodedata.normalize`` for each.
+
+9. Verification
 ---------------
 
-8.1 Test levels
+9.1 Test levels
 ~~~~~~~~~~~~~~~
 
 .. list-table::
@@ -372,7 +520,7 @@ and fails unless they cover every line, function, region and branch.
 Entry and exit: a change enters review when ``make check`` passes, and is done when
 ``make test-int`` and ``make coverage`` pass as well.
 
-8.2 Traceability
+9.2 Traceability
 ~~~~~~~~~~~~~~~~
 
 .. list-table::
@@ -464,6 +612,18 @@ Entry and exit: a change enters review when ``make check`` passes, and is done w
        ``a_character_that_starts_no_token_is_unknown_and_lexing_goes_on``
    * - DIA-03
      - ``each_case_is_reported_as_cpython_reports_it``
+   * - NUM-03
+     - ``an_integer_in_each_form_has_its_value``,
+       ``a_float_is_rounded_as_cpython_rounds_it``,
+       ``every_radix_reads_the_value_decimal_writes``,
+       ``standard_library_tokenizes_as_cpython_does``
+   * - NUM-04
+     - ``a_decimal_integer_of_more_than_4300_digits_is_refused_at_the_literal``,
+       ``the_limit_counts_decimal_digits_without_underscores_or_leading_zeros``,
+       ``diagnostic_cases_are_what_cpython_reports``
+   * - DIA-14
+     - ``a_decimal_literal_too_long_to_convert_is_refused_after_the_other_errors``,
+       ``each_case_is_reported_as_cpython_reports_it``
    * - DIA-13
      - ``each_case_is_reported_as_cpython_reports_it``,
        ``diagnostic_cases_are_what_cpython_reports``,

@@ -7,7 +7,7 @@ Software requirements specification
    * - Document
      - Software requirements specification
    * - Version
-     - 0.6
+     - 0.7
    * - Status
      - Draft
    * - Owner
@@ -499,7 +499,7 @@ benchmark suite, built for release, against the same programs written in C.
    * - 0.2
      - Literal values and diagnostic columns: numbers, decoded strings with ``\N`` names and lone surrogates, names normalized to NFKC, and CPython's columns.
      - As 0.1.
-     - NAM-04, NUM-03, STR-03, STR-05, DIA-13, NFR-06
+     - NAM-04, NUM-03 to NUM-04, STR-03, STR-05 to STR-06, DIA-13 to DIA-14, NFR-06
    * - 0.3
      - The parser: the whole grammar, CPython's syntax errors, and the syntax tree of ``ast.parse``.
      - None.

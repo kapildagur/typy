@@ -7,7 +7,7 @@ Architecture decision records
    * - Document
      - Architecture decision records
    * - Version
-     - 0.4
+     - 0.5
    * - Status
      - Draft
    * - Owner
@@ -104,6 +104,22 @@ accepted record is not rewritten; a later record supersedes it.
      - 2026-12-01
    * - :doc:`ADR-0020 <0020-run-threads-from-1-1-and-verify-them-under-threadsanitizer>`
      - Run threads from 1.1 and verify them under ThreadSanitizer
+     - Accepted
+     - 2026-12-01
+   * - :doc:`ADR-0021 <0021-hold-integer-literals-in-the-runtimes-layout>`
+     - Hold integer literals in the runtime's layout
+     - Accepted
+     - 2026-12-01
+   * - :doc:`ADR-0022 <0022-hold-string-values-as-generalized-utf-8>`
+     - Hold string values as generalized UTF-8
+     - Accepted
+     - 2026-12-01
+   * - :doc:`ADR-0023 <0023-generate-unicode-names-and-normalization-tables-from-cpython>`
+     - Generate Unicode names and normalization tables from CPython
+     - Accepted
+     - 2026-12-01
+   * - :doc:`ADR-0024 <0024-decode-literal-values-with-functions-of-the-lexer>`
+     - Decode literal values with functions of the lexer
      - Accepted
      - 2026-12-01
 
