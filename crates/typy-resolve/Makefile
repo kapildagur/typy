@@ -7,7 +7,9 @@ include ../../make/common.mk
 # branch, as the lexer's do, above the floor of NFR-04 every crate meets.
 COVERAGE_FLOOR := 100
 
-ORACLE := env TYPY_ORACLE_PYTHON=$(PYTHON)
+# The CPython sources the lexer fetches, which the oracle tests also read.
+CPYTHON_SOURCES := ../typy-lexer/.cache/cpython-3.15.2
+ORACLE := env TYPY_ORACLE_PYTHON=$(PYTHON) TYPY_ORACLE_CORPUS=$(HERE)/$(CPYTHON_SOURCES)
 
 .PHONY: test test-int coverage check clean
 
@@ -16,9 +18,11 @@ test: dev ## Run the unit and property tests and the doc tests
 	@$(EXEC) cargo test -p typy-resolve --locked --doc
 
 test-int: dev ## Run the oracle tests against CPython 3.15
+	@$(MAKE) -C ../typy-lexer cpython-sources
 	@$(EXEC) $(ORACLE) cargo test -p typy-resolve --locked --release --test oracle
 
 coverage: dev ## Measure coverage of every test; fail under COVERAGE_FLOOR percent of lines, functions, regions or branches
+	@$(MAKE) -C ../typy-lexer cpython-sources
 	@$(EXEC) $(ORACLE) cargo +$(NIGHTLY) llvm-cov -p typy-resolve --locked --branch --no-report
 	@$(EXEC) cargo +$(NIGHTLY) llvm-cov report -p typy-resolve --branch --summary-only \
 		--fail-under-lines $(COVERAGE_FLOOR) --fail-under-functions $(COVERAGE_FLOOR) \

@@ -7,7 +7,7 @@ Detailed design of the resolver
    * - Document
      - Detailed design of the resolver
    * - Version
-     - 0.4
+     - 0.5
    * - Status
      - Draft
    * - Owner
@@ -64,8 +64,8 @@ with modules and packages in 0.7 (MOD-01 onward); this crate reads one module.
      - The oracle tests: ``cpython_mangle.py`` gives the names CPython mangles,
        ``cpython_constants.py`` the flags, scopes and table kinds of its symbol table,
        ``cpython_symtable.py`` dumps CPython's tables, ``cpython_compile.py`` gives
-       ``compile()``'s errors, and ``cases/`` holds the sources CPython's ``Lib`` does
-       not reach
+       ``compile()``'s errors, and ``scope_cases.py`` holds the sources CPython's
+       ``Lib`` does not reach
    * - ``tests/errors.rs``, ``tests/support/error_cases/``
      - The table of errors after parsing, one case for each message and each place
    * - ``benches/throughput.rs``
@@ -381,8 +381,12 @@ by name, as CPython's ``set`` order of some names changes from run to run. It re
 flag word from the ``symtable`` module's private ``_table``, as no public predicate
 gives ``DEF_GLOBAL``, and drops a ``__debug__`` that is only read (ADR-0032). Over
 CPython's ``Lib`` it compares 168,124 tables and 650,247 symbols. ``cases/`` holds the
-213 sources the research ran, which reach what ``Lib`` does not, such as a comprehension
-that keeps its table in a class's annotation.
+150 sources of the research that CPython compiles, which reach what ``Lib`` does not,
+such as a comprehension that keeps its table in a class's annotation; the 61 it refuses
+are cases of the error table. The oracle is tested itself: its reading of every flag
+word agrees with each public predicate of the ``symtable`` module, over ``Lib`` and the
+cases; its dump is the same under any hash seed; and it drops a ``__debug__`` that is
+only read but keeps one that is declared.
 
 .. list-table::
    :header-rows: 1

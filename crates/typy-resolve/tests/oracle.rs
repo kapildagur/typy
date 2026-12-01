@@ -1,8 +1,10 @@
 //! Compares the resolver with CPython 3.15 (RES-01, RES-03).
 //!
 //! These tests run CPython: `TYPY_ORACLE_PYTHON` names it, `python3.15` by default, as the
-//! development container provides. `make test-int` runs them.
+//! development container provides, and `TYPY_ORACLE_CORPUS` names the directory of
+//! CPython's sources. `make test-int` runs them.
 
+use std::io::Write;
 use std::path::PathBuf;
 use std::process::{Command, Stdio};
 
@@ -30,6 +32,47 @@ fn ask_cpython(script: &str, input: &serde_json::Value) -> serde_json::Value {
     let output = child.wait_with_output().expect("the oracle ends");
     assert!(output.status.success(), "the oracle script {script} failed");
     serde_json::from_slice(&output.stdout).expect("a JSON answer")
+}
+
+/// Runs an oracle script with `arguments` and `environment`, `input` on its standard input,
+/// and returns its JSON lines.
+fn cpython_lines(
+    script: &str,
+    arguments: &[&str],
+    environment: &[(&str, &str)],
+    input: &str,
+) -> Vec<serde_json::Value> {
+    let path = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .join("tests/oracle")
+        .join(script);
+    let mut child = Command::new(python())
+        .arg(path)
+        .args(arguments)
+        .envs(environment.iter().copied())
+        .stdin(Stdio::piped())
+        .stdout(Stdio::piped())
+        .spawn()
+        .unwrap_or_else(|error| panic!("cannot run {}: {error}; set TYPY_ORACLE_PYTHON", python()));
+    child
+        .stdin
+        .take()
+        .expect("piped stdin")
+        .write_all(input.as_bytes())
+        .expect("the input is written");
+    let output = child.wait_with_output().expect("the oracle ends");
+    assert!(output.status.success(), "the oracle script {script} failed");
+    String::from_utf8(output.stdout)
+        .expect("UTF-8 output")
+        .lines()
+        .map(|line| serde_json::from_str(line).expect("a JSON line"))
+        .collect()
+}
+
+/// Returns the directory of CPython's standard library in its sources.
+fn cpython_lib() -> String {
+    let corpus = std::env::var("TYPY_ORACLE_CORPUS")
+        .expect("TYPY_ORACLE_CORPUS names the directory of CPython's sources; run `make test-int`");
+    format!("{corpus}/Lib")
 }
 
 /// Returns identifiers made of the characters that reach each rule of mangling: leading
@@ -157,4 +200,74 @@ fn table_kinds_are_cpython_s() {
     ]
     .map(TableKind::name);
     assert_eq!(serde_json::json!(kinds), constants["kinds"]);
+}
+
+#[test]
+fn the_table_oracle_reads_flag_words_as_cpython_s_predicates_do() {
+    let lib = cpython_lib();
+    for (arguments, minimum) in [
+        (vec!["--check", "--cases"], 150),
+        (vec!["--check", lib.as_str()], 2_000),
+    ] {
+        let records = cpython_lines("cpython_symtable.py", &arguments, &[], "");
+        let dumped: Vec<&serde_json::Value> = records
+            .iter()
+            .filter(|record| record.get("hash").is_some())
+            .collect();
+        assert!(
+            dumped.len() >= minimum,
+            "{arguments:?}: {} sources dumped, expected {minimum} or more",
+            dumped.len()
+        );
+        let found: Vec<String> = dumped
+            .iter()
+            .flat_map(|record| {
+                record["disagreements"]
+                    .as_array()
+                    .expect("the disagreements of a checked source")
+                    .iter()
+                    .map(move |place| format!("{}: {place}", record["path"]))
+            })
+            .collect();
+        assert!(
+            found.is_empty(),
+            "{} disagreements:\n{}",
+            found.len(),
+            found.join("\n")
+        );
+    }
+}
+
+#[test]
+fn the_table_oracle_dumps_alike_under_any_hash_seed() {
+    let dumps = ["0", "4242"].map(|seed| {
+        cpython_lines(
+            "cpython_symtable.py",
+            &["--full", "--cases"],
+            &[("PYTHONHASHSEED", seed)],
+            "",
+        )
+    });
+    assert_eq!(dumps[0].len(), 150);
+    assert_eq!(dumps[0], dumps[1]);
+}
+
+#[test]
+fn the_table_oracle_drops_a_load_of_debug_and_keeps_its_declaration() {
+    let dump = |source: &str| {
+        let records = cpython_lines("cpython_symtable.py", &["--stdin"], &[], source);
+        records[0]["dump"].as_str().expect("a dump").to_owned()
+    };
+    assert_eq!(
+        dump("print(__debug__)\n"),
+        "MODULE 'top' @0\n  'print' GLOBAL_IMPLICIT USE\n"
+    );
+    let declared = dump("def f():\n    global __debug__\n    print(__debug__)\n");
+    assert_eq!(
+        declared
+            .matches("'__debug__' GLOBAL_EXPLICIT DEF_GLOBAL\n")
+            .count(),
+        2
+    );
+    assert!(!declared.contains("'__debug__' GLOBAL_EXPLICIT DEF_GLOBAL|USE"));
 }
