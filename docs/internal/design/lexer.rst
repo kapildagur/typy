@@ -19,8 +19,8 @@ Detailed design of the lexer
 --------------------
 
 This document describes how the crate ``typy-lexer`` meets the
-:doc:`requirements <requirements/index>` under the
-:doc:`decisions <decisions/index>`: its modules, its types, the states of the lexer,
+:doc:`requirements <../requirements/index>` under the
+:doc:`decisions <../decisions/index>`: its modules, its types, the states of the lexer,
 what it does after each error, and how each requirement is tested. The names here are
 the names in the code.
 
@@ -93,7 +93,7 @@ Layering rules:
   can move between modules without changing the API.
 - A module has at most 400 lines, a test module at most 800, and a folder at most 20
   modules; ``make layout-check`` enforces the limits
-  (:doc:`ADR-0008 <decisions/0008-enforce-module-and-folder-limits-in-the-gate>`).
+  (:doc:`ADR-0008 <../decisions/0008-enforce-module-and-folder-limits-in-the-gate>`).
   A module that reaches its limit is split by responsibility.
 
 3. Public API
@@ -298,7 +298,7 @@ to when it reports it.
 
 ``TokenKind::cpython_name`` gives CPython's token type for each kind. The stream
 equals the ``tokenize`` stream in types and spans, except for the two differences
-of :doc:`ADR-0002 <decisions/0002-give-cpythons-token-stream-with-lossless-f-string-middles>`.
+of :doc:`ADR-0002 <../decisions/0002-give-cpythons-token-stream-with-lossless-f-string-middles>`.
 
 .. list-table::
    :header-rows: 1
@@ -533,9 +533,9 @@ marks, Hangul jamo and compatibility characters.
 
 Environment: the pinned tools of ``make/common.mk``, CPython 3.15.2 among them for
 the oracle tests, in the development image of ``docker/dev``
-(:doc:`ADR-0010 <decisions/0010-build-a-minimal-development-image-from-this-repository>`),
+(:doc:`ADR-0010 <../decisions/0010-build-a-minimal-development-image-from-this-repository>`),
 on a developer's machine, and on CI's runner
-(:doc:`ADR-0007 <decisions/0007-run-ci-on-the-runner-without-the-development-image>`). ``make test`` runs the unit, integration and
+(:doc:`ADR-0007 <../decisions/0007-run-ci-on-the-runner-without-the-development-image>`). ``make test`` runs the unit, integration and
 property tests; ``make test-int`` the oracle tests; ``make coverage`` all of them,
 and fails unless they cover every line, function, region and branch.
 

@@ -7,7 +7,7 @@ Software requirements specification
    * - Document
      - Software requirements specification
    * - Version
-     - 0.9
+     - 0.10
    * - Status
      - Draft
    * - Owner
@@ -22,7 +22,7 @@ Software requirements specification
 This document states what TyPy shall do, release by release. It is the first of
 TyPy's engineering documents: the :doc:`architecture <../architecture>`, the
 :doc:`decision records <../decisions/index>` and the :doc:`detailed design
-<../design>` build on it.
+<../design/index>` build on it.
 
 TyPy is an ahead-of-time compiler for Python 3.15 and later versions. It accepts
 every Python program whose types are known before it runs, and compiles it through
@@ -421,6 +421,8 @@ Linux x86_64 and a warm file cache, unless a row says otherwise.
      - The columns of diagnostics follow no oracle yet; the tests compare the message, the class and the line with CPython's.
    * - OI-12
      - Which host serves https://typy-lang.org, https://docs.typy-lang.org and https://packages.typy-lang.org, given that GitHub Pages gives one custom domain to a repository, and how are the apt and dnf repositories signed when the project keeps no long-lived key (NFR-30)? It is settled before 1.0, as nothing is published earlier.
+   * - OI-17
+     - What throughput does the parser hold, in MiB of source a second, as NFR-01 sets the lexer's? Its first build in release mode is measured, and the budget is set below that measure.
 
 
 .. list-table::
@@ -503,7 +505,7 @@ benchmark suite, built for release, against the same programs written in C.
    * - 0.3
      - The parser: the whole grammar, CPython's syntax errors, and the syntax tree of ``ast.parse``.
      - None.
-     - SYN-01 to SYN-03, STR-04
+     - SYN-01 to SYN-04, SYN-06, STR-04
    * - 0.4
      - Names and scopes: the symbol table of ``symtable`` and the module graph of a project.
      - None.
@@ -543,7 +545,7 @@ benchmark suite, built for release, against the same programs written in C.
    * - 1.0
      - The whole typeable language (STD-01), the stable ABI between libraries, the installer and package repositories, and every budget.
      - Within 1.5 times C (NFR-09).
-     - STD-01 to STD-04, STD-09, MOD-16, CLI-40 to CLI-41, DOC-06, NFR-09, NFR-15 to NFR-16, NFR-21, NFR-25, NFR-29 to NFR-30, NFR-32 to NFR-34
+     - STD-01 to STD-04, STD-09, SYN-05, MOD-16, CLI-40 to CLI-41, DOC-06, NFR-09, NFR-15 to NFR-16, NFR-21, NFR-25, NFR-29 to NFR-30, NFR-32 to NFR-34
    * - 1.1
      - Threads, memory-safe under races (ADR-0020).
      - As 1.0.

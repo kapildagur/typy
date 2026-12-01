@@ -7,7 +7,7 @@ Architecture decision records
    * - Document
      - Architecture decision records
    * - Version
-     - 0.6
+     - 0.7
    * - Status
      - Draft
    * - Owner
@@ -124,6 +124,18 @@ accepted record is not rewritten; a later record supersedes it.
      - 2026-12-01
    * - :doc:`ADR-0025 <0025-keep-character-names-as-sorted-lines-of-text>`
      - Keep character names as sorted lines of text
+     - Accepted
+     - 2026-12-01
+   * - :doc:`ADR-0026 <0026-generate-the-parser-from-cpythons-peg-grammar>`
+     - Generate the parser from CPython's PEG grammar
+     - Accepted
+     - 2026-12-01
+   * - :doc:`ADR-0027 <0027-generate-the-syntax-tree-from-cpythons-asdl>`
+     - Generate the syntax tree from CPython's ASDL
+     - Accepted
+     - 2026-12-01
+   * - :doc:`ADR-0028 <0028-stop-at-the-first-syntax-error-as-cpython-does>`
+     - Stop at the first syntax error, as CPython does
      - Accepted
      - 2026-12-01
 

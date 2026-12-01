@@ -40,7 +40,7 @@ the folder above this one. Each document builds on the one before it.
      - Draft
      - One decision a record, with the options weighed
    * - 4
-     - :doc:`design`
+     - :doc:`design/index`
      - Draft
      - Each crate's modules, types and states, and how each requirement is tested
 
@@ -61,4 +61,4 @@ the folder above this one. Each document builds on the one before it.
    requirements/index
    architecture
    decisions/index
-   design
+   design/index
