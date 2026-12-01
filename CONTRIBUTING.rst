@@ -49,7 +49,7 @@ every crate. A crate's own tasks are in its ``Makefile``: run
        slow ones
    * - ``make test-slow``
      - The slow tests, marked ``#[ignore]`` with their reason: the oracle over every
-       file of CPython's sources
+       file of CPython's sources, and over every snippet its files compile
    * - ``make test-all``
      - The fast, the integration and the slow tests
    * - ``make coverage``

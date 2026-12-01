@@ -32,7 +32,7 @@ test-int: dev ## Run the oracle tests against CPython 3.15, but the slow ones; O
 	@$(MAKE) -C ../typy-lexer cpython-sources
 	@$(EXEC) $(ORACLE) cargo test -p typy-parser --locked --release --test oracle $(ORACLE_TESTS)
 
-test-slow: dev ## Run the slow oracle tests: every file of CPython's sources
+test-slow: dev ## Run the slow oracle tests: every file and every snippet of CPython's sources
 	@$(MAKE) -C ../typy-lexer cpython-sources
 	@$(EXEC) $(ORACLE) cargo test -p typy-parser --locked --release --test oracle -- --ignored
 

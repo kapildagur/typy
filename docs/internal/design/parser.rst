@@ -7,7 +7,7 @@ Detailed design of the parser
    * - Document
      - Detailed design of the parser
    * - Version
-     - 0.5
+     - 0.6
    * - Status
      - Draft
    * - Owner
@@ -285,6 +285,9 @@ The helpers of ``src/actions/`` keep the names of the C functions they port, wit
   keyword ones.
 - **Errors.** Each ``RAISE_...`` macro of CPython is a method that places its error as
   the macro does (section 7) and returns ``None``.
+- **Warnings.** ``Parsed`` holds the lexer's warnings. The parser gives none of its own
+  yet, such as CPython's ``SyntaxWarning`` for ``from . lazy import x``: they wait for
+  DIA-11, planned for 0.7.
 
 7. Errors
 ---------
@@ -402,7 +405,10 @@ where a scan back along the line took 6.5.
      - The tree of every committed case, of CPython's standard library and of
        CPython's sources dumps as ``ast.parse``'s does, every field and place, with
        type comments off and on; a file CPython refuses gets its error; the error
-       table is what CPython reports.
+       table is what CPython reports. So does every snippet CPython's sources
+       compile as a string: each ``str`` constant, dedented, and each doctest
+       example, about 73,000 from ``Lib/test`` alone, many of them deliberate
+       syntax errors.
    * - Fuzz
      - ``fuzz/fuzz_targets/parse.rs``
      - No input makes the parser panic, and every node and error lies inside the
@@ -411,15 +417,17 @@ where a scan back along the line took 6.5.
      - ``benches/throughput.rs``
      - NFR-35.
 
-``make test-int`` runs the oracle but its test over CPython's sources, which is slow,
-since the standard library is part of them, and runs in ``make test-slow`` and the
-nightly gate (NFR-37); ``make coverage`` measures what ``make test`` and ``make
-test-int`` run. The oracle dumps a tree as ``tests/oracle/cpython_ast.py`` dumps
-CPython's, through a writer ``scripts/generate-ast.py`` generates from the same ASDL,
-and compares the two by a hash, showing the first different line when they differ. It
-gives CPython the file's text decoded as UTF-8, as TyPy's caller does, since encoding
-declarations are out of scope (A-01, SRC-05). The tests together cover at least 95 percent of the
-lines, functions, regions and branches of the crate, the generated parser included
+``make test-int`` runs the oracle, the snippets of ``Lib/test`` included, but its tests
+over all of CPython's sources, files and snippets, which are slow and run in ``make
+test-slow`` and the nightly gate (NFR-37); ``make coverage`` measures what ``make
+test`` and ``make test-int`` run. The oracle dumps a tree as
+``tests/oracle/cpython_ast.py`` dumps CPython's, through a writer
+``scripts/generate-ast.py`` generates from the same ASDL, and compares the two by a
+hash, showing the first different line when they differ. It gives CPython the file's
+text decoded as UTF-8, as TyPy's caller does, since encoding declarations are out of
+scope (A-01, SRC-05), and leaves out a snippet that starts with U+FEFF, which in a
+file's text is the byte-order mark. The tests together cover at least 95 percent of
+the lines, functions, regions and branches of the crate, the generated parser included
 (NFR-04).
 
 .. list-table::
@@ -436,7 +444,8 @@ lines, functions, regions and branches of the crate, the generated parser includ
    * - SYN-03
      - The oracle over the corpora
    * - SYN-04
-     - The error table's cases of a lexical error and a syntax error in one source
+     - The error table's cases of a lexical error and a syntax error in one source,
+       and the oracle's snippets
    * - SYN-06
      - The oracle over the committed cases with type comments, and the table's type
        comment cases

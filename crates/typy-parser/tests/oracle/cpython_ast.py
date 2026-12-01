@@ -1,12 +1,20 @@
 """Writes what CPython's parser gives for Python files, as JSON lines, for the parser's tests.
 
-Usage: cpython_ast.py [--type-comments] [--full] PATH...
+Usage: cpython_ast.py [--type-comments] [--full] [--snippets] PATH...
+       cpython_ast.py [--type-comments] --full --stdin
 
 Each PATH is a file or a directory searched for `*.py` files. For each file one line
 holds its path and either the reason it was skipped, or the tree `ast.parse` gives
 (`hash`, the FNV-1a hash of its dump, and with `--full` the `dump` itself), or the
 error `compile` raises (`error`: class, message, line, offset, end line, end offset).
 `--type-comments` parses type comments, as `ast.parse(..., type_comments=True)` does.
+
+`--snippets` gives a line for each snippet of the files instead, as CPython's regression
+tests compile strings: each `str` constant, its dedented form, and the source of each
+doctest example in it, each once, with `source` holding its text and `path` the file, the
+line and the form. A snippet that starts with U+FEFF is left out: TyPy's source is a
+file's text, where that character is the byte-order mark. `--stdin` gives one line for
+the source on standard input.
 
 A file is decoded as UTF-8 without its byte-order mark and its text compiled, as TyPy's
 caller decodes a file and gives the parser its text: an encoding declaration is then
@@ -26,16 +34,19 @@ from __future__ import annotations
 
 import argparse
 import ast
+import doctest
 import json
 import pathlib
 import struct
 import sys
+import textwrap
 import warnings
 from collections.abc import Iterator
 
 __all__ = ["main"]
 
 MAX_SOURCE_LENGTH = 16 * 1024 * 1024
+MAX_SNIPPET_LENGTH = 64 * 1024
 CONSTANT_FIELDS = {("Constant", "value"), ("MatchSingleton", "value"), ("Interpolation", "str")}
 FNV_OFFSET = 0xCBF29CE484222325
 FNV_PRIME = 0x100000001B3
@@ -127,6 +138,28 @@ def fnv1a(text: str) -> str:
     return f"{value:016x}"
 
 
+def compiled(text: str, name: str, type_comments: bool, full: bool) -> dict[str, object]:
+    """Returns what CPython gives for `text`: the hash of its tree's dump and, with `full`,
+    the dump, or its error."""
+    flags = ast.PyCF_ONLY_AST | (ast.PyCF_TYPE_COMMENTS if type_comments else 0)
+    with warnings.catch_warnings():
+        warnings.simplefilter("ignore")
+        try:
+            tree = compile(text, name, "exec", flags=flags, dont_inherit=True)
+        except SyntaxError as error:
+            place = [error.lineno, error.offset, error.end_lineno, error.end_offset]
+            return {"error": [type(error).__name__, error.msg, *place]}
+        except (ValueError, RecursionError, MemoryError) as error:
+            return {"error": [type(error).__name__, str(error), None, None, None, None]}
+    out: list[str] = []
+    dump(tree, 0, out)
+    dumped = "".join(out)
+    result: dict[str, object] = {"hash": fnv1a(dumped)}
+    if full:
+        result["dump"] = dumped
+    return result
+
+
 def record(path: pathlib.Path, type_comments: bool, full: bool) -> dict[str, object]:
     """Returns what CPython gives for one file."""
     data = path.read_bytes()
@@ -138,23 +171,43 @@ def record(path: pathlib.Path, type_comments: bool, full: bool) -> dict[str, obj
         return {"path": str(path), "skipped": "larger than 16 MiB"}
     if b"\0" in data:
         return {"path": str(path), "skipped": "holds a NUL character"}
-    flags = ast.PyCF_ONLY_AST | (ast.PyCF_TYPE_COMMENTS if type_comments else 0)
-    with warnings.catch_warnings():
-        warnings.simplefilter("ignore")
-        try:
-            tree = compile(text, str(path), "exec", flags=flags, dont_inherit=True)
-        except SyntaxError as error:
-            place = [error.lineno, error.offset, error.end_lineno, error.end_offset]
-            return {"path": str(path), "error": [type(error).__name__, error.msg, *place]}
-        except (ValueError, RecursionError, MemoryError) as error:
-            return {"path": str(path), "error": [type(error).__name__, str(error), None, None, None, None]}
-    out: list[str] = []
-    dump(tree, 0, out)
-    text = "".join(out)
-    result: dict[str, object] = {"path": str(path), "hash": fnv1a(text)}
-    if full:
-        result["dump"] = text
-    return result
+    return {"path": str(path), **compiled(text, str(path), type_comments, full)}
+
+
+def snippets(path: pathlib.Path) -> Iterator[tuple[str, str]]:
+    """Returns each snippet of a file that CPython parses, with where it is."""
+    try:
+        tree = ast.parse(path.read_bytes().decode("utf-8-sig"))
+    except (SyntaxError, UnicodeDecodeError, ValueError, MemoryError, RecursionError):
+        return
+    examples = doctest.DocTestParser()
+    for node in ast.walk(tree):
+        if not (isinstance(node, ast.Constant) and isinstance(node.value, str)):
+            continue
+        where = f"{path}:{node.lineno}"
+        yield f"{where}:str", node.value
+        yield f"{where}:dedent", textwrap.dedent(node.value)
+        if ">>>" in node.value:
+            try:
+                found = examples.get_examples(node.value)
+            except ValueError:
+                found = []
+            for index, example in enumerate(found):
+                yield f"{where}:doctest{index}", example.source
+
+
+def usable(snippet: str) -> bool:
+    """Returns whether a snippet is a source the parser takes: not empty, not too long, no
+    NUL, no lone surrogate, and no leading byte-order mark."""
+    if not snippet or len(snippet) > MAX_SNIPPET_LENGTH or "\0" in snippet:
+        return False
+    if snippet.startswith("\ufeff"):
+        return False
+    try:
+        snippet.encode("utf-8")
+    except UnicodeEncodeError:
+        return False
+    return True
 
 
 def main() -> int:
@@ -162,12 +215,28 @@ def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--type-comments", action="store_true")
     parser.add_argument("--full", action="store_true")
-    parser.add_argument("paths", nargs="+")
+    parser.add_argument("--snippets", action="store_true")
+    parser.add_argument("--stdin", action="store_true")
+    parser.add_argument("paths", nargs="*")
     arguments = parser.parse_args()
     sys.setrecursionlimit(100_000)
+    if arguments.stdin:
+        text = sys.stdin.read()
+        line = {"path": "<stdin>", **compiled(text, "<stdin>", arguments.type_comments, True)}
+        sys.stdout.write(json.dumps(line) + "\n")
+        return 0
+    seen: set[str] = set()
     for path in python_files(arguments.paths):
-        line = json.dumps(record(path, arguments.type_comments, arguments.full))
-        sys.stdout.write(line + "\n")
+        if not arguments.snippets:
+            line = json.dumps(record(path, arguments.type_comments, arguments.full))
+            sys.stdout.write(line + "\n")
+            continue
+        for where, snippet in snippets(path):
+            if snippet in seen or not usable(snippet):
+                continue
+            seen.add(snippet)
+            found = compiled(snippet, "<snippet>", arguments.type_comments, arguments.full)
+            sys.stdout.write(json.dumps({"path": where, "source": snippet, **found}) + "\n")
     return 0
 
 
