@@ -49,3 +49,4 @@ parse = ["ast", "engine", "errors", "tokens"]
 
 [layers."crates/typy-resolve"]
 mangle = []
+table = []

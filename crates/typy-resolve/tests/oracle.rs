@@ -1,4 +1,4 @@
-//! Compares the resolver with CPython 3.15 (RES-03).
+//! Compares the resolver with CPython 3.15 (RES-01, RES-03).
 //!
 //! These tests run CPython: `TYPY_ORACLE_PYTHON` names it, `python3.15` by default, as the
 //! development container provides. `make test-int` runs them.
@@ -6,7 +6,7 @@
 use std::path::PathBuf;
 use std::process::{Command, Stdio};
 
-use typy_resolve::mangle;
+use typy_resolve::{Flags, Scope, mangle};
 
 /// The CPython the resolver follows.
 fn python() -> String {
@@ -104,4 +104,40 @@ fn names_are_mangled_as_cpython_mangles_them() {
         pairs.len(),
         mismatches.join("\n")
     );
+}
+
+#[test]
+fn flags_and_scopes_are_cpython_s() {
+    let constants = ask_cpython("cpython_constants.py", &serde_json::json!(null));
+    let ours = [
+        Flags::DEF_GLOBAL,
+        Flags::DEF_LOCAL,
+        Flags::DEF_PARAM,
+        Flags::DEF_NONLOCAL,
+        Flags::USE,
+        Flags::DEF_FREE_CLASS,
+        Flags::DEF_IMPORT,
+        Flags::DEF_ANNOT,
+        Flags::DEF_COMP_ITER,
+        Flags::DEF_TYPE_PARAM,
+        Flags::DEF_COMP_CELL,
+    ];
+    let ours: serde_json::Map<String, serde_json::Value> = ours
+        .iter()
+        .map(|flag| (flag.to_string(), serde_json::json!(flag.bits())))
+        .collect();
+    assert_eq!(serde_json::Value::Object(ours), constants["flags"]);
+    assert_eq!(
+        serde_json::json!(Flags::DEF_BOUND.bits()),
+        constants["def_bound"]
+    );
+    let scopes = [
+        Scope::Local,
+        Scope::GlobalExplicit,
+        Scope::GlobalImplicit,
+        Scope::Free,
+        Scope::Cell,
+    ]
+    .map(Scope::name);
+    assert_eq!(serde_json::json!(scopes), constants["scopes"]);
 }

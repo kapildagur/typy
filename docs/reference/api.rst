@@ -75,7 +75,7 @@ The parser
 The resolver
 ------------
 
-The resolver, planned for 0.4, has its first name:
+The resolver, planned for 0.4, has its first names:
 
 .. list-table::
    :header-rows: 1
@@ -86,3 +86,5 @@ The resolver, planned for 0.4, has its first name:
    * - ``mangle``
      - A private name used in a class, as CPython reads it: ``_Account__balance``
        for ``__balance`` in ``class Account``
+   * - ``Flags``, ``Scope``
+     - What CPython's symbol table records of a name, and the scope it resolves to

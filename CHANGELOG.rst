@@ -14,6 +14,8 @@ Added
 - The resolver, ``typy-resolve``, starts with ``mangle``, which gives a private
   name used in a class as CPython reads it: ``__balance`` in ``class Account`` is
   ``_Account__balance``, and a name that ends with ``__`` or holds a dot is kept.
+- ``Flags`` holds what CPython's symbol table records of a name, its eleven flags
+  with CPython's names and bits, and ``Scope`` the five scopes a name resolves to.
 
 0.3.0 - 2026-12-05
 ------------------

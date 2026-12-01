@@ -7,7 +7,7 @@ Detailed design of the resolver
    * - Document
      - Detailed design of the resolver
    * - Version
-     - 0.2
+     - 0.3
    * - Status
      - Draft
    * - Owner
@@ -62,6 +62,7 @@ with modules and packages in 0.7 (MOD-01 onward); this crate reads one module.
      - The public API of section 3
    * - ``tests/oracle.rs``, ``tests/oracle/``
      - The oracle tests: ``cpython_mangle.py`` gives the names CPython mangles,
+       ``cpython_constants.py`` the flags and scopes of its symbol table,
        ``cpython_symtable.py`` dumps CPython's tables, ``cpython_compile.py`` gives
        ``compile()``'s errors, and ``cases/`` holds the sources CPython's ``Lib`` does
        not reach
@@ -122,9 +123,12 @@ lists its layers, which ``make layout-check`` enforces:
      - The facts of a name: ``DEF_GLOBAL``, ``DEF_LOCAL``, ``DEF_PARAM``,
        ``DEF_NONLOCAL``, ``USE``, ``DEF_FREE_CLASS``, ``DEF_IMPORT``, ``DEF_ANNOT``,
        ``DEF_COMP_ITER``, ``DEF_TYPE_PARAM`` and ``DEF_COMP_CELL``, CPython's names
+       and bits, and ``DEF_BOUND`` for any binding; a set, joined with ``|`` and asked
+       with ``contains`` and ``intersects``, and written as its names, ``DEF_LOCAL|USE``,
+       or ``-`` for none
    * - ``Scope``
-     - ``Local``, ``GlobalExplicit``, ``GlobalImplicit``, ``Free`` or ``Cell``;
-       non-exhaustive
+     - ``Local``, ``GlobalExplicit``, ``GlobalImplicit``, ``Free`` or ``Cell``, with
+       ``name()``, CPython's name of it, such as ``GLOBAL_IMPLICIT``; non-exhaustive
 
 An error is ``typy_parser::SyntaxError`` (ADR-0033), whose ``ErrorClass`` gains
 ``UnicodeEncodeError`` for a docstring that holds a lone surrogate. Its span is the
@@ -379,7 +383,8 @@ that keeps its table in a class's annotation.
    * - Requirement
      - Tests
    * - RES-01
-     - The table oracle over ``Lib`` and the committed cases
+     - The table oracle over ``Lib`` and the committed cases; the oracle of
+       constants, which fails when CPython's flags or scopes differ from the crate's
    * - RES-02
      - The error table's binding cases, and the error oracle
    * - RES-03

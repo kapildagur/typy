@@ -20,8 +20,10 @@
 //! and is marked deprecated with its replacement.
 
 mod mangle;
+mod table;
 
 #[cfg(test)]
 mod tests;
 
 pub use mangle::mangle;
+pub use table::{Flags, Scope};
