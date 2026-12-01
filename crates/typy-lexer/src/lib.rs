@@ -41,7 +41,7 @@ mod tests;
 
 pub use comments::CommentKind;
 pub use diagnostics::{
-    Decoded, Diagnostic, DiagnosticClass, DiagnosticKind, LiteralForm, Severity,
+    Decoded, Diagnostic, DiagnosticClass, DiagnosticKind, EscapeProblem, LiteralForm, Severity,
 };
 pub use interpolation::InterpolatedKind;
 pub use lexer::{Lexer, Tokens, tokenize};
@@ -49,5 +49,7 @@ pub use names::{Keyword, SoftKeyword};
 pub use numbers::{Integer, Number, NumberKind, decode_number};
 pub use operators::{Operator, OperatorGroup};
 pub use source::{LineIndex, MAX_SOURCE_LENGTH, Position, Source, SourceError, Span};
-pub use strings::{Quotes, StringPrefix};
+pub use strings::{
+    Quotes, StringPrefix, StringValue, Text, decode_interpolated_text, decode_string,
+};
 pub use token::{Token, TokenKind};

@@ -1,7 +1,16 @@
 //! String and bytes literals: prefixes, quotes, and where a literal ends (LR 2.5).
 
+mod character_names;
+mod escapes;
+mod named;
+mod text;
+mod value;
+
 #[cfg(test)]
 mod tests;
+
+pub use text::Text;
+pub use value::{StringValue, decode_interpolated_text, decode_string};
 
 use crate::diagnostics::DiagnosticKind;
 use crate::source::Cursor;

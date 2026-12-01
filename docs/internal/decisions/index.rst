@@ -7,7 +7,7 @@ Architecture decision records
    * - Document
      - Architecture decision records
    * - Version
-     - 0.5
+     - 0.6
    * - Status
      - Draft
    * - Owner
@@ -116,10 +116,14 @@ accepted record is not rewritten; a later record supersedes it.
      - 2026-12-01
    * - :doc:`ADR-0023 <0023-generate-unicode-names-and-normalization-tables-from-cpython>`
      - Generate Unicode names and normalization tables from CPython
-     - Accepted
+     - Superseded by ADR-0025
      - 2026-12-01
    * - :doc:`ADR-0024 <0024-decode-literal-values-with-functions-of-the-lexer>`
      - Decode literal values with functions of the lexer
+     - Accepted
+     - 2026-12-01
+   * - :doc:`ADR-0025 <0025-keep-character-names-as-sorted-lines-of-text>`
+     - Keep character names as sorted lines of text
      - Accepted
      - 2026-12-01
 

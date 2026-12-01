@@ -1,6 +1,6 @@
 //! Tests of diagnostic classes and messages; `tests/diagnostics.rs` checks them against CPython.
 
-use super::{Diagnostic, DiagnosticClass, DiagnosticKind, LiteralForm, Severity};
+use super::{Diagnostic, DiagnosticClass, DiagnosticKind, EscapeProblem, LiteralForm, Severity};
 use crate::interpolation::InterpolatedKind;
 use crate::source::Span;
 
@@ -273,4 +273,65 @@ fn a_diagnostic_reports_its_kind_span_severity_and_message() {
     assert_eq!(diagnostic.span(), Span::new(3, 4));
     assert_eq!(diagnostic.severity(), Severity::Error);
     assert_eq!(diagnostic.message(), "unmatched ')'");
+}
+
+#[test]
+fn messages_of_escapes_are_cpythons() {
+    let codec = |problem, start, end| DiagnosticKind::InvalidUnicodeEscape {
+        problem,
+        start,
+        end,
+    };
+    let prefix = "(unicode error) 'unicodeescape' codec can't decode bytes in position";
+    assert_messages(&[
+        (
+            DiagnosticKind::InvalidEscapeSequence('d'),
+            "\"\\d\" is an invalid escape sequence. Such sequences will not work in the future. Did you mean \"\\\\d\"? A raw string is also an option.",
+        ),
+        (
+            DiagnosticKind::InvalidOctalEscape(0o777),
+            "\"\\777\" is an invalid octal escape sequence. Such sequences will not work in the future. Did you mean \"\\\\777\"? A raw string is also an option.",
+        ),
+        (
+            DiagnosticKind::InvalidBytesHexEscape { position: 2 },
+            "(value error) invalid \\x escape at position 2",
+        ),
+        (
+            DiagnosticKind::NonAsciiBytes,
+            "bytes can only contain ASCII literal characters",
+        ),
+    ]);
+    for (kind, reason) in [
+        (
+            codec(EscapeProblem::Truncated('x'), 0, 3),
+            "0-2: truncated \\xXX escape",
+        ),
+        (
+            codec(EscapeProblem::Truncated('u'), 10, 14),
+            "10-13: truncated \\uXXXX escape",
+        ),
+        (
+            codec(EscapeProblem::Truncated('U'), 0, 6),
+            "0-5: truncated \\UXXXXXXXX escape",
+        ),
+        (
+            codec(EscapeProblem::IllegalCharacter, 0, 10),
+            "0-9: illegal Unicode character",
+        ),
+        (
+            codec(EscapeProblem::MalformedName, 0, 2),
+            "0-1: malformed \\N character escape",
+        ),
+        (
+            codec(EscapeProblem::UnknownName, 0, 14),
+            "0-13: unknown Unicode character name",
+        ),
+    ] {
+        assert_eq!(kind.to_string(), format!("{prefix} {reason}"));
+        assert_eq!(kind.class(), DiagnosticClass::SyntaxError);
+    }
+    assert_eq!(
+        DiagnosticKind::InvalidOctalEscape(0o400).class(),
+        DiagnosticClass::SyntaxWarning
+    );
 }

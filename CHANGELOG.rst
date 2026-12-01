@@ -25,3 +25,10 @@ Added
 - ``decode_number`` gives the value of a numeric literal: an ``Integer`` of any
   size, a float rounded as CPython rounds it, or an imaginary number. A decimal
   integer literal of more than 4300 digits is refused with CPython's message.
+- ``decode_string`` gives the value of a string or bytes literal, and
+  ``decode_interpolated_text`` that of the literal text of an f-string or a
+  t-string, with CPython's escapes, ``\N{...}`` names of Unicode 17.0.0 and their
+  aliases included. A ``str`` value is a ``Text``, which keeps surrogates as
+  CPython does. The lexer warns about an invalid escape, and refuses an escape
+  CPython's codecs refuse and a non-ASCII character in a bytes literal, with
+  CPython's messages.

@@ -4,7 +4,7 @@ ADR-0023: Generate Unicode names and normalization tables from CPython
 Status
 ------
 
-Accepted
+Superseded by ADR-0025
 
 Date
 ----

@@ -32,6 +32,7 @@ fn case(
 const ERROR: &str = "SyntaxError";
 const WARNING: &str = "SyntaxWarning";
 const INDENTATION: &str = "IndentationError";
+const INVALID_ESCAPE_Q: &str = "\"\\q\" is an invalid escape sequence. Such sequences will not work in the future. Did you mean \"\\\\q\"? A raw string is also an option.";
 const INVALID_ESCAPE_BEFORE_OPENING_BRACE: &str = "\"\\{\" is an invalid escape sequence. Such sequences will not work in the future. Did you mean \"\\\\{\"? A raw string is also an option.";
 
 /// Returns every case, grouped by the section of the Language Reference.
@@ -42,6 +43,7 @@ pub(crate) fn cases() -> Vec<Case> {
         names_and_characters(),
         numeric_literals(),
         literal_values(),
+        escapes(),
         string_literals(),
         interpolated_strings(),
     ]
@@ -279,6 +281,106 @@ fn literal_values() -> Vec<Case> {
             "invalid hexadecimal literal",
             [2, 6, 2, 6],
         ),
+    ]
+}
+
+/// Escapes of strings, which CPython decodes after its tokenizer's errors (DIA-14). A
+/// warning is placed at its escape, so only its line is CPython's (DIA-13).
+fn escapes() -> Vec<Case> {
+    vec![
+        case(
+            "x = '\\x4'\n",
+            ERROR,
+            "(unicode error) 'unicodeescape' codec can't decode bytes in position 0-2: truncated \\xXX escape",
+            [1, 5, 1, 10],
+        ),
+        case(
+            "x = '\u{e9}\\x4'\n",
+            ERROR,
+            "(unicode error) 'unicodeescape' codec can't decode bytes in position 10-12: truncated \\xXX escape",
+            [1, 5, 1, 11],
+        ),
+        case(
+            "x = '\\u12'\n",
+            ERROR,
+            "(unicode error) 'unicodeescape' codec can't decode bytes in position 0-3: truncated \\uXXXX escape",
+            [1, 5, 1, 11],
+        ),
+        case(
+            "x = '\\U00110000'\n",
+            ERROR,
+            "(unicode error) 'unicodeescape' codec can't decode bytes in position 0-9: illegal Unicode character",
+            [1, 5, 1, 17],
+        ),
+        case(
+            "x = '\\N{NOT A NAME}'\n",
+            ERROR,
+            "(unicode error) 'unicodeescape' codec can't decode bytes in position 0-13: unknown Unicode character name",
+            [1, 5, 1, 21],
+        ),
+        case(
+            "x = '\\N{BOM'\n",
+            ERROR,
+            "(unicode error) 'unicodeescape' codec can't decode bytes in position 0-5: malformed \\N character escape",
+            [1, 5, 1, 13],
+        ),
+        case(
+            "x = b'ab\\x4'\n",
+            ERROR,
+            "(value error) invalid \\x escape at position 2",
+            [1, 5, 1, 13],
+        ),
+        case(
+            "x = b'\u{e9}'\n",
+            ERROR,
+            "bytes can only contain ASCII literal characters",
+            [1, 5, 1, 9],
+        ),
+        case(
+            "x = f'\\x4{1}'\n",
+            ERROR,
+            "(unicode error) 'unicodeescape' codec can't decode bytes in position 0-2: truncated \\xXX escape",
+            [1, 7, 1, 10],
+        ),
+        case(
+            "x = '\\x4'\ny = 0x\n",
+            ERROR,
+            "invalid hexadecimal literal",
+            [2, 6, 2, 6],
+        ),
+        case("x = '\\q'\n", WARNING, INVALID_ESCAPE_Q, [1, 6, 1, 8]),
+        case(
+            "x = '\\777'\n",
+            WARNING,
+            "\"\\777\" is an invalid octal escape sequence. Such sequences will not work in the future. Did you mean \"\\\\777\"? A raw string is also an option.",
+            [1, 6, 1, 8],
+        ),
+        case(
+            "x = b'\\u1234'\n",
+            WARNING,
+            "\"\\u\" is an invalid escape sequence. Such sequences will not work in the future. Did you mean \"\\\\u\"? A raw string is also an option.",
+            [1, 5, 1, 7],
+        ),
+        case(
+            "x = '\u{e9}\\q'\n",
+            WARNING,
+            INVALID_ESCAPE_Q,
+            [1, 11, 1, 11],
+        ),
+        case(
+            "x = '''ab\ncd\\qe'''\n",
+            WARNING,
+            INVALID_ESCAPE_Q,
+            [2, 3, 2, 5],
+        ),
+        case(
+            "x = f'{1:\\q}'\n",
+            WARNING,
+            INVALID_ESCAPE_Q,
+            [1, 10, 1, 12],
+        ),
+        case("x = f'\\q{1}'\n", WARNING, INVALID_ESCAPE_Q, [1, 13, 1, 14]),
+        case("x = t'\\q{1}'\n", WARNING, INVALID_ESCAPE_Q, [1, 13, 1, 14]),
     ]
 }
 

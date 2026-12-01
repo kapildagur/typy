@@ -12,3 +12,4 @@ folder-modules = 20
 # Files allowed past a limit, each with its reason.
 [exceptions]
 "crates/typy-lexer/src/names/unicode_tables.rs" = "generated from CPython's Unicode data"
+"crates/typy-lexer/src/strings/character_names.rs" = "generated from CPython's Unicode names"

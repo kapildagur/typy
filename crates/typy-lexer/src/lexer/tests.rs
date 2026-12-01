@@ -552,3 +552,48 @@ fn a_long_literal_is_refused_only_when_it_is_a_well_formed_decimal_integer() {
         assert_eq!(diagnostics, expected, "{}", text.len());
     }
 }
+
+#[test]
+fn a_literal_is_decoded_only_where_it_can_hold_a_problem() {
+    for text in ["r'\\q'\n", "rb'\\q'\n", "'abc'\n", "f'\\{{x}}'\n"] {
+        let (_, diagnostics) = lexed(text);
+        assert!(
+            !diagnostics.iter().any(|kind| matches!(
+                kind,
+                DiagnosticKind::InvalidEscapeSequence(_) | DiagnosticKind::NonAsciiBytes
+            )),
+            "{text:?}: {diagnostics:?}"
+        );
+    }
+    let (_, diagnostics) = lexed("'\\x4\n");
+    assert_eq!(diagnostics.len(), 1);
+    assert!(matches!(
+        diagnostics[0],
+        DiagnosticKind::UnterminatedString { .. }
+    ));
+}
+
+#[test]
+fn an_escape_error_follows_the_errors_of_the_tokenizer() {
+    let (_, diagnostics) = lexed("x = b'\u{e9}'\ny = $\nz = '\\q'\n");
+    assert_eq!(
+        diagnostics,
+        [
+            DiagnosticKind::InvalidSyntax,
+            DiagnosticKind::InvalidEscapeSequence('q'),
+            DiagnosticKind::NonAsciiBytes
+        ]
+    );
+}
+
+#[test]
+fn an_escape_warning_of_f_string_text_follows_the_warning_about_its_brace() {
+    let (_, diagnostics) = lexed("x = f'\\q\\{1}'\n");
+    assert_eq!(
+        diagnostics,
+        [
+            DiagnosticKind::InvalidEscapeBeforeBrace('{'),
+            DiagnosticKind::InvalidEscapeSequence('q')
+        ]
+    );
+}

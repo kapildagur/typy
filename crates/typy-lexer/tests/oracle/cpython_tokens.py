@@ -6,8 +6,10 @@ Each PATH is a file or a directory searched for `*.py` files. For each file one 
 holds its path and either the reason it was skipped, or whether CPython parses it
 (`parses`, and the `error` it raises) and the tokens `tokenize` gives (`tokens`, a list
 of [type, start, end] with byte offsets, or `tokenize_error`), with the value of each
-number (`numbers`, a list of [start, value]). A value is ["integer", decimal digits],
-or ["float", bits] or ["imaginary", bits], the bits of the IEEE double as an integer.
+number (`numbers`, a list of [start, value]) and each string (`strings`, the same). A
+number's value is ["integer", decimal digits], or ["float", bits] or ["imaginary", bits],
+the bits of the IEEE double as an integer. A string's value is ["text", hex] of its
+UTF-8 bytes, surrogates each as three bytes, or ["bytes", hex].
 
 The tokens are put in the lexer's terms (ADR-0002): byte offsets instead of line and
 column; the newline CPython adds at the end of the input, and the tokens after it, at
@@ -109,8 +111,23 @@ def number_value(text: str) -> list[object] | None:
     return ["imaginary", bits(value.imag)]
 
 
-def cpython_tokens(text: str, bom: int) -> tuple[list[list[object]], list[list[object]]]:
-    """Returns the normalized tokens of `text`, and the value of each number."""
+def string_value(text: str) -> list[object] | None:
+    """Returns the value of the string literal `text`, exactly, or None if it has none."""
+    with warnings.catch_warnings():
+        warnings.simplefilter("ignore")
+        try:
+            value = ast.literal_eval(text)
+        except (SyntaxError, ValueError):
+            return None
+    if isinstance(value, str):
+        return ["text", value.encode("utf-8", "surrogatepass").hex()]
+    return ["bytes", value.hex()]
+
+
+def cpython_tokens(
+    text: str, bom: int
+) -> tuple[list[list[object]], list[list[object]], list[list[object]]]:
+    """Returns the normalized tokens of `text`, and the value of each number and string."""
     lines, starts = byte_offsets(text)
     end_of_text = len(text.encode("utf-8"))
 
@@ -122,6 +139,7 @@ def cpython_tokens(text: str, bom: int) -> tuple[list[list[object]], list[list[o
 
     raw = []
     numbers: list[list[object]] = []
+    strings: list[list[object]] = []
     for token in tokenize.generate_tokens(io.StringIO(text).readline):
         name = tokenize.tok_name[token.type]
         if name in {"NEWLINE", "NL"} and token.string == "":
@@ -131,6 +149,8 @@ def cpython_tokens(text: str, bom: int) -> tuple[list[list[object]], list[list[o
         raw.append([name, start + bom, end + bom])
         if name == "NUMBER":
             numbers.append([start + bom, number_value(token.string)])
+        elif name == "STRING":
+            strings.append([start + bom, string_value(token.string)])
 
     merged: list[list[object]] = []
     index = 0
@@ -147,7 +167,7 @@ def cpython_tokens(text: str, bom: int) -> tuple[list[list[object]], list[list[o
             end = raw[index][1]
         if start != end:
             merged.append([name, start, end])
-    return merged, numbers
+    return merged, numbers, strings
 
 
 def describe(path: pathlib.Path) -> dict[str, object]:
@@ -167,7 +187,7 @@ def describe(path: pathlib.Path) -> dict[str, object]:
         text = text[1:]
         bom = len(BYTE_ORDER_MARK.encode("utf-8"))
     try:
-        result["tokens"], result["numbers"] = cpython_tokens(text, bom)
+        result["tokens"], result["numbers"], result["strings"] = cpython_tokens(text, bom)
     except (SyntaxError, tokenize.TokenError) as error:
         result["tokenize_error"] = str(error)
     return result

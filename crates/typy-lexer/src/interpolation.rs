@@ -115,6 +115,11 @@ impl Interpolation {
     }
 
     /// Switches to the format specification after a field's `:`.
+    /// Returns whether the string's prefix holds `r`, so its text decodes no escape.
+    pub(crate) const fn is_raw(&self) -> bool {
+        self.raw
+    }
+
     pub(crate) fn start_format_specifier(&mut self) {
         self.in_literal = true;
         self.in_format_specifier = true;

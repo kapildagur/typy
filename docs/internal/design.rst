@@ -7,7 +7,7 @@ Detailed design of the lexer
    * - Document
      - Detailed design of the lexer
    * - Version
-     - 0.4
+     - 0.5
    * - Status
      - Draft
    * - Owner
@@ -370,9 +370,9 @@ so it reports a literal's errors and warnings in the order CPython finds them.
 
 Each returns ``Decoded<T>``: the value, and the diagnostics in the order found, placed
 in the source by ``start``, the offset of the text. An error is placed at the whole
-literal and a warning at its escape, from the backslash to the escape's end, as CPython
-places them. Where a literal has an error, its value is the value of the text without
-the faulty part, so a parser still builds a tree.
+literal, as CPython places it, and a warning at its escape, from the backslash to the
+escape's end, where CPython's column can fall outside the literal (DIA-13). Where a
+literal has an error, its value is empty, or zero for a number.
 
 8.1 Numbers
 ~~~~~~~~~~~
@@ -449,21 +449,37 @@ starts ``(unicode error) 'unicodeescape' codec can't decode bytes in position A-
 ``"\q" is an invalid escape sequence. Such sequences will not work in the future. Did
 you mean "\\q"? A raw string is also an option.``
 
+Only the first invalid escape of a literal is warned about, as CPython's codecs record
+only the first. CPython hands its codec a view of the text in which each non-ASCII
+character is the ten bytes of a ``\U`` escape, and a backslash before one, or at the
+end, is ``\u005c``; a backslash and the character after it are copied together. The
+positions in a message count the bytes of that view, so ``strings/escapes.rs`` counts
+them as it decodes, and a backslash before a non-ASCII character stays a backslash.
+
+The literal text of an f-string or a t-string is decoded in the pieces CPython decodes:
+each ends after the first brace of a ``{{`` or ``}}``, whose second brace belongs to no
+piece. An error is placed at its piece, and counts the bytes from the piece's start. A
+backslash before a brace is not warned about again, since the lexer warns about it
+(FTS-03).
+
 The lexer decodes a string while lexing only when it can hold a problem: a backslash in
 a literal that is not raw, or a non-ASCII character in a bytes literal. Every other
-literal is valid as it stands, and lexing it decodes nothing.
+literal is valid as it stands, and lexing it decodes nothing. A warning joins the other
+diagnostics in the order found, and an error follows every error of the tokenizer, as in
+CPython (DIA-14).
 
 8.3 Character names
 ~~~~~~~~~~~~~~~~~~~
 
-``strings/character_names.rs`` is generated from CPython 3.15 (ADR-0023). It holds a
-sorted dictionary of the words of the names, each name as the indices of its words,
-sorted, and the aliases of ``NameAliases.txt`` for Unicode 17.0.0. A lookup splits the
-name into words, finds each word, and finds the sequence of indices, case-insensitively,
-as ``unicodedata.lookup`` does. Names that Unicode derives from the code point, such
+``strings/character_names.rs`` is generated from CPython 3.15 (ADR-0025). It holds the
+names CPython stores, and the aliases of ``NameAliases.txt`` for Unicode 17.0.0, each a
+sorted string of ``NAME;HEX`` lines. ``strings/named.rs`` upper-cases the ASCII letters
+of a name, as ``unicodedata.lookup`` does, and bisects the bytes of each string, reading
+the line each probe lands in. Names that Unicode derives from the code point, such
 as ``CJK UNIFIED IDEOGRAPH-4E00`` and ``TANGUT IDEOGRAPH-17000``, are matched against
-the ranges and prefixes the table lists, and the Hangul syllables are composed from
-their jamo, as CPython computes them. A named sequence is not a character, and
+the ranges and prefixes the table lists, the digits written as CPython writes them, so
+``CJK UNIFIED IDEOGRAPH-04E00`` names nothing; the Hangul syllables are composed from
+the short names of their jamo, as CPython composes them. A named sequence is not a character, and
 ``\N{...}`` refuses it, as CPython does.
 
 8.4 Normalized names
@@ -617,6 +633,18 @@ Entry and exit: a change enters review when ``make check`` passes, and is done w
        ``a_float_is_rounded_as_cpython_rounds_it``,
        ``every_radix_reads_the_value_decimal_writes``,
        ``standard_library_tokenizes_as_cpython_does``
+   * - STR-03
+     - ``only_the_first_invalid_escape_warns``,
+       ``each_piece_warns_about_its_first_invalid_escape_but_a_brace``,
+       ``every_name_and_alias_of_the_table_is_found``,
+       ``standard_library_tokenizes_as_cpython_does``
+   * - STR-05
+     - ``hexadecimal_escapes_give_any_code_point_surrogates_included``,
+       ``a_surrogate_pair_stays_two_code_points``
+   * - STR-06
+     - ``codec_errors_count_the_bytes_of_cpythons_view``,
+       ``a_non_ascii_character_in_bytes_is_refused_raw_or_not``,
+       ``diagnostic_cases_are_what_cpython_reports``
    * - NUM-04
      - ``a_decimal_integer_of_more_than_4300_digits_is_refused_at_the_literal``,
        ``the_limit_counts_decimal_digits_without_underscores_or_leading_zeros``,

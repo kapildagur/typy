@@ -7,7 +7,7 @@ Software requirements specification
    * - Document
      - Software requirements specification
    * - Version
-     - 0.7
+     - 0.8
    * - Status
      - Draft
    * - Owner

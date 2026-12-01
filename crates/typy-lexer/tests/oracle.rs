@@ -3,12 +3,15 @@
 //! These tests run CPython: `TYPY_ORACLE_PYTHON` names it, `python3.15` by default, as the
 //! development container provides. `make test-int` runs them.
 
+use std::fmt::Write as _;
 use std::io::{BufRead, BufReader};
 use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};
 
 use serde_json::Value;
-use typy_lexer::{Number, Severity, Source, TokenKind, decode_number, tokenize};
+use typy_lexer::{
+    Number, Severity, Source, StringValue, TokenKind, decode_number, decode_string, tokenize,
+};
 
 /// The CPython the lexer follows.
 fn python() -> String {
@@ -114,39 +117,53 @@ fn expected_tokens(record: &Value) -> Vec<(String, u32, u32)> {
         .collect()
 }
 
-/// Returns the value of each number the lexer reads in `text`, in the oracle's terms.
-fn number_values(text: &str) -> Vec<Value> {
+/// Returns the value of each number and each string in `text`, in the oracle's terms.
+fn literal_values(text: &str) -> (Vec<Value>, Vec<Value>) {
     let source = Source::new(text).expect("a source within the limits");
-    tokenize(&source)
-        .tokens()
-        .iter()
-        .filter(|token| matches!(token.kind(), TokenKind::Number(_)))
-        .map(|token| {
-            let start = token.span().start();
-            let value = match decode_number(source.slice(token.span()), start)
-                .into_parts()
-                .0
-            {
-                Number::Integer(integer) => serde_json::json!(["integer", integer.to_string()]),
-                Number::Float(float) => serde_json::json!(["float", float.to_bits()]),
-                Number::Imaginary(float) => serde_json::json!(["imaginary", float.to_bits()]),
-            };
-            serde_json::json!([start, value])
-        })
-        .collect()
+    let mut numbers = Vec::new();
+    let mut strings = Vec::new();
+    for token in tokenize(&source).tokens() {
+        let start = token.span().start();
+        let literal = source.slice(token.span());
+        match token.kind() {
+            TokenKind::Number(_) => {
+                let value = match decode_number(literal, start).into_parts().0 {
+                    Number::Integer(integer) => serde_json::json!(["integer", integer.to_string()]),
+                    Number::Float(float) => serde_json::json!(["float", float.to_bits()]),
+                    Number::Imaginary(float) => serde_json::json!(["imaginary", float.to_bits()]),
+                };
+                numbers.push(serde_json::json!([start, value]));
+            }
+            TokenKind::String(..) => {
+                let value = match decode_string(literal, start).into_parts().0 {
+                    StringValue::Text(text) => serde_json::json!(["text", hex(text.as_bytes())]),
+                    StringValue::Bytes(bytes) => serde_json::json!(["bytes", hex(&bytes)]),
+                };
+                strings.push(serde_json::json!([start, value]));
+            }
+            _ => {}
+        }
+    }
+    (numbers, strings)
 }
 
-/// Describes the first number whose value differs from CPython's.
-fn number_difference(text: &str, record: &Value) -> Option<String> {
-    let expected = record["numbers"].as_array().expect("numbers");
-    let actual = number_values(text);
+fn hex(bytes: &[u8]) -> String {
+    bytes.iter().fold(String::new(), |mut text, byte| {
+        write!(text, "{byte:02x}").expect("writing to a String");
+        text
+    })
+}
+
+/// Describes the first literal whose value differs from CPython's.
+fn value_difference(kind: &str, actual: &[Value], expected: &Value) -> Option<String> {
+    let expected = expected.as_array().expect("a list of values");
     let index = actual
         .iter()
         .zip(expected)
         .position(|(left, right)| left != right)
         .or_else(|| (actual.len() != expected.len()).then(|| actual.len().min(expected.len())))?;
     Some(format!(
-        "number {index}\n    lexer:   {:?}\n    CPython: {:?}",
+        "{kind} {index}\n    lexer:   {:?}\n    CPython: {:?}",
         actual.get(index),
         expected.get(index)
     ))
@@ -225,7 +242,12 @@ fn compare(verdicts: &[Verdict], corpus: Corpus) -> (usize, Vec<String>) {
             failures.push(format!("{}: {difference}", verdict.path.display()));
             continue;
         }
-        if let Some(difference) = number_difference(&text, &verdict.record) {
+        let (numbers, strings) = literal_values(&text);
+        let differences = [
+            value_difference("number", &numbers, &verdict.record["numbers"]),
+            value_difference("string", &strings, &verdict.record["strings"]),
+        ];
+        if let Some(difference) = differences.into_iter().flatten().next() {
             failures.push(format!("{}: {difference}", verdict.path.display()));
         }
     }

@@ -7,7 +7,7 @@ CPYTHON_SOURCES := .cache/cpython-3.15.2
 ORACLE := env TYPY_ORACLE_PYTHON=$(PYTHON) TYPY_ORACLE_CORPUS=$(HERE)/$(CPYTHON_SOURCES)
 EXAMPLES := $(basename $(notdir $(wildcard examples/*.rs)))
 
-.PHONY: test examples test-int bench coverage unicode-tables tables-check cpython-sources check clean
+.PHONY: test examples test-int bench coverage unicode-tables tables-check name-aliases cpython-sources check clean
 
 test: dev examples ## Run the unit, property and diagnostics tests, the doc tests and the examples
 	@$(EXEC) cargo test -p typy-lexer --locked --lib --test properties --test diagnostics
@@ -32,16 +32,23 @@ coverage: dev cpython-sources ## Measure coverage of every test; fail unless eve
 	@$(EXEC) sh -c 'cargo +$(NIGHTLY) llvm-cov report -p typy-lexer --branch --json --summary-only \
 		| $(PYTHON) ../../make/check-branch-coverage.py 100'
 
-unicode-tables: dev ## Write the name tables from CPython 3.15's Unicode data (ADR-0004)
-	@$(EXEC) $(PYTHON) scripts/generate-unicode-tables.py src/names/unicode_tables.rs
+NAME_ALIASES := .cache/ucd-17.0.0/NameAliases.txt
 
-tables-check: dev ## Fail when the committed name tables differ from CPython 3.15's
+unicode-tables: dev name-aliases ## Write the Unicode tables from CPython 3.15's data (ADR-0004, ADR-0025)
+	@$(EXEC) $(PYTHON) scripts/generate-unicode-tables.py src/names/unicode_tables.rs
+	@$(EXEC) $(PYTHON) scripts/generate-character-names.py $(NAME_ALIASES) src/strings/character_names.rs
+
+tables-check: dev name-aliases ## Fail when a committed Unicode table differs from CPython 3.15's
 	@$(EXEC) $(PYTHON) scripts/generate-unicode-tables.py --check src/names/unicode_tables.rs
+	@$(EXEC) $(PYTHON) scripts/generate-character-names.py --check $(NAME_ALIASES) src/strings/character_names.rs
+
+name-aliases: ## Fetch Unicode 17.0.0's NameAliases.txt, which the names table reads, once
+	@scripts/fetch-name-aliases.sh
 
 cpython-sources: ## Fetch the CPython 3.15.2 sources the oracle tests read, once
 	@scripts/fetch-cpython-sources.sh
 
 check: test tables-check ## Run the lexer's part of the commit gate
 
-clean: ## Remove the fetched CPython sources
+clean: ## Remove the fetched CPython sources and Unicode data
 	rm -rf .cache

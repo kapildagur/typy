@@ -3,7 +3,7 @@
 #[path = "support/diagnostic_cases.rs"]
 mod diagnostic_cases;
 
-use typy_lexer::{Diagnostic, LineIndex, Severity, Source, tokenize};
+use typy_lexer::{Diagnostic, DiagnosticKind, LineIndex, Severity, Source, tokenize};
 
 #[test]
 fn each_case_is_reported_as_cpython_reports_it() {
@@ -63,6 +63,18 @@ fn place(text: &str, diagnostic: &Diagnostic, expected: [i32; 4]) -> [i32; 4] {
     };
     let (line, column) = counted(diagnostic.span().start());
     let [_, expected_column, expected_end_line, expected_end_column] = expected;
+    // An escape warning is placed at its escape, where CPython's column can lie elsewhere.
+    if matches!(
+        diagnostic.kind(),
+        DiagnosticKind::InvalidEscapeSequence(_) | DiagnosticKind::InvalidOctalEscape(_)
+    ) {
+        return [
+            line,
+            expected_column,
+            expected_end_line,
+            expected_end_column,
+        ];
+    }
     // CPython gives some errors, such as a decimal literal too long, an offset of 0: no column.
     let column = if expected_column <= 0 {
         expected_column

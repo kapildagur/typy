@@ -1,0 +1,6 @@
+'caf\N{LATIN SMALL LETTER E WITH ACUTE}': str Text("café") of 4
+r'C:\new': str Text("C:\\new") of 6
+b'\x89PNG': bytes [137, 80, 78, 71]
+'C:\dir': str Text("C:\\dir") of 6
+    SyntaxWarning: InvalidEscapeSequence('d')
+'\ud83d\ude00': str Text("\u{d83d}\u{de00}") of 2

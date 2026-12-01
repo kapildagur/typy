@@ -165,7 +165,7 @@
      - M
      - 0.1
    * - STR-03
-     - The lexer shall decode the escape sequences of string and bytes literals and of the literal text of f-strings and t-strings, ``\N{...}`` taking every name and alias of Unicode 17.0.0 that CPython 3.15 takes, and shall report an invalid escape with CPython's ``SyntaxWarning`` at the escape (LR 2.5.4, ADR-0023, ADR-0024).
+     - The lexer shall decode the escape sequences of string and bytes literals and of the literal text of f-strings and t-strings, ``\N{...}`` taking every name and alias of Unicode 17.0.0 that CPython 3.15 takes, and shall report an invalid escape with CPython's ``SyntaxWarning`` at the escape (LR 2.5.4, ADR-0024, ADR-0025).
      - M
      - 0.2
    * - STR-04
@@ -269,7 +269,7 @@
      - M
      - 0.1
    * - DIA-13
-     - Each lexical error and warning shall start at the line CPython's ``SyntaxError`` gives as ``lineno`` and, where it gives one, the column it gives as ``offset``, and shall end at its ``end_lineno`` and ``end_offset`` where CPython gives an end after the start; a warning, which carries no place, shall take the place CPython gives it raised as an error.
+     - Each lexical error and warning shall start at the line CPython's ``SyntaxError`` gives as ``lineno`` and, where it gives one, the column it gives as ``offset``, and shall end at its ``end_lineno`` and ``end_offset`` where CPython gives an end after the start; a warning, which carries no place, shall take the place CPython gives it raised as an error, except that a warning about an invalid escape shall span its escape, since CPython's column for it can fall outside the literal.
      - M
      - 0.2
    * - DIA-14

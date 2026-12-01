@@ -1,7 +1,7 @@
 //! Quoted literals: strings, f-strings and t-strings (LR 2.5).
 
 use super::Lexer;
-use crate::diagnostics::DiagnosticKind;
+use crate::diagnostics::{Diagnostic, DiagnosticKind, Severity};
 use crate::interpolation::{InterpolatedKind, Interpolation, LiteralEnd, MAX_NESTED_STRINGS};
 use crate::source::{Cursor, Span};
 use crate::strings::{self, Quotes, StringEnd, StringPrefix};
@@ -20,6 +20,11 @@ impl<'text> Lexer<'text> {
                 InterpolatedKind::TString => TokenKind::TStringMiddle,
             };
             self.push(middle, self.cursor.span_from(start));
+            let text = self.cursor.text_from(start);
+            if !interpolation.is_raw() && text.contains('\\') {
+                let decoded = strings::decode_interpolated_text(text, start, false);
+                self.report_decoded(decoded.into_parts().1);
+            }
         }
         match end {
             LiteralEnd::Quotes => {
@@ -56,6 +61,25 @@ impl<'text> Lexer<'text> {
             TokenKind::String(prefix, quotes),
             self.cursor.span_from(start),
         );
+        let text = self.cursor.text_from(start);
+        let escapes = !prefix.is_raw() && text.contains('\\');
+        let non_ascii_bytes = prefix.is_bytes() && !text.is_ascii();
+        if matches!(end, StringEnd::Closed) && (escapes || non_ascii_bytes) {
+            let decoded = strings::decode_string(text, start);
+            self.report_decoded(decoded.into_parts().1);
+        }
+    }
+
+    /// Reports what decoding a literal found: a warning in the order found, an error after
+    /// the tokenizer's errors, as CPython reports it (DIA-14).
+    fn report_decoded(&mut self, diagnostics: Vec<Diagnostic>) {
+        for diagnostic in diagnostics {
+            if diagnostic.severity() == Severity::Error {
+                self.literal_errors.push(diagnostic);
+            } else {
+                self.diagnostics.push(diagnostic);
+            }
+        }
     }
 
     /// Returns whether an unterminated string's quotes are those of the f-string or t-string

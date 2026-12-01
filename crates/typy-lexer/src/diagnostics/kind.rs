@@ -80,6 +80,28 @@ pub enum DiagnosticKind {
     TooManyNestedInterpolatedStrings,
     /// `\{` or `\}` in an f-string or t-string that is not raw.
     InvalidEscapeBeforeBrace(char),
+    /// A backslash before a character that starts no escape, such as `\q`, which CPython
+    /// keeps as written; the first such escape of a literal is reported.
+    InvalidEscapeSequence(char),
+    /// An octal escape past `\377`, such as `\777`, by its value.
+    InvalidOctalEscape(u16),
+    /// An escape of a `str` literal that CPython's `unicodeescape` codec refuses.
+    InvalidUnicodeEscape {
+        /// What is wrong with the escape.
+        problem: EscapeProblem,
+        /// The byte offset of its backslash in CPython's view of the literal's text, in
+        /// which each non-ASCII character is the ten bytes of a `\U` escape.
+        start: u32,
+        /// The offset after the last byte the codec read.
+        end: u32,
+    },
+    /// A `\x` escape of a bytes literal without two hexadecimal digits.
+    InvalidBytesHexEscape {
+        /// The offset of its backslash in the literal's text.
+        position: u32,
+    },
+    /// A character past U+007F in a bytes literal.
+    NonAsciiBytes,
     /// A backslash followed by anything but a newline, outside a string.
     UnexpectedCharacterAfterLineContinuation,
     /// A backslash and a newline at the end of the input.
@@ -112,9 +134,10 @@ impl DiagnosticKind {
     #[must_use]
     pub const fn class(self) -> DiagnosticClass {
         match self {
-            Self::LiteralFollowedByKeyword(_) | Self::InvalidEscapeBeforeBrace(_) => {
-                DiagnosticClass::SyntaxWarning
-            }
+            Self::LiteralFollowedByKeyword(_)
+            | Self::InvalidEscapeBeforeBrace(_)
+            | Self::InvalidEscapeSequence(_)
+            | Self::InvalidOctalEscape(_) => DiagnosticClass::SyntaxWarning,
             Self::TooManyIndentationLevels | Self::InconsistentDedent => {
                 DiagnosticClass::IndentationError
             }
@@ -176,7 +199,24 @@ impl fmt::Display for DiagnosticKind {
             Self::TooManyNestedInterpolatedStrings => {
                 "too many nested f-strings or t-strings".into()
             }
-            Self::InvalidEscapeBeforeBrace(brace) => invalid_escape_before_brace(brace).into(),
+            Self::InvalidEscapeBeforeBrace(character) | Self::InvalidEscapeSequence(character) => {
+                invalid_escape(character).into()
+            }
+            Self::InvalidOctalEscape(value) => invalid_octal_escape(value).into(),
+            Self::InvalidUnicodeEscape {
+                problem,
+                start,
+                end,
+            } => format!(
+                "(unicode error) 'unicodeescape' codec can't decode bytes in position {start}-{}: {}",
+                end.saturating_sub(1),
+                problem.reason()
+            )
+            .into(),
+            Self::InvalidBytesHexEscape { position } => {
+                format!("(value error) invalid \\x escape at position {position}").into()
+            }
+            Self::NonAsciiBytes => "bytes can only contain ASCII literal characters".into(),
             Self::UnexpectedCharacterAfterLineContinuation => {
                 "unexpected character after line continuation character".into()
             }
@@ -253,11 +293,50 @@ fn newline_in_format_specifier(kind: InterpolatedKind) -> String {
     )
 }
 
-fn invalid_escape_before_brace(brace: char) -> String {
+fn invalid_escape(character: char) -> String {
     format!(
-        "\"\\{brace}\" is an invalid escape sequence. Such sequences will not work in the \
-         future. Did you mean \"\\\\{brace}\"? A raw string is also an option."
+        "\"\\{character}\" is an invalid escape sequence. Such sequences will not work in the \
+         future. Did you mean \"\\\\{character}\"? A raw string is also an option."
     )
+}
+
+fn invalid_octal_escape(value: u16) -> String {
+    format!(
+        "\"\\{value:o}\" is an invalid octal escape sequence. Such sequences will not work in \
+         the future. Did you mean \"\\\\{value:o}\"? A raw string is also an option."
+    )
+}
+
+/// What makes an escape of a `str` literal one CPython's `unicodeescape` codec refuses.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+pub enum EscapeProblem {
+    /// A `\x`, `\u` or `\U` escape, by its letter, with too few hexadecimal digits.
+    Truncated(char),
+    /// A `\u` or `\U` escape of a code point past U+10FFFF.
+    IllegalCharacter,
+    /// A `\N` without a name in braces.
+    MalformedName,
+    /// A `\N{...}` of a name that is no character's.
+    UnknownName,
+}
+
+impl EscapeProblem {
+    /// Returns the reason CPython's codec gives.
+    fn reason(self) -> String {
+        match self {
+            Self::Truncated(letter) => {
+                let digits = match letter {
+                    'x' => 2,
+                    'u' => 4,
+                    _ => 8,
+                };
+                format!("truncated \\{letter}{} escape", "X".repeat(digits))
+            }
+            Self::IllegalCharacter => "illegal Unicode character".to_owned(),
+            Self::MalformedName => "malformed \\N character escape".to_owned(),
+            Self::UnknownName => "unknown Unicode character name".to_owned(),
+        }
+    }
 }
 
 fn mismatched_bracket(closing: char, opening: char, opening_line: Option<u32>) -> String {

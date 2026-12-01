@@ -5,8 +5,8 @@ mod kind;
 #[cfg(test)]
 mod tests;
 
-pub use kind::DiagnosticKind;
 pub(crate) use kind::MAX_DECIMAL_DIGITS;
+pub use kind::{DiagnosticKind, EscapeProblem};
 
 use crate::source::Span;
 

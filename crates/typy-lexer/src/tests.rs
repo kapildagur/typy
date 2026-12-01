@@ -1,12 +1,13 @@
 //! Tests of the crate root: the public API is exactly the names the reference documents.
 
 /// The names the crate root exports, which section 3 of the detailed design documents.
-const PUBLIC_NAMES: [&str; 29] = [
+const PUBLIC_NAMES: [&str; 34] = [
     "CommentKind",
     "Decoded",
     "Diagnostic",
     "DiagnosticClass",
     "DiagnosticKind",
+    "EscapeProblem",
     "Integer",
     "InterpolatedKind",
     "Keyword",
@@ -26,10 +27,14 @@ const PUBLIC_NAMES: [&str; 29] = [
     "SourceError",
     "Span",
     "StringPrefix",
+    "StringValue",
+    "Text",
     "Token",
     "TokenKind",
     "Tokens",
+    "decode_interpolated_text",
     "decode_number",
+    "decode_string",
     "tokenize",
 ];
 
