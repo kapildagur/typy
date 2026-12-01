@@ -69,6 +69,10 @@ every crate. A crate's own tasks are in its ``Makefile``: run
      - A shell in the development container
    * - ``make image``
      - Builds the development image again
+   * - ``make sweep``
+     - Removes the incremental caches no build wrote for ``SWEEP_DAYS`` days, 7
+       unless given; ``SWEEP_DAYS=0`` removes all. A removed cache costs one slower
+       build of its crate, so this frees space without a full rebuild
 
 Repository layout
 -----------------
