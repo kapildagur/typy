@@ -1,0 +1,264 @@
+"""Writes the parser's syntax tree from CPython's description of its ast module (ADR-0027).
+
+Usage: generate-ast.py [--check] ASDL OUTPUT
+
+`make parser` in the parser's folder runs it. `--check` compares the tree with the
+committed file and fails when they differ.
+
+ASDL types become Rust types as follows. A sum type whose constructors have no fields
+is a `Copy` enum. A sum type of one constructor is that constructor's struct. Any other
+sum type is an enum whose variants hold one struct each, named after the type and the
+constructor, as `StmtExpr` for `Expr` of `stmt`, since `stmt` has a constructor named
+like the type `expr`. A product type is a struct. A field of a type of the tree is
+boxed, an optional field is an `Option`, a sequence a `Vec`, and the attributes `lineno`,
+`col_offset`, `end_lineno` and `end_col_offset` are one `span`.
+"""
+
+from __future__ import annotations
+
+import argparse
+import pathlib
+import re
+import sys
+from dataclasses import dataclass
+
+__all__ = ["main"]
+
+BUILTINS = {
+    "identifier": "Identifier",
+    "string": "String",
+    "int": "i32",
+    "constant": "ConstantValue",
+}
+RUST_KEYWORDS = {"type", "match", "async", "await", "in", "for", "if", "else"}
+TOKEN = re.compile(r"\s*(?:(--[^\n]*)|([A-Za-z_][A-Za-z0-9_]*)|(\?\*|[=|(),?*{}]))")
+
+
+@dataclass(frozen=True)
+class Field:
+    """A field: its ASDL type, its name, and whether it is optional, a sequence or both."""
+
+    type: str
+    name: str
+    optional: bool
+    sequence: bool
+
+
+@dataclass(frozen=True)
+class Constructor:
+    name: str
+    fields: tuple[Field, ...]
+
+
+@dataclass(frozen=True)
+class Definition:
+    """A type: a product when it has no constructors, and its attributes."""
+
+    name: str
+    constructors: tuple[Constructor, ...]
+    fields: tuple[Field, ...]
+    attributes: tuple[Field, ...]
+
+    @property
+    def is_product(self) -> bool:
+        return not self.constructors
+
+    @property
+    def is_simple(self) -> bool:
+        return bool(self.constructors) and not self.attributes and all(
+            not constructor.fields for constructor in self.constructors
+        )
+
+
+def tokens(text: str) -> list[str]:
+    """Returns the tokens of an ASDL text, without its comments."""
+    found = []
+    position = 0
+    while position < len(text):
+        match = TOKEN.match(text, position)
+        if match is None:
+            if text[position:].strip():
+                raise ValueError(f"unexpected ASDL text at {position}: {text[position:position + 20]!r}")
+            break
+        position = match.end()
+        word = match.group(2) or match.group(3)
+        if word:
+            found.append(word)
+    return found
+
+
+class Reader:
+    """Reads the definitions of an ASDL module from its tokens."""
+
+    def __init__(self, words: list[str]) -> None:
+        self.words = words
+        self.index = 0
+
+    def peek(self) -> str | None:
+        return self.words[self.index] if self.index < len(self.words) else None
+
+    def take(self, expected: str | None = None) -> str:
+        word = self.words[self.index]
+        if expected is not None and word != expected:
+            raise ValueError(f"expected {expected!r}, found {word!r}")
+        self.index += 1
+        return word
+
+    def module(self) -> list[Definition]:
+        self.take("module")
+        self.take()
+        self.take("{")
+        definitions = []
+        while self.peek() != "}":
+            definitions.append(self.definition())
+        self.take("}")
+        return definitions
+
+    def fields(self) -> tuple[Field, ...]:
+        self.take("(")
+        found = []
+        while True:
+            kind = self.take()
+            marker = self.peek()
+            optional = marker in {"?", "?*"}
+            sequence = marker in {"*", "?*"}
+            if marker in {"?", "*", "?*"}:
+                self.take()
+            found.append(Field(kind, self.take(), optional, sequence))
+            if self.take() == ")":
+                return tuple(found)
+
+    def attributes(self) -> tuple[Field, ...]:
+        if self.peek() != "attributes":
+            return ()
+        self.take()
+        return self.fields()
+
+    def definition(self) -> Definition:
+        name = self.take()
+        self.take("=")
+        if self.peek() == "(":
+            fields = self.fields()
+            return Definition(name, (), fields, self.attributes())
+        constructors = []
+        while True:
+            constructor = self.take()
+            fields = self.fields() if self.peek() == "(" else ()
+            constructors.append(Constructor(constructor, fields))
+            if self.peek() != "|":
+                break
+            self.take()
+        return Definition(name, tuple(constructors), (), self.attributes())
+
+
+def camel(name: str) -> str:
+    """Returns an ASDL type name in Rust's case: `type_param` becomes `TypeParam`."""
+    return "".join(part[:1].upper() + part[1:] for part in name.split("_"))
+
+
+class Writer:
+    """Writes the Rust types of the definitions."""
+
+    def __init__(self, definitions: list[Definition]) -> None:
+        self.definitions = {definition.name: definition for definition in definitions}
+
+    def type_name(self, asdl: str) -> str:
+        if asdl in BUILTINS:
+            return BUILTINS[asdl]
+        definition = self.definitions[asdl]
+        if len(definition.constructors) == 1:
+            return definition.constructors[0].name
+        return camel(asdl)
+
+    def field_type(self, field: Field) -> str:
+        name = self.type_name(field.type)
+        node = field.type not in BUILTINS and not self.definitions[field.type].is_simple
+        if field.sequence:
+            return f"Vec<Option<{name}>>" if field.optional else f"Vec<{name}>"
+        if node:
+            name = f"Box<{name}>"
+        return f"Option<{name}>" if field.optional else name
+
+    def structure(self, name: str, description: str, fields: tuple[Field, ...], spanned: bool) -> str:
+        lines = [
+            f"/// {description}",
+            "#[derive(Debug, Clone, PartialEq)]",
+            f"pub struct {name} {{",
+        ]
+        for field in fields:
+            field_name = f"r#{field.name}" if field.name in RUST_KEYWORDS else field.name
+            lines.append(f"    pub {field_name}: {self.field_type(field)},")
+        if spanned:
+            lines.append("    pub span: Span,")
+        lines.append("}")
+        return "\n".join(lines)
+
+    def definition(self, definition: Definition) -> list[str]:
+        name = camel(definition.name)
+        spanned = bool(definition.attributes)
+        if definition.is_product:
+            return [self.structure(name, f"`{definition.name}` of CPython's `ast`.", definition.fields, spanned)]
+        if definition.is_simple:
+            variants = "\n".join(f"    {constructor.name}," for constructor in definition.constructors)
+            return [
+                f"/// `{definition.name}` of CPython's `ast`.\n"
+                "#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]\n"
+                f"pub enum {name} {{\n{variants}\n}}"
+            ]
+        if len(definition.constructors) == 1:
+            constructor = definition.constructors[0]
+            description = f"`{constructor.name}`, the one `{definition.name}` of CPython's `ast`."
+            return [self.structure(constructor.name, description, constructor.fields, spanned)]
+        variants = "\n".join(
+            f"    {constructor.name}({name}{constructor.name}),"
+            for constructor in definition.constructors
+        )
+        parts = [
+            f"/// `{definition.name}` of CPython's `ast`.\n"
+            "#[derive(Debug, Clone, PartialEq)]\n"
+            f"pub enum {name} {{\n{variants}\n}}"
+        ]
+        for constructor in definition.constructors:
+            description = f"`{constructor.name}`, a `{definition.name}` of CPython's `ast`."
+            parts.append(self.structure(f"{name}{constructor.name}", description, constructor.fields, spanned))
+        return parts
+
+
+def render(asdl: pathlib.Path) -> str:
+    """Returns the whole generated module."""
+    definitions = Reader(tokens(asdl.read_text(encoding="utf-8"))).module()
+    writer = Writer(definitions)
+    header = (
+        "//! The nodes of CPython's `ast` module (ADR-0027).\n"
+        "//!\n"
+        "//! Generated by `scripts/generate-ast.py` from `grammar/Python.asdl`, CPython 3.15.2's.\n"
+        "//! `make parser` writes it again.\n"
+        "\n"
+        "use typy_lexer::Span;\n"
+        "\n"
+        "use super::{ConstantValue, Identifier};\n"
+    )
+    parts = [part for definition in definitions for part in writer.definition(definition)]
+    return header + "\n" + "\n\n".join(parts) + "\n"
+
+
+def main() -> int:
+    """Writes or checks the tree; returns the exit status."""
+    parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    parser.add_argument("--check", action="store_true", help="fail when the file differs")
+    parser.add_argument("asdl", type=pathlib.Path)
+    parser.add_argument("output", type=pathlib.Path)
+    arguments = parser.parse_args()
+    text = render(arguments.asdl)
+    if arguments.check:
+        if arguments.output.read_text(encoding="utf-8") != text:
+            print(f"{arguments.output} differs from {arguments.asdl}; run make parser")
+            return 1
+        return 0
+    arguments.output.parent.mkdir(parents=True, exist_ok=True)
+    arguments.output.write_text(text, encoding="utf-8")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

@@ -4,7 +4,12 @@
 include make/common.mk
 
 CRATES := $(patsubst %/Makefile,%,$(wildcard crates/*/Makefile))
-in_each_crate = for crate in $(CRATES); do $(MAKE) --no-print-directory -C $$crate $(1) || exit 1; done
+# Runs a task in each crate whose Makefile defines it.
+in_each_crate = for crate in $(CRATES); do \
+	if grep -q '^$(1):' $$crate/Makefile; then \
+		$(MAKE) --no-print-directory -C $$crate $(1) || exit 1; \
+	fi; \
+done
 DOCS_VENV := $(TOP)/.cache/docs-venv
 SPHINX := $(DOCS_VENV)/bin/sphinx-build -W --keep-going -n -q
 
