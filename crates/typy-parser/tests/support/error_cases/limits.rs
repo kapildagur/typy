@@ -213,6 +213,72 @@ fn lexical_errors_against_syntax_errors() -> Vec<Case> {
             "'unicodeescape' codec can't decode bytes in position 0-7: unknown Unicode character name",
             [0, 0, 0, 0],
         ),
+        // CPython reports its generic `unexpected indent` without reading on, so a lexical
+        // error later in the source does not replace it.
+        case(
+            "  x = 1 \u{2502}\n",
+            INDENTATION,
+            "unexpected indent",
+            [1, 2, 1, -1],
+        ),
+        case("  08\n", INDENTATION, "unexpected indent", [1, 2, 1, -1]),
+        case(" 'abc\n", INDENTATION, "unexpected indent", [1, 1, 1, -1]),
+        case(
+            "\n\n   x = (\n",
+            INDENTATION,
+            "unexpected indent",
+            [3, 3, 3, -1],
+        ),
+        case(
+            "x y \u{2502}\n",
+            ERROR,
+            "invalid character '\u{2502}' (U+2502)",
+            [1, 5, 1, 5],
+        ),
+        // An f-string or a t-string left open at the end of a source without a final
+        // newline fails on the token after it.
+        case(
+            "f\"",
+            ERROR,
+            "unterminated f-string literal (detected at line 1)",
+            [1, 1, 1, 1],
+        ),
+        case(
+            "f\"abc",
+            ERROR,
+            "unterminated f-string literal (detected at line 1)",
+            [1, 1, 1, 1],
+        ),
+        case(
+            "f'{x}",
+            ERROR,
+            "unterminated f-string literal (detected at line 1)",
+            [1, 1, 1, 1],
+        ),
+        case(
+            "x = f\"{y}(",
+            ERROR,
+            "unterminated f-string literal (detected at line 1)",
+            [1, 5, 1, 5],
+        ),
+        case(
+            "a = f\"\"\"",
+            ERROR,
+            "unterminated triple-quoted f-string literal (detected at line 1)",
+            [1, 5, 1, 5],
+        ),
+        case(
+            "t'",
+            ERROR,
+            "unterminated t-string literal (detected at line 1)",
+            [1, 1, 1, 1],
+        ),
+        case(
+            "t'''",
+            ERROR,
+            "unterminated triple-quoted t-string literal (detected at line 1)",
+            [1, 1, 1, 1],
+        ),
     ]
 }
 

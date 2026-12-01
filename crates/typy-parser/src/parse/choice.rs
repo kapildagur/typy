@@ -3,7 +3,7 @@
 
 use typy_lexer::{Diagnostic, DiagnosticKind, Operator, Severity, Token, TokenKind};
 
-use super::line_start;
+use super::{Failure, line_start};
 use crate::ast;
 use crate::engine::{Mark, Parser};
 use crate::errors::{ErrorClass, SyntaxError};
@@ -55,8 +55,8 @@ pub(super) fn stop_at_error(text: &str, tokens: &mut Vec<Token>, error: &Diagnos
 /// error of indentation, the first token of its line, as the tokenizer fails reading the
 /// indentation; for a backslash not before a line it continues, the backslash, or the first
 /// token of its line where it is in the indentation; for a bracket left open, the end of the
-/// input; for an f-string or a t-string left unterminated, where the tokenizer finds that;
-/// else the first token that ends after the error's start.
+/// input; for an f-string or a t-string left unterminated, the first token from where the
+/// tokenizer finds that; else the first token that ends after the error's start.
 fn failing_token(text: &str, tokens: &[Token], error: &Diagnostic) -> usize {
     let span = error.span();
     let ends_after = |offset: usize| {
@@ -87,7 +87,9 @@ fn failing_token(text: &str, tokens: &[Token], error: &Diagnostic) -> usize {
             }
         }
         DiagnosticKind::UnclosedBracket(_) => starts_at(text.len()),
-        DiagnosticKind::UnterminatedInterpolatedString { .. } => ends_after(span.end() as usize),
+        // The tokenizer fails reading the token after the string's last token; at the end of
+        // a source without a final newline, that is the empty NEWLINE there.
+        DiagnosticKind::UnterminatedInterpolatedString { .. } => starts_at(span.end() as usize),
         _ => ends_after(span.start() as usize),
     };
     index.min(tokens.len() - 1)
@@ -99,22 +101,18 @@ fn failing_token(text: &str, tokens: &[Token], error: &Diagnostic) -> usize {
 /// parser's furthest token, replaces it.
 pub(super) fn choose_error<Memo>(
     parser: &Parser<'_, Memo>,
-    parsed: Result<ast::ModModule, SyntaxError>,
+    parsed: Result<ast::ModModule, Failure>,
     lexical: &Diagnostic,
     stop: Mark,
 ) -> SyntaxError {
-    let parser_error = match parsed {
-        Err(error) if parser.furthest() < stop => error,
+    let failure = match parsed {
+        Err(failure) if parser.furthest() < stop => failure,
         _ => return lexical_error(lexical),
     };
-    // CPython stops at an error that is no SyntaxError and reads no further tokens.
-    if matches!(
-        parser_error.class(),
-        ErrorClass::MemoryError | ErrorClass::UnicodeDecodeError | ErrorClass::ValueError
-    ) {
-        return parser_error;
+    if !failure.reads_on {
+        return failure.error;
     }
-    later_error(parser, lexical, stop).unwrap_or(parser_error)
+    later_error(parser, lexical, stop).unwrap_or(failure.error)
 }
 
 /// Returns the error that replaces the parser's when CPython's tokenizer reads on to

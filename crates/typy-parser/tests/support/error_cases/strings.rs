@@ -405,5 +405,37 @@ pub(super) fn f_strings_and_t_strings() -> Vec<Case> {
         case("f'{x\\n}'\n", ERROR, CONTINUATION, [1, 6, 1, 0]),
         case("f'{\\n}'\n", ERROR, CONTINUATION, [1, 5, 1, 0]),
         case("f'{x \\ y}'\n", ERROR, CONTINUATION, [1, 7, 1, 0]),
+        // A format spec that reaches its `}` with no text has an empty middle token, which
+        // the rule for a lambda without parentheses looks for.
+        case(
+            "f'{lambda x:}'\n",
+            ERROR,
+            "f-string: lambda expressions are not allowed without parentheses",
+            [1, 4, 1, 13],
+        ),
+        case(
+            "t'{lambda x:}'\n",
+            ERROR,
+            "t-string: lambda expressions are not allowed without parentheses",
+            [1, 4, 1, 13],
+        ),
+        case(
+            "f'{lambda:}'\n",
+            ERROR,
+            "f-string: lambda expressions are not allowed without parentheses",
+            [1, 4, 1, 11],
+        ),
+        case(
+            "f'{x:{lambda y:}}'\n",
+            ERROR,
+            "f-string: lambda expressions are not allowed without parentheses",
+            [1, 7, 1, 16],
+        ),
+        case(
+            "f'{lambda x:{y}}'\n",
+            ERROR,
+            "f-string: expecting '=', or '!', or ':', or '}'",
+            [1, 16, 1, 16],
+        ),
     ]
 }

@@ -4,10 +4,10 @@ mod calc;
 
 use std::hash::Hasher;
 
-use typy_lexer::{Operator, Source, Span, TokenKind, tokenize};
+use typy_lexer::{Operator, Source, Span, Token, TokenKind, tokenize};
 
 use super::memo::MarkHasher;
-use super::{Mark, MarkMap, Parser, Raised, terminals};
+use super::{Mark, MarkMap, Parser, Raised, reading, terminals};
 use crate::errors::{ErrorClass, SyntaxError};
 use crate::tokens::grammar_tokens;
 use crate::{ParseOptions, parse_module};
@@ -460,4 +460,66 @@ fn a_mark_hashed_as_bytes_depends_on_each_byte_and_its_order() {
     assert_eq!(hash(&[1, 2]), hash(&[1, 2]));
     assert_ne!(hash(&[1, 2]), hash(&[2, 1]));
     assert_ne!(hash(&[1, 2]), hash(&[1, 3]));
+}
+
+/// Returns the start of the innermost f-string or t-string open after `mark` by scanning
+/// back to the start of its logical line, as the parser once found it.
+fn string_open_by_scan(tokens: &[Token], mark: Mark) -> Option<Mark> {
+    let mut depth = 0_usize;
+    for position in (0..=mark).rev() {
+        match tokens[position].kind() {
+            TokenKind::FStringEnd | TokenKind::TStringEnd => depth += 1,
+            TokenKind::FStringStart(..) | TokenKind::TStringStart(..) => {
+                if depth == 0 {
+                    return Some(position);
+                }
+                depth -= 1;
+            }
+            TokenKind::Newline | TokenKind::Indent | TokenKind::Dedent => return None,
+            _ => {}
+        }
+    }
+    None
+}
+
+#[test]
+fn the_index_of_open_strings_finds_what_a_scan_back_finds() {
+    let kind_of = |text: &str| {
+        let source = Source::new(text).expect("a source");
+        tokenize(&source).tokens()[0].kind()
+    };
+    let kinds = [
+        kind_of("f''"),
+        TokenKind::FStringEnd,
+        kind_of("t''"),
+        TokenKind::TStringEnd,
+        TokenKind::Name,
+        TokenKind::Newline,
+        TokenKind::Indent,
+        TokenKind::Dedent,
+    ];
+    // A linear congruential generator gives the same sequences on every run.
+    let mut state = 0x2545_f491_4f6c_dd1d_u64;
+    for _ in 0..2000 {
+        state = state
+            .wrapping_mul(6_364_136_223_846_793_005)
+            .wrapping_add(1);
+        let length = 1 + (state >> 59) as usize;
+        let tokens: Vec<Token> = (0..length)
+            .map(|_| {
+                state = state
+                    .wrapping_mul(6_364_136_223_846_793_005)
+                    .wrapping_add(1);
+                Token::new(kinds[(state >> 61) as usize], Span::empty(0))
+            })
+            .collect();
+        for (mark, open) in reading::open_strings(&tokens).into_iter().enumerate() {
+            assert_eq!(
+                open,
+                string_open_by_scan(&tokens, mark),
+                "{:?} at {mark}",
+                tokens.iter().map(Token::kind).collect::<Vec<_>>()
+            );
+        }
+    }
 }

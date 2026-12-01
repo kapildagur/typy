@@ -7,7 +7,7 @@ Detailed design of the parser
    * - Document
      - Detailed design of the parser
    * - Version
-     - 0.3
+     - 0.4
    * - Status
      - Draft
    * - Owner
@@ -56,8 +56,9 @@ The names here are the names in the code.
        ``parser/invalid/`` one for the ``invalid_`` rules each section calls first,
        such as ``invalid/operators.rs``; committed, and compared with the
        generators' output by ``make parser-check``
-   * - ``src/tokens.rs``
-     - The tokens the grammar reads, from ``typy-lexer``'s token stream
+   * - ``src/tokens.rs``, ``src/tokens/``
+     - The tokens the grammar reads, from ``typy-lexer``'s token stream;
+       ``format_specs.rs`` adds the empty middle token of a format spec
    * - ``src/engine.rs``
      - The state of a parse: tokens, position, depth, memo, the pass, the first error
    * - ``src/engine/``
@@ -165,7 +166,16 @@ a line that holds only a type comment, outside brackets, is a ``NEWLINE``. A ``t
 ignore`` comment is then no token, and the ``NEWLINE`` after a type comment or a
 ``type: ignore`` starts at the newline. The module lists each ``type: ignore`` with its
 line and tag; the tag of one that begins its line ends with a newline, as CPython's
-tokenizer reads that line's newline with the comment. A name is matched against a soft keyword, such as
+tokenizer reads that line's newline with the comment.
+
+Where a format spec reaches its ``}`` with no text since its ``:``, or since a field
+nested in it closed, CPython's tokenizer gives an empty ``FSTRING_MIDDLE`` or
+``TSTRING_MIDDLE``, as in ``f'{x:}'`` and ``f'{x:{y}}'``, and so does
+``src/tokens/format_specs.rs``. The tree drops it, as ``setup_full_format_spec`` drops
+empty text, but ``invalid_expression`` looks for it, so ``f'{lambda x:}'`` gets ``f-string:
+lambda expressions are not allowed without parentheses``. The literal text of an
+f-string is one token from the lexer, and ``typy-lexer``'s ``interpolated_pieces`` splits
+it into the pieces CPython's tokenizer gives, each a ``Constant`` placed at its token. A name is matched against a soft keyword, such as
 ``match``, by its text. The tokens are kept in a vector, since a PEG parser returns to
 earlier tokens, and with each the number of brackets open after it, which CPython's
 error for a missing comma reads.
@@ -284,21 +294,24 @@ The helpers of ``src/actions/`` keep the names of the C functions they port, wit
 1. The lexer's first error, other than an error in a literal's value, which the parser
    raises itself (DIA-14), and ``invalid syntax`` for ``$`` or ``?``, which CPython's
    tokenizer gives as a token no rule reads, marks where CPython's tokenizer would
-   stop: the end of the input for a bracket left open, the end of an f-string or a
-   t-string left unterminated, where the tokenizer finds that, else the token the error
-   is in. The parser reads the tokens up to there.
+   stop: the end of the input for a bracket left open, for an f-string or a t-string
+   left unterminated the first token from where the tokenizer finds that, which at the
+   end of a source without a final newline is the ``NEWLINE`` CPython adds, else the
+   token the error is in. The parser reads the tokens up to there.
 2. The first pass parses without the lone ``invalid_`` alternatives. An error raised
    while it builds a value stops it.
 3. When the first pass fails without an error, the parser starts again with them, and
    they raise CPython's specific messages.
 4. When neither pass raises, the error is CPython's generic one: by the kind of the
    furthest token the first pass read, ``unexpected indent``, ``unexpected unindent``
-   or ``invalid syntax`` at that token.
+   or ``invalid syntax`` at that token. CPython's ``_PyPegen_set_syntax_error`` returns
+   at once for the first two, so its tokenizer reads on after ``invalid syntax`` only.
 5. If a pass reached the token of step 1, the lexical error is the error. Otherwise
    CPython's tokenizer reads on from the parser's error to the lexical one, and:
 
    - an error that is no ``SyntaxError``, a ``MemoryError``, a ``UnicodeDecodeError``
-     or a ``ValueError``, stands, as CPython stops at it without reading on;
+     or a ``ValueError``, stands, as CPython stops at it without reading on, and so
+     does a generic ``unexpected indent`` or ``unexpected unindent`` (step 4);
    - inside an f-string or a t-string, the parser's error stands;
    - an error the tokenizer raises itself replaces the parser's;
    - an error it gives as a token without raising, of indentation, of a line
@@ -359,7 +372,11 @@ A parse of CPython's ``Lib`` reads 5.2 MiB a second in a release build, lexing
 included, against the budget of 4 MiB of NFR-35, which ``make bench`` checks. Three
 choices hold it there: the shared nodes of section 8; a memo keyed by position with a
 hasher of one multiplication, as its keys are small numbers the input does not choose;
-and memoization only on the rules CPython memoizes.
+and memoization only on the rules CPython memoizes. A helper that needs the f-string
+or t-string CPython's tokenizer is in looks it up in an index the engine builds the
+first time one asks, so a logical line of many f-strings costs no more than its length:
+20,000 format specs on one line, read again in the second pass, parse in 0.4 seconds
+where a scan back along the line took 6.5.
 
 11. Verification
 ----------------

@@ -1,9 +1,12 @@
 //! The tokens the grammar reads: the lexer's, without comments and non-logical newlines.
 
+mod format_specs;
 #[cfg(test)]
 mod tests;
 
 use typy_lexer::{CommentKind, Operator, Span, Token, TokenKind};
+
+use format_specs::FormatSpecs;
 
 /// Returns the tokens of `tokens` the grammar reads, in order: every token but comments and
 /// non-logical newlines. A `NEWLINE` after a comment starts where the comment does, as
@@ -11,13 +14,16 @@ use typy_lexer::{CommentKind, Operator, Span, Token, TokenKind};
 /// for them (SYN-06), a type comment is kept as its text after `type:`, and the end of a
 /// line that holds only a type comment, outside brackets, is a `NEWLINE`, as CPython's
 /// tokenizer gives them. A `type: ignore` comment is then no token of the grammar, and the
-/// module lists it.
+/// module lists it. A format spec that reaches its `}` with no text gets the empty middle
+/// token CPython's tokenizer gives there.
 pub(crate) fn grammar_tokens(text: &str, tokens: &[Token], type_comments: bool) -> Vec<Token> {
     let mut kept = Vec::with_capacity(tokens.len());
     let mut depth = 0_u32;
     let mut after_type_comment = false;
     let mut skipped_comment = None;
+    let mut format_specs = FormatSpecs::default();
     for &token in tokens {
+        kept.extend(format_specs.before(token));
         let follows_type_comment = std::mem::take(&mut after_type_comment);
         let follows_comment: Option<Span> = skipped_comment.take();
         match token.kind() {

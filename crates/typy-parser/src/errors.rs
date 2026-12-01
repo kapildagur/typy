@@ -7,8 +7,10 @@ use std::fmt;
 
 use typy_lexer::{DiagnosticClass, Span};
 
-/// The exception class CPython raises for an error.
+/// The exception class CPython raises for an error. A later release may add a class, as a
+/// new version of CPython may raise another, so a `match` on it needs a wildcard arm.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+#[non_exhaustive]
 pub enum ErrorClass {
     /// `SyntaxError`.
     SyntaxError,

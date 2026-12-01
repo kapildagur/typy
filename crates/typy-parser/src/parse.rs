@@ -118,7 +118,7 @@ fn parse_here(source: &Source<'_>, options: ParseOptions) -> Result<Parsed, Synt
     if let Some((lexical, stop)) = lexical.zip(stop) {
         return Err(choice::choose_error(&parser, parsed, lexical, stop));
     }
-    let module = parsed?;
+    let module = parsed.map_err(|failure| failure.error)?;
     future::check_future_imports(&module)?;
     Ok(Parsed {
         module,
@@ -126,12 +126,20 @@ fn parse_here(source: &Source<'_>, options: ParseOptions) -> Result<Parsed, Synt
     })
 }
 
+/// The error a parse failed with, and whether CPython's tokenizer reads on after it to
+/// the end of the source, where a lexical error it finds there replaces it.
+#[derive(Debug)]
+struct Failure {
+    error: SyntaxError,
+    reads_on: bool,
+}
+
 /// Runs the first pass, and the second with the `invalid_` rules when the first fails
 /// without an error; returns the module or the error CPython would raise.
-fn parse_twice(parser: &mut Parser<'_, grammar::Memo>) -> Result<ast::ModModule, SyntaxError> {
+fn parse_twice(parser: &mut Parser<'_, grammar::Memo>) -> Result<ast::ModModule, Failure> {
     let module = parser.rule_file();
     if let Some(raised) = parser.take_raised() {
-        return Err(syntax_error(raised));
+        return Err(raised_failure(raised));
     }
     if let Some(ast::Mod::Module(module)) = module {
         return Ok(Arc::unwrap_or_clone(module));
@@ -140,19 +148,37 @@ fn parse_twice(parser: &mut Parser<'_, grammar::Memo>) -> Result<ast::ModModule,
     parser.restart(true);
     parser.rule_file();
     if let Some(raised) = parser.take_raised() {
-        return Err(syntax_error(raised));
+        return Err(raised_failure(raised));
     }
     Err(generic_error(parser, first_pass_end))
 }
 
+/// Returns the failure of an error a pass raised. CPython's tokenizer reads on after a
+/// `SyntaxError` and its subclasses, and stops at any other error.
+fn raised_failure(raised: Raised) -> Failure {
+    let reads_on = !matches!(
+        raised.class,
+        ErrorClass::MemoryError | ErrorClass::UnicodeDecodeError | ErrorClass::ValueError
+    );
+    Failure {
+        error: syntax_error(raised),
+        reads_on,
+    }
+}
+
 /// Returns CPython's error when neither pass raised one: by the kind of the furthest token
 /// the first pass read, an indentation error at the furthest token read, or `invalid
-/// syntax` at the furthest token of the first pass.
-fn generic_error<Memo>(parser: &Parser<'_, Memo>, first_pass_end: Mark) -> SyntaxError {
+/// syntax` at the furthest token of the first pass. CPython's tokenizer reads on after
+/// `invalid syntax` only, as `_PyPegen_set_syntax_error` returns at once for the other two.
+fn generic_error<Memo>(parser: &Parser<'_, Memo>, first_pass_end: Mark) -> Failure {
     let last = parser.token_at(first_pass_end);
-    let unexpected = |message: &str| {
-        let span = parser.error_span(parser.furthest());
-        SyntaxError::new(ErrorClass::IndentationError, message.to_owned(), span)
+    let unexpected = |message: &str| Failure {
+        error: SyntaxError::new(
+            ErrorClass::IndentationError,
+            message.to_owned(),
+            parser.error_span(parser.furthest()),
+        ),
+        reads_on: false,
     };
     let span = match last.kind() {
         TokenKind::Indent => return unexpected("unexpected indent"),
@@ -162,7 +188,10 @@ fn generic_error<Memo>(parser: &Parser<'_, Memo>, first_pass_end: Mark) -> Synta
         TokenKind::EndOfFile => Span::empty(last_line_start(parser.source())),
         _ => last.span(),
     };
-    SyntaxError::new(ErrorClass::SyntaxError, "invalid syntax".to_owned(), span)
+    Failure {
+        error: SyntaxError::new(ErrorClass::SyntaxError, "invalid syntax".to_owned(), span),
+        reads_on: true,
+    }
 }
 
 /// Returns the start of the last line of `text`, which its final newline, if any, ends.

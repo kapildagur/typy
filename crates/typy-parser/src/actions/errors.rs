@@ -69,9 +69,18 @@ impl<Memo> Parser<'_, Memo> {
         message: impl Into<String>,
     ) -> Option<T> {
         let start = node.span().start();
-        let standing = self.token_at(self.furthest()).span().end();
-        let end = character_before(self.source(), standing).max(start);
-        self.raise(message, Span::new(start, end));
+        let furthest = self.token_at(self.furthest()).span();
+        // The empty NEWLINE at the end of a source without a final newline is the one
+        // CPython adds, after which its tokenizer stands, so the end is the text's end.
+        let added_newline = furthest.is_empty()
+            && furthest.end() as usize == self.source().len()
+            && !self.source().ends_with(['\n', '\r']);
+        let end = if added_newline {
+            furthest.end()
+        } else {
+            character_before(self.source(), furthest.end())
+        };
+        self.raise(message, Span::new(start, end.max(start)));
         None
     }
 
@@ -121,12 +130,8 @@ fn column_on_line(text: &str, start: usize, column: usize) -> u32 {
     u32::try_from(place).unwrap_or(u32::MAX)
 }
 
-/// Returns the start of the character before `offset`. At the end of a text without a final
-/// newline, that is the newline CPython's tokenizer adds there, which has no width.
+/// Returns the start of the character before `offset`.
 fn character_before(text: &str, offset: u32) -> u32 {
-    if offset as usize == text.len() && !text.is_empty() && !text.ends_with(['\n', '\r']) {
-        return offset;
-    }
     text[..offset as usize]
         .char_indices()
         .next_back()

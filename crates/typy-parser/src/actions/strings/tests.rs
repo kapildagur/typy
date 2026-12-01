@@ -1,6 +1,5 @@
 use typy_lexer::{Source, Span, tokenize};
 
-use super::{Piece, pieces};
 use crate::ast;
 use crate::engine::Parser;
 use crate::tokens::grammar_tokens;
@@ -23,66 +22,6 @@ fn values(text: &str) -> Vec<ast::Expr> {
     match expression(text) {
         ast::Expr::JoinedStr(string) => string.values.clone(),
         other => panic!("an f-string in {text:?}, not {other:?}"),
-    }
-}
-
-/// Returns the pieces of `text` as the texts of their tokens.
-fn tokens_of(text: &str, raw: bool) -> Vec<&str> {
-    pieces(text, raw)
-        .into_iter()
-        .map(|piece| &text[piece.token])
-        .collect()
-}
-
-#[test]
-fn a_piece_ends_after_the_first_brace_of_a_pair_and_its_token_holds_the_second() {
-    assert_eq!(
-        pieces("a{{b}}c", false),
-        [
-            Piece {
-                text: 0..2,
-                token: 0..3,
-            },
-            Piece {
-                text: 3..5,
-                token: 3..6,
-            },
-            Piece {
-                text: 6..7,
-                token: 6..7,
-            },
-        ]
-    );
-}
-
-#[test]
-fn a_piece_ends_where_cpython_s_tokenizer_ends_a_token() {
-    for (text, raw, tokens) in [
-        ("", false, vec![""]),
-        ("abc", false, vec!["abc"]),
-        ("{{", false, vec!["{{"]),
-        ("{{{{", false, vec!["{{", "{{"]),
-        ("\\N{BULLET}", false, vec!["\\N{BULLET}"]),
-        ("\\N{BULLET}a", false, vec!["\\N{BULLET}", "a"]),
-        (
-            "a\\N{BULLET}\\N{BULLET}",
-            false,
-            vec!["a\\N{BULLET}", "\\N{BULLET}"],
-        ),
-        (
-            "\\N{RIGHT CURLY BRACKET}}}",
-            false,
-            vec!["\\N{RIGHT CURLY BRACKET}", "}}"],
-        ),
-        ("\\{{\\}}", false, vec!["\\{{", "\\}}"]),
-        ("\\\\N{{x}}", false, vec!["\\\\N{{", "x}}"]),
-        ("\\N{{x}}", true, vec!["\\N{{", "x}}"]),
-        ("\\N{x}", true, vec!["\\N{x}"]),
-        ("{{\\\n", false, vec!["{{", "\\\n"]),
-        ("\u{e9}\\\u{e9}{{", false, vec!["\u{e9}\\\u{e9}{{"]),
-        ("a\\", false, vec!["a\\"]),
-    ] {
-        assert_eq!(tokens_of(text, raw), tokens, "{text:?}, raw {raw}");
     }
 }
 

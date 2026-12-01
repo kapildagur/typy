@@ -4,16 +4,15 @@
 #[cfg(test)]
 mod tests;
 
-use std::ops::Range;
 use std::sync::Arc;
 
 use typy_lexer::{
     Diagnostic, Severity, Span, StringValue, Text, Token, TokenKind, decode_interpolated_text,
-    decode_string,
+    decode_string, interpolated_pieces,
 };
 
 use crate::ast;
-use crate::engine::{Mark, Parser};
+use crate::engine::Parser;
 use crate::errors::ErrorClass;
 
 /// What CPython puts before a codec's message when it raises it as a `SyntaxError`.
@@ -132,27 +131,6 @@ impl<Memo> Parser<'_, Memo> {
     /// parsed.
     pub(super) fn tokenizer_string(&self) -> Option<Token> {
         self.string_open_after(self.furthest())
-    }
-
-    /// Returns the start token of the innermost f-string or t-string open after the token
-    /// at `mark`. No string holds the end of a logical line, so the search stops there.
-    fn string_open_after(&self, mark: Mark) -> Option<Token> {
-        let tokens = self.tokens();
-        let mut depth = 0_usize;
-        for token in tokens[..=mark.min(tokens.len() - 1)].iter().rev() {
-            match token.kind() {
-                TokenKind::FStringEnd | TokenKind::TStringEnd => depth += 1,
-                TokenKind::FStringStart(..) | TokenKind::TStringStart(..) => {
-                    if depth == 0 {
-                        return Some(*token);
-                    }
-                    depth -= 1;
-                }
-                TokenKind::Newline | TokenKind::Indent | TokenKind::Dedent => return None,
-                _ => {}
-            }
-        }
-        None
     }
 
     /// Returns the joined value of adjacent string literals and f-strings: one `Constant`
@@ -297,74 +275,20 @@ fn first_error(diagnostics: Vec<Diagnostic>) -> Option<Diagnostic> {
 /// the place of its token.
 fn decoded_pieces(source: &str, span: Span, raw: bool) -> Result<Vec<ast::Expr>, (String, Span)> {
     let text = &source[span.start() as usize..span.end() as usize];
-    let offset = |index: usize| span.start() + u32::try_from(index).unwrap_or(u32::MAX);
-    pieces(text, raw)
+    interpolated_pieces(text, span.start(), raw)
         .into_iter()
         .map(|piece| {
-            let place = Span::new(offset(piece.token.start), offset(piece.token.end));
-            let decoded = decode_interpolated_text(&text[piece.text], place.start(), raw);
+            let piece_text = &source[piece.text().start() as usize..piece.text().end() as usize];
+            let decoded = decode_interpolated_text(piece_text, piece.text().start(), raw);
             let (value, diagnostics) = decoded.into_parts();
             match first_error(diagnostics) {
-                Some(error) => Err((error.message(), place)),
-                None => Ok(constant(ast::ConstantValue::Text(value), None, place)),
+                Some(error) => Err((error.message(), piece.token())),
+                None => Ok(constant(
+                    ast::ConstantValue::Text(value),
+                    None,
+                    piece.token(),
+                )),
             }
         })
         .collect()
-}
-
-/// A run of literal text CPython's tokenizer gives as one token: the bytes of its text,
-/// and the bytes of its token, which after the first brace of a `{{` or a `}}` holds the
-/// second brace too.
-#[derive(Debug, Clone, PartialEq, Eq)]
-struct Piece {
-    text: Range<usize>,
-    token: Range<usize>,
-}
-
-/// Returns the pieces CPython's tokenizer gives literal text in, one token each: a piece
-/// ends after the first brace of a `{{` or a `}}`, and after the `}` of a `\N{...}` escape
-/// in a string that is not raw. Empty text is one empty piece.
-fn pieces(text: &str, raw: bool) -> Vec<Piece> {
-    let bytes = text.as_bytes();
-    let mut pieces = Vec::new();
-    let mut start = 0;
-    let mut index = 0;
-    let mut named_escape = false;
-    while index < bytes.len() {
-        let end = match bytes[index] {
-            b'\\' => {
-                // A backslash keeps the character after it from ending a piece, but for a
-                // brace, which the tokenizer reads on its own.
-                index += match bytes.get(index + 1) {
-                    Some(b'{' | b'}') => 1,
-                    Some(b'N') if !raw && bytes.get(index + 2) == Some(&b'{') => {
-                        named_escape = true;
-                        3
-                    }
-                    _ => 2,
-                };
-                continue;
-            }
-            b'}' if named_escape => index + 1,
-            brace @ (b'{' | b'}') if bytes.get(index + 1) == Some(&brace) => index + 2,
-            _ => {
-                index += 1;
-                continue;
-            }
-        };
-        pieces.push(Piece {
-            text: start..index + 1,
-            token: start..end,
-        });
-        named_escape = false;
-        start = end;
-        index = end;
-    }
-    if start < bytes.len() || pieces.is_empty() {
-        pieces.push(Piece {
-            text: start..bytes.len(),
-            token: start..bytes.len(),
-        });
-    }
-    pieces
 }

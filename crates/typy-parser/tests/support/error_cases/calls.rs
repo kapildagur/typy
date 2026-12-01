@@ -122,6 +122,20 @@ pub(super) fn calls() -> Vec<Case> {
         ),
         case("f(a.b := 1)\n", ERROR, "invalid syntax", [1, 7, 1, 9]),
         case("f(a=1;)\n", ERROR, "invalid syntax", [1, 6, 1, 7]),
+        // At the end of a source without a final newline, CPython's tokenizer stands after
+        // the `)` it read last, not after the newline it adds.
+        case(
+            "f(**k, *a)",
+            ERROR,
+            "iterable argument unpacking follows keyword argument unpacking",
+            [1, 6, 1, 10],
+        ),
+        case(
+            "int(**{'base': 10}, *['2'])",
+            ERROR,
+            "iterable argument unpacking follows keyword argument unpacking",
+            [1, 19, 1, 27],
+        ),
         case(
             "f(a, **k, *b)\n",
             ERROR,

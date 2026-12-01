@@ -43,6 +43,13 @@ impl<'text, Memo> Parser<'text, Memo> {
         self.bracket_depths[mark.min(self.bracket_depths.len() - 1)]
     }
 
+    /// Returns the start token of the innermost f-string or t-string open after the token
+    /// at `mark`, in one lookup however long the logical line is.
+    pub(crate) fn string_open_after(&self, mark: Mark) -> Option<Token> {
+        let open = self.open_strings.get_or_init(|| open_strings(&self.tokens));
+        open[mark.min(open.len() - 1)].map(|start| self.tokens[start])
+    }
+
     /// Reads the next token when `wanted` accepts its kind and text.
     pub(crate) fn next_if(
         &mut self,
@@ -154,6 +161,28 @@ pub(super) fn bracket_depths(tokens: &[Token]) -> Vec<u32> {
                 }
             }
             depth
+        })
+        .collect()
+}
+
+/// Returns the position of the innermost f-string or t-string open after each token. No
+/// string holds the end of a logical line, so none is open after one, and an end with no
+/// string open closes none.
+pub(super) fn open_strings(tokens: &[Token]) -> Vec<Option<Mark>> {
+    let mut open = Vec::new();
+    tokens
+        .iter()
+        .enumerate()
+        .map(|(position, token)| {
+            match token.kind() {
+                TokenKind::FStringStart(..) | TokenKind::TStringStart(..) => open.push(position),
+                TokenKind::FStringEnd | TokenKind::TStringEnd => {
+                    open.pop();
+                }
+                TokenKind::Newline | TokenKind::Indent | TokenKind::Dedent => open.clear(),
+                _ => {}
+            }
+            open.last().copied()
         })
         .collect()
 }

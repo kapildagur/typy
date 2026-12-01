@@ -9,6 +9,8 @@ pub(crate) mod terminals;
 #[cfg(test)]
 mod tests;
 
+use std::cell::OnceCell;
+
 use typy_lexer::{Span, Token};
 
 use crate::ast;
@@ -41,6 +43,9 @@ pub(crate) struct Parser<'text, Memo> {
     tokens: Vec<Token>,
     /// How many brackets are open after each token, as CPython's tokens carry it.
     bracket_depths: Vec<u32>,
+    /// The position of the innermost f-string or t-string open after each token, built the
+    /// first time a rule asks, as few sources need it.
+    open_strings: OnceCell<Vec<Option<Mark>>>,
     position: Mark,
     /// The position of the next token CPython's parser fetches from its tokenizer, its
     /// `p->fill`: no rule has looked at this token or any after it yet.
@@ -73,6 +78,7 @@ impl<'text, Memo: Default> Parser<'text, Memo> {
             text,
             tokens,
             bracket_depths,
+            open_strings: OnceCell::new(),
             position: 0,
             fetched: 0,
             furthest: 0,
