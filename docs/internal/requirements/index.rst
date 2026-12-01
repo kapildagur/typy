@@ -7,7 +7,7 @@ Software requirements specification
    * - Document
      - Software requirements specification
    * - Version
-     - 0.12
+     - 0.13
    * - Status
      - Draft
    * - Owner
@@ -526,9 +526,9 @@ benchmark suite, built for release, against the same programs written in C.
      - The parser reads 4 MiB a second (NFR-35).
      - SYN-01 to SYN-04, SYN-06, STR-04, NFR-35 to NFR-38
    * - 0.4
-     - Names and scopes: the symbol table of ``symtable`` and the module graph of a project.
+     - Names and scopes: the symbol table of ``symtable``, and the errors CPython's compiler finds once a module parses.
      - None.
-     - RES-01 to RES-03
+     - RES-01 to RES-04
    * - 0.5
      - The first programs: functions, ``int``, ``float``, ``bool``, ``str`` and ``None``, ``if``, ``while``, ``for`` over ``range``, the operators; ``typy build``, ``run`` and ``check``; the runtime; Linux x86_64.
      - None; the benchmark suite is measured.
