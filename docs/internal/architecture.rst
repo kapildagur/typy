@@ -22,8 +22,9 @@ This document describes how TyPy is built: the phases a program passes through, 
 crate that carries out each phase, the rules between the crates, and how the
 architecture meets the :doc:`requirements <requirements/index>`. It builds on the
 requirements and on the :doc:`decision records <decisions/index>`; the
-:doc:`detailed design <design>` describes each crate in turn. In release 0.1 the
-lexer is built; the other crates are planned, in the order section 4 gives.
+:doc:`detailed design <design>` describes each crate in turn. In release 0.2 the
+lexer is built, with the values of literals; the other crates follow in the order of
+the release plan, section 8 of the requirements.
 
 2. Architecture drivers
 -----------------------

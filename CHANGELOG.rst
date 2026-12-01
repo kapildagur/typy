@@ -8,20 +8,15 @@ All notable changes to TyPy are recorded here. The format follows
 Unreleased
 ----------
 
+0.2.0 - 2026-12-01
+------------------
+
 Added
 ~~~~~
 
-- The lexer, ``typy-lexer``, reads Python 3.15 source into the tokens of CPython
-  3.15's ``tokenize``: names and keywords, numbers, strings, f-strings and
-  t-strings, operators, comments, newlines, indentation and the end of the input.
-  A run of an f-string's literal text is one token that keeps ``{{`` and ``}}``.
-- Each lexical error and warning carries CPython's message, exception class, line
-  and column, and lexing goes on after it.
-- ``CommentKind`` tells type comments and type ignores apart from other comments,
-  and gives the text a type checker reads.
-- ``SoftKeyword`` tells whether a name is ``match``, ``case``, ``_``, ``type`` or
-  ``lazy``.
-- ``LineIndex`` gives the line, and the column in characters, of an offset.
+- Each lexical error and warning carries CPython's column as well as its line,
+  and an error in a literal's value follows every other lexical error, as
+  CPython reports it after its tokenizer's.
 - ``normalize_name`` gives a name in NFKC, as CPython normalizes a name with a
   non-ASCII character, so two spellings of one name compare equal.
 - ``decode_number`` gives the value of a numeric literal: an ``Integer`` of any
@@ -34,3 +29,21 @@ Added
   CPython does. The lexer warns about an invalid escape, and refuses an escape
   CPython's codecs refuse and a non-ASCII character in a bytes literal, with
   CPython's messages.
+
+0.1.0 - 2026-12-01
+------------------
+
+Added
+~~~~~
+
+- The lexer, ``typy-lexer``, reads Python 3.15 source into the tokens of CPython
+  3.15's ``tokenize``: names and keywords, numbers, strings, f-strings and
+  t-strings, operators, comments, newlines, indentation and the end of the input.
+  A run of an f-string's literal text is one token that keeps ``{{`` and ``}}``.
+- Each lexical error and warning carries CPython's message, exception class and
+  line, and lexing goes on after it.
+- ``CommentKind`` tells type comments and type ignores apart from other comments,
+  and gives the text a type checker reads.
+- ``SoftKeyword`` tells whether a name is ``match``, ``case``, ``_``, ``type`` or
+  ``lazy``.
+- ``LineIndex`` gives the line, and the column in characters, of an offset.
