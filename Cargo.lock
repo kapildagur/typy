@@ -410,7 +410,7 @@ dependencies = [
 
 [[package]]
 name = "typy-lexer"
-version = "0.3.0-rc.1"
+version = "0.3.0-rc.2"
 dependencies = [
  "proptest",
  "serde_json",
@@ -418,7 +418,7 @@ dependencies = [
 
 [[package]]
 name = "typy-parser"
-version = "0.3.0-rc.1"
+version = "0.3.0-rc.2"
 dependencies = [
  "serde_json",
  "typy-lexer",

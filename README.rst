@@ -30,7 +30,7 @@ Features
 Status
 ------
 
-Version 0.3.0-rc.1, the candidate for 0.3.0: the lexer and the parser are
+Version 0.3.0-rc.2, the candidate for 0.3.0: the lexer and the parser are
 complete for Python 3.15, and the parser gives CPython's syntax tree and syntax
 errors. Names and scopes come next, in 0.4.
 
