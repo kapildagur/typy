@@ -402,6 +402,11 @@ Linux x86_64 and a warm file cache, unless a row says otherwise.
      - ``timeout-minutes`` on each job of ``ci.yml``, and ``nightly.yml``
      - M
      - 0.3
+   * - NFR-38
+     - Each module of a crate shall use only the modules its crate's layers in ``make/layout.toml`` allow, and the layers shall form no cycle, so a lower layer never depends on a higher one.
+     - ``make layout-check``, in the commit gate and CI
+     - M
+     - 0.3
 
 
 6. Out of scope
@@ -519,7 +524,7 @@ benchmark suite, built for release, against the same programs written in C.
    * - 0.3
      - The parser: the whole grammar, CPython's syntax errors, and the syntax tree of ``ast.parse``.
      - The parser reads 4 MiB a second (NFR-35).
-     - SYN-01 to SYN-04, SYN-06, STR-04, NFR-35 to NFR-37
+     - SYN-01 to SYN-04, SYN-06, STR-04, NFR-35 to NFR-38
    * - 0.4
      - Names and scopes: the symbol table of ``symtable`` and the module graph of a project.
      - None.

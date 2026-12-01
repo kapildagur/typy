@@ -1,4 +1,8 @@
 //! Lexical errors and warnings, each with the message and exception class CPython 3.15 gives.
+//!
+//! The values a message names, such as the form of a numeric literal or the kind of an
+//! interpolated string, are defined here, so every module that reports a diagnostic can use
+//! them while this module uses only `source`.
 
 mod kind;
 
@@ -115,6 +119,26 @@ impl LiteralForm {
             Self::Octal => "octal",
             Self::Binary => "binary",
             Self::Imaginary => "imaginary",
+        }
+    }
+}
+
+/// Whether an interpolated string is an f-string or a t-string.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+pub enum InterpolatedKind {
+    /// A formatted string literal, prefixed with `f`.
+    FString,
+    /// A template string literal, prefixed with `t` (Python 3.14, PEP 750).
+    TString,
+}
+
+impl InterpolatedKind {
+    /// Returns the prefix letter CPython's messages name the string by.
+    #[must_use]
+    pub const fn letter(self) -> char {
+        match self {
+            Self::FString => 'f',
+            Self::TString => 't',
         }
     }
 }

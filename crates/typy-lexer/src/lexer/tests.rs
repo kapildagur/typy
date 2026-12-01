@@ -2,8 +2,7 @@
 
 use super::{Lexer, Tokens, tokenize};
 use crate::comments::CommentKind;
-use crate::diagnostics::{Diagnostic, DiagnosticKind, LiteralForm, Severity};
-use crate::interpolation::InterpolatedKind;
+use crate::diagnostics::{Diagnostic, DiagnosticKind, InterpolatedKind, LiteralForm, Severity};
 use crate::names::Keyword;
 use crate::numbers::NumberKind;
 use crate::operators::Operator;

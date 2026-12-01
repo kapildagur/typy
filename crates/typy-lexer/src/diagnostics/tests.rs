@@ -1,7 +1,9 @@
 //! Tests of diagnostic classes and messages; `tests/diagnostics.rs` checks them against CPython.
 
-use super::{Diagnostic, DiagnosticClass, DiagnosticKind, EscapeProblem, LiteralForm, Severity};
-use crate::interpolation::InterpolatedKind;
+use super::{
+    Diagnostic, DiagnosticClass, DiagnosticKind, EscapeProblem, InterpolatedKind, LiteralForm,
+    Severity,
+};
 use crate::source::Span;
 
 #[test]
@@ -63,6 +65,17 @@ fn each_class_has_its_python_name() {
             "TabError",
             "SyntaxWarning"
         ]
+    );
+}
+
+#[test]
+fn each_kind_is_named_by_its_prefix_letter() {
+    assert_eq!(
+        (
+            InterpolatedKind::FString.letter(),
+            InterpolatedKind::TString.letter()
+        ),
+        ('f', 't')
     );
 }
 

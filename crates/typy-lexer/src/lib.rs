@@ -41,9 +41,9 @@ mod tests;
 
 pub use comments::CommentKind;
 pub use diagnostics::{
-    Decoded, Diagnostic, DiagnosticClass, DiagnosticKind, EscapeProblem, LiteralForm, Severity,
+    Decoded, Diagnostic, DiagnosticClass, DiagnosticKind, EscapeProblem, InterpolatedKind,
+    LiteralForm, Severity,
 };
-pub use interpolation::InterpolatedKind;
 pub use lexer::{Lexer, Tokens, tokenize};
 pub use names::{Keyword, SoftKeyword, normalize_name};
 pub use numbers::{Integer, Number, NumberKind, decode_number};

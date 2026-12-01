@@ -1,8 +1,8 @@
 //! Quoted literals: strings, f-strings and t-strings (LR 2.5).
 
 use super::Lexer;
-use crate::diagnostics::{Diagnostic, DiagnosticKind, Severity};
-use crate::interpolation::{InterpolatedKind, Interpolation, LiteralEnd, MAX_NESTED_STRINGS};
+use crate::diagnostics::{Diagnostic, DiagnosticKind, InterpolatedKind, Severity};
+use crate::interpolation::{Interpolation, LiteralEnd, MAX_NESTED_STRINGS};
 use crate::source::{Cursor, Span};
 use crate::strings::{self, Quotes, StringEnd, StringPrefix};
 use crate::token::TokenKind;

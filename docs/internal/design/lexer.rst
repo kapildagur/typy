@@ -7,7 +7,7 @@ Detailed design of the lexer
    * - Document
      - Detailed design of the lexer
    * - Version
-     - 0.7
+     - 0.8
    * - Status
      - Draft
    * - Owner
@@ -48,7 +48,8 @@ folder; its unit tests are in ``name/tests.rs``.
      - 2
    * - ``diagnostics``
      - ``Diagnostic``, ``DiagnosticKind``, ``DiagnosticClass``, ``Severity``,
-       ``LiteralForm``
+       ``Decoded``, and the values a message names: ``LiteralForm``,
+       ``EscapeProblem`` and ``InterpolatedKind``
      - 2
    * - ``layout``
      - Indentation, brackets and line joins
@@ -70,7 +71,7 @@ folder; its unit tests are in ``name/tests.rs``.
        ``decode_string`` and ``decode_interpolated_text``
      - 2.5
    * - ``interpolation``
-     - ``InterpolatedKind`` and the state of one f-string or t-string
+     - The state of one f-string or t-string
      - 2.5.7, 2.5.8
    * - ``operators``
      - ``Operator`` and ``OperatorGroup``
@@ -80,15 +81,40 @@ folder; its unit tests are in ``name/tests.rs``.
        its child modules ``lines``, ``quoted``, ``brackets`` and ``tokens``
      - 2
 
-Layering rules:
+The modules form layers. ``make/layout.toml`` lists the modules each may use, and
+``make layout-check`` fails on a use outside them or on a cycle among them:
 
-- ``source`` and ``diagnostics`` use no other module of the crate, except that a
-  diagnostic names an ``InterpolatedKind``.
-- Each domain module reads from a ``Cursor`` and reports into a list of
-  ``Diagnostic``; no domain module uses another, so each can be read and tested
-  alone.
-- ``token`` composes the domains' types into ``TokenKind``.
-- Only ``lexer`` uses every module; it decides which domain reads next.
+.. list-table::
+   :header-rows: 1
+   :widths: 30 70
+
+   * - Module
+     - May use
+   * - ``source``
+     - No other module of the crate
+   * - ``diagnostics``
+     - ``source``, for ``Span``. A diagnostic's kind holds the values its message
+       names, so they are defined here, and every module that reports can use them
+   * - ``comments``, ``operators``
+     - ``source``: each reads from a ``Cursor`` and finds no error
+   * - ``layout``, ``names``, ``numbers``, ``strings``
+     - ``diagnostics`` and ``source``: each reads from a ``Cursor``, reports into a
+       list of ``Diagnostic`` and uses no other domain, so it can be read and tested
+       alone
+   * - ``interpolation``
+     - ``diagnostics``, ``source`` and ``strings``: an f-string or a t-string is a
+       string literal, and its state holds the string's ``Quotes``
+   * - ``token``
+     - ``comments``, ``names``, ``numbers``, ``operators``, ``source`` and
+       ``strings``: it composes the domains' types into ``TokenKind``
+   * - ``lexer``
+     - Every other module: it decides which domain reads next
+
+More rules of the layout:
+
+- The check reads a documentation link through ``crate::`` as a use, so a module's
+  documentation links only to the modules it may use and names the others in plain
+  code, such as ``TokenKind::Name`` in ``names``.
 - Modules are private, and the crate root re-exports the public names, so a type
   can move between modules without changing the API.
 - A module has at most 400 lines, a test module at most 800, and a folder at most 20
@@ -145,6 +171,9 @@ this list differ.
      - CPython's exception or warning class, and error or warning
    * - ``LiteralForm``
      - The form of a numeric literal a message names
+   * - ``EscapeProblem``
+     - What makes an escape one CPython's ``unicodeescape`` codec refuses, which a
+       message names
    * - ``decode_number``, ``decode_string``, ``decode_interpolated_text``
      - The value of a literal's text, with the diagnostics decoding finds (section 8)
    * - ``Decoded``

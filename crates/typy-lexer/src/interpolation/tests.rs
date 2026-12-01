@@ -1,7 +1,7 @@
 //! Tests of the state of an f-string or t-string; `lexer/tests.rs` checks the tokens it gives.
 
-use super::{InterpolatedKind, Interpolation, LiteralEnd};
-use crate::diagnostics::{Diagnostic, DiagnosticKind};
+use super::{Interpolation, LiteralEnd};
+use crate::diagnostics::{Diagnostic, DiagnosticKind, InterpolatedKind};
 use crate::source::{Cursor, Source};
 use crate::strings::Quotes;
 
@@ -170,17 +170,6 @@ fn closing_the_fields_returns_to_literal_text() {
     interpolation.close_fields();
     assert!(interpolation.in_literal() && !interpolation.in_field());
     assert_eq!(interpolation.open_brackets(), 0);
-}
-
-#[test]
-fn each_kind_is_named_by_its_prefix_letter() {
-    assert_eq!(
-        (
-            InterpolatedKind::FString.letter(),
-            InterpolatedKind::TString.letter()
-        ),
-        ('f', 't')
-    );
 }
 
 #[test]

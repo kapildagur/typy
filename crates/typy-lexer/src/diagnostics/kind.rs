@@ -3,8 +3,7 @@
 use std::borrow::Cow;
 use std::fmt;
 
-use super::{DiagnosticClass, LiteralForm};
-use crate::interpolation::InterpolatedKind;
+use super::{DiagnosticClass, InterpolatedKind, LiteralForm};
 
 /// What a diagnostic reports, with the values its message names.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]

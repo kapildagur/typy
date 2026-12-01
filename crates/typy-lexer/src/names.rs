@@ -215,7 +215,7 @@ impl Keyword {
 }
 
 /// A name that is a keyword only where the grammar expects one (LR 2.3.2); its token is a
-/// [`Name`](crate::TokenKind::Name), as in CPython.
+/// `TokenKind::Name`, as in CPython.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum SoftKeyword {
     /// `match`, which starts a `match` statement.

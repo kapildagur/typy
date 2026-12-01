@@ -21,10 +21,9 @@ pub enum Number {
 /// Returns the value of the numeric literal `text`, which starts at offset `start` of its
 /// source.
 ///
-/// `text` is the text of a [`TokenKind::Number`](crate::TokenKind) token the lexer found no
-/// error in. A decimal integer of more than 4300 digits is refused, as CPython refuses it
-/// before the program runs (NUM-04), and its value is zero. Other text gives some value
-/// and never a panic.
+/// `text` is the text of a `TokenKind::Number` token the lexer found no error in. A decimal
+/// integer of more than 4300 digits is refused, as CPython refuses it before the program
+/// runs (NUM-04), and its value is zero. Other text gives some value and never a panic.
 #[must_use]
 pub fn decode_number(text: &str, start: u32) -> Decoded<Number> {
     let digits: String = text.chars().filter(|&character| character != '_').collect();

@@ -3,29 +3,9 @@
 #[cfg(test)]
 mod tests;
 
-use crate::diagnostics::{Diagnostic, DiagnosticKind};
+use crate::diagnostics::{Diagnostic, DiagnosticKind, InterpolatedKind};
 use crate::source::{Cursor, Span};
 use crate::strings::Quotes;
-
-/// Whether an interpolated string is an f-string or a t-string.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
-pub enum InterpolatedKind {
-    /// A formatted string literal, prefixed with `f`.
-    FString,
-    /// A template string literal, prefixed with `t` (Python 3.14, PEP 750).
-    TString,
-}
-
-impl InterpolatedKind {
-    /// Returns the prefix letter CPython's messages name the string by.
-    #[must_use]
-    pub const fn letter(self) -> char {
-        match self {
-            Self::FString => 'f',
-            Self::TString => 't',
-        }
-    }
-}
 
 /// The most replacement fields open in one another at once; the fourth fails.
 const MAX_OPEN_FIELDS: u32 = 3;
