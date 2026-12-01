@@ -112,7 +112,7 @@ fn names_and_characters() -> Vec<Case> {
     ]
 }
 
-/// Numeric literals (LR 2.4.5 to 2.4.7).
+/// Numeric literals (LR 2.6).
 fn numeric_literals() -> Vec<Case> {
     vec![
         case(
@@ -147,7 +147,7 @@ fn numeric_literals() -> Vec<Case> {
     ]
 }
 
-/// String literals (LR 2.4.1).
+/// String literals (LR 2.5).
 fn string_literals() -> Vec<Case> {
     vec![
         case("ub''\n", ERROR, "'u' and 'b' prefixes are incompatible", 1),
@@ -186,7 +186,7 @@ fn string_literals() -> Vec<Case> {
     ]
 }
 
-/// f-strings and t-strings (LR 2.4.3).
+/// f-strings and t-strings (LR 2.5.7, 2.5.8).
 fn interpolated_strings() -> Vec<Case> {
     vec![
         case(

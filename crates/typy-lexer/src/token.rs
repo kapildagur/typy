@@ -44,9 +44,9 @@ pub enum TokenKind {
     Name,
     /// A keyword (LR 2.3.1).
     Keyword(Keyword),
-    /// A numeric literal (LR 2.4.5).
+    /// A numeric literal (LR 2.6).
     Number(NumberKind),
-    /// A string or bytes literal, with its prefix and quotes (LR 2.4.1).
+    /// A string or bytes literal, with its prefix and quotes (LR 2.5).
     String(StringPrefix, Quotes),
     /// The prefix and opening quotes of an f-string.
     FStringStart(StringPrefix, Quotes),
@@ -60,7 +60,7 @@ pub enum TokenKind {
     TStringMiddle,
     /// The closing quotes of a t-string.
     TStringEnd,
-    /// An operator or a delimiter (LR 2.5, 2.6).
+    /// An operator or a delimiter (LR 2.7).
     Operator(Operator),
     /// A comment, up to the end of its line (LR 2.1.3).
     Comment(CommentKind),

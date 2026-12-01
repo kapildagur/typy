@@ -1,4 +1,4 @@
-//! Numeric literals: integers, floating-point and imaginary numbers (LR 2.4.5 to 2.4.7).
+//! Numeric literals: integers, floating-point and imaginary numbers (LR 2.6).
 
 #[cfg(test)]
 mod tests;

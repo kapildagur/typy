@@ -1,4 +1,4 @@
-//! f-strings and t-strings: literal text and replacement fields (LR 2.4.3).
+//! f-strings and t-strings: literal text and replacement fields (LR 2.5.7, 2.5.8).
 
 #[cfg(test)]
 mod tests;

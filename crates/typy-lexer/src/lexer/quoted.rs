@@ -1,4 +1,4 @@
-//! Quoted literals: strings, f-strings and t-strings (LR 2.4.1, 2.4.3).
+//! Quoted literals: strings, f-strings and t-strings (LR 2.5).
 
 use super::Lexer;
 use crate::diagnostics::DiagnosticKind;

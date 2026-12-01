@@ -1,4 +1,4 @@
-"""t-strings (LR 2.4.3, PEP 750)."""
+"""t-strings (LR 2.5.8, PEP 750)."""
 
 name, value, width = 'x', 3.5, 10
 templates = [t"Hello {name}", T'{value!r:>{width}}', t"""{name=}

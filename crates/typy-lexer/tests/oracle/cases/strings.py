@@ -1,4 +1,4 @@
-"""String and bytes literals (LR 2.4.1)."""
+"""String and bytes literals (LR 2.5)."""
 
 plain = ['spam', "eggs", '', "", 'say "hello"', "don't"]
 triple = ['''one

@@ -1,4 +1,4 @@
-"""Operators and delimiters (LR 2.5, 2.6)."""
+"""Operators and delimiters (LR 2.7)."""
 
 a = b = c = 1
 arithmetic = [a + b, a - b, a * b, a ** b, a / b, a // b, a % b, -a, +a]

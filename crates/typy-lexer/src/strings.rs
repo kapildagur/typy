@@ -1,4 +1,4 @@
-//! String and bytes literals: prefixes, quotes, and where a literal ends (LR 2.4.1).
+//! String and bytes literals: prefixes, quotes, and where a literal ends (LR 2.5).
 
 #[cfg(test)]
 mod tests;

@@ -1,4 +1,4 @@
-"""f-strings (LR 2.4.3, PEP 701)."""
+"""f-strings (LR 2.5.7, PEP 701)."""
 
 who, nationality, number, width, precision = 'nobody', 'Spanish', 14.3, 20, 7
 items = {'x': 2}

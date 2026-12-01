@@ -1,11 +1,11 @@
-//! Operators and delimiters (LR 2.5 and 2.6), read by the longest match.
+//! Operators and delimiters (LR 2.7), read by the longest match.
 
 #[cfg(test)]
 mod tests;
 
 use crate::source::Cursor;
 
-/// The groups the Language Reference sorts operators and delimiters into (LR 2.6).
+/// The groups the Language Reference sorts operators and delimiters into (LR 2.7).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum OperatorGroup {
     /// `+ - * ** / // %`.
