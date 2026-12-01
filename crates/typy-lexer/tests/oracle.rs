@@ -393,3 +393,80 @@ fn comment_kinds_are_what_cpython_reads() {
         mismatches.join("\n")
     );
 }
+
+/// Returns strings that exercise each step of NFKC: every code point alone, and sequences
+/// of bases, combining marks of several classes, Hangul jamo and compatibility characters,
+/// drawn by a fixed linear congruential generator so each run sends the same ones.
+fn names_to_normalize() -> Vec<String> {
+    let mut names: Vec<String> = (0..=0x10_FFFF)
+        .filter_map(char::from_u32)
+        .map(String::from)
+        .collect();
+    let alphabet: Vec<char> = "aeiouAEIOUcnsyzwx\u{3b1}\u{3b5}\u{3b7}\u{3b9}\u{3bf}\u{3c5}\u{3c9}\
+        \u{fb01}\u{ff49}\u{2126}\u{212b}\u{c5}\u{e9}\u{ac00}\u{ac01}\u{d55c}\u{915}\u{93c}\u{958}"
+        .chars()
+        .chain((0x300..=0x36F).filter_map(char::from_u32))
+        .chain(
+            [0x313, 0x314, 0x342, 0x345, 0x323, 0x327, 0x31b]
+                .map(|code| char::from_u32(code).expect("a mark")),
+        )
+        .chain((0x1100..=0x1112).filter_map(char::from_u32))
+        .chain((0x1161..=0x1175).filter_map(char::from_u32))
+        .chain((0x11A8..=0x11C2).filter_map(char::from_u32))
+        .collect();
+    let mut state: u64 = 0x2545_F491_4F6C_DD1D;
+    let mut next = |bound: usize| {
+        state = state
+            .wrapping_mul(6_364_136_223_846_793_005)
+            .wrapping_add(1_442_695_040_888_963_407);
+        usize::try_from(state >> 33).expect("a small number") % bound
+    };
+    for _ in 0..20_000 {
+        let length = 1 + next(6);
+        names.push(
+            (0..length)
+                .map(|_| alphabet[next(alphabet.len())])
+                .collect(),
+        );
+    }
+    names
+}
+
+#[test]
+fn names_normalize_as_cpython_normalizes_them() {
+    let names = names_to_normalize();
+    let script = crate_directory().join("tests/oracle/cpython_normalized.py");
+    let mut child = Command::new(python())
+        .arg(&script)
+        .stdin(Stdio::piped())
+        .stdout(Stdio::piped())
+        .spawn()
+        .unwrap_or_else(|error| panic!("cannot run {}: {error}; set TYPY_ORACLE_PYTHON", python()));
+    let input = serde_json::to_vec(&names).expect("JSON of the names");
+    let mut stdin = child.stdin.take().expect("piped stdin");
+    let writer = std::thread::spawn(move || {
+        std::io::Write::write_all(&mut stdin, &input).expect("the names are written");
+    });
+    let output = child.wait_with_output().expect("the oracle ends");
+    writer.join().expect("the writer ends");
+    assert!(output.status.success(), "the oracle script failed");
+    let expected: Vec<String> = serde_json::from_slice(&output.stdout).expect("a JSON list");
+    let mismatches: Vec<String> = names
+        .iter()
+        .zip(&expected)
+        .filter(|(name, form)| typy_lexer::normalize_name(name) != form.as_str())
+        .take(20)
+        .map(|(name, form)| {
+            format!(
+                "{name:?}: lexer {:?}, CPython {form:?}",
+                typy_lexer::normalize_name(name)
+            )
+        })
+        .collect();
+    assert!(
+        mismatches.is_empty(),
+        "names normalize otherwise:\n{}",
+        mismatches.join("\n")
+    );
+    assert_eq!(names.len(), expected.len());
+}

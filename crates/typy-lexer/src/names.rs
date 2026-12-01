@@ -1,9 +1,13 @@
 //! Names: identifiers, keywords and soft keywords (LR 2.3).
 
+mod normalization;
+mod normalization_tables;
 mod unicode_tables;
 
 #[cfg(test)]
 mod tests;
+
+pub use normalization::normalize_name;
 
 use crate::diagnostics::DiagnosticKind;
 use crate::source::Cursor;

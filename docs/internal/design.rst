@@ -491,7 +491,9 @@ by the compatibility mappings, put in canonical order by combining class, and co
 again by the canonical compositions, the Hangul syllables by their formula. The
 generated ``names/normalization_tables.rs`` holds the full decomposition of each
 character that has one, the combining classes, and the pairs NFC composes, found by
-asking ``unicodedata.normalize`` for each.
+asking ``unicodedata.normalize`` for each. The oracle test compares the result with
+CPython's for every code point and for 20,000 generated sequences of bases, combining
+marks, Hangul jamo and compatibility characters.
 
 9. Verification
 ---------------
@@ -633,6 +635,10 @@ Entry and exit: a change enters review when ``make check`` passes, and is done w
        ``a_float_is_rounded_as_cpython_rounds_it``,
        ``every_radix_reads_the_value_decimal_writes``,
        ``standard_library_tokenizes_as_cpython_does``
+   * - NAM-04
+     - ``a_base_and_its_marks_compose_in_canonical_order``,
+       ``hangul_jamo_compose_into_syllables_and_syllables_stay``,
+       ``names_normalize_as_cpython_normalizes_them``
    * - STR-03
      - ``only_the_first_invalid_escape_warns``,
        ``each_piece_warns_about_its_first_invalid_escape_but_a_brace``,

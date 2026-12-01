@@ -13,3 +13,4 @@ folder-modules = 20
 [exceptions]
 "crates/typy-lexer/src/names/unicode_tables.rs" = "generated from CPython's Unicode data"
 "crates/typy-lexer/src/strings/character_names.rs" = "generated from CPython's Unicode names"
+"crates/typy-lexer/src/names/normalization_tables.rs" = "generated from CPython's Unicode data"

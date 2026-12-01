@@ -45,7 +45,7 @@ pub use diagnostics::{
 };
 pub use interpolation::InterpolatedKind;
 pub use lexer::{Lexer, Tokens, tokenize};
-pub use names::{Keyword, SoftKeyword};
+pub use names::{Keyword, SoftKeyword, normalize_name};
 pub use numbers::{Integer, Number, NumberKind, decode_number};
 pub use operators::{Operator, OperatorGroup};
 pub use source::{LineIndex, MAX_SOURCE_LENGTH, Position, Source, SourceError, Span};

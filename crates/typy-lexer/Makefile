@@ -37,10 +37,12 @@ NAME_ALIASES := .cache/ucd-17.0.0/NameAliases.txt
 unicode-tables: dev name-aliases ## Write the Unicode tables from CPython 3.15's data (ADR-0004, ADR-0025)
 	@$(EXEC) $(PYTHON) scripts/generate-unicode-tables.py src/names/unicode_tables.rs
 	@$(EXEC) $(PYTHON) scripts/generate-character-names.py $(NAME_ALIASES) src/strings/character_names.rs
+	@$(EXEC) $(PYTHON) scripts/generate-normalization-tables.py src/names/normalization_tables.rs
 
 tables-check: dev name-aliases ## Fail when a committed Unicode table differs from CPython 3.15's
 	@$(EXEC) $(PYTHON) scripts/generate-unicode-tables.py --check src/names/unicode_tables.rs
 	@$(EXEC) $(PYTHON) scripts/generate-character-names.py --check $(NAME_ALIASES) src/strings/character_names.rs
+	@$(EXEC) $(PYTHON) scripts/generate-normalization-tables.py --check src/names/normalization_tables.rs
 
 name-aliases: ## Fetch Unicode 17.0.0's NameAliases.txt, which the names table reads, once
 	@scripts/fetch-name-aliases.sh

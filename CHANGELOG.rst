@@ -22,6 +22,8 @@ Added
 - ``SoftKeyword`` tells whether a name is ``match``, ``case``, ``_``, ``type`` or
   ``lazy``.
 - ``LineIndex`` gives the line, and the column in characters, of an offset.
+- ``normalize_name`` gives a name in NFKC, as CPython normalizes a name with a
+  non-ASCII character, so two spellings of one name compare equal.
 - ``decode_number`` gives the value of a numeric literal: an ``Integer`` of any
   size, a float rounded as CPython rounds it, or an imaginary number. A decimal
   integer literal of more than 4300 digits is refused with CPython's message.

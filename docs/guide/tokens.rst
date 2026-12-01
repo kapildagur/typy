@@ -85,3 +85,12 @@ tokens. A line that does not end with a newline ends with an empty ``Newline``.
 ``LineIndex`` turns an offset into a ``Position``: the line from 1, and the column
 in characters from 0, as ``tokenize`` counts them. LF, CR LF and a lone CR each
 end a line.
+
+Names that are spelt differently
+--------------------------------
+
+Python compares names after normalizing them to NFKC, so a name spelt with the
+ligature U+FB01, or with fullwidth letters, is the same name as one spelt with
+plain letters. A ``Name`` token keeps the characters as they are written;
+``normalize_name`` gives the name Python compares, as CPython 3.15 normalizes it.
+An ASCII name is already normalized and is returned borrowed.
