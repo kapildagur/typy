@@ -88,3 +88,5 @@ The resolver, planned for 0.4, has its first names:
        for ``__balance`` in ``class Account``
    * - ``Flags``, ``Scope``
      - What CPython's symbol table records of a name, and the scope it resolves to
+   * - ``SymbolTable``, ``Table``, ``TableKind``, ``Symbol``
+     - The tables of a module, one for each block, and the names each holds

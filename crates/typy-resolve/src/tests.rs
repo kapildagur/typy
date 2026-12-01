@@ -1,7 +1,10 @@
 //! Tests of the crate root: the public API is exactly the names the design documents.
 
 /// The names the crate root exports, which section 3 of the resolver's design documents.
-const PUBLIC_NAMES: [&str; 2] = ["mangle::mangle", "table::{Flags, Scope}"];
+const PUBLIC_NAMES: [&str; 2] = [
+    "mangle::mangle",
+    "table::{Flags, Scope, Symbol, SymbolTable, Table, TableKind}",
+];
 
 /// Returns the names `lib.rs` makes public.
 fn exported_names() -> Vec<String> {

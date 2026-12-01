@@ -26,4 +26,4 @@ mod table;
 mod tests;
 
 pub use mangle::mangle;
-pub use table::{Flags, Scope};
+pub use table::{Flags, Scope, Symbol, SymbolTable, Table, TableKind};

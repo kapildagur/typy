@@ -2,7 +2,13 @@
 //! scopes (RES-01), as CPython's `symtable.c` builds them (ADR-0030).
 
 mod flags;
+mod kind;
 mod scope;
+mod symbol;
+mod symbol_table;
 
 pub use flags::Flags;
+pub use kind::TableKind;
 pub use scope::Scope;
+pub use symbol::Symbol;
+pub use symbol_table::{SymbolTable, Table};

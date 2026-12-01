@@ -6,7 +6,7 @@
 use std::path::PathBuf;
 use std::process::{Command, Stdio};
 
-use typy_resolve::{Flags, Scope, mangle};
+use typy_resolve::{Flags, Scope, TableKind, mangle};
 
 /// The CPython the resolver follows.
 fn python() -> String {
@@ -140,4 +140,21 @@ fn flags_and_scopes_are_cpython_s() {
     ]
     .map(Scope::name);
     assert_eq!(serde_json::json!(scopes), constants["scopes"]);
+}
+
+#[test]
+fn table_kinds_are_cpython_s() {
+    let constants = ask_cpython("cpython_constants.py", &serde_json::json!(null));
+    // In the order of CPython's values, `TYPE_FUNCTION` first.
+    let kinds = [
+        TableKind::Function,
+        TableKind::Class,
+        TableKind::Module,
+        TableKind::Annotation,
+        TableKind::TypeAlias,
+        TableKind::TypeParameters,
+        TableKind::TypeVariable,
+    ]
+    .map(TableKind::name);
+    assert_eq!(serde_json::json!(kinds), constants["kinds"]);
 }

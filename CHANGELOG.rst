@@ -16,6 +16,8 @@ Added
   ``_Account__balance``, and a name that ends with ``__`` or holds a dot is kept.
 - ``Flags`` holds what CPython's symbol table records of a name, its eleven flags
   with CPython's names and bits, and ``Scope`` the five scopes a name resolves to.
+- ``SymbolTable``, ``Table``, ``TableKind`` and ``Symbol`` hold the tables of a
+  module: each block's kind, name, parameters, names and inner blocks.
 
 0.3.0 - 2026-12-05
 ------------------

@@ -7,7 +7,7 @@ Detailed design of the resolver
    * - Document
      - Detailed design of the resolver
    * - Version
-     - 0.3
+     - 0.4
    * - Status
      - Draft
    * - Owner
@@ -62,7 +62,7 @@ with modules and packages in 0.7 (MOD-01 onward); this crate reads one module.
      - The public API of section 3
    * - ``tests/oracle.rs``, ``tests/oracle/``
      - The oracle tests: ``cpython_mangle.py`` gives the names CPython mangles,
-       ``cpython_constants.py`` the flags and scopes of its symbol table,
+       ``cpython_constants.py`` the flags, scopes and table kinds of its symbol table,
        ``cpython_symtable.py`` dumps CPython's tables, ``cpython_compile.py`` gives
        ``compile()``'s errors, and ``cases/`` holds the sources CPython's ``Lib`` does
        not reach
@@ -109,14 +109,17 @@ lists its layers, which ``make layout-check`` enforces:
      - The ``SymbolTable`` of a ``ModModule``, or the first ``SyntaxError`` CPython's
        compiler raises for it after parsing
    * - ``SymbolTable``
-     - The tables of a module: ``module()`` gives the module's table, named ``top``
+     - The tables of a module: ``module()`` gives the module's table, named ``top``,
+       and ``tables()`` every table, each before the tables inside it
    * - ``Table``
      - One block: its ``kind()``, ``name()``, ``start()``, the offset CPython takes
-       its line from, ``is_nested()``, its ``parameters()`` in order, its
-       ``symbols()``, ``symbol(name)``, and its ``children()`` in CPython's order
+       its line from, or ``None`` for the module, which CPython gives no line,
+       ``is_nested()``, its ``parameters()`` in order, its ``symbols()``, sorted by
+       name, ``symbol(name)``, and its ``children()`` in CPython's order
    * - ``TableKind``
      - ``Module``, ``Class``, ``Function``, ``Annotation``, ``TypeAlias``,
-       ``TypeParameters`` or ``TypeVariable``; non-exhaustive
+       ``TypeParameters`` or ``TypeVariable``, with ``name()``, CPython's name of
+       it, and ``is_function_like()``; non-exhaustive
    * - ``Symbol``
      - A name as the table holds it, mangled, with its ``flags()`` and its ``scope()``
    * - ``Flags``
@@ -129,6 +132,11 @@ lists its layers, which ``make layout-check`` enforces:
    * - ``Scope``
      - ``Local``, ``GlobalExplicit``, ``GlobalImplicit``, ``Free`` or ``Cell``, with
        ``name()``, CPython's name of it, such as ``GLOBAL_IMPLICIT``; non-exhaustive
+
+The tables are values the passes build once: a caller reads them and changes nothing.
+A table's symbols are sorted by name rather than kept in CPython's order, as CPython
+inserts the names a block only passes through in the order of a hash set, which changes
+from one run to the next, and its compiler sorts them too.
 
 An error is ``typy_parser::SyntaxError`` (ADR-0033), whose ``ErrorClass`` gains
 ``UnicodeEncodeError`` for a docstring that holds a lone surrogate. Its span is the
@@ -384,7 +392,8 @@ that keeps its table in a class's annotation.
      - Tests
    * - RES-01
      - The table oracle over ``Lib`` and the committed cases; the oracle of
-       constants, which fails when CPython's flags or scopes differ from the crate's
+       constants, which fails when CPython's flags, scopes or table kinds differ from
+       the crate's
    * - RES-02
      - The error table's binding cases, and the error oracle
    * - RES-03
