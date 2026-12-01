@@ -50,6 +50,7 @@ pub use numbers::{Integer, Number, NumberKind, decode_number};
 pub use operators::{Operator, OperatorGroup};
 pub use source::{LineIndex, MAX_SOURCE_LENGTH, Position, Source, SourceError, Span};
 pub use strings::{
-    Quotes, StringPrefix, StringValue, Text, decode_interpolated_text, decode_string,
+    InterpolatedPiece, Quotes, StringPrefix, StringValue, Text, decode_interpolated_text,
+    decode_string, interpolated_pieces,
 };
 pub use token::{Token, TokenKind};

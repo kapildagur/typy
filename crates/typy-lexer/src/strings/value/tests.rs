@@ -144,3 +144,26 @@ fn an_error_is_placed_at_its_piece_after_the_warnings_before_it() {
         ]
     );
 }
+
+#[test]
+fn a_named_escape_ends_its_piece_so_a_later_error_counts_from_after_it() {
+    let (value, diagnostics) = interpolated("ab\\N{BULLET}cd\\x4", false);
+    assert_eq!(value, Some(String::new()));
+    let error = DiagnosticKind::InvalidUnicodeEscape {
+        problem: EscapeProblem::Truncated('x'),
+        start: 2,
+        end: 5,
+    };
+    assert_eq!(diagnostics, [(error, Span::new(112, 117))]);
+}
+
+#[test]
+fn an_error_in_a_piece_that_ends_in_a_doubled_brace_is_placed_over_both_braces() {
+    let (_, diagnostics) = interpolated("\\x4{{", false);
+    let error = DiagnosticKind::InvalidUnicodeEscape {
+        problem: EscapeProblem::Truncated('x'),
+        start: 0,
+        end: 3,
+    };
+    assert_eq!(diagnostics, [(error, Span::new(100, 105))]);
+}

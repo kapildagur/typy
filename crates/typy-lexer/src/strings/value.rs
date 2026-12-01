@@ -8,6 +8,7 @@ use std::ops::Range;
 
 use super::StringPrefix;
 use super::escapes::{self, Decoding, normalized, saturating_u32};
+use super::pieces::interpolated_pieces;
 use super::text::Text;
 use crate::diagnostics::{Decoded, Diagnostic, DiagnosticKind};
 use crate::source::Span;
@@ -70,17 +71,18 @@ pub fn decode_string(text: &str, start: u32) -> Decoded<StringValue> {
 /// Returns the value of `text`, the literal text of an f-string or a t-string, which starts
 /// at offset `start` of its source; `raw` is whether the string's prefix holds `r`.
 ///
-/// Each `{{` and `}}` is one brace. CPython decodes the text in pieces that end after the
-/// first brace of each pair, so an error is placed at its piece and counts its bytes from
-/// the piece's start. A backslash before a brace is not warned about again, since the
-/// lexer warns about it.
+/// Each `{{` and `}}` is one brace. CPython decodes the text in the pieces
+/// `interpolated_pieces` gives, so an error is placed at its piece's token and counts its
+/// bytes from the piece's start. A backslash before a brace is not warned about again,
+/// since the lexer warns about it.
 #[must_use]
 pub fn decode_interpolated_text(text: &str, start: u32, raw: bool) -> Decoded<Text> {
     let mut value = Text::default();
     let mut diagnostics = Vec::new();
-    for piece in pieces(text, raw) {
-        let piece_text = &text[piece.clone()];
-        let piece_start = start.saturating_add(saturating_u32(piece.start));
+    for piece in interpolated_pieces(text, start, raw) {
+        let piece_start = piece.text().start();
+        let piece_text =
+            &text[(piece_start - start) as usize..(piece.text().end() - start) as usize];
         let decoding = if raw {
             Decoding {
                 value: escapes::raw_text(piece_text),
@@ -91,8 +93,7 @@ pub fn decode_interpolated_text(text: &str, start: u32, raw: bool) -> Decoded<Te
             escapes::decode_text(piece_text)
         };
         if let Some(error) = decoding.error {
-            let end = piece_start.saturating_add(saturating_u32(piece_text.len()));
-            diagnostics.push(Diagnostic::new(error, Span::new(piece_start, end)));
+            diagnostics.push(Diagnostic::new(error, piece.token()));
             return Decoded::new(Text::default(), diagnostics);
         }
         let warning = decoding.warning.filter(|warning| {
@@ -127,37 +128,6 @@ fn parts(text: &str) -> (StringPrefix, Range<usize>) {
     let body_start = (letters + width).min(text.len());
     let body_end = text.len().saturating_sub(width).max(body_start);
     (prefix, body_start..body_end)
-}
-
-/// Returns the pieces CPython decodes the literal text of an f-string in: each ends after the
-/// first brace of a `{{` or `}}`, whose second brace belongs to no piece. A `\N{...}` escape,
-/// in a string that is not raw, holds braces of its own.
-fn pieces(text: &str, raw: bool) -> Vec<Range<usize>> {
-    let bytes = text.as_bytes();
-    let mut pieces = Vec::new();
-    let mut start = 0;
-    let mut index = 0;
-    while index < bytes.len() {
-        let pair = bytes.get(index + 1) == Some(&bytes[index]);
-        match bytes[index] {
-            b'\\' if !raw && bytes[index + 1..].starts_with(b"N{") => {
-                let close = bytes[index..].iter().position(|&byte| byte == b'}');
-                index += close.map_or(bytes.len() - index, |close| close + 1);
-            }
-            b'\\' if !raw && !matches!(bytes.get(index + 1), Some(b'{' | b'}')) => index += 2,
-            b'{' | b'}' if pair => {
-                pieces.push(start..index + 1);
-                index += 2;
-                start = index;
-            }
-            _ => index += 1,
-        }
-    }
-    let end = bytes.len();
-    if start < end {
-        pieces.push(start..end);
-    }
-    pieces
 }
 
 /// Places what decoding found in the source: a warning at its escape, an error at the whole

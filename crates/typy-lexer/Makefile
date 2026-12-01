@@ -3,6 +3,10 @@
 
 include ../../make/common.mk
 
+# The lexer's tests reach every line, function, region and branch, and the gate keeps them
+# there, above the floor of NFR-04 every crate meets.
+COVERAGE_FLOOR := 100
+
 CPYTHON_SOURCES := .cache/cpython-3.15.2
 ORACLE := env TYPY_ORACLE_PYTHON=$(PYTHON) TYPY_ORACLE_CORPUS=$(HERE)/$(CPYTHON_SOURCES)
 EXAMPLES := $(basename $(notdir $(wildcard examples/*.rs)))

@@ -7,7 +7,7 @@ Detailed design of the lexer
    * - Document
      - Detailed design of the lexer
    * - Version
-     - 0.8
+     - 0.9
    * - Status
      - Draft
    * - Owner
@@ -68,7 +68,8 @@ folder; its unit tests are in ``name/tests.rs``.
    * - ``strings``
      - ``StringPrefix`` and ``Quotes``, and the values of section 8: ``Text``,
        ``StringValue``, the escapes, the generated ``character_names``,
-       ``decode_string`` and ``decode_interpolated_text``
+       ``decode_string``, ``decode_interpolated_text``, and ``interpolated_pieces``,
+       which splits literal text as CPython's tokenizer does
      - 2.5
    * - ``interpolation``
      - The state of one f-string or t-string
@@ -176,6 +177,9 @@ this list differ.
        message names
    * - ``decode_number``, ``decode_string``, ``decode_interpolated_text``
      - The value of a literal's text, with the diagnostics decoding finds (section 8)
+   * - ``interpolated_pieces``, ``InterpolatedPiece``
+     - The pieces CPython's tokenizer gives the literal text of an f-string or a
+       t-string in, each with its text and its token (section 8)
    * - ``Decoded``
      - A decoded value and its diagnostics
    * - ``Number``, ``Integer``
@@ -403,6 +407,15 @@ literal, as CPython places it, and a warning at its escape, from the backslash t
 escape's end, where CPython's column can fall outside the literal (DIA-13). Where a
 literal has an error, its value is empty, or zero for a number.
 
+CPython's tokenizer gives the literal text of an f-string or a t-string in pieces, one
+token each, and decodes each piece on its own. ``interpolated_pieces`` gives the same
+pieces: one ends after the first brace of a ``{{`` or a ``}}``, whose second brace is in
+its token but not in its text, and after the ``}`` of a ``\N{...}`` escape in a string
+that is not raw. ``decode_interpolated_text`` decodes piece by piece, so an error is
+placed at its piece's token, and the positions its message names count from the piece's
+start: ``f'ab\N{BULLET}cd\x4'`` gets ``position 2-4``. The parser builds one
+``Constant`` of each piece from the same function, so the two cannot split differently.
+
 8.1 Numbers
 ~~~~~~~~~~~
 
@@ -571,7 +584,8 @@ on a developer's machine, and on CI's runner
 property tests; ``make test-int`` the oracle tests but the one over CPython's sources,
 which is slow and runs in ``make test-slow`` and the nightly gate (NFR-37); ``make
 coverage`` the tests ``make test`` and ``make test-int`` run, and fails when they
-cover less than 95 percent of the lines, functions, regions or branches (NFR-04).
+miss a line, a function, a region or a branch of the lexer: its floor is 100 percent,
+above the 95 percent of NFR-04, as the lexer is small and its every path is CPython's.
 
 Entry and exit: a change enters review when ``make check`` passes, and is done when
 ``make test-int`` and ``make coverage`` pass as well.

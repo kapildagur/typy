@@ -3,12 +3,14 @@
 mod character_names;
 mod escapes;
 mod named;
+mod pieces;
 mod text;
 mod value;
 
 #[cfg(test)]
 mod tests;
 
+pub use pieces::{InterpolatedPiece, interpolated_pieces};
 pub use text::Text;
 pub use value::{StringValue, decode_interpolated_text, decode_string};
 

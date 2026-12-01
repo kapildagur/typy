@@ -38,8 +38,17 @@ The lexer
    * - ``CommentKind``
      - Plain comments, type comments and type ignores
    * - ``Diagnostic``, ``DiagnosticKind``, ``DiagnosticClass``, ``Severity``,
-       ``LiteralForm``
+       ``LiteralForm``, ``EscapeProblem``
      - Errors and warnings
+   * - ``decode_number``, ``decode_string``, ``decode_interpolated_text``,
+       ``Decoded``
+     - The value of a literal, with the diagnostics decoding finds
+   * - ``Number``, ``Integer``, ``StringValue``, ``Text``
+     - The values of numbers and strings
+   * - ``interpolated_pieces``, ``InterpolatedPiece``
+     - The pieces CPython reads the literal text of an f-string in
+   * - ``normalize_name``
+     - A name in NFKC, as CPython compares names
 
 The parser
 ----------

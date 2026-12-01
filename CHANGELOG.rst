@@ -26,6 +26,16 @@ Added
 - The parser reads 5 MiB of source a second in a release build, lexing included.
 - ``Text.append`` joins two ``str`` values as Python joins them: a surrogate at
   the end of one and a surrogate at the start of the other stay two code points.
+- ``interpolated_pieces`` gives the pieces CPython's tokenizer reads the literal
+  text of an f-string or a t-string in.
+
+Fixed
+~~~~~
+
+- ``decode_interpolated_text`` ends a piece after a ``\N{...}`` escape, as CPython
+  does, so an error after one is placed at its own piece and its message counts
+  positions from that piece's start. An error in a piece that ends in ``{{`` or
+  ``}}`` is placed over both braces.
 
 0.2.0 - 2026-12-01
 ------------------
