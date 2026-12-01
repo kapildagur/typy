@@ -47,3 +47,15 @@ fn an_error_displays_as_the_last_line_of_cpython_s_traceback() {
         "TabError: inconsistent use of tabs and spaces in indentation"
     );
 }
+
+#[test]
+fn an_error_built_by_a_pass_after_the_parser_gives_back_its_parts() {
+    let error = SyntaxError::new(
+        ErrorClass::SyntaxError,
+        "'return' outside function".to_owned(),
+        Span::new(0, 6),
+    );
+    assert_eq!(error.class(), ErrorClass::SyntaxError);
+    assert_eq!(error.message(), "'return' outside function");
+    assert_eq!(error.span(), Span::new(0, 6));
+}

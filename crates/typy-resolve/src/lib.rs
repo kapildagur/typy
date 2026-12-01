@@ -21,6 +21,7 @@
 
 mod mangle;
 mod table;
+mod visit;
 
 #[cfg(test)]
 mod tests;

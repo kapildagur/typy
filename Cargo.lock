@@ -430,6 +430,8 @@ version = "0.3.0"
 dependencies = [
  "proptest",
  "serde_json",
+ "typy-lexer",
+ "typy-parser",
 ]
 
 [[package]]

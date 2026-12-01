@@ -7,7 +7,7 @@ Detailed design of the parser
    * - Document
      - Detailed design of the parser
    * - Version
-     - 0.7
+     - 0.8
    * - Status
      - Draft
    * - Owner
@@ -132,7 +132,8 @@ layers, which ``make layout-check`` enforces:
    * - ``Parsed``
      - The ``ModModule`` and the lexer's warnings, such as for an invalid escape
    * - ``SyntaxError``
-     - CPython's message, its ``ErrorClass`` and the ``Span`` it is placed at
+     - CPython's message, its ``ErrorClass`` and the ``Span`` it is placed at;
+       ``SyntaxError::new`` builds one, as the passes after the parser do (ADR-0033)
    * - ``ErrorClass``
      - Non-exhaustive: ``SyntaxError``, ``IndentationError``, ``TabError``;
        ``MemoryError`` for a source nested deeper than CPython's parser goes; ``UnicodeDecodeError`` for an

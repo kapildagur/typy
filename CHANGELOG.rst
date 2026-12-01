@@ -18,6 +18,8 @@ Added
   with CPython's names and bits, and ``Scope`` the five scopes a name resolves to.
 - ``SymbolTable``, ``Table``, ``TableKind`` and ``Symbol`` hold the tables of a
   module: each block's kind, name, parameters, names and inner blocks.
+- ``SyntaxError::new`` is public, so a pass after the parser reports its errors as
+  the parser's, with CPython's message, class and place.
 
 0.3.0 - 2026-12-05
 ------------------

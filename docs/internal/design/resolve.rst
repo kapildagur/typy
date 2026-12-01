@@ -7,7 +7,7 @@ Detailed design of the resolver
    * - Document
      - Detailed design of the resolver
    * - Version
-     - 0.5
+     - 0.6
    * - Status
      - Draft
    * - Owner
@@ -213,6 +213,17 @@ as CPython builds them but never attaches them.
 
 5. The first pass
 -----------------
+
+The first pass's state is a ``Visitor``, CPython's ``struct symtable``: the blocks made
+so far, the stack of blocks the walk is in, the module's block, and the class whose
+names are mangled. Each block's facts are a ``Block``, CPython's ``_symtable_entry``,
+reached by its ``BlockId``: its names with their flags in the order each was first
+seen, as the analysis reads them in that order, its parameters, its children and its
+``global`` and ``nonlocal`` directives. ``add_def`` records a name as CPython's
+``symtable_add_def`` does: it refuses a binding or deletion of ``__debug__``, mangles the
+name, refuses a second parameter or type parameter of it by the name as written,
+refuses an iteration variable of a comprehension that names a walrus target, adds a
+parameter to the parameters, and marks a ``global`` name in the module's block too.
 
 ``visit`` walks the module in ``symtable.c``'s order and records, for each name of
 each block, its flags: ``DEF_LOCAL`` for a store or a deletion, ``USE`` for a load,

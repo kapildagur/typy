@@ -66,7 +66,10 @@ pub struct SyntaxError {
 }
 
 impl SyntaxError {
-    pub(crate) const fn new(class: ErrorClass, message: String, span: Span) -> Self {
+    /// Returns the error CPython reports with `message`, of `class`, placed at `span`: the
+    /// parser's, or one a pass after it finds, as the resolver does (ADR-0033).
+    #[must_use]
+    pub const fn new(class: ErrorClass, message: String, span: Span) -> Self {
         Self {
             class,
             message,
