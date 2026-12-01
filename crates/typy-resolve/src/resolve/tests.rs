@@ -7,7 +7,6 @@ use typy_parser::{ErrorClass, ParseOptions, parse_module};
 
 use super::{resolve_module, resolve_with_stack};
 use crate::tests::dump::dump;
-use crate::tests::with_large_stack;
 use crate::visit::MAX_DEPTH;
 
 /// Returns the module the parser makes of `text`.
@@ -58,12 +57,10 @@ fn without_a_thread_of_its_own_the_passes_run_on_the_caller_s_thread() {
 
 #[test]
 fn an_expression_as_deep_as_the_limit_resolves_on_the_resolver_s_own_stack() {
-    // The trees are parsed and dropped on a large stack, as a drop recurses once for each
-    // level; the passes run on the resolver's own thread.
-    with_large_stack(|| {
-        let chain = |terms: usize| parsed(&format!("x = {}a\n", "a + ".repeat(terms - 1)));
-        assert!(resolve_module(&chain(MAX_DEPTH)).is_ok());
-        let error = resolve_module(&chain(MAX_DEPTH + 1)).expect_err("a refusal");
-        assert_eq!(error.class(), ErrorClass::RecursionError);
-    });
+    // The test's own thread has a small stack: the parse and the passes run on threads of
+    // their own, and the trees drop one expression at a time.
+    let chain = |terms: usize| parsed(&format!("x = {}a\n", "a + ".repeat(terms - 1)));
+    assert!(resolve_module(&chain(MAX_DEPTH)).is_ok());
+    let error = resolve_module(&chain(MAX_DEPTH + 1)).expect_err("a refusal");
+    assert_eq!(error.class(), ErrorClass::RecursionError);
 }

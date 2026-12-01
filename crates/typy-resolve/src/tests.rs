@@ -8,8 +8,8 @@ pub(crate) mod place;
 
 use crate::table::{SymbolTable, Table};
 
-/// Runs `walk` on a thread with a stack of 1 GiB, which holds the deepest tree the passes
-/// walk in a debug build, and the drop of that tree.
+/// Runs `walk` on a thread with a stack of 1 GiB, which holds the deepest tree the first
+/// pass walks in a debug build, for the tests that run it without `resolve_module`.
 pub(crate) fn with_large_stack<T: Send + 'static>(walk: impl FnOnce() -> T + Send + 'static) -> T {
     std::thread::Builder::new()
         .stack_size(1 << 30)

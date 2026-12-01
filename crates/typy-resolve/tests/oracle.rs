@@ -381,19 +381,8 @@ fn table_differences(arguments: &[&str], minimum: usize) -> Vec<String> {
 
 #[test]
 fn tables_are_cpython_s_for_the_cases_and_every_file_of_lib() {
-    let lib = cpython_lib();
-    // The trees of `Lib` are walked and dropped on a large stack, as a drop recurses once
-    // for each level of a tree.
-    let found = std::thread::Builder::new()
-        .stack_size(1 << 30)
-        .spawn(move || {
-            let mut found = table_differences(&["--cases"], 150);
-            found.extend(table_differences(&[lib.as_str()], 2_000));
-            found
-        })
-        .expect("a thread")
-        .join()
-        .expect("no panic");
+    let mut found = table_differences(&["--cases"], 150);
+    found.extend(table_differences(&[cpython_lib().as_str()], 2_000));
     assert!(
         found.is_empty(),
         "{} sources differ:\n{}",

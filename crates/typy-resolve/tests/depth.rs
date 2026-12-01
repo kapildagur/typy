@@ -23,13 +23,10 @@ fn resolve_chain(terms: usize) -> Result<(), ErrorClass> {
 
 #[test]
 fn an_expression_as_deep_as_the_limit_resolves_and_a_deeper_one_is_refused() {
-    // The trees are parsed and dropped on a large stack, as a drop recurses once for each
-    // level; the passes run on the resolver's own thread.
-    let results = std::thread::Builder::new()
-        .stack_size(1 << 30)
-        .spawn(|| [resolve_chain(LIMIT), resolve_chain(LIMIT + 1)])
-        .expect("a thread")
-        .join()
-        .expect("no panic");
-    assert_eq!(results, [Ok(()), Err(ErrorClass::RecursionError)]);
+    // The test's own thread has a small stack: the parse and the passes run on threads of
+    // their own, and the trees drop one expression at a time.
+    assert_eq!(
+        [resolve_chain(LIMIT), resolve_chain(LIMIT + 1)],
+        [Ok(()), Err(ErrorClass::RecursionError)]
+    );
 }
