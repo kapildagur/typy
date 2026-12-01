@@ -31,7 +31,7 @@
    * - SRC-05
      - A source file shall have the ``.py`` extension and be read as UTF-8 (LR 2.1.4).
      - M
-     - 1.0
+     - 0.5
 
 4.3.2 Token stream
 ------------------
@@ -167,7 +167,7 @@
    * - STR-04
      - Adjacent string literals shall be joined into one string, and adjacent bytes literals into one bytes object, and a string literal beside a bytes literal shall be refused with CPython's message (LR 6.2.3.2).
      - M
-     - 1.0
+     - 0.3
    * - STR-05
      - A ``\u`` or ``\U`` escape of a surrogate code point, U+D800 to U+DFFF, in a ``str`` literal shall give that code point, as CPython keeps it (LR 2.5.4).
      - S
@@ -199,7 +199,7 @@
    * - FTS-04
      - An f-string shall evaluate to CPython's text, with its conversions, its format specifications and the ``=`` of a self-documenting field (LR 2.5.7).
      - M
-     - 1.0
+     - 0.6
 
 4.3.8 Operators and delimiters
 ------------------------------
@@ -260,3 +260,7 @@
      - Diagnostics shall be given in the order they are found, so the first is the one CPython reports, as CPython stops at its first.
      - M
      - 0.1
+   * - DIA-13
+     - Each lexical error and warning shall carry the column and end column that CPython's ``SyntaxError`` gives as ``offset`` and ``end_offset``, or that its warning gives.
+     - M
+     - 0.2

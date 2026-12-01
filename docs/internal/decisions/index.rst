@@ -7,7 +7,7 @@ Architecture decision records
    * - Document
      - Architecture decision records
    * - Version
-     - 0.3
+     - 0.4
    * - Status
      - Draft
    * - Owner
@@ -84,6 +84,26 @@ accepted record is not rewritten; a later record supersedes it.
      - 2026-12-01
    * - :doc:`ADR-0015 <0015-accept-an-int-where-a-float-is-declared>`
      - Accept an int where a float is declared
+     - Accepted
+     - 2026-12-01
+   * - :doc:`ADR-0016 <0016-type-classes-that-metaclasses-and-decorators-make-from-their-annotations>`
+     - Type classes that metaclasses and decorators make from their annotations
+     - Accepted
+     - 2026-12-01
+   * - :doc:`ADR-0017 <0017-reach-the-methods-of-list-and-dict-subclasses-by-an-exact-type-check>`
+     - Reach the methods of list and dict subclasses by an exact-type check
+     - Accepted
+     - 2026-12-01
+   * - :doc:`ADR-0018 <0018-lay-out-classes-with-several-bases-with-offset-tables>`
+     - Lay out classes with several bases with offset tables
+     - Accepted
+     - 2026-12-01
+   * - :doc:`ADR-0019 <0019-mark-a-deleted-attribute-in-its-slot>`
+     - Mark a deleted attribute in its slot
+     - Accepted
+     - 2026-12-01
+   * - :doc:`ADR-0020 <0020-run-threads-from-1-1-and-verify-them-under-threadsanitizer>`
+     - Run threads from 1.1 and verify them under ThreadSanitizer
      - Accepted
      - 2026-12-01
 

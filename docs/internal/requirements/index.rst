@@ -7,7 +7,7 @@ Software requirements specification
    * - Document
      - Software requirements specification
    * - Version
-     - 0.4
+     - 0.5
    * - Status
      - Draft
    * - Owner
@@ -108,8 +108,8 @@ References:
    * - Compiler contributor
      - Change TyPy with each rule traced to a test
 
-TyPy runs on, and builds programs for, the platforms below. The release plan orders
-them before 1.0 (OI-06).
+TyPy runs on, and builds programs for, the platforms below, in the releases section 8
+gives them.
 
 .. list-table::
    :header-rows: 1
@@ -175,8 +175,8 @@ CPython 3.15 or later (A-02).
 
 Each requirement has a MoSCoW priority (M, S or C) and the release that first meets
 it. A requirement of the language is M, since TyPy 1.0 accepts the whole typeable
-language (STD-01). A requirement planned for 1.0 may be met earlier, as the release
-plan settles (OI-06). Where a requirement names a section of the Language Reference,
+language (STD-01). The release of each requirement is the one the release plan of
+section 8 gives it. Where a requirement names a section of the Language Reference,
 it keeps the meaning that section gives.
 
 .. toctree::
@@ -186,6 +186,7 @@ it keeps the meaning that section gives.
    types
    lexical
    syntax
+   names
    values
    expressions
    statements
@@ -255,9 +256,9 @@ Linux x86_64 and a warm file cache, unless a row says otherwise.
      - No program of the benchmark suite, built for release, shall run slower than CPython runs it.
      - The benchmark suite, weekly
      - M
-     - 1.0
+     - 0.11
    * - NFR-09
-     - The geometric mean run time of the benchmark suite, built for release, shall be within 1.5 times that of the same programs written in C; the release plan sets the targets of the releases before 1.0 (OI-06).
+     - The geometric mean run time of the benchmark suite, built for release, shall be within 1.5 times that of the same programs written in C; section 8 sets the targets of the releases before 1.0.
      - The benchmark suite, weekly
      - S
      - 1.0
@@ -265,27 +266,27 @@ Linux x86_64 and a warm file cache, unless a row says otherwise.
      - Safe code shall have no use after free, double free, null dereference, out-of-bounds access or read of uninitialised memory.
      - The conformance suite under AddressSanitizer; fuzzing
      - M
-     - 1.0
+     - 0.5
    * - NFR-11
      - The same source, settings, target and compiler version shall give byte-identical output.
      - Building twice in CI and comparing
      - M
-     - 1.0
+     - 0.5
    * - NFR-12
      - The compiler shall not crash on any input; an internal error shall be a diagnostic that asks to report it.
      - Fuzzing each phase for 30 minutes before each release, with no crash
      - M
-     - 1.0
+     - 0.5
    * - NFR-13
      - A hello world program built with ``--release-small`` and linked statically with musl shall be smaller than 100 KB.
      - A size check in CI
      - M
-     - 1.0
+     - 0.5
    * - NFR-14
      - The runtime code and data that a hello world built with ``--release-small`` links, without libc, shall be smaller than 48 KB, and smaller than 32 KB without its large-integer and cycle-collection parts.
      - A size check in CI, for both figures
      - M
-     - 1.0
+     - 0.6
    * - NFR-15
      - A debug build of a 10,000-line project shall take less than 2 seconds.
      - A benchmark with a budget
@@ -300,22 +301,22 @@ Linux x86_64 and a warm file cache, unless a row says otherwise.
      - A program without reference cycles shall free all its memory before it exits.
      - A leak checker on every run test
      - M
-     - 1.0
+     - 0.5
    * - NFR-18
      - Every requirement of section 4 shall have at least one accepted and one refused test program, and every run test shall run alike on each oracle version from its floor up.
      - The conformance suite in CI
      - M
-     - 1.0
+     - 0.5
    * - NFR-19
      - An object header shall take at most 8 bytes.
      - A layout test
      - M
-     - 1.0
+     - 0.6
    * - NFR-20
      - A ``list[int]`` of one million small values shall use at most 8.5 MB.
      - A layout test of the runtime's list
      - M
-     - 1.0
+     - 0.6
    * - NFR-21
      - The compiler shall use at most 1 GB of memory to build a 10,000-line project.
      - A benchmark with a budget
@@ -325,17 +326,17 @@ Linux x86_64 and a warm file cache, unless a row says otherwise.
      - A debug build and a release build of a program shall run alike.
      - Differential tests in CI
      - M
-     - 1.0
+     - 0.5
    * - NFR-23
      - Every run test of the conformance suite shall give the same output and exit status when built for each supported target and run on it.
      - The conformance suite on an AArch64 CI runner and under ``qemu-user``
      - M
-     - 1.0
+     - 0.10
    * - NFR-24
      - Every conformance test shall give on macOS the output and exit status CPython gives on macOS.
      - The conformance suite on a macOS CI runner
      - M
-     - 1.0
+     - 0.10
    * - NFR-25
      - An instance of a class shall take at most its 16-byte prefix and the sizes of its attributes, each tuple attribute at its own size, rounded up to a multiple of 8 bytes.
      - A layout test of each class's size and offsets against LLVM's
@@ -345,17 +346,17 @@ Linux x86_64 and a warm file cache, unless a row says otherwise.
      - A value of type ``Callable[[A, ...], R]`` shall hold only a function that takes arguments of the types ``A, ...`` and returns an ``R``, so a call through it passes and returns the values its code expects.
      - Checker tests that refuse each assignment, argument and return that would break it; the sanitizer run of every conformance test
      - M
-     - 1.0
+     - 0.9
    * - NFR-27
      - A generator object shall be one allocation that holds its frame and its position, with no machine stack of its own, and a step of a generator shall allocate nothing but the values it yields.
      - A test of the layout of a generator object in ``typy-codegen``; a runtime test that counts the allocations of a loop over a generator
      - M
-     - 1.0
+     - 0.9
    * - NFR-28
      - Each release shall report the share of a fixed corpus of Python modules that pass ``mypy --strict`` which TyPy compiles unchanged and runs with CPython's output, and the share shall not fall from one release to the next.
      - A corpus run in the release workflow
      - S
-     - 1.0
+     - 0.11
    * - NFR-29
      - Each release archive shall come with a software bill of materials, in CycloneDX or SPDX form, that lists every component the archive holds with its version and licence.
      - A check in the release workflow
@@ -370,7 +371,7 @@ Linux x86_64 and a warm file cache, unless a row says otherwise.
      - On one thread, biased reference counts (MEM-12) shall cost no more than 2 percent of the geometric mean run time of the benchmark suite, against plain counts.
      - A benchmark with a budget
      - S
-     - 1.0
+     - 0.12
    * - NFR-32
      - Each release shall report the share of a fixed corpus of Python modules from widely used pure-Python packages, chosen without regard to their annotations, that TyPy compiles unchanged and runs with CPython's output, and the share shall not fall from one release to the next.
      - A corpus run in the release workflow
@@ -398,7 +399,7 @@ Linux x86_64 and a warm file cache, unless a row says otherwise.
 - CPython's C extension modules and the packages built on them, such as NumPy, which
   need CPython's object layout and C API.
 - CPython versions before 3.15 (C-03).
-- Threads, until 1.1 (A-03, LIB-46, OI-07).
+- Threads, until 1.1 (A-03, LIB-46, ADR-0020).
 - Encoding declarations and encodings other than UTF-8: the caller decodes the file
   (A-01, SRC-05).
 - Interactive input, IPython's escape commands, which are not Python, and
@@ -418,24 +419,8 @@ Linux x86_64 and a warm file cache, unless a row says otherwise.
      - Open issue
    * - OI-02
      - The columns of diagnostics follow no oracle yet; the tests compare the message, the class and the line with CPython's.
-   * - OI-06
-     - What does each release up to 1.0 deliver, and which speed target (NFR-09) does each meet? typy-lang's plan reached 5 times the run time of C, then 3 times, before 1.0.
-   * - OI-07
-     - Do threads arrive in 1.1, as LIB-46 plans, and how is memory safety under races verified?
-   * - OI-09
-     - Does the cycle collector trace what an exception keeps, such as the variables of the frames a generator left, so that ``raise holder.error``, with ``holder`` a variable of such a frame, frees the cycle of the exception and ``holder`` (MEM-06)?
-   * - OI-10
-     - How are objects laid out so that an attribute can be deleted (CLS-62), read through ``__getattr__`` (CLS-61) and listed by ``vars()`` (LIB-47), without slowing the typed code of classes that never do so?
-   * - OI-11
-     - How does a class with several bases lay out its instances and find its methods, so that the methods of each base, compiled once for that base, read their attributes (CLS-59)? CPython keeps attributes in a dictionary and refuses bases whose layouts in C conflict; C++ places a part of the instance for each base and moves ``self`` to it.
    * - OI-12
-     - Which host serves https://typy-lang.org, https://docs.typy-lang.org and https://packages.typy-lang.org, given that GitHub Pages gives one custom domain to a repository, and how are the apt and dnf repositories signed when the project keeps no long-lived key (NFR-30)?
-   * - OI-14
-     - How does the checker know the class that a metaclass, the keywords of a class statement or a class decorator make (CLS-63)? The compiler could run their code while it compiles, or read what their annotations promise, as mypy reads a decorator's.
-   * - OI-15
-     - How does code compiled for a ``dict`` or a ``list`` call the methods a derived class defines again, when an instance of that class is held where its base is declared (CLS-49), without slowing code that only ever sees the base?
-   * - OI-16
-     - Does a refusal of a feature planned for a later release carry one diagnostic code that names the release, or the code of the check that refuses it?
+     - Which host serves https://typy-lang.org, https://docs.typy-lang.org and https://packages.typy-lang.org, given that GitHub Pages gives one custom domain to a repository, and how are the apt and dnf repositories signed when the project keeps no long-lived key (NFR-30)? It is settled before 1.0, as nothing is published earlier.
 
 
 .. list-table::
@@ -447,6 +432,9 @@ Linux x86_64 and a warm file cache, unless a row says otherwise.
    * - OI-01
      - Does CI need the development image?
      - No: CI installs the pinned tools on its runner and runs the same ``make`` tasks (ADR-0007).
+   * - OI-02
+     - Do the tests compare the columns of diagnostics with CPython's?
+     - Yes: each lexical diagnostic carries CPython's ``offset`` and ``end_offset`` (DIA-13).
    * - OI-03
      - Which Python versions does TyPy follow?
      - Python 3.15 and every later version, for every phase (ADR-0013, which extends ADR-0006).
@@ -456,12 +444,114 @@ Linux x86_64 and a warm file cache, unless a row says otherwise.
    * - OI-05
      - Does the lexer read type comments?
      - It classifies them as CPython's tokenizer does; type checkers read what they hold (ADR-0005).
+   * - OI-06
+     - What does each release up to 1.0 deliver, and which speed target does each meet?
+     - The release plan of section 8, which places every requirement in one release.
+   * - OI-07
+     - In which release after 1.0 do threads arrive, and how is memory safety under races verified?
+     - In 1.1, with biased reference counts and a lock in each built-in container, verified under ThreadSanitizer in CI (ADR-0020).
    * - OI-08
      - How does this document take in the requirements of typy-lang's specification?
      - Every one at once, changed where ADR-0012 to ADR-0014 decide otherwise; appendix A maps each typy-lang ID to TyPy's.
+   * - OI-09
+     - Does the cycle collector trace what an exception keeps, such as the variables of the frames a generator left?
+     - Yes: an exception is traced with its arguments, cause, context, notes and the frame variables kept with it (MEM-06).
+   * - OI-10
+     - How are objects laid out so that an attribute can be deleted, read through ``__getattr__`` and listed by ``vars()``, without slowing other classes?
+     - A deleted attribute holds a marker in its slot, tested only in the classes that can have one (ADR-0019).
+   * - OI-11
+     - How does a class with several bases lay out its instances so that the methods of each base read their attributes?
+     - The first base keeps its offsets; a method of another base reads them from a table of the instance's class (ADR-0018).
    * - OI-13
      - Does an annotation ``float`` accept an ``int``, and ``complex`` a ``float`` or an ``int``, as the typing specification lets them?
      - Yes, and the value stays an ``int``; only a place an ``int`` can reach carries a tag (TYP-11, ADR-0015).
+   * - OI-14
+     - How does the checker know the class that a metaclass, the keywords of a class statement or a class decorator make?
+     - From their annotations, against which their bodies are checked (ADR-0016).
+   * - OI-15
+     - How does code compiled for a ``dict`` or a ``list`` call the methods a derived class defines again?
+     - Through an exact-type check, emitted only where the program defines such a class (ADR-0017).
+   * - OI-16
+     - Which diagnostic code does a refusal of a feature planned for a later release carry?
+     - One code for every such feature, whose message names the requirement and the release (DIA-12).
+
+8. Release plan
+---------------
+
+TyPy follows the phases of a compiler: the front end is built phase by phase, each
+compared with CPython, and from the first programs on each release is a slice from the
+checker to a running program. Each requirement
+belongs to exactly one release; a speed target is the geometric mean run time of the
+benchmark suite, built for release, against the same programs written in C.
+
+.. list-table::
+   :header-rows: 1
+   :widths: 8 40 18 34
+
+   * - Release
+     - Delivers
+     - Speed target
+     - Requirements
+   * - 0.1
+     - The lexer: CPython's tokens and lexical diagnostics.
+     - The lexer reads 40 MiB a second (NFR-01).
+     - SRC-01 to SRC-04, TOK-01 to TOK-04, LAY-01 to LAY-04, NAM-01 to NAM-03, NUM-01 to NUM-02, STR-01 to STR-02, FTS-01 to FTS-03, OPR-01, CMT-01 to CMT-02, DIA-01 to DIA-03, NFR-01 to NFR-05, NFR-07
+   * - 0.2
+     - Literal values and diagnostic columns: numbers, decoded strings with ``\N`` names and lone surrogates, names normalized to NFKC, and CPython's columns.
+     - As 0.1.
+     - NAM-04, NUM-03, STR-03, STR-05, DIA-13, NFR-06
+   * - 0.3
+     - The parser: the whole grammar, CPython's syntax errors, and the syntax tree of ``ast.parse``.
+     - None.
+     - SYN-01 to SYN-03, STR-04
+   * - 0.4
+     - Names and scopes: the symbol table of ``symtable`` and the module graph of a project.
+     - None.
+     - RES-01 to RES-03
+   * - 0.5
+     - The first programs: functions, ``int``, ``float``, ``bool``, ``str`` and ``None``, ``if``, ``while``, ``for`` over ``range``, the operators; ``typy build``, ``run`` and ``check``; the runtime; Linux x86_64.
+     - None; the benchmark suite is measured.
+     - STD-05 to STD-08, TYP-01 to TYP-06, TYP-11 to TYP-14, SRC-05, DAT-01 to DAT-05, EXP-01 to EXP-06, EXP-09 to EXP-11, EXP-16, SMT-01, SMT-03, CST-01 to CST-02, FUN-01 to FUN-02, LIB-01, LIB-09, MEM-01, CLI-01 to CLI-06, CLI-11, DIA-04 to DIA-07, DIA-09, NFR-10 to NFR-13, NFR-17 to NFR-18, NFR-22
+   * - 0.6
+     - Containers and classes: lists, tuples, dicts, sets, bytes, slicing, comprehensions, f-strings, classes without inheritance; the user documentation.
+     - None.
+     - TYP-07 to TYP-08, TYP-15, DAT-06 to DAT-12, DAT-14 to DAT-15, EXP-07, EXP-12, FTS-04, SMT-02, CST-03, CLS-01 to CLS-02, CLS-08, CLS-10, CLS-12, LIB-02 to LIB-03, MEM-02, MEM-04, MEM-09, NFR-14, NFR-19 to NFR-20, DOC-01 to DOC-04
+   * - 0.7
+     - Exceptions and modules: ``try``, ``raise``, ``with``, ``assert``, ``del``, ``global``, modules and packages, lazy imports, ``typy.toml``, ``sys``, ``math`` and ``open``.
+     - None.
+     - EXC-01 to EXC-04, EXC-06 to EXC-11, EXC-13, SMT-04 to SMT-08, CST-04 to CST-05, CST-08 to CST-10, CLS-03, CLS-14, MOD-01 to MOD-13, DAT-13, DAT-16 to DAT-17, TYP-17, LIB-04 to LIB-05, LIB-08, LIB-10, CLI-07, CLI-10, CLI-12, DIA-08, DIA-10 to DIA-12
+   * - 0.8
+     - Inheritance, generics and protocols: dataclasses, properties, operator methods, ``isinstance``, PEP 695 and ``TypeVar`` generics, protocols, narrowing, ``Final``, ``type`` aliases.
+     - None.
+     - CLS-04 to CLS-07, CLS-09, CLS-11, CLS-13, CLS-15 to CLS-26, GEN-01 to GEN-21, TYP-09 to TYP-10, TYP-16, TYP-18, SMT-10, SMT-12, EXC-14 to EXC-16, LIB-06, LIB-11 to LIB-17
+   * - 0.9
+     - Functions as values and generators: closures, ``lambda``, ``nonlocal``, decorators, ``*args`` and ``**kwargs``, ``yield``, generator expressions, ``match`` and ``:=``.
+     - Within 5 times C.
+     - FUN-03 to FUN-20, EXP-13 to EXP-15, EXP-17 to EXP-24, SMT-09, SMT-11, SMT-13 to SMT-15, CST-06 to CST-07, CST-11, TYP-19 to TYP-23, MEM-11, NFR-26 to NFR-27
+   * - 0.10
+     - C interoperability and more platforms: ``ctypes``, libraries with C headers, Linux AArch64, cross-compilation and macOS.
+     - Within 5 times C.
+     - FFI-01 to FFI-16, CLI-08 to CLI-09, CLI-13 to CLI-16, EXC-05, EXC-19, MEM-03, MEM-08, LIB-22, NFR-23 to NFR-24
+   * - 0.11
+     - The standard library and the rest of typing and classes: the typed standard library modules, ``Literal``, ``overload``, ``Self``, ``TypedDict``, enums, named tuples, the remaining special methods; the command-line options.
+     - Within 3 times C; no program slower than CPython (NFR-08).
+     - TYP-24 to TYP-26, TYP-28 to TYP-41, TYP-43 to TYP-44, CLS-27 to CLS-58, CLS-60, CLS-64 to CLS-65, DAT-18 to DAT-22, EXP-25 to EXP-29, EXC-17 to EXC-18, EXC-20 to EXC-23, MOD-14 to MOD-15, MOD-17 to MOD-19, LIB-07, LIB-18 to LIB-21, LIB-23 to LIB-45, LIB-49 to LIB-60, CLI-17, CLI-20 to CLI-39, DOC-05, DOC-07, NFR-08, NFR-28
+   * - 0.12
+     - The dynamic language: ``async`` and ``await``, several bases, ``__getattr__`` and deleted attributes, metaclasses, ``globals()`` and ``vars()``; cycle collection and ``weakref``; Windows and WebAssembly.
+     - Within 2 times C.
+     - FUN-21, CLS-59, CLS-61 to CLS-63, LIB-47, MEM-05 to MEM-07, MEM-10, MEM-12, CLI-18 to CLI-19, NFR-31
+   * - 1.0
+     - The whole typeable language (STD-01), the stable ABI between libraries, the installer and package repositories, and every budget.
+     - Within 1.5 times C (NFR-09).
+     - STD-01 to STD-04, STD-09, MOD-16, CLI-40 to CLI-41, DOC-06, NFR-09, NFR-15 to NFR-16, NFR-21, NFR-25, NFR-29 to NFR-30, NFR-32 to NFR-34
+   * - 1.1
+     - Threads, memory-safe under races (ADR-0020).
+     - As 1.0.
+     - LIB-46
+   * - 2.0
+     - ``doctest``.
+     - As 1.0.
+     - LIB-48
 
 .. toctree::
    :hidden:

@@ -244,7 +244,7 @@ The ``typy`` command is one executable, with LLVM linked into it, the runtime ar
 of each target it builds for, and the sources of the standard library it supports. A
 compiled program is one native executable, linked statically where the target allows,
 or a static or shared library with a C header. The targets of each release are part of
-the release plan (OI-06).
+the release plan, section 8 of the requirements.
 
 7. Cross-cutting concepts
 -------------------------
@@ -335,7 +335,7 @@ is covered by tests (NFR-04).
      - Refuse what cannot be proved (ADR-0012); verify TyIR; run the conformance suite under AddressSanitizer and fuzz each phase.
    * - Python's semantics cost speed: unbounded integers, reference counts, bounds checks
      - The speed target of 1.5 times C is missed
-     - Inline small integers, elide counts and checks by analysis, and stage the target release by release (OI-06), with CPython's speed as the floor.
+     - Inline small integers, elide counts and checks by analysis, and stage the target release by release (section 8 of the requirements), with CPython's speed as the floor.
    * - The whole language is a large scope
      - Releases slip
      - Vertical slices from type checking on, each with its requirements and release; every refused feature names the release that plans it.

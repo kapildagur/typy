@@ -6,8 +6,8 @@ requirements specification, version 1.187 of 2026-11-30. This specification take
 each of them. A requirement keeps its typy-lang ID and text except as this appendix
 says, and every requirement takes three changes:
 
-- A release up to 1.0 becomes 1.0, the latest release that meets the requirement until
-  the release plan places it earlier (OI-06).
+- The release is the one TyPy's release plan gives the requirement (section 8), not
+  typy-lang's.
 - A requirement of the language areas, TYP, DAT, EXP, SMT, CST, FUN, CLS, GEN, EXC and
   MOD, is M, as TyPy 1.0 accepts the whole typeable language (STD-01).
 - The numbers of typy-lang's decision records and of its settled issues are left out,
@@ -177,16 +177,16 @@ A.2 Requirements taken with a change
      - The clause on values held as ``Any`` is not kept (TYP-02).
    * - CLS-59
      - CLS-59
-     - typy-lang planned it for 2.0, after the layouts of 1.0 were fixed; it is typeable, so STD-01 puts it in 1.0 (OI-11).
+     - typy-lang planned it for 2.0, after the layouts of 1.0 were fixed; it is typeable, so STD-01 needs it by 1.0 (ADR-0018).
    * - CLS-61
      - CLS-61
-     - typy-lang planned it for 2.0; it is typeable, so STD-01 puts it in 1.0 (OI-10).
+     - typy-lang planned it for 2.0; it is typeable, so STD-01 needs it by 1.0 (ADR-0019).
    * - CLS-62
      - CLS-62
      - typy-lang planned attributes added and replaced at run time for 2.0; ADR-0012 keeps what is typeable, the deletion, and refuses the rest.
    * - CLS-63
      - CLS-63
-     - typy-lang planned all of these for 2.0; ADR-0012 accepts the typeable forms in 1.0.
+     - typy-lang planned all of these for 2.0; ADR-0012 accepts the typeable forms by 1.0.
    * - DAT-18
      - DAT-18
      - Every floor has ``frozendict`` (ADR-0013).
@@ -228,7 +228,7 @@ A.2 Requirements taken with a change
      - Every floor has PEP 798 (ADR-0013).
    * - FUN-21
      - FUN-21
-     - typy-lang planned it for 1.1; it is typeable, so STD-01 puts it in 1.0.
+     - typy-lang planned it for 1.1; it is typeable, so STD-01 needs it by 1.0.
    * - GEN-01
      - GEN-01
      - The refusal of ``TypeVar`` before GEN-21 is not kept.
@@ -279,10 +279,10 @@ A.2 Requirements taken with a change
      - The refusal of the other names before LIB-07 is not kept.
    * - LIB-46
      - LIB-46
-     - ADR-0014 adds memory safety under races; the release is OI-07.
+     - ADR-0014 adds memory safety under races, and ADR-0020 sets the release.
    * - LIB-47
      - LIB-47
-     - typy-lang planned these for 2.0; ADR-0012 accepts the typeable reads in 1.0 and refuses the writes.
+     - typy-lang planned these for 2.0; ADR-0012 accepts the typeable reads by 1.0 and refuses the writes.
    * - LIB-48
      - LIB-48
      - Says how an ahead-of-time compiler runs them, without typy-lang's open issues.
@@ -301,6 +301,9 @@ A.2 Requirements taken with a change
    * - MEM-02
      - MEM-02
      - Only a list that receives no ``int`` keeps 8 bytes per item, since ADR-0015 accepts an ``int`` where a ``float`` is declared.
+   * - MEM-06
+     - MEM-06
+     - Traces what an exception keeps, so a cycle through a generator's frame is freed (OI-09).
    * - MOD-03
      - MOD-03
      - Names no CPython version.
@@ -399,9 +402,9 @@ A.3 Requirements not taken
    * - EXC-12
      - EXC-22 makes them from CPython's arguments, and CLS-03 accepts classes derived from them.
    * - NFR-22
-     - The speed targets of the releases before 1.0 belong to the release plan (OI-06).
+     - The speed targets of the releases before 1.0 belong to the release plan (section 8).
    * - NFR-23
-     - The speed targets of the releases before 1.0 belong to the release plan (OI-06).
+     - The speed targets of the releases before 1.0 belong to the release plan (section 8).
    * - NFR-28
      - It states how typy-lang's benchmark tool runs in parallel, not a quality of TyPy.
    * - C-02
@@ -413,5 +416,4 @@ A.3 Requirements not taken
    * - OI-55
      - CPython's extension modules are out of scope (section 6).
 
-typy-lang's release plan is not taken: TyPy's is open (OI-06), and each requirement
-names the latest release that meets it.
+typy-lang's release plan is not taken: TyPy's own is section 8 of this document.

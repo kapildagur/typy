@@ -1,8 +1,8 @@
-4.16 Diagnostics
+4.17 Diagnostics
 ================
 
-The lexical diagnostics are DIA-01 to DIA-03 (section 4.3.10). The requirements below
-hold for every phase.
+The lexical diagnostics are DIA-01 to DIA-03 and DIA-13 (section 4.3.10). The
+requirements below hold for every phase.
 
 .. list-table::
    :header-rows: 1
@@ -15,35 +15,39 @@ hold for every phase.
    * - DIA-04
      - Every diagnostic shall have a stable code, a ``file:line:column`` location with columns counted in code points, and one sentence that says what is wrong.
      - M
-     - 1.0
+     - 0.5
    * - DIA-05
      - A diagnostic shall show a corrected line under ``help:`` when the fix is certain.
      - S
-     - 1.0
+     - 0.5
    * - DIA-06
      - A diagnostic that refuses valid Python shall name the TyPy rule, by ID, that the program falls outside.
      - M
-     - 1.0
+     - 0.5
    * - DIA-07
      - One root cause shall give one error, and errors that follow from it shall be suppressed.
      - M
-     - 1.0
+     - 0.5
    * - DIA-08
      - ``--error-format=json`` shall write the same diagnostics as JSON, one object per line.
      - S
-     - 1.0
+     - 0.7
    * - DIA-09
      - A code shall never be reused, and a retired code shall stay reserved.
      - M
-     - 1.0
+     - 0.5
    * - DIA-10
      - Warnings shall not fail a build unless ``--deny-warnings``, or ``-D`` for their code, is given (CLI-27).
      - M
-     - 1.0
+     - 0.7
    * - DIA-11
      - Where CPython gives a ``SyntaxWarning`` while compiling a program TyPy accepts, such as for an invalid escape sequence or an assertion that is always true, TyPy shall give a warning with CPython's message.
      - S
-     - 1.0
+     - 0.7
+   * - DIA-12
+     - A program shall be refused for a feature that a later release plans with one diagnostic code, the same for every such feature, whose message names the requirement and the release that plans it.
+     - M
+     - 0.7
 
 Diagnostic codes are grouped by area: ``E01xx`` lexical, ``E02xx`` declarations,
 ``E03xx`` expressions and statements, ``E04xx`` types, ``E05xx`` exceptions and control
