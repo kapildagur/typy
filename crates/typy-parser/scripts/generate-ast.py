@@ -1,17 +1,21 @@
 """Writes the parser's syntax tree from CPython's description of its ast module (ADR-0027).
 
-Usage: generate-ast.py [--check] ASDL OUTPUT
+Usage: generate-ast.py [--check] ASDL OUTPUT DUMP
 
-`make parser` in the parser's folder runs it. `--check` compares the tree with the
-committed file and fails when they differ.
+`make parser` in the parser's folder runs it. `--check` compares the files with the
+committed ones and fails when they differ. OUTPUT receives the tree, and DUMP the oracle
+tests' writer of a tree, which writes it as `tests/oracle/cpython_ast.py` writes
+CPython's: a node, then each field in the order of the ASDL.
 
 ASDL types become Rust types as follows. A sum type whose constructors have no fields
 is a `Copy` enum. A sum type of one constructor is that constructor's struct. Any other
-sum type is an enum whose variants hold one struct each, named after the type and the
-constructor, as `StmtExpr` for `Expr` of `stmt`, since `stmt` has a constructor named
-like the type `expr`. A product type is a struct. A field of a type of the tree is
+sum type is an enum whose variants hold one struct each behind an `Arc`, named after the
+type and the constructor, as `StmtExpr` for `Expr` of `stmt`, since `stmt` has a
+constructor named like the type `expr`. The `Arc` makes a copy of a node one count, as
+the parser's memo copies the nodes it keeps. A product type is a struct. A field of a type of the tree is
 boxed, an optional field is an `Option`, a sequence a `Vec`, and the attributes `lineno`,
-`col_offset`, `end_lineno` and `end_col_offset` are one `span`.
+`col_offset`, `end_lineno` and `end_col_offset` are one `span`, which an enum of spanned
+nodes returns from its `span` method.
 """
 
 from __future__ import annotations
@@ -210,7 +214,7 @@ class Writer:
             description = f"`{constructor.name}`, the one `{definition.name}` of CPython's `ast`."
             return [self.structure(constructor.name, description, constructor.fields, spanned)]
         variants = "\n".join(
-            f"    {constructor.name}({name}{constructor.name}),"
+            f"    {constructor.name}(Arc<{name}{constructor.name}>),"
             for constructor in definition.constructors
         )
         parts = [
@@ -218,10 +222,77 @@ class Writer:
             "#[derive(Debug, Clone, PartialEq)]\n"
             f"pub enum {name} {{\n{variants}\n}}"
         ]
+        if spanned:
+            arms = "\n".join(
+                f"            Self::{constructor.name}(node) => node.span,"
+                for constructor in definition.constructors
+            )
+            parts.append(
+                f"impl {name} {{\n"
+                "    /// Returns the span of the node, from its first token to its last.\n"
+                "    #[must_use]\n"
+                "    pub fn span(&self) -> Span {\n"
+                f"        match self {{\n{arms}\n        }}\n"
+                "    }\n"
+                "}"
+            )
         for constructor in definition.constructors:
             description = f"`{constructor.name}`, a `{definition.name}` of CPython's `ast`."
             parts.append(self.structure(f"{name}{constructor.name}", description, constructor.fields, spanned))
         return parts
+
+
+def dump_fields(fields: tuple[Field, ...], prefix: str, spanned: bool, name: str) -> list[str]:
+    """Returns the statements that write a node and its fields."""
+    span = f"Some({prefix}span)" if spanned else "None"
+    lines = [f'out.node("{name}", {span});']
+    for field in fields:
+        rust_name = f"r#{field.name}" if field.name in RUST_KEYWORDS else field.name
+        lines.append(f'out.field("{field.name}", &{prefix}{rust_name});')
+    return lines
+
+
+def render_dump(asdl: pathlib.Path) -> str:
+    """Returns the oracle tests' writer of a tree."""
+    definitions = Reader(tokens(asdl.read_text(encoding="utf-8"))).module()
+    writer = Writer(definitions)
+    parts = []
+    for definition in definitions:
+        name = camel(definition.name)
+        spanned = bool(definition.attributes)
+        impl = lambda type_name, body: (
+            f"impl Dump for ast::{type_name} {{\n"
+            "    fn dump(&self, out: &mut Dumper<'_>) {\n"
+            + "".join(f"        {line}\n" for line in body)
+            + "    }\n}"
+        )
+        if definition.is_product:
+            parts.append(impl(name, dump_fields(definition.fields, "self.", spanned, definition.name)))
+            continue
+        if definition.is_simple:
+            arms = [f'ast::{name}::{constructor.name} => "{constructor.name}",' for constructor in definition.constructors]
+            parts.append(impl(name, ["out.word(match self {", *(f"    {arm}" for arm in arms), "});"]))
+            continue
+        if len(definition.constructors) == 1:
+            constructor = definition.constructors[0]
+            parts.append(impl(constructor.name, dump_fields(constructor.fields, "self.", spanned, constructor.name)))
+            continue
+        arms = [f"ast::{name}::{constructor.name}(node) => node.dump(out)," for constructor in definition.constructors]
+        parts.append(impl(name, ["match self {", *(f"    {arm}" for arm in arms), "}"]))
+        for constructor in definition.constructors:
+            parts.append(impl(f"{name}{constructor.name}", dump_fields(constructor.fields, "self.", spanned, constructor.name)))
+    header = (
+        "//! Writes a syntax tree as `tests/oracle/cpython_ast.py` writes CPython's (ADR-0027).\n"
+        "//!\n"
+        "//! Generated by `scripts/generate-ast.py` from `grammar/Python.asdl`. `make parser`\n"
+        "//! writes it again.\n"
+        "\n"
+        "use typy_parser::ast;\n"
+        "\n"
+        "use super::{Dump, Dumper};\n"
+    )
+    del writer
+    return header + "\n" + "\n\n".join(parts) + "\n"
 
 
 def render(asdl: pathlib.Path) -> str:
@@ -233,6 +304,8 @@ def render(asdl: pathlib.Path) -> str:
         "//!\n"
         "//! Generated by `scripts/generate-ast.py` from `grammar/Python.asdl`, CPython 3.15.2's.\n"
         "//! `make parser` writes it again.\n"
+        "\n"
+        "use std::sync::Arc;\n"
         "\n"
         "use typy_lexer::Span;\n"
         "\n"
@@ -248,15 +321,17 @@ def main() -> int:
     parser.add_argument("--check", action="store_true", help="fail when the file differs")
     parser.add_argument("asdl", type=pathlib.Path)
     parser.add_argument("output", type=pathlib.Path)
+    parser.add_argument("dump", type=pathlib.Path)
     arguments = parser.parse_args()
-    text = render(arguments.asdl)
-    if arguments.check:
-        if arguments.output.read_text(encoding="utf-8") != text:
-            print(f"{arguments.output} differs from {arguments.asdl}; run make parser")
-            return 1
-        return 0
-    arguments.output.parent.mkdir(parents=True, exist_ok=True)
-    arguments.output.write_text(text, encoding="utf-8")
+    files = [(arguments.output, render(arguments.asdl)), (arguments.dump, render_dump(arguments.asdl))]
+    for path, text in files:
+        if arguments.check:
+            if not path.exists() or path.read_text(encoding="utf-8") != text:
+                print(f"{path} differs from {arguments.asdl}; run make parser")
+                return 1
+            continue
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(text, encoding="utf-8")
     return 0
 
 

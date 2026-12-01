@@ -9,9 +9,24 @@ test-module-lines = 800
 # Modules in one folder, `tests.rs` not counted.
 folder-modules = 20
 
-# Files allowed past a limit, each with its reason.
+# Files allowed past a limit, each with its reason; a path ending in / names a folder.
 [exceptions]
 "crates/typy-lexer/src/names/unicode_tables.rs" = "generated from CPython's Unicode data"
 "crates/typy-lexer/src/strings/character_names.rs" = "generated from CPython's Unicode names"
 "crates/typy-lexer/src/names/normalization_tables.rs" = "generated from CPython's Unicode data"
 "crates/typy-parser/src/generated/ast.rs" = "generated from CPython's Python.asdl"
+"crates/typy-parser/src/generated/parser/" = "generated from the grammar, one file for each of its sections"
+"crates/typy-parser/src/engine/tests/calc.rs" = "generated from the calculator grammar the engine's tests run"
+"crates/typy-parser/tests/support/dump.rs" = "generated from CPython's Python.asdl"
+
+# The layers of a crate: for each top-level module of its `src`, the modules it may use
+# through `crate::`. A crate listed names every module, the table forms no cycle, and a
+# test may use any module. Generated code is a module of its own, `generated`.
+[layers."crates/typy-parser"]
+errors = []
+tokens = []
+ast = []
+engine = ["ast", "errors"]
+actions = ["ast", "engine", "errors"]
+generated = ["actions", "ast", "engine"]
+parse = ["ast", "engine", "errors", "tokens"]

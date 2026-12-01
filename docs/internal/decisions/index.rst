@@ -7,7 +7,7 @@ Architecture decision records
    * - Document
      - Architecture decision records
    * - Version
-     - 0.7
+     - 0.8
    * - Status
      - Draft
    * - Owner
@@ -136,6 +136,10 @@ accepted record is not rewritten; a later record supersedes it.
      - 2026-12-01
    * - :doc:`ADR-0028 <0028-stop-at-the-first-syntax-error-as-cpython-does>`
      - Stop at the first syntax error, as CPython does
+     - Accepted
+     - 2026-12-01
+   * - :doc:`ADR-0029 <0029-share-each-node-of-the-syntax-tree-behind-an-arc>`
+     - Share each node of the syntax tree behind an Arc
      - Accepted
      - 2026-12-01
 

@@ -1,0 +1,59 @@
+name: Nightly
+
+# The full gate: every check of a change, the slow tests and the fuzz targets, each night
+# and whenever a maintainer starts it. It also catches a release of a tool or a
+# dependency that breaks the build.
+on:
+  schedule:
+    - cron: "17 3 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: nightly-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  # Every task runs on the runner, not in the development image (ADR-0007).
+  HOST: "1"
+  CARGO_TERM_COLOR: always
+
+jobs:
+  checks:
+    name: Checks of a change
+    uses: ./.github/workflows/ci.yml
+
+  slow:
+    name: Slow tests
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup
+      - run: make test-slow
+
+  fuzz:
+    name: Fuzzing
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup
+        with:
+          fuzz: "true"
+      # Each run starts from the corpus the runs before it grew, and saves what it adds.
+      - name: Restore the fuzz corpus
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            crates/typy-lexer/fuzz/corpus
+            crates/typy-parser/fuzz/corpus
+          key: fuzz-corpus-${{ github.run_id }}
+          restore-keys: fuzz-corpus-
+      - run: make fuzz FUZZ_SECONDS=300

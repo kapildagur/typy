@@ -1,18 +1,19 @@
 name: CI
 
+# The checks of each change, which finish within 45 minutes (NFR-37). The nightly gate,
+# nightly.yml, runs them too, with the slow tests and the fuzz targets.
 on:
   push:
     branches: [main]
   pull_request:
-  # Weekly, to catch a release of a tool or a dependency that breaks the build.
-  schedule:
-    - cron: "17 4 * * 1"
+  workflow_call:
 
 permissions:
   contents: read
 
 concurrency:
-  group: ci-${{ github.ref }}
+  # Named for the workflow that runs, so the nightly gate never cancels a change's run.
+  group: ci-${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
 
 env:
@@ -24,6 +25,7 @@ jobs:
   static:
     name: Static checks
     runs-on: ubuntu-24.04
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -35,6 +37,7 @@ jobs:
     name: Tests and oracles
     needs: static
     runs-on: ubuntu-24.04
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -46,6 +49,7 @@ jobs:
     name: Coverage
     needs: static
     runs-on: ubuntu-24.04
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -59,6 +63,7 @@ jobs:
     name: Benchmarks
     needs: static
     runs-on: ubuntu-24.04
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -66,30 +71,11 @@ jobs:
       - uses: ./.github/actions/setup
       - run: make bench
 
-  fuzz:
-    name: Fuzzing
-    needs: static
-    runs-on: ubuntu-24.04
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-      - uses: ./.github/actions/setup
-        with:
-          fuzz: "true"
-      # Each run starts from the corpus the runs before it grew, and saves what it adds.
-      - name: Restore the fuzz corpus
-        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-        with:
-          path: crates/typy-lexer/fuzz/corpus
-          key: fuzz-corpus-${{ github.run_id }}
-          restore-keys: fuzz-corpus-
-      - run: make fuzz FUZZ_SECONDS=300
-
   docs:
     name: Documentation
     needs: static
     runs-on: ubuntu-24.04
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:

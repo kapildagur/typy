@@ -287,6 +287,7 @@ fn standard_library_tokenizes_as_cpython_does() {
 }
 
 #[test]
+#[ignore = "slow: every file of CPython's sources, the standard library's included; `make test-slow` and the nightly gate run it"]
 fn cpython_sources_tokenize_as_cpython_does() {
     // `make test-int` fetches CPython's sources and names their directories, `:`-separated.
     let corpus = std::env::var("TYPY_ORACLE_CORPUS").expect(

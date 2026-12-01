@@ -8,6 +8,7 @@ Each page shows one task with a program you can run.
 - :doc:`values`: read the values of numbers, strings and bytes.
 - :doc:`typed-python`: find soft keywords and type comments.
 - :doc:`diagnostics`: report errors and warnings as CPython does.
+- :doc:`parsing`: parse a module into its syntax tree, or its syntax error.
 
 .. toctree::
    :hidden:
@@ -17,3 +18,4 @@ Each page shows one task with a program you can run.
    values
    typed-python
    diagnostics
+   parsing

@@ -7,7 +7,7 @@ CPYTHON_SOURCES := .cache/cpython-3.15.2
 ORACLE := env TYPY_ORACLE_PYTHON=$(PYTHON) TYPY_ORACLE_CORPUS=$(HERE)/$(CPYTHON_SOURCES)
 EXAMPLES := $(basename $(notdir $(wildcard examples/*.rs)))
 
-.PHONY: test examples test-int bench coverage fuzz unicode-tables tables-check name-aliases cpython-sources check clean
+.PHONY: test examples test-int test-slow bench coverage fuzz unicode-tables tables-check name-aliases cpython-sources check clean
 
 test: dev examples ## Run the unit, property and diagnostics tests, the doc tests and the examples
 	@$(EXEC) cargo test -p typy-lexer --locked --lib --test properties --test diagnostics
@@ -19,8 +19,11 @@ examples: dev ## Fail when an example's output differs from examples/<name>.out,
 			|| exit 1; \
 	done
 
-test-int: dev cpython-sources ## Run the oracle tests against CPython 3.15 and its sources
+test-int: dev cpython-sources ## Run the oracle tests against CPython 3.15, but the slow ones
 	@$(EXEC) $(ORACLE) cargo test -p typy-lexer --locked --test oracle
+
+test-slow: dev cpython-sources ## Run the slow oracle tests: every file of CPython's sources
+	@$(EXEC) $(ORACLE) cargo test -p typy-lexer --locked --release --test oracle -- --ignored
 
 bench: dev ## Measure throughput in release mode against the budget of NFR-01
 	@$(EXEC) cargo bench -p typy-lexer --locked --bench throughput

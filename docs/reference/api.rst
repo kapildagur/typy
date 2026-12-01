@@ -1,8 +1,8 @@
 API reference
 =============
 
-The public API of ``typy-lexer`` is exactly the names its crate root exports;
-everything else is internal and may change in any release. Versions follow
+The public API of ``typy-lexer`` and of ``typy-parser`` is exactly the names each
+crate root exports; everything else is internal and may change in any release. Versions follow
 semantic versioning: before 1.0 a minor release may change the API, and the
 :doc:`changelog </changelog>` says what to use instead. A replaced name keeps
 working for one minor release, marked deprecated with its replacement.
@@ -10,6 +10,10 @@ working for one minor release, marked deprecated with its replacement.
 The reference for every type, method and constant is generated from the code:
 
 - `typy_lexer API reference <../api/typy_lexer/index.html>`_
+- `typy_parser API reference <../api/typy_parser/index.html>`_
+
+The lexer
+---------
 
 .. list-table::
    :header-rows: 1
@@ -36,3 +40,21 @@ The reference for every type, method and constant is generated from the code:
    * - ``Diagnostic``, ``DiagnosticKind``, ``DiagnosticClass``, ``Severity``,
        ``LiteralForm``
      - Errors and warnings
+
+The parser
+----------
+
+.. list-table::
+   :header-rows: 1
+   :widths: 35 65
+
+   * - Name
+     - Use
+   * - ``parse_module``, ``ParseOptions``
+     - Parse a module, with type comments or without
+   * - ``Parsed``
+     - The module and the lexer's warnings
+   * - ``SyntaxError``, ``ErrorClass``
+     - The first error, as CPython reports it
+   * - ``ast``
+     - The nodes of CPython's ``ast`` module, each with its ``Span``

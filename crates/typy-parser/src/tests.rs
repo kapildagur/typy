@@ -1,7 +1,11 @@
 //! Tests of the crate root: the public API is exactly the names the design documents.
 
 /// The names the crate root exports, which section 3 of the parser's design documents.
-const PUBLIC_NAMES: [&str; 1] = ["ast"];
+const PUBLIC_NAMES: [&str; 3] = [
+    "ast",
+    "errors::{ErrorClass, SyntaxError}",
+    "parse::{ParseOptions, Parsed, parse_module}",
+];
 
 /// Returns the modules and names `lib.rs` makes public.
 fn exported_names() -> Vec<String> {

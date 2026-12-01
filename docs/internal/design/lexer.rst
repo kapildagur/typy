@@ -539,9 +539,10 @@ the oracle tests, in the development image of ``docker/dev``
 (:doc:`ADR-0010 <../decisions/0010-build-a-minimal-development-image-from-this-repository>`),
 on a developer's machine, and on CI's runner
 (:doc:`ADR-0007 <../decisions/0007-run-ci-on-the-runner-without-the-development-image>`). ``make test`` runs the unit, integration and
-property tests; ``make test-int`` the oracle tests; ``make coverage`` all of them,
-and fails when they cover less than 95 percent of the lines, functions, regions or
-branches (NFR-04).
+property tests; ``make test-int`` the oracle tests but the one over CPython's sources,
+which is slow and runs in ``make test-slow`` and the nightly gate (NFR-37); ``make
+coverage`` the tests ``make test`` and ``make test-int`` run, and fails when they
+cover less than 95 percent of the lines, functions, regions or branches (NFR-04).
 
 Entry and exit: a change enters review when ``make check`` passes, and is done when
 ``make test-int`` and ``make coverage`` pass as well.

@@ -1,0 +1,28 @@
+# A calculator, whose rules use every form of the grammar notation, for the engine's tests.
+
+start[i64]: e=expression NEWLINE* ENDMARKER { e }
+
+expression[i64] (memo): sum
+
+sum[i64]:
+    | a=sum '+' b=term { a + b }
+    | a=sum '-' b=term { a - b }
+    | term
+
+term[i64]:
+    | a=term '*' b=factor { a * b }
+    | factor
+
+factor[i64]:
+    | '-' a=factor { -a }
+    | '(' ~ e=expression &&')' { e }
+    | "largest" '(' values=','.expression+ ')' { values.into_iter().max().unwrap_or_default() }
+    | '[' values=expression* ']' { values.into_iter().sum() }
+    | invalid_factor
+    | &NUMBER n=number !'.' { n }
+    | '+'? n=number { n }
+
+number[i64]: token=NUMBER { self.text(token).parse().unwrap_or_default() }
+
+invalid_factor[i64]:
+    | a='*' { self.raise("a factor cannot start with '*'", a.span()); 0 }

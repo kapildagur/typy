@@ -7,7 +7,7 @@ Software requirements specification
    * - Document
      - Software requirements specification
    * - Version
-     - 0.11
+     - 0.12
    * - Status
      - Draft
    * - Owner
@@ -244,7 +244,7 @@ Linux x86_64 and a warm file cache, unless a row says otherwise.
      - 0.1
    * - NFR-06
      - A fuzz target shall run the lexer on mutated inputs in CI, checking that no input makes it panic, that its tokens stay in order inside the source, and that every literal and name decodes.
-     - ``make fuzz``, in CI for 300 seconds on each change
+     - ``make fuzz``, in the nightly gate for 300 seconds
      - S
      - 0.2
    * - NFR-07
@@ -387,6 +387,21 @@ Linux x86_64 and a warm file cache, unless a row says otherwise.
      - The release report
      - S
      - 1.0
+   * - NFR-35
+     - Built in release mode, the parser shall read at least 4 MiB of source a second, lexing included, from the ``Lib`` directory of CPython 3.15.2's sources, each file a module of its own, on the development machine of NFR-01.
+     - ``make bench``
+     - S
+     - 0.3
+   * - NFR-36
+     - A fuzz target shall run the parser on mutated inputs in CI, with type comments and without, checking that no input makes it panic and that every node and error it gives lies inside the source on character boundaries.
+     - ``make fuzz``, in the nightly gate for 300 seconds
+     - S
+     - 0.3
+   * - NFR-37
+     - CI's checks of a change shall finish within 45 minutes of wall time, and none of its jobs shall run past 60, once every crate of 1.0 is built; a test too slow for that budget shall be marked slow and run in the nightly gate, which runs every check, the slow tests and the fuzz targets each night and whenever a maintainer starts it.
+     - ``timeout-minutes`` on each job of ``ci.yml``, and ``nightly.yml``
+     - M
+     - 0.3
 
 
 6. Out of scope
@@ -417,12 +432,8 @@ Linux x86_64 and a warm file cache, unless a row says otherwise.
 
    * - ID
      - Open issue
-   * - OI-02
-     - The columns of diagnostics follow no oracle yet; the tests compare the message, the class and the line with CPython's.
    * - OI-12
      - Which host serves https://typy-lang.org, https://docs.typy-lang.org and https://packages.typy-lang.org, given that GitHub Pages gives one custom domain to a repository, and how are the apt and dnf repositories signed when the project keeps no long-lived key (NFR-30)? It is settled before 1.0, as nothing is published earlier.
-   * - OI-17
-     - What throughput does the parser hold, in MiB of source a second, as NFR-01 sets the lexer's? Its first build in release mode is measured, and the budget is set below that measure.
 
 
 .. list-table::
@@ -476,6 +487,9 @@ Linux x86_64 and a warm file cache, unless a row says otherwise.
    * - OI-16
      - Which diagnostic code does a refusal of a feature planned for a later release carry?
      - One code for every such feature, whose message names the requirement and the release (DIA-12).
+   * - OI-17
+     - What throughput does the parser hold, in MiB of source a second, as NFR-01 sets the lexer's?
+     - 4 MiB a second on CPython's ``Lib``, lexing included, below the 5.2 MiB its build in release mode first measured (NFR-35).
 
 8. Release plan
 ---------------
@@ -504,8 +518,8 @@ benchmark suite, built for release, against the same programs written in C.
      - NAM-04, NUM-03 to NUM-04, STR-03, STR-05 to STR-06, DIA-13 to DIA-14, NFR-06
    * - 0.3
      - The parser: the whole grammar, CPython's syntax errors, and the syntax tree of ``ast.parse``.
-     - None.
-     - SYN-01 to SYN-04, SYN-06, STR-04
+     - The parser reads 4 MiB a second (NFR-35).
+     - SYN-01 to SYN-04, SYN-06, STR-04, NFR-35 to NFR-37
    * - 0.4
      - Names and scopes: the symbol table of ``symtable`` and the module graph of a project.
      - None.

@@ -420,6 +420,7 @@ dependencies = [
 name = "typy-parser"
 version = "0.2.0"
 dependencies = [
+ "serde_json",
  "typy-lexer",
 ]
 

@@ -11,5 +11,12 @@ publish.workspace = true
 [dependencies]
 typy-lexer = { path = "../typy-lexer" }
 
+[dev-dependencies]
+serde_json.workspace = true
+
 [lints]
 workspace = true
+
+[[bench]]
+name = "throughput"
+harness = false

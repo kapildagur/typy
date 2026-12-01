@@ -45,7 +45,13 @@ every crate. A crate's own tasks are in its ``Makefile``: run
    * - ``make test``
      - The fast tests of every crate, the examples and their output
    * - ``make test-int``
-     - The tests against CPython 3.15, which fetch CPython's sources once
+     - The tests against CPython 3.15, which fetch CPython's sources once, but the
+       slow ones
+   * - ``make test-slow``
+     - The slow tests, marked ``#[ignore]`` with their reason: the oracle over every
+       file of CPython's sources
+   * - ``make test-all``
+     - The fast, the integration and the slow tests
    * - ``make coverage``
      - Every test with coverage; fails under 95 percent of lines, functions,
        regions or branches, ``COVERAGE_FLOOR`` in ``make/common.mk``
@@ -53,7 +59,7 @@ every crate. A crate's own tasks are in its ``Makefile``: run
      - The benchmarks, against their budgets
    * - ``make fuzz``
      - The fuzz targets on mutated inputs, for ``FUZZ_SECONDS`` seconds, 60 unless
-       given; CI runs them for 300 and keeps the corpus they grow
+       given; the nightly gate runs them for 300 and keeps the corpus they grow
    * - ``make docs``
      - The published documentation, in strict mode, into ``build/docs``
    * - ``make docs-internal``
@@ -86,7 +92,9 @@ Repository layout
    * - ``docker/dev/``
      - The development image and the compose file that runs it
    * - ``.github/``
-     - The CI workflows and the action that installs the pinned tools
+     - The CI workflows and the action that installs the pinned tools: ``ci.yml``,
+       the checks of each change, and ``nightly.yml``, the full gate with the slow
+       tests and the fuzz targets, which a maintainer can also start by hand
 
 Changes
 -------
@@ -97,6 +105,10 @@ Changes
 - Put code in the module of its domain. A module stays under 400 lines and a folder
   under 20 modules; ``make layout-check`` names one that grows past, so split it by
   responsibility before adding to it.
+- A module uses only the modules its crate's layers allow, the table ``[layers]`` of
+  ``make/layout.toml``: in the parser, ``engine`` knows nothing of ``actions``, and
+  ``actions`` nothing of the driver. ``make layout-check`` names a use that crosses
+  a layer, and refuses a table that forms a cycle.
 - A test name is a sentence about the behaviour it checks.
 - A commit's subject says what the change does, in the imperative and in ASCII:
   "Read t-strings in format specifications".

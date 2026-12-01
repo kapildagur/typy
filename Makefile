@@ -13,7 +13,7 @@ done
 DOCS_VENV := $(TOP)/.cache/docs-venv
 SPHINX := $(DOCS_VENV)/bin/sphinx-build -W --keep-going -n -q
 
-.PHONY: shell fmt fmt-check lint type build test test-int test-all bench coverage fuzz tables-check \
+.PHONY: shell fmt fmt-check lint type build test test-int test-slow test-all bench coverage fuzz tables-check \
 	docs-env docs docs-internal docs-lint diagrams diagrams-check ascii-check layout-check check hooks clean
 
 shell: dev ## Open a shell in the dev service
@@ -42,10 +42,13 @@ build: dev ## Build every crate
 test: ## Run the fast tests of every crate
 	@$(call in_each_crate,test)
 
-test-int: ## Run the integration tests of every crate, against CPython
+test-int: ## Run the integration tests of every crate, against CPython, but the slow ones
 	@$(call in_each_crate,test-int)
 
-test-all: test test-int ## Run every test of every crate
+test-slow: ## Run the slow tests of every crate, which the nightly gate runs
+	@$(call in_each_crate,test-slow)
+
+test-all: test test-int test-slow ## Run every test of every crate
 
 bench: ## Run the benchmarks of every crate against their budgets
 	@$(call in_each_crate,bench)
@@ -100,7 +103,7 @@ ascii-check: ## Fail on non-ASCII text in documents, scripts and settings
 		--exclude-dir=.tmp --exclude-dir=.cache --exclude-dir=target --exclude-dir=build \
 		--exclude-dir=cases . || (echo "non-ASCII text above" >&2; false)
 
-layout-check: ## Fail when a module or a folder is larger than make/layout.toml allows
+layout-check: ## Fail when a module or a folder is larger, or a module uses another, than make/layout.toml allows
 	@$(EXEC) $(PYTHON) make/check-layout.py make/layout.toml
 
 check: fmt-check lint layout-check docs-lint diagrams-check ascii-check ## Run the gate of a commit

@@ -22,7 +22,7 @@
      - M
      - 0.3
    * - SYN-04
-     - Of several errors in a source, the parser shall report the one CPython reports: the first error of the lexer, else an error found while building a literal's value or raised by one of CPython's ``invalid_`` rules, else ``invalid syntax`` at the furthest token CPython's first pass reaches (ADR-0028).
+     - Of several errors in a source, the parser shall report the one CPython reports: the lexer's first error, unless the parser fails before it and CPython keeps the parser's error, as for a lexical error inside an f-string or a bracket left open on a line no earlier than the parser's error; else an error found while building a literal's value or raised by one of CPython's ``invalid_`` rules; else ``invalid syntax`` at the furthest token CPython's first pass reaches (ADR-0028).
      - M
      - 0.3
    * - SYN-05

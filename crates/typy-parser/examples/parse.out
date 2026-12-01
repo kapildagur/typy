@@ -1,0 +1,3 @@
+line 1: def area, 1 parameter
+line 4: expression print(area(3.0))
+SyntaxError: expected ':' (line 1, offset 9)

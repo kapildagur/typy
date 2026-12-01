@@ -1,8 +1,9 @@
 TyPy
 ====
 
-TyPy reads typed Python and compiles it; its lexer reads Python 3.15 source into
-the tokens CPython 3.15 gives, with each lexical error in CPython's words.
+TyPy reads typed Python and compiles it; so far it reads Python 3.15 source into
+the tokens and the syntax tree CPython 3.15 gives, with each error in CPython's
+words.
 
 Documentation: ``make docs`` builds it into ``build/docs/index.html``.
 
@@ -20,12 +21,18 @@ Features
 - Type comments and type ignores told apart from other comments.
 - Names follow CPython's Unicode 17.0.0 rules exactly.
 - No runtime dependencies, no ``unsafe`` code, more than 40 MiB of source a second.
+- The syntax tree equals CPython 3.15's ``ast.parse`` output, node for node and
+  place for place, across CPython's standard library and its own sources, with
+  type comments parsed or not.
+- The first syntax error of a source has CPython's message, class and place, and
+  is the one CPython picks among several.
 
 Status
 ------
 
 Version 0.2.0: the lexer is complete for Python 3.15, with the values of
-literals and normalized names. The parser comes next, in 0.3.
+literals and normalized names. The parser is built for 0.3, which is not yet
+released.
 
 Quick start
 -----------

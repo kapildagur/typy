@@ -1,0 +1,1400 @@
+# PEG grammar for Python
+#
+# CPython 3.15.2's Grammar/python.gram with each action and type in Rust (ADR-0026).
+# The rules, their items and their order are CPython's. The start rules of ast.parse's
+# other modes, interactive, eval and func_type, and the rules only they use,
+# statement_newline, single_compound_stmt and type_expressions, are left out, as TyPy
+# parses modules. An action calls the helpers of src/actions, each named for the C
+# helper it ports; `self.span_from(start)` is CPython's EXTRA, the span of the
+# alternative, and `?` fails the alternative as an action's NULL does in C.
+#
+# Each section, a title in capitals underlined, is one module of the generated parser,
+# and an invalid_ rule goes in a module beside the section that calls it first. TyPy
+# adds the sections DEFINITIONS, CONTROL FLOW, PATTERN MATCHING, TYPE PARAMETERS,
+# OPERATORS and PRIMARY ELEMENTS to CPython's, so each module holds one part of the
+# language; a section moves code between modules and changes nothing the parser does.
+
+@header '''
+use std::sync::Arc;
+
+use crate::actions::{
+    CmpopExprPair, KeyPatternPair, KeyValuePair, KeywordOrStarred, NameDefaultPair,
+    ResultWithToken, SlashWithDefault, StarEtc, TargetsType, alias_for_star, call_arguments,
+    call_of_arguments, check_legacy_stmt, class_def_decorators, collect_call_seqs,
+    concatenate_tstrings, empty_arguments, expression_name, function_def_decorators,
+    get_last_comprehension_item, identifier, join_names_with_dot, make_arguments,
+    seq_count_dots, seq_delete_starred_exprs, seq_extract_starred_exprs,
+    seq_insert_in_front, set_expr_context, tokens_are_adjacent,
+};
+use crate::ast;
+'''
+
+@terminals '''
+NAME ast::Expr name_token
+NUMBER ast::Expr number_token
+SOFT_KEYWORD Token soft_keyword_token
+'''
+
+# ========================= START OF THE GRAMMAR =========================
+
+# General grammatical elements and rules:
+#
+# * Strings with double quotes (") denote SOFT KEYWORDS
+# * Strings with single quotes (') denote KEYWORDS
+# * Upper case names (NAME) denote tokens in the Grammar/Tokens file
+# * Rule names starting with "invalid_" are used for specialized syntax errors
+#     - These rules are NOT used in the first pass of the parser.
+#     - Only if the first pass fails to parse, a second pass including the invalid
+#       rules will be executed.
+#     - If the parser fails in the second phase with a generic syntax error, the
+#       location of the generic failure of the first pass will be used (this avoids
+#       reporting incorrect locations due to the invalid rules).
+#     - The order of the alternatives involving invalid rules matter
+#       (like any rule in PEG).
+#
+# Grammar Syntax (see PEP 617 for more information):
+#
+# rule_name: expression
+#   Optionally, a type can be included right after the rule name, which
+#   specifies the return type of the C or Python function corresponding to the
+#   rule:
+# rule_name[return_type]: expression
+#   If the return type is omitted, then a void * is returned in C and an Any in
+#   Python.
+# e1 e2
+#   Match e1, then match e2.
+# e1 | e2
+#   Match e1 or e2.
+#   The first alternative can also appear on the line after the rule name for
+#   formatting purposes. In that case, a | must be used before the first
+#   alternative, like so:
+#       rule_name[return_type]:
+#            | first_alt
+#            | second_alt
+# ( e )
+#   Match e (allows also to use other operators in the group like '(e)*')
+# [ e ] or e?
+#   Optionally match e.
+# e*
+#   Match zero or more occurrences of e.
+# e+
+#   Match one or more occurrences of e.
+# s.e+
+#   Match one or more occurrences of e, separated by s. The generated parse tree
+#   does not include the separator. This is otherwise identical to (e (s e)*).
+# &e
+#   Succeed if e can be parsed, without consuming any input.
+# !e
+#   Fail if e can be parsed, without consuming any input.
+# ~
+#   Commit to the current alternative, even if it fails to parse.
+# &&e
+#   Eager parse e. The parser will not backtrack and will immediately
+#   fail with SyntaxError if e cannot be parsed.
+#
+
+# STARTING RULES
+# ==============
+
+file[ast::Mod]: a=[statements] ENDMARKER { self.make_module(a.unwrap_or_default()) }
+
+# GENERAL STATEMENTS
+# ==================
+
+statements[Vec<ast::Stmt>]: a=statement+ { a.into_iter().flatten().collect() }
+
+statement[Vec<ast::Stmt>]:
+    | a=compound_stmt { vec![a] }
+    | a[Vec<ast::Stmt>]=simple_stmts { a }
+
+
+
+simple_stmts[Vec<ast::Stmt>]:
+    | a=simple_stmt !';' NEWLINE { vec![a] } # Not needed, there for speedup
+    | a[Vec<ast::Stmt>]=';'.simple_stmt+ [';'] NEWLINE { a }
+
+# NOTE: assignment MUST precede expression, else parsing a simple assignment
+# will throw a SyntaxError.
+simple_stmt[ast::Stmt] (memo):
+    | assignment
+    | &"type" type_alias
+    | &('import' | 'from' | "lazy") import_stmt
+    | e=star_expressions { ast::Stmt::Expr(Arc::new(ast::StmtExpr { value: Box::new(e), span: self.span_from(start) })) }
+    | &'return' return_stmt
+    | &'raise' raise_stmt
+    | &'pass' pass_stmt
+    | &'del' del_stmt
+    | &'yield' yield_stmt
+    | &'assert' assert_stmt
+    | &'break' break_stmt
+    | &'continue' continue_stmt
+    | &'global' global_stmt
+    | &'nonlocal' nonlocal_stmt
+
+compound_stmt[ast::Stmt]:
+    | &('def' | '@' | 'async') function_def
+    | &'if' if_stmt
+    | &('class' | '@') class_def
+    | &('with' | 'async') with_stmt
+    | &('for' | 'async') for_stmt
+    | &'try' try_stmt
+    | &'while' while_stmt
+    | match_stmt
+
+# SIMPLE STATEMENTS
+# =================
+
+# NOTE: annotated_rhs may start with 'yield'; yield_expr must start with 'yield'
+assignment[ast::Stmt]:
+    | a=NAME ':' b=expression c=['=' d=annotated_rhs { d }] { ast::Stmt::AnnAssign(Arc::new(ast::StmtAnnAssign { target: Box::new(set_expr_context(a, ast::ExprContext::Store)), annotation: Box::new(b), value: c.map(Box::new), simple: 1, span: self.span_from(start) })) }
+    | a=('(' b=single_target ')' { b }
+         | single_subscript_attribute_target) ':' b=expression c=['=' d=annotated_rhs { d }] { ast::Stmt::AnnAssign(Arc::new(ast::StmtAnnAssign { target: Box::new(a), annotation: Box::new(b), value: c.map(Box::new), simple: 0, span: self.span_from(start) })) }
+    | a[Vec<ast::Expr>]=(z=star_targets '=' { z })+ b=annotated_rhs !'=' tc=[TYPE_COMMENT] { ast::Stmt::Assign(Arc::new(ast::StmtAssign { targets: a, value: Box::new(b), type_comment: self.new_type_comment(tc), span: self.span_from(start) })) }
+    | a=single_target b=augassign ~ c=annotated_rhs { ast::Stmt::AugAssign(Arc::new(ast::StmtAugAssign { target: Box::new(a), op: b, value: Box::new(c), span: self.span_from(start) })) }
+    | invalid_assignment
+
+annotated_rhs[ast::Expr]: yield_expr | star_expressions
+
+augassign[ast::Operator]:
+    | '+=' { ast::Operator::Add }
+    | '-=' { ast::Operator::Sub }
+    | '*=' { ast::Operator::Mult }
+    | '@=' { ast::Operator::MatMult }
+    | '/=' { ast::Operator::Div }
+    | '%=' { ast::Operator::Mod }
+    | '&=' { ast::Operator::BitAnd }
+    | '|=' { ast::Operator::BitOr }
+    | '^=' { ast::Operator::BitXor }
+    | '<<=' { ast::Operator::LShift }
+    | '>>=' { ast::Operator::RShift }
+    | '**=' { ast::Operator::Pow }
+    | '//=' { ast::Operator::FloorDiv }
+
+return_stmt[ast::Stmt]:
+    | 'return' a=[star_expressions] { ast::Stmt::Return(Arc::new(ast::StmtReturn { value: a.map(Box::new), span: self.span_from(start) })) }
+
+raise_stmt[ast::Stmt]:
+    | 'raise' a=expression 'from' b=expression { ast::Stmt::Raise(Arc::new(ast::StmtRaise { exc: Some(Box::new(a)), cause: Some(Box::new(b)), span: self.span_from(start) })) }
+    | invalid_raise_stmt
+    | 'raise' a=expression { ast::Stmt::Raise(Arc::new(ast::StmtRaise { exc: Some(Box::new(a)), cause: None, span: self.span_from(start) })) }
+    | 'raise' { ast::Stmt::Raise(Arc::new(ast::StmtRaise { exc: None, cause: None, span: self.span_from(start) })) }
+
+pass_stmt[ast::Stmt]:
+    | 'pass' { ast::Stmt::Pass(Arc::new(ast::StmtPass { span: self.span_from(start) })) }
+
+break_stmt[ast::Stmt]:
+    | 'break' { ast::Stmt::Break(Arc::new(ast::StmtBreak { span: self.span_from(start) })) }
+
+continue_stmt[ast::Stmt]:
+    | 'continue' { ast::Stmt::Continue(Arc::new(ast::StmtContinue { span: self.span_from(start) })) }
+
+global_stmt[ast::Stmt]: 'global' a[Vec<ast::Expr>]=','.NAME+ { ast::Stmt::Global(Arc::new(ast::StmtGlobal { names: a.into_iter().map(identifier).collect(), span: self.span_from(start) })) }
+
+nonlocal_stmt[ast::Stmt]: 'nonlocal' a[Vec<ast::Expr>]=','.NAME+ { ast::Stmt::Nonlocal(Arc::new(ast::StmtNonlocal { names: a.into_iter().map(identifier).collect(), span: self.span_from(start) })) }
+
+del_stmt[ast::Stmt]:
+    | 'del' a=del_targets &(';' | NEWLINE) { ast::Stmt::Delete(Arc::new(ast::StmtDelete { targets: a, span: self.span_from(start) })) }
+    | invalid_del_stmt
+
+yield_stmt[ast::Stmt]: y=yield_expr { ast::Stmt::Expr(Arc::new(ast::StmtExpr { value: Box::new(y), span: self.span_from(start) })) }
+
+assert_stmt[ast::Stmt]:
+    | invalid_assert_stmt
+    | 'assert' a=expression b=[',' z=expression { z }] { ast::Stmt::Assert(Arc::new(ast::StmtAssert { test: Box::new(a), msg: b.map(Box::new), span: self.span_from(start) })) }
+
+import_stmt[ast::Stmt](memo):
+    | invalid_import
+    | import_name
+    | import_from
+
+# Import statements
+# -----------------
+
+import_name[ast::Stmt]:
+    | lazy="lazy"? 'import' a=dotted_as_names { ast::Stmt::Import(Arc::new(ast::StmtImport { names: a, is_lazy: Some(i32::from(lazy.is_some())), span: self.span_from(start) })) }
+
+# note below: the ('.' | '...') is necessary because '...' is tokenized as ELLIPSIS
+import_from[ast::Stmt]:
+    | invalid_import_from
+    | lazy="lazy"? 'from' a=('.' | '...')* b=dotted_name 'import' c=import_from_targets { self.checked_from_import(&a, b, c, lazy, self.span_from(start))? }
+    | lazy="lazy"? 'from' a=('.' | '...')+ 'import' b=import_from_targets { ast::Stmt::ImportFrom(Arc::new(ast::StmtImportFrom { module: None, names: b, level: Some(seq_count_dots(&a)), is_lazy: Some(i32::from(lazy.is_some())), span: self.span_from(start) })) }
+import_from_targets[Vec<ast::Alias>]:
+    | '(' a=import_from_as_names [','] ')' { a }
+    | import_from_as_names !','
+    | '*' { vec![alias_for_star(self.span_from(start))] }
+    | invalid_import_from_targets
+import_from_as_names[Vec<ast::Alias>]:
+    | a[Vec<ast::Alias>]=','.import_from_as_name+ { a }
+import_from_as_name[ast::Alias]:
+    | invalid_import_from_as_name
+    | a=NAME b=['as' z=NAME { z }] { ast::Alias { name: identifier(a), asname: b.map(identifier), span: self.span_from(start) } }
+
+dotted_as_names[Vec<ast::Alias>]:
+    | a[Vec<ast::Alias>]=','.dotted_as_name+ { a }
+dotted_as_name[ast::Alias]:
+    | invalid_dotted_as_name
+    | a=dotted_name b=['as' z=NAME { z }] { ast::Alias { name: identifier(a), asname: b.map(identifier), span: self.span_from(start) } }
+
+dotted_name[ast::Expr]:
+    | a=dotted_name '.' b=NAME { join_names_with_dot(a, b) }
+    | NAME
+
+# COMPOUND STATEMENTS
+# ===================
+
+# Common elements
+# ---------------
+
+block[Vec<ast::Stmt>] (memo):
+    | NEWLINE INDENT a=statements DEDENT { a }
+    | simple_stmts
+    | invalid_block
+
+decorators[Vec<ast::Expr>]: a[Vec<ast::Expr>]=('@' f=named_expression NEWLINE { f })+ { a }
+
+# DEFINITIONS
+# ===========
+
+# Class definitions
+# -----------------
+
+class_def[ast::Stmt]:
+    | a=decorators b=class_def_raw { class_def_decorators(a, b) }
+    | class_def_raw
+
+class_def_raw[ast::Stmt]:
+    | invalid_class_def_raw
+    | 'class' a=NAME t=[type_params] b=['(' z=[arguments] ')' { z }] ':' c=block {
+        let (bases, keywords) = call_arguments(b.flatten());
+        ast::Stmt::ClassDef(Arc::new(ast::StmtClassDef {
+            name: identifier(a), bases, keywords, body: c, decorator_list: Vec::new(),
+            type_params: t.unwrap_or_default(), span: self.span_from(start),
+        })) }
+
+# Function definitions
+# --------------------
+
+function_def[ast::Stmt]:
+    | d=decorators f=function_def_raw { function_def_decorators(d, f) }
+    | function_def_raw
+
+function_def_raw[ast::Stmt]:
+    | invalid_def_raw
+    | 'def' n=NAME t=[type_params] '(' params=[params] ')' a=['->' z=expression { z }] ':' tc=[func_type_comment] b=block { ast::Stmt::FunctionDef(Arc::new(ast::StmtFunctionDef { name: identifier(n), args: Box::new(params.unwrap_or_else(empty_arguments)), body: b, decorator_list: Vec::new(), returns: a.map(Box::new), type_comment: self.new_type_comment(tc), type_params: t.unwrap_or_default(), span: self.span_from(start) })) }
+    | 'async' 'def' n=NAME t=[type_params] '(' params=[params] ')' a=['->' z=expression { z }] ':' tc=[func_type_comment] b=block { ast::Stmt::AsyncFunctionDef(Arc::new(ast::StmtAsyncFunctionDef { name: identifier(n), args: Box::new(params.unwrap_or_else(empty_arguments)), body: b, decorator_list: Vec::new(), returns: a.map(Box::new), type_comment: self.new_type_comment(tc), type_params: t.unwrap_or_default(), span: self.span_from(start) })) }
+
+# Function parameters
+# -------------------
+
+params[ast::Arguments]:
+    | invalid_parameters
+    | parameters
+
+parameters[ast::Arguments]:
+    | a=slash_no_default b[Vec<ast::Arg>]=param_no_default* c=param_with_default* d=[star_etc] { make_arguments(Some(a), None, Some(b), Some(c), d) }
+    | a=slash_with_default b=param_with_default* c=[star_etc] { make_arguments(None, Some(a), None, Some(b), c) }
+    | a[Vec<ast::Arg>]=param_no_default+ b=param_with_default* c=[star_etc] { make_arguments(None, None, Some(a), Some(b), c) }
+    | a=param_with_default+ b=[star_etc] { make_arguments(None, None, None, Some(a), b) }
+    | a=star_etc { make_arguments(None, None, None, None, Some(a)) }
+
+# Some duplication here because we can't write (',' | &')'),
+# which is because we don't support empty alternatives (yet).
+
+slash_no_default[Vec<ast::Arg>]:
+    | a[Vec<ast::Arg>]=param_no_default+ '/' ',' { a }
+    | a[Vec<ast::Arg>]=param_no_default+ '/' &')' { a }
+slash_with_default[SlashWithDefault]:
+    | a=param_no_default* b=param_with_default+ '/' ',' { SlashWithDefault { plain_names: a, names_with_defaults: b } }
+    | a=param_no_default* b=param_with_default+ '/' &')' { SlashWithDefault { plain_names: a, names_with_defaults: b } }
+
+star_etc[StarEtc]:
+    | invalid_star_etc
+    | '*' a=param_no_default b=param_maybe_default* c=[kwds] { StarEtc { vararg: Some(a), kwonlyargs: b, kwarg: c } }
+    | '*' a=param_no_default_star_annotation b=param_maybe_default* c=[kwds] { StarEtc { vararg: Some(a), kwonlyargs: b, kwarg: c } }
+    | '*' ',' b=param_maybe_default+ c=[kwds] { StarEtc { vararg: None, kwonlyargs: b, kwarg: c } }
+    | a=kwds { StarEtc { vararg: None, kwonlyargs: Vec::new(), kwarg: Some(a) } }
+
+kwds[ast::Arg]:
+    | invalid_kwds
+    | '**' a=param_no_default { a }
+
+# One parameter.  This *includes* a following comma and type comment.
+#
+# There are three styles:
+# - No default
+# - With default
+# - Maybe with default
+#
+# There are two alternative forms of each, to deal with type comments:
+# - Ends in a comma followed by an optional type comment
+# - No comma, optional type comment, must be followed by close paren
+# The latter form is for a final parameter without trailing comma.
+#
+
+param_no_default[ast::Arg]:
+    | a=param ',' tc=TYPE_COMMENT? { self.add_type_comment_to_arg(a, tc) }
+    | a=param tc=TYPE_COMMENT? &')' { self.add_type_comment_to_arg(a, tc) }
+param_no_default_star_annotation[ast::Arg]:
+    | a=param_star_annotation ',' tc=TYPE_COMMENT? { self.add_type_comment_to_arg(a, tc) }
+    | a=param_star_annotation tc=TYPE_COMMENT? &')' { self.add_type_comment_to_arg(a, tc) }
+param_with_default[NameDefaultPair]:
+    | a=param c=default ',' tc=TYPE_COMMENT? { self.name_default_pair(a, Some(c), tc) }
+    | a=param c=default tc=TYPE_COMMENT? &')' { self.name_default_pair(a, Some(c), tc) }
+param_maybe_default[NameDefaultPair]:
+    | a=param c=default? ',' tc=TYPE_COMMENT? { self.name_default_pair(a, c, tc) }
+    | a=param c=default? tc=TYPE_COMMENT? &')' { self.name_default_pair(a, c, tc) }
+param[ast::Arg]: a=NAME b=annotation? { ast::Arg { arg: identifier(a), annotation: b.map(Box::new), type_comment: None, span: self.span_from(start) } }
+param_star_annotation[ast::Arg]: a=NAME b=star_annotation { ast::Arg { arg: identifier(a), annotation: Some(Box::new(b)), type_comment: None, span: self.span_from(start) } }
+annotation[ast::Expr]: ':' a=expression { a }
+star_annotation[ast::Expr]: ':' a=star_expression { a }
+default[ast::Expr]: '=' a=expression { a } | invalid_default
+
+# CONTROL FLOW
+# ============
+
+# If statement
+# ------------
+
+if_stmt[ast::Stmt]:
+    | invalid_if_stmt
+    | 'if' a=named_expression ':' b=block c=elif_stmt { ast::Stmt::If(Arc::new(ast::StmtIf { test: Box::new(a), body: b, orelse: vec![c], span: self.span_from(start) })) }
+    | 'if' a=named_expression ':' b=block c=[else_block] { ast::Stmt::If(Arc::new(ast::StmtIf { test: Box::new(a), body: b, orelse: c.unwrap_or_default(), span: self.span_from(start) })) }
+elif_stmt[ast::Stmt]:
+    | invalid_elif_stmt
+    | 'elif' a=named_expression ':' b=block c=elif_stmt { ast::Stmt::If(Arc::new(ast::StmtIf { test: Box::new(a), body: b, orelse: vec![c], span: self.span_from(start) })) }
+    | 'elif' a=named_expression ':' b=block c=[else_block] { ast::Stmt::If(Arc::new(ast::StmtIf { test: Box::new(a), body: b, orelse: c.unwrap_or_default(), span: self.span_from(start) })) }
+else_block[Vec<ast::Stmt>]:
+    | invalid_else_stmt
+    | 'else' &&':' b=block { b }
+
+# While statement
+# ---------------
+
+while_stmt[ast::Stmt]:
+    | invalid_while_stmt
+    | 'while' a=named_expression ':' b=block c=[else_block] { ast::Stmt::While(Arc::new(ast::StmtWhile { test: Box::new(a), body: b, orelse: c.unwrap_or_default(), span: self.span_from(start) })) }
+
+# For statement
+# -------------
+
+for_stmt[ast::Stmt]:
+    | invalid_for_stmt
+    | 'for' t=star_targets 'in' ~ ex=star_expressions ':' tc=[TYPE_COMMENT] b=block el=[else_block] { ast::Stmt::For(Arc::new(ast::StmtFor { target: Box::new(t), iter: Box::new(ex), body: b, orelse: el.unwrap_or_default(), type_comment: self.new_type_comment(tc), span: self.span_from(start) })) }
+    | 'async' 'for' t=star_targets 'in' ~ ex=star_expressions ':' tc=[TYPE_COMMENT] b=block el=[else_block] { ast::Stmt::AsyncFor(Arc::new(ast::StmtAsyncFor { target: Box::new(t), iter: Box::new(ex), body: b, orelse: el.unwrap_or_default(), type_comment: self.new_type_comment(tc), span: self.span_from(start) })) }
+    | invalid_for_target
+
+# With statement
+# --------------
+
+with_stmt[ast::Stmt]:
+    | invalid_with_stmt_indent
+    | 'with' '(' a[Vec<ast::Withitem>]=','.with_item+ ','? ')' ':' tc=[TYPE_COMMENT] b=block { ast::Stmt::With(Arc::new(ast::StmtWith { items: a, body: b, type_comment: self.new_type_comment(tc), span: self.span_from(start) })) }
+    | 'with' a[Vec<ast::Withitem>]=','.with_item+ ':' tc=[TYPE_COMMENT] b=block { ast::Stmt::With(Arc::new(ast::StmtWith { items: a, body: b, type_comment: self.new_type_comment(tc), span: self.span_from(start) })) }
+    | 'async' 'with' '(' a[Vec<ast::Withitem>]=','.with_item+ ','? ')' ':' b=block { ast::Stmt::AsyncWith(Arc::new(ast::StmtAsyncWith { items: a, body: b, type_comment: None, span: self.span_from(start) })) }
+    | 'async' 'with' a[Vec<ast::Withitem>]=','.with_item+ ':' tc=[TYPE_COMMENT] b=block { ast::Stmt::AsyncWith(Arc::new(ast::StmtAsyncWith { items: a, body: b, type_comment: self.new_type_comment(tc), span: self.span_from(start) })) }
+    | invalid_with_stmt
+
+with_item[ast::Withitem]:
+    | e=expression 'as' t=star_target &(',' | ')' | ':') { ast::Withitem { context_expr: Box::new(e), optional_vars: Some(Box::new(t)) } }
+    | invalid_with_item
+    | e=expression { ast::Withitem { context_expr: Box::new(e), optional_vars: None } }
+
+# Try statement
+# -------------
+
+try_stmt[ast::Stmt]:
+    | invalid_try_stmt
+    | 'try' &&':' b=block f=finally_block { ast::Stmt::Try(Arc::new(ast::StmtTry { body: b, handlers: Vec::new(), orelse: Vec::new(), finalbody: f, span: self.span_from(start) })) }
+    | 'try' &&':' b=block ex[Vec<ast::ExceptHandler>]=except_block+ el=[else_block] f=[finally_block] { ast::Stmt::Try(Arc::new(ast::StmtTry { body: b, handlers: ex, orelse: el.unwrap_or_default(), finalbody: f.unwrap_or_default(), span: self.span_from(start) })) }
+    | 'try' &&':' b=block ex[Vec<ast::ExceptHandler>]=except_star_block+ el=[else_block] f=[finally_block] { ast::Stmt::TryStar(Arc::new(ast::StmtTryStar { body: b, handlers: ex, orelse: el.unwrap_or_default(), finalbody: f.unwrap_or_default(), span: self.span_from(start) })) }
+
+
+# Except statement
+# ----------------
+
+except_block[ast::ExceptHandler]:
+    | invalid_except_stmt_indent
+    | 'except' e=expression ':' b=block { ast::ExceptHandler { r#type: Some(Box::new(e)), name: None, body: b, span: self.span_from(start) } }
+    | 'except' e=expression 'as' t=NAME ':' b=block { ast::ExceptHandler { r#type: Some(Box::new(e)), name: Some(identifier(t)), body: b, span: self.span_from(start) } }
+    | 'except' e=expressions ':' b=block { ast::ExceptHandler { r#type: Some(Box::new(e)), name: None, body: b, span: self.span_from(start) } }
+    | 'except' ':' b=block { ast::ExceptHandler { r#type: None, name: None, body: b, span: self.span_from(start) } }
+    | invalid_except_stmt
+except_star_block[ast::ExceptHandler]:
+    | invalid_except_star_stmt_indent
+    | 'except' '*' e=expression ':' b=block { ast::ExceptHandler { r#type: Some(Box::new(e)), name: None, body: b, span: self.span_from(start) } }
+    | 'except' '*' e=expression 'as' t=NAME ':' b=block { ast::ExceptHandler { r#type: Some(Box::new(e)), name: Some(identifier(t)), body: b, span: self.span_from(start) } }
+    | 'except' '*' e=expressions ':' b=block { ast::ExceptHandler { r#type: Some(Box::new(e)), name: None, body: b, span: self.span_from(start) } }
+    | invalid_except_star_stmt
+finally_block[Vec<ast::Stmt>]:
+    | invalid_finally_stmt
+    | 'finally' &&':' a=block { a }
+
+# PATTERN MATCHING
+# ================
+
+# Match statement
+# ---------------
+
+match_stmt[ast::Stmt]:
+    | "match" subject=subject_expr ':' NEWLINE INDENT cases[Vec<ast::MatchCase>]=case_block+ DEDENT { ast::Stmt::Match(Arc::new(ast::StmtMatch { subject: Box::new(subject), cases, span: self.span_from(start) })) }
+    | invalid_match_stmt
+
+subject_expr[ast::Expr]:
+    | value=star_named_expression ',' values=star_named_expressions? { ast::Expr::Tuple(Arc::new(ast::ExprTuple { elts: seq_insert_in_front(value, values.unwrap_or_default()), ctx: ast::ExprContext::Load, span: self.span_from(start) })) }
+    | named_expression
+
+case_block[ast::MatchCase]:
+    | invalid_case_block
+    | "case" pattern=patterns guard=guard? ':' body=block { ast::MatchCase { pattern: Box::new(pattern), guard: guard.map(Box::new), body } }
+
+guard[ast::Expr]: 'if' guard=named_expression { guard }
+
+patterns[ast::Pattern]:
+    | patterns[Vec<ast::Pattern>]=open_sequence_pattern { ast::Pattern::MatchSequence(Arc::new(ast::PatternMatchSequence { patterns, span: self.span_from(start) })) }
+    | pattern
+
+pattern[ast::Pattern]:
+    | as_pattern
+    | or_pattern
+
+as_pattern[ast::Pattern]:
+    | pattern=or_pattern 'as' target=pattern_capture_target { ast::Pattern::MatchAs(Arc::new(ast::PatternMatchAs { pattern: Some(Box::new(pattern)), name: Some(identifier(target)), span: self.span_from(start) })) }
+    | invalid_as_pattern
+
+or_pattern[ast::Pattern]:
+    | patterns[Vec<ast::Pattern>]='|'.closed_pattern+ {
+        let mut patterns = patterns;
+        if patterns.len() == 1 {
+            patterns.swap_remove(0)
+        } else {
+            ast::Pattern::MatchOr(Arc::new(ast::PatternMatchOr { patterns, span: self.span_from(start) }))
+        } }
+
+closed_pattern[ast::Pattern] (memo):
+    | literal_pattern
+    | capture_pattern
+    | wildcard_pattern
+    | value_pattern
+    | group_pattern
+    | sequence_pattern
+    | mapping_pattern
+    | class_pattern
+
+# Literal patterns are used for equality and identity constraints
+literal_pattern[ast::Pattern]:
+    | value=signed_number !('+' | '-') { ast::Pattern::MatchValue(Arc::new(ast::PatternMatchValue { value: Box::new(value), span: self.span_from(start) })) }
+    | value=complex_number { ast::Pattern::MatchValue(Arc::new(ast::PatternMatchValue { value: Box::new(value), span: self.span_from(start) })) }
+    | value=strings { ast::Pattern::MatchValue(Arc::new(ast::PatternMatchValue { value: Box::new(value), span: self.span_from(start) })) }
+    | 'None' { ast::Pattern::MatchSingleton(Arc::new(ast::PatternMatchSingleton { value: ast::ConstantValue::None, span: self.span_from(start) })) }
+    | 'True' { ast::Pattern::MatchSingleton(Arc::new(ast::PatternMatchSingleton { value: ast::ConstantValue::True, span: self.span_from(start) })) }
+    | 'False' { ast::Pattern::MatchSingleton(Arc::new(ast::PatternMatchSingleton { value: ast::ConstantValue::False, span: self.span_from(start) })) }
+
+# Literal expressions are used to restrict permitted mapping pattern keys
+literal_expr[ast::Expr]:
+    | signed_number !('+' | '-')
+    | complex_number
+    | &(STRING|FSTRING_START|TSTRING_START) strings
+    | 'None' { ast::Expr::Constant(Arc::new(ast::ExprConstant { value: ast::ConstantValue::None, kind: None, span: self.span_from(start) })) }
+    | 'True' { ast::Expr::Constant(Arc::new(ast::ExprConstant { value: ast::ConstantValue::True, kind: None, span: self.span_from(start) })) }
+    | 'False' { ast::Expr::Constant(Arc::new(ast::ExprConstant { value: ast::ConstantValue::False, kind: None, span: self.span_from(start) })) }
+
+complex_number[ast::Expr]:
+    | real=signed_real_number '+' imag=imaginary_number { ast::Expr::BinOp(Arc::new(ast::ExprBinOp { left: Box::new(real), op: ast::Operator::Add, right: Box::new(imag), span: self.span_from(start) })) }
+    | real=signed_real_number '-' imag=imaginary_number  { ast::Expr::BinOp(Arc::new(ast::ExprBinOp { left: Box::new(real), op: ast::Operator::Sub, right: Box::new(imag), span: self.span_from(start) })) }
+
+signed_number[ast::Expr]:
+    | NUMBER
+    | '+' number=NUMBER { ast::Expr::UnaryOp(Arc::new(ast::ExprUnaryOp { op: ast::Unaryop::UAdd, operand: Box::new(number), span: self.span_from(start) })) }
+    | '-' number=NUMBER { ast::Expr::UnaryOp(Arc::new(ast::ExprUnaryOp { op: ast::Unaryop::USub, operand: Box::new(number), span: self.span_from(start) })) }
+
+signed_real_number[ast::Expr]:
+    | real_number
+    | '+' real=real_number { ast::Expr::UnaryOp(Arc::new(ast::ExprUnaryOp { op: ast::Unaryop::UAdd, operand: Box::new(real), span: self.span_from(start) })) }
+    | '-' real=real_number { ast::Expr::UnaryOp(Arc::new(ast::ExprUnaryOp { op: ast::Unaryop::USub, operand: Box::new(real), span: self.span_from(start) })) }
+
+real_number[ast::Expr]:
+    | real=NUMBER { self.ensure_real(real)? }
+
+imaginary_number[ast::Expr]:
+    | imag=NUMBER { self.ensure_imaginary(imag)? }
+
+capture_pattern[ast::Pattern]:
+    | target=pattern_capture_target { ast::Pattern::MatchAs(Arc::new(ast::PatternMatchAs { pattern: None, name: Some(identifier(target)), span: self.span_from(start) })) }
+
+pattern_capture_target[ast::Expr]:
+    | !"_" name=NAME !('.' | '(' | '=') { set_expr_context(name, ast::ExprContext::Store) }
+
+wildcard_pattern[ast::Pattern]:
+    | "_" { ast::Pattern::MatchAs(Arc::new(ast::PatternMatchAs { pattern: None, name: None, span: self.span_from(start) })) }
+
+value_pattern[ast::Pattern]:
+    | attr=attr !('.' | '(' | '=') { ast::Pattern::MatchValue(Arc::new(ast::PatternMatchValue { value: Box::new(attr), span: self.span_from(start) })) }
+
+attr[ast::Expr]:
+    | value=name_or_attr '.' attr=NAME { ast::Expr::Attribute(Arc::new(ast::ExprAttribute { value: Box::new(value), attr: identifier(attr), ctx: ast::ExprContext::Load, span: self.span_from(start) })) }
+
+name_or_attr[ast::Expr]:
+    | attr
+    | NAME
+
+group_pattern[ast::Pattern]:
+    | '(' pattern=pattern ')' { pattern }
+
+sequence_pattern[ast::Pattern]:
+    | '[' patterns=maybe_sequence_pattern? ']' { ast::Pattern::MatchSequence(Arc::new(ast::PatternMatchSequence { patterns: patterns.unwrap_or_default(), span: self.span_from(start) })) }
+    | '(' patterns=open_sequence_pattern? ')' { ast::Pattern::MatchSequence(Arc::new(ast::PatternMatchSequence { patterns: patterns.unwrap_or_default(), span: self.span_from(start) })) }
+
+open_sequence_pattern[Vec<ast::Pattern>]:
+    | pattern=maybe_star_pattern ',' patterns=maybe_sequence_pattern? { seq_insert_in_front(pattern, patterns.unwrap_or_default()) }
+
+maybe_sequence_pattern[Vec<ast::Pattern>]:
+    | patterns=','.maybe_star_pattern+ ','? { patterns }
+
+maybe_star_pattern[ast::Pattern]:
+    | star_pattern
+    | pattern
+
+star_pattern[ast::Pattern] (memo):
+    | '*' target=pattern_capture_target { ast::Pattern::MatchStar(Arc::new(ast::PatternMatchStar { name: Some(identifier(target)), span: self.span_from(start) })) }
+    | '*' wildcard_pattern { ast::Pattern::MatchStar(Arc::new(ast::PatternMatchStar { name: None, span: self.span_from(start) })) }
+
+mapping_pattern[ast::Pattern]:
+    | '{' '}' { ast::Pattern::MatchMapping(Arc::new(ast::PatternMatchMapping { keys: Vec::new(), patterns: Vec::new(), rest: None, span: self.span_from(start) })) }
+    | '{' rest=double_star_pattern ','? '}' { ast::Pattern::MatchMapping(Arc::new(ast::PatternMatchMapping { keys: Vec::new(), patterns: Vec::new(), rest: Some(identifier(rest)), span: self.span_from(start) })) }
+    | '{' items=items_pattern ',' rest=double_star_pattern ','? '}' {
+        let (keys, patterns) = items.into_iter().map(|pair| (pair.key, pair.pattern)).unzip();
+        ast::Pattern::MatchMapping(Arc::new(ast::PatternMatchMapping {
+            keys, patterns, rest: Some(identifier(rest)), span: self.span_from(start),
+        })) }
+    | '{' items=items_pattern ','? '}' {
+        let (keys, patterns) = items.into_iter().map(|pair| (pair.key, pair.pattern)).unzip();
+        ast::Pattern::MatchMapping(Arc::new(ast::PatternMatchMapping {
+            keys, patterns, rest: None, span: self.span_from(start),
+        })) }
+    | invalid_mapping_pattern
+
+items_pattern[Vec<KeyPatternPair>]:
+    | ','.key_value_pattern+
+
+key_value_pattern[KeyPatternPair]:
+    | key=(literal_expr | attr) ':' pattern=pattern { KeyPatternPair { key, pattern } }
+
+double_star_pattern[ast::Expr]:
+    | '**' target=pattern_capture_target { target }
+
+class_pattern[ast::Pattern]:
+    | cls=name_or_attr '(' ')' { ast::Pattern::MatchClass(Arc::new(ast::PatternMatchClass { cls: Box::new(cls), patterns: Vec::new(), kwd_attrs: Vec::new(), kwd_patterns: Vec::new(), span: self.span_from(start) })) }
+    | cls=name_or_attr '(' patterns=positional_patterns ','? ')' { ast::Pattern::MatchClass(Arc::new(ast::PatternMatchClass { cls: Box::new(cls), patterns, kwd_attrs: Vec::new(), kwd_patterns: Vec::new(), span: self.span_from(start) })) }
+    | cls=name_or_attr '(' keywords=keyword_patterns ','? ')' {
+        let (kwd_attrs, kwd_patterns) =
+            keywords.into_iter().map(|pair| (identifier(pair.key), pair.pattern)).unzip();
+        ast::Pattern::MatchClass(Arc::new(ast::PatternMatchClass {
+            cls: Box::new(cls), patterns: Vec::new(), kwd_attrs, kwd_patterns,
+            span: self.span_from(start),
+        })) }
+    | cls=name_or_attr '(' patterns=positional_patterns ',' keywords=keyword_patterns ','? ')' {
+        let (kwd_attrs, kwd_patterns) =
+            keywords.into_iter().map(|pair| (identifier(pair.key), pair.pattern)).unzip();
+        ast::Pattern::MatchClass(Arc::new(ast::PatternMatchClass {
+            cls: Box::new(cls), patterns, kwd_attrs, kwd_patterns, span: self.span_from(start),
+        })) }
+    | invalid_class_pattern
+
+positional_patterns[Vec<ast::Pattern>]:
+    | args[Vec<ast::Pattern>]=','.pattern+ { args }
+
+keyword_patterns[Vec<KeyPatternPair>]:
+    | ','.keyword_pattern+
+
+keyword_pattern[KeyPatternPair]:
+    | arg=NAME '=' value=pattern { KeyPatternPair { key: arg, pattern: value } }
+
+# TYPE PARAMETERS
+# ===============
+
+# Type statement
+# ---------------
+
+type_alias[ast::Stmt]:
+    | "type" n=NAME t=[type_params] '=' b=expression { ast::Stmt::TypeAlias(Arc::new(ast::StmtTypeAlias { name: Box::new(set_expr_context(n, ast::ExprContext::Store)), type_params: t.unwrap_or_default(), value: Box::new(b), span: self.span_from(start) })) }
+
+# Type parameter declaration
+# --------------------------
+
+type_params[Vec<ast::TypeParam>]:
+    | invalid_type_params
+    | '[' t=type_param_seq ']' { t }
+
+type_param_seq[Vec<ast::TypeParam>]: a[Vec<ast::TypeParam>]=','.type_param+ [','] { a }
+
+type_param[ast::TypeParam] (memo):
+    | a=NAME b=[type_param_bound] c=[type_param_default] { ast::TypeParam::TypeVar(Arc::new(ast::TypeParamTypeVar { name: identifier(a), bound: b.map(Box::new), default_value: c.map(Box::new), span: self.span_from(start) })) }
+    | invalid_type_param
+    | '*' a=NAME b=[type_param_starred_default] { ast::TypeParam::TypeVarTuple(Arc::new(ast::TypeParamTypeVarTuple { name: identifier(a), default_value: b.map(Box::new), span: self.span_from(start) })) }
+    | '**' a=NAME b=[type_param_default] { ast::TypeParam::ParamSpec(Arc::new(ast::TypeParamParamSpec { name: identifier(a), default_value: b.map(Box::new), span: self.span_from(start) })) }
+
+type_param_bound[ast::Expr]: ':' e=expression { e }
+type_param_default[ast::Expr]: '=' e=expression { e }
+type_param_starred_default[ast::Expr]: '=' e=star_expression { e }
+
+# EXPRESSIONS
+# -----------
+
+expressions[ast::Expr]:
+    | a=expression b=(',' c=expression { c })+ [','] { ast::Expr::Tuple(Arc::new(ast::ExprTuple { elts: seq_insert_in_front(a, b), ctx: ast::ExprContext::Load, span: self.span_from(start) })) }
+    | a=expression ',' { ast::Expr::Tuple(Arc::new(ast::ExprTuple { elts: vec![a], ctx: ast::ExprContext::Load, span: self.span_from(start) })) }
+    | expression
+
+expression[ast::Expr] (memo):
+    | invalid_if_expression
+    | invalid_expression
+    | invalid_legacy_expression
+    | if_expression
+    | disjunction
+    | lambdef
+
+if_expression[ast::Expr]:
+    | a=disjunction 'if' b=disjunction 'else' c=expression { ast::Expr::IfExp(Arc::new(ast::ExprIfExp { test: Box::new(b), body: Box::new(a), orelse: Box::new(c), span: self.span_from(start) })) }
+
+yield_expr[ast::Expr]:
+    | 'yield' 'from' a=expression { ast::Expr::YieldFrom(Arc::new(ast::ExprYieldFrom { value: Box::new(a), span: self.span_from(start) })) }
+    | 'yield' a=[star_expressions] { ast::Expr::Yield(Arc::new(ast::ExprYield { value: a.map(Box::new), span: self.span_from(start) })) }
+
+star_expressions[ast::Expr]:
+    | a=star_expression b=(',' c=star_expression { c })+ [','] { ast::Expr::Tuple(Arc::new(ast::ExprTuple { elts: seq_insert_in_front(a, b), ctx: ast::ExprContext::Load, span: self.span_from(start) })) }
+    | a=star_expression ',' { ast::Expr::Tuple(Arc::new(ast::ExprTuple { elts: vec![a], ctx: ast::ExprContext::Load, span: self.span_from(start) })) }
+    | star_expression
+
+star_expression[ast::Expr] (memo):
+    | '*' a=bitwise_or { ast::Expr::Starred(Arc::new(ast::ExprStarred { value: Box::new(a), ctx: ast::ExprContext::Load, span: self.span_from(start) })) }
+    | expression
+
+star_named_expressions[Vec<ast::Expr>]: a[Vec<ast::Expr>]=','.star_named_expression+ [','] { a }
+
+star_named_expressions_sequence[Vec<ast::Expr>]: a[Vec<ast::Expr>]=','.star_named_expression_sequence+ [','] { a }
+
+star_named_expression[ast::Expr]:
+    | '*' a=bitwise_or { ast::Expr::Starred(Arc::new(ast::ExprStarred { value: Box::new(a), ctx: ast::ExprContext::Load, span: self.span_from(start) })) }
+    | named_expression
+
+star_named_expression_sequence[ast::Expr]:
+    | invalid_starred_expression_unpacking_sequence
+    | star_named_expression
+
+assignment_expression[ast::Expr]:
+    | a=NAME ':=' ~ b=expression { ast::Expr::NamedExpr(Arc::new(ast::ExprNamedExpr { target: Box::new(set_expr_context(a, ast::ExprContext::Store)), value: Box::new(b), span: self.span_from(start) })) }
+
+named_expression[ast::Expr]:
+    | assignment_expression
+    | invalid_named_expression
+    | expression !':='
+
+disjunction[ast::Expr] (memo):
+    | a=conjunction b=('or' c=conjunction { c })+ { ast::Expr::BoolOp(Arc::new(ast::ExprBoolOp { op: ast::Boolop::Or, values: seq_insert_in_front(a, b), span: self.span_from(start) })) }
+    | conjunction
+
+conjunction[ast::Expr] (memo):
+    | a=inversion b=('and' c=inversion { c })+ { ast::Expr::BoolOp(Arc::new(ast::ExprBoolOp { op: ast::Boolop::And, values: seq_insert_in_front(a, b), span: self.span_from(start) })) }
+    | inversion
+
+inversion[ast::Expr] (memo):
+    | 'not' a=inversion { ast::Expr::UnaryOp(Arc::new(ast::ExprUnaryOp { op: ast::Unaryop::Not, operand: Box::new(a), span: self.span_from(start) })) }
+    | comparison
+
+# OPERATORS
+# =========
+
+# Comparison operators
+# --------------------
+
+comparison[ast::Expr]:
+    | a=bitwise_or b=compare_op_bitwise_or_pair+ {
+        let (ops, comparators) = b.into_iter().map(|pair| (pair.cmpop, pair.expr)).unzip();
+        ast::Expr::Compare(Arc::new(ast::ExprCompare {
+            left: Box::new(a), ops, comparators, span: self.span_from(start),
+        })) }
+    | bitwise_or
+
+compare_op_bitwise_or_pair[CmpopExprPair]:
+    | eq_bitwise_or
+    | noteq_bitwise_or
+    | lte_bitwise_or
+    | invalid_noteq
+    | lt_bitwise_or
+    | gte_bitwise_or
+    | gt_bitwise_or
+    | notin_bitwise_or
+    | in_bitwise_or
+    | isnot_bitwise_or
+    | is_bitwise_or
+
+eq_bitwise_or[CmpopExprPair]: '==' a=bitwise_or { CmpopExprPair { cmpop: ast::Cmpop::Eq, expr: a } }
+noteq_bitwise_or[CmpopExprPair]:
+    | token[Token]=(tok='!=' { { if self.check_barry_as_flufl(tok) { return None; } tok } }) a=bitwise_or { CmpopExprPair { cmpop: ast::Cmpop::NotEq, expr: a } }
+lte_bitwise_or[CmpopExprPair]: '<=' a=bitwise_or { CmpopExprPair { cmpop: ast::Cmpop::LtE, expr: a } }
+lt_bitwise_or[CmpopExprPair]: '<' a=bitwise_or { CmpopExprPair { cmpop: ast::Cmpop::Lt, expr: a } }
+gte_bitwise_or[CmpopExprPair]: '>=' a=bitwise_or { CmpopExprPair { cmpop: ast::Cmpop::GtE, expr: a } }
+gt_bitwise_or[CmpopExprPair]: '>' a=bitwise_or { CmpopExprPair { cmpop: ast::Cmpop::Gt, expr: a } }
+notin_bitwise_or[CmpopExprPair]: 'not' 'in' a=bitwise_or { CmpopExprPair { cmpop: ast::Cmpop::NotIn, expr: a } }
+in_bitwise_or[CmpopExprPair]: 'in' a=bitwise_or { CmpopExprPair { cmpop: ast::Cmpop::In, expr: a } }
+isnot_bitwise_or[CmpopExprPair]: 'is' 'not' a=bitwise_or { CmpopExprPair { cmpop: ast::Cmpop::IsNot, expr: a } }
+is_bitwise_or[CmpopExprPair]: 'is' a=bitwise_or { CmpopExprPair { cmpop: ast::Cmpop::Is, expr: a } }
+
+# Bitwise operators
+# -----------------
+
+bitwise_or[ast::Expr]:
+    | a=bitwise_or '|' b=bitwise_xor { ast::Expr::BinOp(Arc::new(ast::ExprBinOp { left: Box::new(a), op: ast::Operator::BitOr, right: Box::new(b), span: self.span_from(start) })) }
+    | bitwise_xor
+
+bitwise_xor[ast::Expr]:
+    | a=bitwise_xor '^' b=bitwise_and { ast::Expr::BinOp(Arc::new(ast::ExprBinOp { left: Box::new(a), op: ast::Operator::BitXor, right: Box::new(b), span: self.span_from(start) })) }
+    | bitwise_and
+
+bitwise_and[ast::Expr]:
+    | a=bitwise_and '&' b=shift_expr { ast::Expr::BinOp(Arc::new(ast::ExprBinOp { left: Box::new(a), op: ast::Operator::BitAnd, right: Box::new(b), span: self.span_from(start) })) }
+    | shift_expr
+
+shift_expr[ast::Expr]:
+    | a=shift_expr '<<' b=sum { ast::Expr::BinOp(Arc::new(ast::ExprBinOp { left: Box::new(a), op: ast::Operator::LShift, right: Box::new(b), span: self.span_from(start) })) }
+    | a=shift_expr '>>' b=sum { ast::Expr::BinOp(Arc::new(ast::ExprBinOp { left: Box::new(a), op: ast::Operator::RShift, right: Box::new(b), span: self.span_from(start) })) }
+    | invalid_arithmetic
+    | sum
+
+# Arithmetic operators
+# --------------------
+
+sum[ast::Expr]:
+    | a=sum '+' b=term { ast::Expr::BinOp(Arc::new(ast::ExprBinOp { left: Box::new(a), op: ast::Operator::Add, right: Box::new(b), span: self.span_from(start) })) }
+    | a=sum '-' b=term { ast::Expr::BinOp(Arc::new(ast::ExprBinOp { left: Box::new(a), op: ast::Operator::Sub, right: Box::new(b), span: self.span_from(start) })) }
+    | term
+
+term[ast::Expr]:
+    | a=term '*' b=factor { ast::Expr::BinOp(Arc::new(ast::ExprBinOp { left: Box::new(a), op: ast::Operator::Mult, right: Box::new(b), span: self.span_from(start) })) }
+    | a=term '/' b=factor { ast::Expr::BinOp(Arc::new(ast::ExprBinOp { left: Box::new(a), op: ast::Operator::Div, right: Box::new(b), span: self.span_from(start) })) }
+    | a=term '//' b=factor { ast::Expr::BinOp(Arc::new(ast::ExprBinOp { left: Box::new(a), op: ast::Operator::FloorDiv, right: Box::new(b), span: self.span_from(start) })) }
+    | a=term '%' b=factor { ast::Expr::BinOp(Arc::new(ast::ExprBinOp { left: Box::new(a), op: ast::Operator::Mod, right: Box::new(b), span: self.span_from(start) })) }
+    | a=term '@' b=factor { ast::Expr::BinOp(Arc::new(ast::ExprBinOp { left: Box::new(a), op: ast::Operator::MatMult, right: Box::new(b), span: self.span_from(start) })) }
+    | invalid_factor
+    | factor
+
+factor[ast::Expr] (memo):
+    | '+' a=factor { ast::Expr::UnaryOp(Arc::new(ast::ExprUnaryOp { op: ast::Unaryop::UAdd, operand: Box::new(a), span: self.span_from(start) })) }
+    | '-' a=factor { ast::Expr::UnaryOp(Arc::new(ast::ExprUnaryOp { op: ast::Unaryop::USub, operand: Box::new(a), span: self.span_from(start) })) }
+    | '~' a=factor { ast::Expr::UnaryOp(Arc::new(ast::ExprUnaryOp { op: ast::Unaryop::Invert, operand: Box::new(a), span: self.span_from(start) })) }
+    | power
+
+power[ast::Expr]:
+    | a=await_primary '**' b=factor { ast::Expr::BinOp(Arc::new(ast::ExprBinOp { left: Box::new(a), op: ast::Operator::Pow, right: Box::new(b), span: self.span_from(start) })) }
+    | await_primary
+
+# PRIMARY ELEMENTS
+# ================
+
+# Primary elements
+# ----------------
+
+# Primary elements are things like "obj.something.something", "obj[something]", "obj(something)", "obj" ...
+
+await_primary[ast::Expr] (memo):
+    | 'await' a=primary { ast::Expr::Await(Arc::new(ast::ExprAwait { value: Box::new(a), span: self.span_from(start) })) }
+    | primary
+
+primary[ast::Expr]:
+    | a=primary '.' b=NAME { ast::Expr::Attribute(Arc::new(ast::ExprAttribute { value: Box::new(a), attr: identifier(b), ctx: ast::ExprContext::Load, span: self.span_from(start) })) }
+    | a=primary b=genexp { ast::Expr::Call(Arc::new(ast::ExprCall { func: Box::new(a), args: vec![b], keywords: Vec::new(), span: self.span_from(start) })) }
+    | a=primary '(' b=[arguments] ')' {
+        let (args, keywords) = call_arguments(b);
+        ast::Expr::Call(Arc::new(ast::ExprCall {
+            func: Box::new(a), args, keywords, span: self.span_from(start),
+        })) }
+    | a=primary '[' b=slices ']' { ast::Expr::Subscript(Arc::new(ast::ExprSubscript { value: Box::new(a), slice: Box::new(b), ctx: ast::ExprContext::Load, span: self.span_from(start) })) }
+    | atom
+
+slices[ast::Expr]:
+    | a=slice !',' { a }
+    | a[Vec<ast::Expr>]=','.(slice | starred_expression)+ [','] { ast::Expr::Tuple(Arc::new(ast::ExprTuple { elts: a, ctx: ast::ExprContext::Load, span: self.span_from(start) })) }
+
+slice[ast::Expr]:
+    | a=[expression] ':' b=[expression] c=[':' d=[expression] { d }] { ast::Expr::Slice(Arc::new(ast::ExprSlice { lower: a.map(Box::new), upper: b.map(Box::new), step: c.flatten().map(Box::new), span: self.span_from(start) })) }
+    | a=named_expression { a }
+
+atom[ast::Expr]:
+    | NAME
+    | 'True' { ast::Expr::Constant(Arc::new(ast::ExprConstant { value: ast::ConstantValue::True, kind: None, span: self.span_from(start) })) }
+    | 'False' { ast::Expr::Constant(Arc::new(ast::ExprConstant { value: ast::ConstantValue::False, kind: None, span: self.span_from(start) })) }
+    | 'None' { ast::Expr::Constant(Arc::new(ast::ExprConstant { value: ast::ConstantValue::None, kind: None, span: self.span_from(start) })) }
+    | &(STRING|FSTRING_START|TSTRING_START) strings
+    | NUMBER
+    | &'(' (genexp | tuple | group)
+    | &'[' (listcomp | list)
+    | &'{' (dictcomp | setcomp | dict | set)
+    | '...' { ast::Expr::Constant(Arc::new(ast::ExprConstant { value: ast::ConstantValue::Ellipsis, kind: None, span: self.span_from(start) })) }
+
+group[ast::Expr]:
+    | '(' a=(yield_expr | named_expression) ')' { a }
+    | invalid_group
+
+# Lambda functions
+# ----------------
+
+lambdef[ast::Expr]:
+    | 'lambda' a=[lambda_params] ':' b=expression { ast::Expr::Lambda(Arc::new(ast::ExprLambda { args: Box::new(a.unwrap_or_else(empty_arguments)), body: Box::new(b), span: self.span_from(start) })) }
+
+lambda_params[ast::Arguments]:
+    | invalid_lambda_parameters
+    | lambda_parameters
+
+# lambda_parameters etc. duplicates parameters but without annotations
+# or type comments, and if there's no comma after a parameter, we expect
+# a colon, not a close parenthesis.  (For more, see parameters above.)
+#
+lambda_parameters[ast::Arguments]:
+    | a=lambda_slash_no_default b[Vec<ast::Arg>]=lambda_param_no_default* c=lambda_param_with_default* d=[lambda_star_etc] { make_arguments(Some(a), None, Some(b), Some(c), d) }
+    | a=lambda_slash_with_default b=lambda_param_with_default* c=[lambda_star_etc] { make_arguments(None, Some(a), None, Some(b), c) }
+    | a[Vec<ast::Arg>]=lambda_param_no_default+ b=lambda_param_with_default* c=[lambda_star_etc] { make_arguments(None, None, Some(a), Some(b), c) }
+    | a=lambda_param_with_default+ b=[lambda_star_etc] { make_arguments(None, None, None, Some(a), b) }
+    | a=lambda_star_etc { make_arguments(None, None, None, None, Some(a)) }
+
+lambda_slash_no_default[Vec<ast::Arg>]:
+    | a[Vec<ast::Arg>]=lambda_param_no_default+ '/' ',' { a }
+    | a[Vec<ast::Arg>]=lambda_param_no_default+ '/' &':' { a }
+
+lambda_slash_with_default[SlashWithDefault]:
+    | a=lambda_param_no_default* b=lambda_param_with_default+ '/' ',' { SlashWithDefault { plain_names: a, names_with_defaults: b } }
+    | a=lambda_param_no_default* b=lambda_param_with_default+ '/' &':' { SlashWithDefault { plain_names: a, names_with_defaults: b } }
+
+lambda_star_etc[StarEtc]:
+    | invalid_lambda_star_etc
+    | '*' a=lambda_param_no_default b=lambda_param_maybe_default* c=[lambda_kwds] { StarEtc { vararg: Some(a), kwonlyargs: b, kwarg: c } }
+    | '*' ',' b=lambda_param_maybe_default+ c=[lambda_kwds] { StarEtc { vararg: None, kwonlyargs: b, kwarg: c } }
+    | a=lambda_kwds { StarEtc { vararg: None, kwonlyargs: Vec::new(), kwarg: Some(a) } }
+
+lambda_kwds[ast::Arg]:
+    | invalid_lambda_kwds
+    | '**' a=lambda_param_no_default { a }
+
+lambda_param_no_default[ast::Arg]:
+    | a=lambda_param ',' { a }
+    | a=lambda_param &':' { a }
+lambda_param_with_default[NameDefaultPair]:
+    | a=lambda_param c=default ',' { self.name_default_pair(a, Some(c), None) }
+    | a=lambda_param c=default &':' { self.name_default_pair(a, Some(c), None) }
+lambda_param_maybe_default[NameDefaultPair]:
+    | a=lambda_param c=default? ',' { self.name_default_pair(a, c, None) }
+    | a=lambda_param c=default? &':' { self.name_default_pair(a, c, None) }
+lambda_param[ast::Arg]: a=NAME { ast::Arg { arg: identifier(a), annotation: None, type_comment: None, span: self.span_from(start) } }
+
+# LITERALS
+# ========
+
+fstring_middle[ast::Expr]:
+    | fstring_replacement_field
+    | t=FSTRING_MIDDLE { self.constant_from_token(t) }
+fstring_replacement_field[ast::Expr]:
+    | '{' a=annotated_rhs debug_expr='='? conversion=[fstring_conversion] format=[fstring_full_format_spec] rbrace='}' { self.formatted_value(a, debug_expr, conversion, format, rbrace, self.span_from(start)) }
+    | invalid_fstring_replacement_field
+fstring_conversion[ResultWithToken]:
+    | conv_token="!" conv=NAME { self.check_fstring_conversion(conv_token, conv)? }
+fstring_full_format_spec[ResultWithToken]:
+    | colon=':' spec=fstring_format_spec* { self.setup_full_format_spec(colon, spec, self.span_from(start))? }
+fstring_format_spec[ast::Expr]:
+    | t=FSTRING_MIDDLE { self.decoded_constant_from_token(t)? }
+    | fstring_replacement_field
+fstring[ast::Expr]:
+    | a=FSTRING_START b=fstring_middle* c=FSTRING_END { self.joined_str(a, b, c)? }
+
+tstring_format_spec_replacement_field[ast::Expr]:
+    | '{' a=annotated_rhs debug_expr='='? conversion=[fstring_conversion] format=[tstring_full_format_spec] rbrace='}' { self.formatted_value(a, debug_expr, conversion, format, rbrace, self.span_from(start)) }
+    | invalid_tstring_replacement_field
+tstring_format_spec[ast::Expr]:
+    | t=TSTRING_MIDDLE { self.decoded_constant_from_token(t)? }
+    | tstring_format_spec_replacement_field
+tstring_full_format_spec[ResultWithToken]:
+    | colon=':' spec=tstring_format_spec* { self.setup_full_format_spec(colon, spec, self.span_from(start))? }
+tstring_replacement_field[ast::Expr]:
+    | '{' a=annotated_rhs debug_expr='='? conversion=[fstring_conversion] format=[tstring_full_format_spec] rbrace='}' { self.interpolation(a, debug_expr, conversion, format, rbrace, self.span_from(start)) }
+    | invalid_tstring_replacement_field
+tstring_middle[ast::Expr]:
+    | tstring_replacement_field
+    | t=TSTRING_MIDDLE { self.constant_from_token(t) }
+tstring[ast::Expr] (memo):
+    | a=TSTRING_START b=tstring_middle* c=TSTRING_END { self.template_str(a, b, c)? }
+
+string[ast::Expr]: s[Token]=STRING { self.constant_from_string(s)? }
+strings[ast::Expr] (memo):
+    | invalid_string_tstring_concat
+    | a[Vec<ast::Expr>]=(fstring|string)+ { self.concatenate_strings(a, self.span_from(start))? }
+    | a[Vec<ast::Expr>]=tstring+ { concatenate_tstrings(a, self.span_from(start)) }
+
+list[ast::Expr]:
+    | '[' a=[star_named_expressions_sequence] ']' { ast::Expr::List(Arc::new(ast::ExprList { elts: a.unwrap_or_default(), ctx: ast::ExprContext::Load, span: self.span_from(start) })) }
+
+tuple[ast::Expr]:
+    | '(' a[Option<Vec<ast::Expr>>]=[y=star_named_expression_sequence ',' z=[star_named_expressions_sequence] { seq_insert_in_front(y, z.unwrap_or_default()) } ] ')' { ast::Expr::Tuple(Arc::new(ast::ExprTuple { elts: a.unwrap_or_default(), ctx: ast::ExprContext::Load, span: self.span_from(start) })) }
+
+set[ast::Expr]: '{' a=star_named_expressions_sequence '}' { ast::Expr::Set(Arc::new(ast::ExprSet { elts: a, span: self.span_from(start) })) }
+
+# Dicts
+# -----
+
+dict[ast::Expr]:
+    | '{' a=[double_starred_kvpairs] '}' {
+        let (keys, values) = a.unwrap_or_default().into_iter().map(|pair| (pair.key, pair.value)).unzip();
+        ast::Expr::Dict(Arc::new(ast::ExprDict { keys, values, span: self.span_from(start) })) }
+    | '{' invalid_double_starred_kvpairs '}'
+
+double_starred_kvpairs[Vec<KeyValuePair>]: a=','.double_starred_kvpair+ [','] { a }
+
+double_starred_kvpair[KeyValuePair]:
+    | '**' a=bitwise_or { KeyValuePair { key: None, value: a } }
+    | kvpair
+
+kvpair[KeyValuePair]: a=expression ':' b=expression { KeyValuePair { key: Some(a), value: b } }
+
+# Comprehensions & Generators
+# ---------------------------
+
+for_if_clauses[Vec<ast::Comprehension>]:
+    | a[Vec<ast::Comprehension>]=for_if_clause+ { a }
+
+for_if_clause[ast::Comprehension]:
+    | 'async' 'for' a=star_targets 'in' ~ b=disjunction c[Vec<ast::Expr>]=('if' z=disjunction { z })* { ast::Comprehension { target: Box::new(a), iter: Box::new(b), ifs: c, is_async: 1 } }
+    | 'for' a=star_targets 'in' ~ b=disjunction c[Vec<ast::Expr>]=('if' z=disjunction { z })* { ast::Comprehension { target: Box::new(a), iter: Box::new(b), ifs: c, is_async: 0 } }
+    | invalid_for_if_clause
+    | invalid_for_target
+
+listcomp[ast::Expr]:
+    | '[' a=star_named_expression b=for_if_clauses ']' { ast::Expr::ListComp(Arc::new(ast::ExprListComp { elt: Box::new(a), generators: b, span: self.span_from(start) })) }
+    | invalid_comprehension
+
+setcomp[ast::Expr]:
+    | '{' a=star_named_expression b=for_if_clauses '}' { ast::Expr::SetComp(Arc::new(ast::ExprSetComp { elt: Box::new(a), generators: b, span: self.span_from(start) })) }
+    | invalid_comprehension
+
+genexp[ast::Expr]:
+    | '(' a=( assignment_expression | expression !':=' | starred_expression ) b=for_if_clauses ')' { ast::Expr::GeneratorExp(Arc::new(ast::ExprGeneratorExp { elt: Box::new(a), generators: b, span: self.span_from(start) })) }
+    | invalid_comprehension
+
+dictcomp[ast::Expr]:
+    | '{' a=kvpair b=for_if_clauses '}' {
+        ast::Expr::DictComp(Arc::new(ast::ExprDictComp {
+            key: Box::new(a.key?), value: Some(Box::new(a.value)), generators: b,
+            span: self.span_from(start),
+        })) }
+    | '{' '**' a=expression b=for_if_clauses '}' { ast::Expr::DictComp(Arc::new(ast::ExprDictComp { key: Box::new(a), value: None, generators: b, span: self.span_from(start) })) }
+
+# FUNCTION CALL ARGUMENTS
+# =======================
+
+arguments[ast::Expr] (memo):
+    | a=args [','] &')' { a }
+    | invalid_arguments
+
+args[ast::Expr]:
+    | a[Vec<ast::Expr>]=','.(starred_expression | ( assignment_expression | expression !':=') !'=')+ b=[',' k=kwargs { k }] { collect_call_seqs(a, b, self.span_from(start)) }
+    | a=kwargs {
+        call_of_arguments(
+            seq_extract_starred_exprs(&a), seq_delete_starred_exprs(&a), self.span_from(start),
+        ) }
+
+kwargs[Vec<KeywordOrStarred>]:
+    | a=','.kwarg_or_starred+ ',' b=','.kwarg_or_double_starred+ { [a, b].concat() }
+    | ','.kwarg_or_starred+
+    | ','.kwarg_or_double_starred+
+
+starred_expression[ast::Expr]:
+    | invalid_starred_expression_unpacking
+    | '*' a=expression { ast::Expr::Starred(Arc::new(ast::ExprStarred { value: Box::new(a), ctx: ast::ExprContext::Load, span: self.span_from(start) })) }
+    | invalid_starred_expression
+
+kwarg_or_starred[KeywordOrStarred]:
+    | invalid_kwarg
+    | a=NAME '=' b=expression { KeywordOrStarred::Keyword(ast::Keyword { arg: Some(identifier(a)), value: Box::new(b), span: self.span_from(start) }) }
+    | a=starred_expression { KeywordOrStarred::Starred(a) }
+
+kwarg_or_double_starred[KeywordOrStarred]:
+    | invalid_kwarg
+    | a=NAME '=' b=expression { KeywordOrStarred::Keyword(ast::Keyword { arg: Some(identifier(a)), value: Box::new(b), span: self.span_from(start) }) }
+    | '**' a=expression { KeywordOrStarred::Keyword(ast::Keyword { arg: None, value: Box::new(a), span: self.span_from(start) }) }
+
+# ASSIGNMENT TARGETS
+# ==================
+
+# Generic targets
+# ---------------
+
+# NOTE: star_targets may contain *bitwise_or, targets may not.
+star_targets[ast::Expr]:
+    | a=star_target !',' { a }
+    | a=star_target b=(',' c=star_target { c })* [','] { ast::Expr::Tuple(Arc::new(ast::ExprTuple { elts: seq_insert_in_front(a, b), ctx: ast::ExprContext::Store, span: self.span_from(start) })) }
+
+star_targets_list_seq[Vec<ast::Expr>]: a[Vec<ast::Expr>]=','.star_target+ [','] { a }
+
+star_targets_tuple_seq[Vec<ast::Expr>]:
+    | a=star_target b=(',' c=star_target { c })+ [','] { seq_insert_in_front(a, b) }
+    | a=star_target ',' { vec![a] }
+
+star_target[ast::Expr] (memo):
+    | '*' a=(!'*' star_target) { ast::Expr::Starred(Arc::new(ast::ExprStarred { value: Box::new(set_expr_context(a, ast::ExprContext::Store)), ctx: ast::ExprContext::Store, span: self.span_from(start) })) }
+    | target_with_star_atom
+
+target_with_star_atom[ast::Expr] (memo):
+    | a=t_primary '.' b=NAME !t_lookahead { ast::Expr::Attribute(Arc::new(ast::ExprAttribute { value: Box::new(a), attr: identifier(b), ctx: ast::ExprContext::Store, span: self.span_from(start) })) }
+    | a=t_primary '[' b=slices ']' !t_lookahead { ast::Expr::Subscript(Arc::new(ast::ExprSubscript { value: Box::new(a), slice: Box::new(b), ctx: ast::ExprContext::Store, span: self.span_from(start) })) }
+    | star_atom
+
+star_atom[ast::Expr]:
+    | a=NAME { set_expr_context(a, ast::ExprContext::Store) }
+    | '(' a=target_with_star_atom ')' { set_expr_context(a, ast::ExprContext::Store) }
+    | '(' a=[star_targets_tuple_seq] ')' { ast::Expr::Tuple(Arc::new(ast::ExprTuple { elts: a.unwrap_or_default(), ctx: ast::ExprContext::Store, span: self.span_from(start) })) }
+    | '[' a=[star_targets_list_seq] ']' { ast::Expr::List(Arc::new(ast::ExprList { elts: a.unwrap_or_default(), ctx: ast::ExprContext::Store, span: self.span_from(start) })) }
+
+single_target[ast::Expr]:
+    | single_subscript_attribute_target
+    | a=NAME { set_expr_context(a, ast::ExprContext::Store) }
+    | '(' a=single_target ')' { a }
+
+single_subscript_attribute_target[ast::Expr]:
+    | a=t_primary '.' b=NAME !t_lookahead { ast::Expr::Attribute(Arc::new(ast::ExprAttribute { value: Box::new(a), attr: identifier(b), ctx: ast::ExprContext::Store, span: self.span_from(start) })) }
+    | a=t_primary '[' b=slices ']' !t_lookahead { ast::Expr::Subscript(Arc::new(ast::ExprSubscript { value: Box::new(a), slice: Box::new(b), ctx: ast::ExprContext::Store, span: self.span_from(start) })) }
+
+t_primary[ast::Expr]:
+    | a=t_primary '.' b=NAME &t_lookahead { ast::Expr::Attribute(Arc::new(ast::ExprAttribute { value: Box::new(a), attr: identifier(b), ctx: ast::ExprContext::Load, span: self.span_from(start) })) }
+    | a=t_primary '[' b=slices ']' &t_lookahead { ast::Expr::Subscript(Arc::new(ast::ExprSubscript { value: Box::new(a), slice: Box::new(b), ctx: ast::ExprContext::Load, span: self.span_from(start) })) }
+    | a=t_primary b=genexp &t_lookahead { ast::Expr::Call(Arc::new(ast::ExprCall { func: Box::new(a), args: vec![b], keywords: Vec::new(), span: self.span_from(start) })) }
+    | a=t_primary '(' b=[arguments] ')' &t_lookahead {
+        let (args, keywords) = call_arguments(b);
+        ast::Expr::Call(Arc::new(ast::ExprCall {
+            func: Box::new(a), args, keywords, span: self.span_from(start),
+        })) }
+    | a=atom &t_lookahead { a }
+
+t_lookahead: '(' | '[' | '.'
+
+# Targets for del statements
+# --------------------------
+
+del_targets[Vec<ast::Expr>]: a[Vec<ast::Expr>]=','.del_target+ [','] { a }
+
+del_target[ast::Expr] (memo):
+    | a=t_primary '.' b=NAME !t_lookahead { ast::Expr::Attribute(Arc::new(ast::ExprAttribute { value: Box::new(a), attr: identifier(b), ctx: ast::ExprContext::Del, span: self.span_from(start) })) }
+    | a=t_primary '[' b=slices ']' !t_lookahead { ast::Expr::Subscript(Arc::new(ast::ExprSubscript { value: Box::new(a), slice: Box::new(b), ctx: ast::ExprContext::Del, span: self.span_from(start) })) }
+    | del_t_atom
+
+del_t_atom[ast::Expr]:
+    | a=NAME { set_expr_context(a, ast::ExprContext::Del) }
+    | '(' a=del_target ')' { set_expr_context(a, ast::ExprContext::Del) }
+    | '(' a=[del_targets] ')' { ast::Expr::Tuple(Arc::new(ast::ExprTuple { elts: a.unwrap_or_default(), ctx: ast::ExprContext::Del, span: self.span_from(start) })) }
+    | '[' a=[del_targets] ']' { ast::Expr::List(Arc::new(ast::ExprList { elts: a.unwrap_or_default(), ctx: ast::ExprContext::Del, span: self.span_from(start) })) }
+
+# TYPING ELEMENTS
+# ---------------
+
+func_type_comment[Token]:
+    | NEWLINE t=TYPE_COMMENT &(NEWLINE INDENT) { t }  # Must be followed by indented block
+    | invalid_double_type_comments
+    | TYPE_COMMENT
+
+# ========================= END OF THE GRAMMAR ===========================
+
+
+
+# ========================= START OF INVALID RULES =======================
+
+# From here on, there are rules for invalid syntax with specialised error messages
+invalid_arguments:
+    | ((','.(starred_expression | ( assignment_expression | expression !':=') !'=')+ ',' kwargs) | kwargs) a=',' ','.(starred_expression !'=')+ { self.raise_starting_from(&a, "iterable argument unpacking follows keyword argument unpacking")? }
+    | a=expression b=for_if_clauses ',' [args | expression for_if_clauses] { self.raise_known_range(&a, &get_last_comprehension_item(b.last()?), "Generator expression must be parenthesized")? }
+    | a=NAME b='=' expression for_if_clauses { self.raise_known_range(&a, &b, "invalid syntax. Maybe you meant '==' or ':=' instead of '='?")? }
+    | (args ',')? a=NAME b='=' &(',' | ')') { self.raise_known_range(&a, &b, "expected argument value expression")? }
+    | a=args b=for_if_clauses { self.nonparen_genexp_in_call(&a, &b)? }
+    | args ',' a=expression b=for_if_clauses { self.raise_known_range(&a, &get_last_comprehension_item(b.last()?), "Generator expression must be parenthesized")? }
+    | a=args ',' args { self.arguments_parsing_error(&a)? }
+invalid_kwarg:
+    | a[Token]=('True'|'False'|'None') b='=' { self.raise_known_range(&a, &b, format!("cannot assign to {}", self.text(a)))? }
+    | a=NAME b='=' expression for_if_clauses { self.raise_known_range(&a, &b, "invalid syntax. Maybe you meant '==' or ':=' instead of '='?")? }
+    | !(NAME '=') a=expression b='=' { self.raise_known_range(&a, &b, "expression cannot contain assignment, perhaps you meant \"==\"?")? }
+    | a='**' expression '=' b=expression { self.raise_known_range(&a, &b, "cannot assign to keyword argument unpacking")? }
+
+# IMPORTANT: Note that the "_without_invalid" suffix causes the rule to not call invalid rules under it
+expression_without_invalid[ast::Expr]:
+    | a=disjunction 'if' b=disjunction 'else' c=expression { ast::Expr::IfExp(Arc::new(ast::ExprIfExp { test: Box::new(b), body: Box::new(a), orelse: Box::new(c), span: self.span_from(start) })) }
+    | disjunction
+    | lambdef
+invalid_legacy_expression:
+    | a=NAME !'(' b=star_expressions { { if !check_legacy_stmt(&a) { return None; } self.raise_known_range(&a, &b, format!("Missing parentheses in call to '{}'. Did you mean {}(...)?", identifier(a.clone()), identifier(a.clone())))? } }
+
+invalid_type_param:
+    | '*' a=NAME colon=':' e=expression { self.raise_starting_from(
+            &colon,
+            if matches!(e, ast::Expr::Tuple(_)) {
+                "cannot use constraints with TypeVarTuple"
+            } else {
+                "cannot use bound with TypeVarTuple"
+            },
+        )? }
+    | '**' a=NAME colon=':' e=expression { self.raise_starting_from(
+            &colon,
+            if matches!(e, ast::Expr::Tuple(_)) {
+                "cannot use constraints with ParamSpec"
+            } else {
+                "cannot use bound with ParamSpec"
+            },
+        )? }
+
+invalid_expression:
+   |  STRING a=(!STRING expression_without_invalid)+ STRING { self.raise_known_range(a.first()?, a.last()?, "invalid syntax. Is this intended to be part of the string?")? }
+    # !(NAME STRING) is not matched so we don't show this error with some invalid string prefixes like: kf"dsfsdf"
+    # Soft keywords need to also be ignored because they can be parsed as NAME NAME
+   | !(NAME STRING | SOFT_KEYWORD) a=disjunction b=expression_without_invalid { self.raise_error_for_missing_comma(&a, &b)? }
+   | a=disjunction 'if' b=disjunction !('else'|':') { self.raise_known_range(&a, &b, "expected 'else' after 'if' expression")? }
+   | a=disjunction 'if' b=disjunction 'else' !expression { self.raise_on_next_token("expected expression after 'else', but statement is given")? }
+   | a[ast::Stmt]=(pass_stmt|break_stmt|continue_stmt) 'if' b=disjunction 'else' c=simple_stmt { self.raise_known_location(&a, "expected expression before 'if', but statement is given")? }
+   | a='lambda' [lambda_params] b=':' &FSTRING_MIDDLE  { self.raise_known_range(&a, &b, "f-string: lambda expressions are not allowed without parentheses")? }
+   | a='lambda' [lambda_params] b=':' &TSTRING_MIDDLE  { self.raise_known_range(&a, &b, "t-string: lambda expressions are not allowed without parentheses")? }
+
+invalid_if_expression:
+   | disjunction 'if' b=disjunction 'else' a='*' { self.raise_known_location(&a, "cannot unpack only part of a conditional expression")? }
+   | disjunction 'if' b=disjunction 'else' a='**' { self.raise_known_location(&a, "cannot use dict unpacking on only part of a conditional expression")? }
+
+invalid_named_expression(memo):
+    | a=expression ':=' expression { self.raise_known_location(&a, format!("cannot use assignment expressions with {}", expression_name(&a)))? }
+    | a=NAME '=' b=bitwise_or !('='|':=') { self.raise_known_range(&a, &b, "invalid syntax. Maybe you meant '==' or ':=' instead of '='?")? }
+    | !(list|tuple|genexp|'True'|'None'|'False') a=bitwise_or b='=' bitwise_or !('='|':=') { self.raise_known_location(&a, format!("cannot assign to {} here. Maybe you meant '==' instead of '='?", expression_name(&a)))? }
+
+invalid_assignment:
+    | a=invalid_ann_assign_target ':' expression { self.raise_known_location(&a, format!("only single target (not {}) can be annotated", expression_name(&a)))? }
+    | a=star_named_expression ',' star_named_expressions* ':' expression { self.raise_known_location(&a, "only single target (not tuple) can be annotated")? }
+    | a=expression ':' expression { self.raise_known_location(&a, "illegal target for annotation")? }
+    | (star_targets '=')* a=star_expressions '=' { self.raise_invalid_target(TargetsType::Star, &a)? }
+    | (star_targets '=')* a=yield_expr '=' { self.raise_known_location(&a, "assignment to yield expression not possible")? }
+    | a=star_expressions augassign annotated_rhs { self.raise_known_location(&a, format!("'{}' is an illegal expression for augmented assignment", expression_name(&a)))? }
+invalid_ann_assign_target[ast::Expr]:
+    | list
+    | tuple
+    | '(' a=invalid_ann_assign_target ')' { a }
+invalid_raise_stmt:
+    | a='raise' b='from' { self.raise_known_range(&a, &b, "did you forget an expression between 'raise' and 'from'?")? }
+    | 'raise' expression a='from' { self.raise_known_location(&a, "did you forget an expression after 'from'?")? }
+invalid_del_stmt:
+    | 'del' a=star_expressions { self.raise_invalid_target(TargetsType::Del, &a)? }
+invalid_assert_stmt:
+    | 'assert' a=expression '=' b=expression { self.raise_known_range(&a, &b, format!("cannot assign to {} here. Maybe you meant '==' instead of '='?", expression_name(&a)))? }
+    | 'assert' expression ',' a=expression '=' b=expression { self.raise_known_range(&a, &b, format!("cannot assign to {} here. Maybe you meant '==' instead of '='?", expression_name(&a)))? }
+    | 'assert' a=expression ':=' b=expression { self.raise_known_range(&a, &b, "cannot use named expression without parentheses here")? }
+    | 'assert' expression ',' a=expression ':=' b=expression { self.raise_known_range(&a, &b, "cannot use named expression without parentheses here")? }
+invalid_block:
+    | NEWLINE !INDENT { self.raise_indentation_error("expected an indented block")? }
+invalid_comprehension:
+    | '[' a='**' b=expression for_if_clauses { self.raise_known_range(&a, &b, "cannot use dict unpacking in list comprehension")? }
+    | '(' a='**' b=expression for_if_clauses { self.raise_known_range(&a, &b, "cannot use dict unpacking in generator expression")? }
+    | ('[' | '{') a=star_named_expression ',' b=star_named_expressions for_if_clauses { self.raise_known_range(&a, b.last()?, "did you forget parentheses around the comprehension target?")? }
+    | ('[' | '{') a=star_named_expression b=',' for_if_clauses { self.raise_known_range(&a, &b, "did you forget parentheses around the comprehension target?")? }
+invalid_parameters:
+    | a="/" ',' { self.raise_known_location(&a, "at least one parameter must precede /")? }
+    | (slash_no_default | slash_with_default) param_maybe_default* a='/' { self.raise_known_location(&a, "/ may appear only once")? }
+    | slash_no_default? param_no_default* invalid_parameters_helper a=param_no_default { self.raise_known_location(&a, "parameter without a default follows parameter with a default")? }
+    | param_no_default* a='(' param_no_default+ ','? b=')' { self.raise_known_range(&a, &b, "Function parameters cannot be parenthesized")? }
+    | (slash_no_default | slash_with_default)? param_maybe_default* '*' (',' | param_no_default) param_maybe_default* a='/' { self.raise_known_location(&a, "/ must be ahead of *")? }
+    | param_maybe_default+ '/' a='*' { self.raise_known_location(&a, "expected comma between / and *")? }
+invalid_default:
+    | a='=' &(')'|',') { self.raise_known_location(&a, "expected default value expression")? }
+invalid_star_etc:
+    | a='*' (')' | ',' (')' | '**')) { self.raise_known_location(&a, "named parameters must follow bare *")? }
+    | '*' ',' TYPE_COMMENT { self.raise_syntax_error("bare * has associated type comment")? }
+    | '*' param a='=' { self.raise_known_location(&a, "var-positional parameter cannot have default value")? }
+    | '*' (param_no_default | ',') param_maybe_default* a='*' (param_no_default | ',') { self.raise_known_location(&a, "* may appear only once")? }
+invalid_kwds:
+    | '**' param a='=' { self.raise_known_location(&a, "var-keyword parameter cannot have default value")? }
+    | '**' param ',' a=param { self.raise_known_location(&a, "parameters cannot follow var-keyword parameter")? }
+    | '**' param ',' a[Token]=('*'|'**'|'/') { self.raise_known_location(&a, "parameters cannot follow var-keyword parameter")? }
+invalid_parameters_helper: # Its value is not read, so its alternatives give none
+    | slash_with_default
+    | param_with_default+
+invalid_lambda_parameters:
+    | a="/" ',' { self.raise_known_location(&a, "at least one parameter must precede /")? }
+    | (lambda_slash_no_default | lambda_slash_with_default) lambda_param_maybe_default* a='/' { self.raise_known_location(&a, "/ may appear only once")? }
+    | lambda_slash_no_default? lambda_param_no_default* invalid_lambda_parameters_helper a=lambda_param_no_default { self.raise_known_location(&a, "parameter without a default follows parameter with a default")? }
+    | lambda_param_no_default* a='(' ','.lambda_param+ ','? b=')' { self.raise_known_range(&a, &b, "Lambda expression parameters cannot be parenthesized")? }
+    | (lambda_slash_no_default | lambda_slash_with_default)? lambda_param_maybe_default* '*' (',' | lambda_param_no_default) lambda_param_maybe_default* a='/' { self.raise_known_location(&a, "/ must be ahead of *")? }
+    | lambda_param_maybe_default+ '/' a='*' { self.raise_known_location(&a, "expected comma between / and *")? }
+invalid_lambda_parameters_helper:
+    | lambda_slash_with_default
+    | lambda_param_with_default+
+invalid_lambda_star_etc:
+    | '*' (':' | ',' (':' | '**')) { self.raise_syntax_error("named parameters must follow bare *")? }
+    | '*' lambda_param a='=' { self.raise_known_location(&a, "var-positional parameter cannot have default value")? }
+    | '*' (lambda_param_no_default | ',') lambda_param_maybe_default* a='*' (lambda_param_no_default | ',') { self.raise_known_location(&a, "* may appear only once")? }
+invalid_lambda_kwds:
+    | '**' lambda_param a='=' { self.raise_known_location(&a, "var-keyword parameter cannot have default value")? }
+    | '**' lambda_param ',' a=lambda_param { self.raise_known_location(&a, "parameters cannot follow var-keyword parameter")? }
+    | '**' lambda_param ',' a[Token]=('*'|'**'|'/') { self.raise_known_location(&a, "parameters cannot follow var-keyword parameter")? }
+invalid_double_type_comments:
+    | TYPE_COMMENT NEWLINE TYPE_COMMENT NEWLINE INDENT { self.raise_syntax_error("Cannot have two type comments on def")? }
+invalid_with_item:
+    | expression 'as' a=expression &(',' | ')' | ':') { self.raise_invalid_target(TargetsType::Star, &a)? }
+
+invalid_for_if_clause:
+    | 'async'? 'for' (bitwise_or (',' bitwise_or)* [',']) !'in' { self.raise_syntax_error("'in' expected after for-loop variables")? }
+
+invalid_for_target:
+    | 'async'? 'for' a=star_expressions { self.raise_invalid_target(TargetsType::For, &a)? }
+
+invalid_group:
+    | '(' a=starred_expression ')' { self.raise_known_location(&a, "cannot use starred expression here")? }
+    | '(' a='**' expression ')' { self.raise_known_location(&a, "cannot use double starred expression here")? }
+invalid_import:
+    | a='import' ','.dotted_name+ 'from' dotted_name { self.raise_starting_from(&a, "Did you mean to use 'from ... import ...' instead?")? }
+    | 'import' token=NEWLINE { self.raise_starting_from(&token, "Expected one or more names after 'import'")? }
+invalid_dotted_as_name:
+    | dotted_name 'as' !(NAME (',' | ')' | ';' | NEWLINE)) a=expression { self.raise_known_location(&a, format!("cannot use {} as import target", expression_name(&a)))? }
+invalid_import_from_as_name:
+    | NAME 'as' !(NAME (',' | ')' | ';' | NEWLINE)) a=expression { self.raise_known_location(&a, format!("cannot use {} as import target", expression_name(&a)))? }
+
+invalid_import_from:
+    | 'from' ('.' | '...')* dotted_name a="lazy" 'import' import_from_targets { self.raise_known_location(&a, "use 'lazy from ... ' instead of 'from ... lazy import'")? }
+
+invalid_import_from_targets:
+    | import_from_as_names ',' NEWLINE { self.raise_syntax_error("trailing comma not allowed without surrounding parentheses")? }
+    | token=NEWLINE { self.raise_starting_from(&token, "Expected one or more names after 'import'")? }
+
+invalid_with_stmt:
+    | ['async'] 'with' ','.(expression ['as' star_target])+ trailing=',' ':' { self.raise_known_location(&trailing, "the last 'with' item has a trailing comma")? }
+    | ['async'] 'with' ','.(expression ['as' star_target])+ NEWLINE { self.raise_syntax_error("expected ':'")? }
+    | ['async'] 'with' '(' ','.(expressions ['as' star_target])+ ','? ')' NEWLINE { self.raise_syntax_error("expected ':'")? }
+invalid_with_stmt_indent:
+    | ['async'] a='with' ','.(expression ['as' star_target])+ ':' NEWLINE !INDENT { self.raise_indentation_error(format!("expected an indented block after 'with' statement on line {}", self.line_number(a.span().start())))? }
+    | ['async'] a='with' '(' ','.(expressions ['as' star_target])+ ','? ')' ':' NEWLINE !INDENT { self.raise_indentation_error(format!("expected an indented block after 'with' statement on line {}", self.line_number(a.span().start())))? }
+
+invalid_try_stmt:
+    | a='try' ':' NEWLINE !INDENT { self.raise_indentation_error(format!("expected an indented block after 'try' statement on line {}", self.line_number(a.span().start())))? }
+    | 'try' ':' block !('except' | 'finally') { self.raise_syntax_error("expected 'except' or 'finally' block")? }
+    | 'try' ':' block* except_block+ a='except' b='*' expression ['as' NAME] ':' { self.raise_known_range(&a, &b, "cannot have both 'except' and 'except*' on the same 'try'")? }
+    | 'try' ':' block* except_star_block+ a='except' [expression ['as' NAME]] ':' { self.raise_known_location(&a, "cannot have both 'except' and 'except*' on the same 'try'")? }
+invalid_except_stmt:
+    | 'except' a=expression ',' expressions 'as' NAME  ':' { self.raise_starting_from(&a, "multiple exception types must be parenthesized when using 'as'")? }
+    | a='except' expression ['as' NAME ] NEWLINE { self.raise_syntax_error("expected ':'")? }
+    | a='except' NEWLINE { self.raise_syntax_error("expected ':'")? }
+    | 'except' expression 'as' a=expression ':' block { self.raise_known_location(&a, format!("cannot use except statement with {}", expression_name(&a)))? }
+invalid_except_star_stmt:
+    | 'except' '*' a=expression ',' expressions 'as' NAME  ':' { self.raise_starting_from(&a, "multiple exception types must be parenthesized when using 'as'")? }
+    | a='except' '*' expression ['as' NAME ] NEWLINE { self.raise_syntax_error("expected ':'")? }
+    | a='except' '*' (NEWLINE | ':') { self.raise_syntax_error("expected one or more exception types")? }
+    | 'except' '*' expression 'as' a=expression ':' block { self.raise_known_location(&a, format!("cannot use except* statement with {}", expression_name(&a)))? }
+invalid_finally_stmt:
+    | a='finally' ':' NEWLINE !INDENT { self.raise_indentation_error(format!("expected an indented block after 'finally' statement on line {}", self.line_number(a.span().start())))? }
+invalid_except_stmt_indent:
+    | a='except' expression ['as' NAME ] ':' NEWLINE !INDENT { self.raise_indentation_error(format!("expected an indented block after 'except' statement on line {}", self.line_number(a.span().start())))? }
+    | a='except' ':' NEWLINE !INDENT { self.raise_indentation_error(format!("expected an indented block after 'except' statement on line {}", self.line_number(a.span().start())))? }
+invalid_except_star_stmt_indent:
+    | a='except' '*' expression ['as' NAME ] ':' NEWLINE !INDENT { self.raise_indentation_error(format!("expected an indented block after 'except*' statement on line {}", self.line_number(a.span().start())))? }
+invalid_match_stmt:
+    | "match" subject_expr NEWLINE { self.raise_syntax_error("expected ':'")? }
+    | a="match" subject=subject_expr ':' NEWLINE !INDENT { self.raise_indentation_error(format!("expected an indented block after 'match' statement on line {}", self.line_number(a.span().start())))? }
+    | a="case" patterns guard? b=':' block { self.raise_known_range(&a, &b, "case statement must be inside match statement")? }
+invalid_case_block:
+    | "case" patterns guard? NEWLINE { self.raise_syntax_error("expected ':'")? }
+    | a="case" patterns guard? ':' NEWLINE !INDENT { self.raise_indentation_error(format!("expected an indented block after 'case' statement on line {}", self.line_number(a.span().start())))? }
+invalid_as_pattern:
+    | or_pattern 'as' a="_" { self.raise_known_location(&a, "cannot use '_' as a target")? }
+    | or_pattern 'as' a=expression { self.raise_known_location(&a, format!("cannot use {} as pattern target", expression_name(&a)))? }
+invalid_class_pattern:
+    | name_or_attr '(' a=invalid_class_argument_pattern  { self.raise_known_range(a.first()?, a.last()?, "positional patterns follow keyword patterns")? }
+invalid_mapping_pattern:
+    | '{' (items_pattern ',')? rest=double_star_pattern ',' items_pattern ','? '}' { self.raise_known_location(&rest, "double star pattern must be the last (right-most) subpattern in the mapping pattern")? }
+invalid_class_argument_pattern[Vec<ast::Pattern>]:
+    | [positional_patterns ','] keyword_patterns ',' a=positional_patterns { a }
+invalid_if_stmt:
+    | 'if' named_expression NEWLINE { self.raise_syntax_error("expected ':'")? }
+    | a='if' a=named_expression ':' NEWLINE !INDENT { self.raise_indentation_error(format!("expected an indented block after 'if' statement on line {}", self.line_number(a.span().start())))? }
+invalid_elif_stmt:
+    | 'elif' named_expression NEWLINE { self.raise_syntax_error("expected ':'")? }
+    | a='elif' named_expression ':' NEWLINE !INDENT { self.raise_indentation_error(format!("expected an indented block after 'elif' statement on line {}", self.line_number(a.span().start())))? }
+invalid_else_stmt:
+    | a='else' ':' NEWLINE !INDENT { self.raise_indentation_error(format!("expected an indented block after 'else' statement on line {}", self.line_number(a.span().start())))? }
+    | 'else' ':' block 'elif' { self.raise_syntax_error("'elif' block follows an 'else' block")? }
+invalid_while_stmt:
+    | 'while' named_expression NEWLINE { self.raise_syntax_error("expected ':'")? }
+    | a='while' named_expression ':' NEWLINE !INDENT { self.raise_indentation_error(format!("expected an indented block after 'while' statement on line {}", self.line_number(a.span().start())))? }
+invalid_for_stmt:
+    | ['async'] 'for' star_targets 'in' star_expressions NEWLINE { self.raise_syntax_error("expected ':'")? }
+    | ['async'] a='for' star_targets 'in' star_expressions ':' NEWLINE !INDENT { self.raise_indentation_error(format!("expected an indented block after 'for' statement on line {}", self.line_number(a.span().start())))? }
+invalid_def_raw:
+    | ['async'] a='def' NAME [type_params] '(' [params] ')' ['->' expression] ':' NEWLINE !INDENT { self.raise_indentation_error(format!("expected an indented block after function definition on line {}", self.line_number(a.span().start())))? }
+    | ['async'] 'def' NAME [type_params] &&'(' [params] ')' ['->' expression] &&':' [func_type_comment] block
+invalid_class_def_raw:
+    | 'class' NAME [type_params] ['(' [arguments] ')'] NEWLINE { self.raise_syntax_error("expected ':'")? }
+    | a='class' NAME [type_params] ['(' [arguments] ')'] ':' NEWLINE !INDENT { self.raise_indentation_error(format!("expected an indented block after class definition on line {}", self.line_number(a.span().start())))? }
+
+invalid_double_starred_kvpairs:
+    | invalid_kvpair_unpacking [',']
+    | ','.double_starred_kvpair+ ',' (invalid_kvpair | invalid_kvpair_unpacking)
+    | expression a=':' &('}'|',') { self.raise_known_location(&a, "expression expected after dictionary key and ':'")? }
+invalid_kvpair_unpacking:
+    | a='**' b=if_expression { self.raise_known_range(&a, &b, "invalid double starred expression. Did you forget to wrap the conditional expression in parentheses?")? }
+    | a='*' b=bitwise_or ':' expression { self.raise_known_range(&a, &b, "cannot use a starred expression in a dictionary key")? }
+    | a='**' b=bitwise_or ':' expression { self.raise_known_range(&a, &b, "cannot use dict unpacking in a dictionary key")? }
+    | expression ':' a='*' b=bitwise_or { self.raise_known_range(&a, &b, "cannot use a starred expression in a dictionary value")? }
+    | expression ':' a='**' b=bitwise_or { self.raise_known_range(&a, &b, "cannot use dict unpacking in a dictionary value")? }
+invalid_kvpair:
+    | a=expression !(':') { self.raise_at_last_character(&a, "':' expected after dictionary key")? }
+    | expression ':' a='*' bitwise_or { self.raise_starting_from(&a, "cannot use a starred expression in a dictionary value")? }
+    | expression ':' a='**' bitwise_or { self.raise_starting_from(&a, "cannot use dict unpacking in a dictionary value")? }
+    | expression a=':' &('}'|',') { self.raise_known_location(&a, "expression expected after dictionary key and ':'")? }
+invalid_starred_expression_unpacking:
+    | a='*' b=if_expression { self.raise_known_range(&a, &b, "invalid starred expression. Did you forget to wrap the conditional expression in parentheses?")? }
+    | a='*' expression '=' b=expression { self.raise_known_range(&a, &b, "cannot assign to iterable argument unpacking")? }
+invalid_starred_expression_unpacking_sequence:
+    | a='**' bitwise_or { self.raise_known_location(&a, "cannot use dict unpacking here")? }
+    | invalid_starred_expression_unpacking
+invalid_starred_expression:
+    | '*' { self.raise_syntax_error("Invalid star expression")? }
+invalid_fstring_replacement_field:
+    | '{' a='=' { self.raise_known_location(&a, "f-string: valid expression required before '='")? }
+    | '{' a='!' { self.raise_known_location(&a, "f-string: valid expression required before '!'")? }
+    | '{' a=':' { self.raise_known_location(&a, "f-string: valid expression required before ':'")? }
+    | '{' a='}' { self.raise_known_location(&a, "f-string: valid expression required before '}'")? }
+    | '{' !annotated_rhs { self.raise_on_next_token("f-string: expecting a valid expression after '{'")? }
+    | '{' annotated_rhs !('=' | '!' | ':' | '}') { self.raise_on_next_token("f-string: expecting '=', or '!', or ':', or '}'")? }
+    | '{' annotated_rhs '=' !('!' | ':' | '}') { self.raise_on_next_token("f-string: expecting '!', or ':', or '}'")? }
+    | '{' annotated_rhs '='? invalid_fstring_conversion_character
+    | '{' annotated_rhs '='? ['!' NAME] !(':' | '}') { self.raise_on_next_token("f-string: expecting ':' or '}'")? }
+    | '{' annotated_rhs '='? ['!' NAME] ':' fstring_format_spec* !'}' { self.raise_on_next_token("f-string: expecting '}', or format specs")? }
+    | '{' annotated_rhs '='? ['!' NAME] !'}' { self.raise_on_next_token("f-string: expecting '}'")? }
+
+invalid_fstring_conversion_character:
+    | '!' &(':' | '}') { self.raise_on_next_token("f-string: missing conversion character")? }
+    | '!' !NAME { self.raise_on_next_token("f-string: invalid conversion character")? }
+
+invalid_tstring_replacement_field:
+    | '{' a='=' { self.raise_known_location(&a, "t-string: valid expression required before '='")? }
+    | '{' a='!' { self.raise_known_location(&a, "t-string: valid expression required before '!'")? }
+    | '{' a=':' { self.raise_known_location(&a, "t-string: valid expression required before ':'")? }
+    | '{' a='}' { self.raise_known_location(&a, "t-string: valid expression required before '}'")? }
+    | '{' !annotated_rhs { self.raise_on_next_token("t-string: expecting a valid expression after '{'")? }
+    | '{' annotated_rhs !('=' | '!' | ':' | '}') { self.raise_on_next_token("t-string: expecting '=', or '!', or ':', or '}'")? }
+    | '{' annotated_rhs '=' !('!' | ':' | '}') { self.raise_on_next_token("t-string: expecting '!', or ':', or '}'")? }
+    | '{' annotated_rhs '='? invalid_tstring_conversion_character
+    | '{' annotated_rhs '='? ['!' NAME] !(':' | '}') { self.raise_on_next_token("t-string: expecting ':' or '}'")? }
+    | '{' annotated_rhs '='? ['!' NAME] ':' fstring_format_spec* !'}' { self.raise_on_next_token("t-string: expecting '}', or format specs")? }
+    | '{' annotated_rhs '='? ['!' NAME] !'}' { self.raise_on_next_token("t-string: expecting '}'")? }
+
+invalid_tstring_conversion_character:
+    | '!' &(':' | '}') { self.raise_on_next_token("t-string: missing conversion character")? }
+    | '!' !NAME { self.raise_on_next_token("t-string: invalid conversion character")? }
+
+invalid_string_tstring_concat:
+    | a=(fstring|string)+ b[ast::Expr]=tstring { self.raise_known_range(a.last()?, &b, "cannot mix t-string literals with string or bytes literals")? }
+    | a=tstring+ b[ast::Expr]=(fstring|string) { self.raise_known_range(a.last()?, &b, "cannot mix t-string literals with string or bytes literals")? }
+
+invalid_arithmetic:
+    | sum ('+'|'-'|'*'|'/'|'%'|'//'|'@') a='not' b=inversion { self.raise_known_range(&a, &b, "'not' after an operator must be parenthesized")? }
+invalid_factor:
+    | ('+' | '-' | '~') a='not' b=factor { self.raise_known_range(&a, &b, "'not' after an operator must be parenthesized")? }
+
+invalid_type_params:
+    | '[' token=']' { self.raise_starting_from(&token, "Type parameter list cannot be empty")? }
+
+invalid_noteq:
+    | a='<' b='>' { { if !tokens_are_adjacent(&a, &b) { return None; } self.raise_known_range(&a, &b, "invalid syntax.  Maybe you meant '!=' instead of '<>'?")? } }
