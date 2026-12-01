@@ -7,7 +7,7 @@ CPYTHON_SOURCES := .cache/cpython-3.15.2
 ORACLE := env TYPY_ORACLE_PYTHON=$(PYTHON) TYPY_ORACLE_CORPUS=$(HERE)/$(CPYTHON_SOURCES)
 EXAMPLES := $(basename $(notdir $(wildcard examples/*.rs)))
 
-.PHONY: test examples test-int bench coverage unicode-tables tables-check name-aliases cpython-sources check clean
+.PHONY: test examples test-int bench coverage fuzz unicode-tables tables-check name-aliases cpython-sources check clean
 
 test: dev examples ## Run the unit, property and diagnostics tests, the doc tests and the examples
 	@$(EXEC) cargo test -p typy-lexer --locked --lib --test properties --test diagnostics
@@ -31,6 +31,12 @@ coverage: dev cpython-sources ## Measure coverage of every test; fail unless eve
 		--fail-under-lines 100 --fail-under-functions 100 --fail-under-regions 100
 	@$(EXEC) sh -c 'cargo +$(NIGHTLY) llvm-cov report -p typy-lexer --branch --json --summary-only \
 		| $(PYTHON) ../../make/check-branch-coverage.py 100'
+
+FUZZ_SECONDS ?= 60
+
+fuzz: dev ## Lex inputs libFuzzer mutates from the oracle cases for FUZZ_SECONDS seconds (NFR-06)
+	@$(EXEC) sh -c 'mkdir -p fuzz/corpus && cargo +$(NIGHTLY) fuzz run lex fuzz/corpus \
+		tests/oracle/cases -- -max_total_time=$(FUZZ_SECONDS)'
 
 NAME_ALIASES := .cache/ucd-17.0.0/NameAliases.txt
 

@@ -6,6 +6,9 @@ inputs:
   coverage:
     description: Also install the nightly toolchain and cargo-llvm-cov.
     default: "false"
+  fuzz:
+    description: Also install the nightly toolchain and cargo-fuzz.
+    default: "false"
 runs:
   using: composite
   steps:
@@ -15,8 +18,8 @@ runs:
     - name: Install the Rust toolchain of rust-toolchain.toml
       shell: bash
       run: rustup toolchain install
-    - name: Install the nightly toolchain for coverage
-      if: inputs.coverage == 'true'
+    - name: Install the nightly toolchain for coverage and fuzzing
+      if: inputs.coverage == 'true' || inputs.fuzz == 'true'
       shell: bash
       run: rustup toolchain install "$NIGHTLY" --profile minimal --component llvm-tools-preview
     - name: Install cargo-llvm-cov
@@ -24,6 +27,11 @@ runs:
       uses: taiki-e/install-action@073e1fd0bc889c9aee68dbaaa927cde1b5653a83 # v2.90.11
       with:
         tool: cargo-llvm-cov@${{ env.CARGO_LLVM_COV_VERSION }}
+    - name: Install cargo-fuzz
+      if: inputs.fuzz == 'true'
+      uses: taiki-e/install-action@073e1fd0bc889c9aee68dbaaa927cde1b5653a83 # v2.90.11
+      with:
+        tool: cargo-fuzz@${{ env.CARGO_FUZZ_VERSION }}
     - name: Cache the Cargo registry and build output
       uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
     - name: Install uv
@@ -37,8 +45,8 @@ runs:
       run: |
         uv python install "$PYTHON_VERSION"
         echo "PYTHON=$(uv python find "$PYTHON_VERSION")" >> "$GITHUB_ENV"
-    - name: Cache the CPython sources the oracle tests read
+    - name: Cache the CPython sources and the Unicode data the lexer's tasks read
       uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
       with:
         path: crates/typy-lexer/.cache
-        key: cpython-sources-${{ env.PYTHON_VERSION }}-${{ hashFiles('crates/typy-lexer/scripts/fetch-cpython-sources.sh') }}
+        key: lexer-data-${{ env.PYTHON_VERSION }}-${{ hashFiles('crates/typy-lexer/scripts/fetch-*.sh') }}

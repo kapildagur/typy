@@ -7,7 +7,7 @@ Software requirements specification
    * - Document
      - Software requirements specification
    * - Version
-     - 0.8
+     - 0.9
    * - Status
      - Draft
    * - Owner
@@ -243,8 +243,8 @@ Linux x86_64 and a warm file cache, unless a row says otherwise.
      - S
      - 0.1
    * - NFR-06
-     - A fuzz target shall run the lexer on mutated inputs in CI. Planned for 0.2.
-     - ``make fuzz``
+     - A fuzz target shall run the lexer on mutated inputs in CI, checking that no input makes it panic, that its tokens stay in order inside the source, and that every literal and name decodes.
+     - ``make fuzz``, in CI for 300 seconds on each change
      - S
      - 0.2
    * - NFR-07

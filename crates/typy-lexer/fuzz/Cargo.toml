@@ -1,0 +1,25 @@
+# The lexer's fuzz targets, which `make fuzz` runs with cargo-fuzz and libFuzzer on the
+# pinned nightly (NFR-06). A workspace of its own, since libFuzzer needs a nightly
+# toolchain and sanitizer flags the rest of the workspace does not build with.
+[package]
+name = "typy-lexer-fuzz"
+version = "0.0.0"
+edition = "2024"
+publish = false
+
+[package.metadata]
+cargo-fuzz = true
+
+[dependencies]
+libfuzzer-sys = "0.4.13"
+typy-lexer = { path = ".." }
+
+[[bin]]
+name = "lex"
+path = "fuzz_targets/lex.rs"
+test = false
+doc = false
+bench = false
+
+[workspace]
+members = ["."]

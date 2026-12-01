@@ -16,6 +16,12 @@ __pycache__/
 .ruff_cache/
 .pytest_cache/
 
+# What fuzzing writes: the corpus it grows, the inputs that fail, and its build.
+/crates/*/fuzz/corpus/
+/crates/*/fuzz/artifacts/
+/crates/*/fuzz/target/
+/crates/*/fuzz/coverage/
+
 # Coverage data that a stray run writes outside the target folder.
 *.profraw
 *.profdata

@@ -8,17 +8,22 @@ in_each_crate = for crate in $(CRATES); do $(MAKE) --no-print-directory -C $$cra
 DOCS_VENV := $(TOP)/.cache/docs-venv
 SPHINX := $(DOCS_VENV)/bin/sphinx-build -W --keep-going -n -q
 
-.PHONY: shell fmt fmt-check lint type build test test-int test-all bench coverage tables-check \
+.PHONY: shell fmt fmt-check lint type build test test-int test-all bench coverage fuzz tables-check \
 	docs-env docs docs-internal docs-lint diagrams diagrams-check ascii-check layout-check check hooks clean
 
 shell: dev ## Open a shell in the dev service
 	$(COMPOSE) exec dev bash
 
+# Each crate's fuzz targets, a workspace of their own (NFR-06).
+FUZZ_MANIFESTS := $(wildcard crates/*/fuzz/Cargo.toml)
+
 fmt: dev ## Format the Rust code
 	@$(EXEC) cargo fmt --all
+	@$(EXEC) sh -c 'for manifest in $(FUZZ_MANIFESTS); do cargo fmt --manifest-path $$manifest || exit 1; done'
 
 fmt-check: dev ## Fail when the Rust code is not formatted
 	@$(EXEC) cargo fmt --all --check
+	@$(EXEC) sh -c 'for manifest in $(FUZZ_MANIFESTS); do cargo fmt --manifest-path $$manifest --check || exit 1; done'
 
 lint: dev ## Run Clippy on every crate and test, with warnings as errors
 	@$(EXEC) cargo clippy --workspace --all-targets --locked -- -D warnings
@@ -42,6 +47,9 @@ bench: ## Run the benchmarks of every crate against their budgets
 
 coverage: ## Measure coverage in every crate, failing unless it is complete
 	@$(call in_each_crate,coverage)
+
+fuzz: ## Run every crate's fuzz targets on mutated inputs for FUZZ_SECONDS seconds
+	@$(call in_each_crate,fuzz)
 
 tables-check: ## Fail when a crate's generated tables differ from their source
 	@$(call in_each_crate,tables-check)

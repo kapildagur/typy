@@ -15,15 +15,17 @@ NIGHTLY := nightly-2026-11-05
 PYTHON_VERSION := 3.15.2
 UV_VERSION := 0.13.7
 CARGO_LLVM_COV_VERSION := 0.9.1
+CARGO_FUZZ_VERSION := 0.13.2
 
 # The image is named after everything it is built from, so a changed pin or Dockerfile
 # builds a new one on the next task.
 DEV_IMAGE_TAG := $(shell cat $(ROOT)/docker/dev/Dockerfile $(ROOT)/rust-toolchain.toml | \
 	sha256sum | cut -c1-8)-$(shell printf '%s' '$(RUST_IMAGE) $(UV_IMAGE) $(NIGHTLY) \
-	$(PYTHON_VERSION) $(CARGO_LLVM_COV_VERSION)' | sha256sum | cut -c1-8)
+	$(PYTHON_VERSION) $(CARGO_LLVM_COV_VERSION) $(CARGO_FUZZ_VERSION)' | sha256sum | cut -c1-8)
 USER_ID := $(shell id -u)
 GROUP_ID := $(shell id -g)
-export RUST_IMAGE UV_IMAGE NIGHTLY PYTHON_VERSION CARGO_LLVM_COV_VERSION DEV_IMAGE_TAG \
+export RUST_IMAGE UV_IMAGE NIGHTLY PYTHON_VERSION CARGO_LLVM_COV_VERSION CARGO_FUZZ_VERSION \
+	DEV_IMAGE_TAG \
 	USER_ID GROUP_ID
 
 ifeq ($(HOST),1)
@@ -54,5 +56,5 @@ image: ## Build the development image again, also when nothing it is built from 
 	$(COMPOSE) build --pull dev
 
 versions: ## Print the pinned tool versions as NAME=value lines
-	@printf 'NIGHTLY=%s\nPYTHON_VERSION=%s\nUV_VERSION=%s\nCARGO_LLVM_COV_VERSION=%s\n' \
-		$(NIGHTLY) $(PYTHON_VERSION) $(UV_VERSION) $(CARGO_LLVM_COV_VERSION)
+	@printf 'NIGHTLY=%s\nPYTHON_VERSION=%s\nUV_VERSION=%s\nCARGO_LLVM_COV_VERSION=%s\nCARGO_FUZZ_VERSION=%s\n' \
+		$(NIGHTLY) $(PYTHON_VERSION) $(UV_VERSION) $(CARGO_LLVM_COV_VERSION) $(CARGO_FUZZ_VERSION)

@@ -51,6 +51,9 @@ every crate. A crate's own tasks are in its ``Makefile``: run
        branch is covered
    * - ``make bench``
      - The benchmarks, against their budgets
+   * - ``make fuzz``
+     - The fuzz targets on mutated inputs, for ``FUZZ_SECONDS`` seconds, 60 unless
+       given; CI runs them for 300 and keeps the corpus they grow
    * - ``make docs``
      - The published documentation, in strict mode, into ``build/docs``
    * - ``make docs-internal``

@@ -7,7 +7,7 @@ Detailed design of the lexer
    * - Document
      - Detailed design of the lexer
    * - Version
-     - 0.5
+     - 0.6
    * - Status
      - Draft
    * - Owner
@@ -513,12 +513,16 @@ marks, Hangul jamo and compatibility characters.
      - Each module's rules, table by table, through its internal functions.
    * - Integration
      - ``tests/diagnostics.rs``
-     - Each of 54 errors and warnings has CPython's class, message and line.
+     - Each of 90 errors and warnings has CPython's class, message and place.
    * - Oracle
      - ``tests/oracle.rs``
-     - Tokens equal CPython's on the committed cases, the installed standard
-       library (1,100 modules) and CPython's sources (1,622 files); the error table
-       and comment kinds equal CPython's.
+     - Tokens, and the values of numbers and strings, equal CPython's on the
+       committed cases, the installed standard library (1,100 modules) and CPython's
+       sources (1,622 files); the error table, comment kinds and NFKC equal CPython's.
+   * - Fuzz
+     - ``fuzz/fuzz_targets/lex.rs``
+     - No input libFuzzer makes panics, and tokens, literal values, names and the
+       places of diagnostics stay consistent (NFR-06).
    * - Property
      - ``tests/properties.rs``
      - Coverage, order and kinds of tokens on 8,000 generated inputs a run; deep
@@ -675,5 +679,7 @@ Entry and exit: a change enters review when ``make check`` passes, and is done w
      - ``make coverage``
    * - NFR-05
      - ``Cargo.toml`` and the ``unsafe_code = "forbid"`` lint
+   * - NFR-06
+     - ``make fuzz``
    * - NFR-07
      - ``make layout-check``

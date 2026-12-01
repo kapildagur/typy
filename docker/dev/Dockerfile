@@ -46,6 +46,24 @@ RUN UV_PYTHON_INSTALL_DIR=/opt/python UV_PYTHON_BIN_DIR=/usr/local/bin UV_NO_CAC
         uv python install "${PYTHON_VERSION}" \
     && chmod -R a+rX /opt/python
 
+# cargo-fuzz, which runs the fuzz targets with libFuzzer on the nightly. It comes in a
+# layer of its own, its version declared here, so a new version rebuilds this layer
+# alone and downloads none of the toolchains again. Cargo's registry is a build cache,
+# so a rebuild fetches only the crates that changed, and the image keeps none of it.
+ARG CARGO_FUZZ_VERSION
+RUN --mount=type=cache,target=/usr/local/cargo/registry,sharing=locked \
+    --mount=type=cache,target=/usr/local/cargo/git,sharing=locked \
+    cargo install --locked "cargo-fuzz@${CARGO_FUZZ_VERSION}"
+
+# The C++ compiler libFuzzer is built with, for the fuzz targets. apt keeps its package
+# lists and downloads in build caches, so a rebuild fetches only what changed, and the
+# image keeps none of them.
+RUN --mount=type=cache,target=/var/cache/apt,sharing=locked \
+    --mount=type=cache,target=/var/lib/apt/lists,sharing=locked \
+    rm -f /etc/apt/apt.conf.d/docker-clean \
+    && apt-get update \
+    && apt-get install -y --no-install-recommends g++
+
 # A user with the developer's ids, so files written to the mounted repository are
 # theirs. A group with the id may exist already.
 RUN getent group "${GROUP_ID}" > /dev/null || groupadd --gid "${GROUP_ID}" dev \
