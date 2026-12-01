@@ -1,14 +1,6 @@
 //! What the first pass records of one block, CPython's `_symtable_entry`, which the
 //! passes after it read and complete.
 
-#![cfg_attr(
-    not(test),
-    expect(
-        dead_code,
-        reason = "a block is read only by the tests so far, which the lint does not count"
-    )
-)]
-
 #[cfg(test)]
 mod tests;
 
@@ -17,7 +9,7 @@ use std::ops::{Index, IndexMut};
 
 use typy_lexer::Span;
 
-use super::{Flags, TableKind};
+use super::{Flags, Scope, TableKind};
 
 /// The kind of comprehension a block is, if any.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -40,9 +32,9 @@ pub(crate) struct Directive {
     pub(crate) span: Span,
 }
 
-/// The facts of one block: its kind and name, where it starts, whether it is nested or a
-/// method, its names with their flags in the order first seen, its parameters, its
-/// children, its directives, and the state of the walk inside it.
+/// The facts of one block: its kind and name, where it starts, whether it is nested, its
+/// names with their flags in the order first seen, its parameters, its children, its
+/// directives, the state of the walk inside it, and the scopes the analysis decides.
 #[derive(Debug, Clone)]
 #[expect(
     clippy::struct_excessive_bools,
@@ -55,8 +47,6 @@ pub(crate) struct Block {
     pub(crate) start: Option<u32>,
     /// Whether the block is inside a function-like block, or inside a nested one.
     pub(crate) nested: bool,
-    /// Whether the block is a function defined in a class body.
-    pub(crate) method: bool,
     symbols: Vec<(String, Flags)>,
     positions: HashMap<String, usize>,
     /// The parameters, implicit ones included, in their order: CPython's `varnames`.
@@ -93,11 +83,11 @@ pub(crate) struct Block {
     /// The annotation block of the block's annotated assignments, once it has one,
     /// CPython's `ste_annotation_block`.
     pub(crate) annotation_scope: Option<BlockId>,
-    /// Whether a class needs its class dictionary as a cell.
-    pub(crate) needs_classdict: bool,
     /// What a type variable block evaluates, which an error message names, such as `a
     /// TypeVar bound`.
     pub(crate) scope_info: Option<&'static str>,
+    /// The scope of each name, once the second pass has decided it.
+    pub(crate) scopes: HashMap<String, Scope>,
 }
 
 impl Block {
@@ -108,7 +98,6 @@ impl Block {
             name,
             start,
             nested: false,
-            method: false,
             symbols: Vec::new(),
             positions: HashMap::new(),
             parameters: Vec::new(),
@@ -126,8 +115,8 @@ impl Block {
             in_unevaluated_annotation: false,
             has_conditional_annotations: false,
             annotation_scope: None,
-            needs_classdict: false,
             scope_info: None,
+            scopes: HashMap::new(),
         }
     }
 
@@ -152,6 +141,14 @@ impl Block {
     /// Returns the names with their flags, in the order each was first recorded.
     pub(crate) fn symbols(&self) -> &[(String, Flags)] {
         &self.symbols
+    }
+
+    /// Returns the names with their flags, in the order each was first recorded, to
+    /// change the flags.
+    pub(crate) fn symbols_mut(&mut self) -> impl Iterator<Item = (&str, &mut Flags)> {
+        self.symbols
+            .iter_mut()
+            .map(|(name, flags)| (name.as_str(), flags))
     }
 }
 

@@ -374,7 +374,6 @@ impl Visitor {
             self.blocks[parent].annotation_scope = Some(made);
             if in_class && !self.future.annotations {
                 self.here().can_see_class_scope = true;
-                self.blocks[parent].needs_classdict = true;
                 self.implicit("__classdict__", Flags::USE);
             }
         }

@@ -7,7 +7,7 @@ fn a_new_block_holds_only_what_it_was_made_with() {
     assert_eq!(block.kind, TableKind::Function);
     assert_eq!(block.name, "f");
     assert_eq!(block.start, Some(4));
-    assert!(!block.nested && !block.method && !block.comp_iter_target);
+    assert!(!block.nested && !block.comp_iter_target);
     assert_eq!(block.comp_iter_expr, 0);
     assert!(block.symbols().is_empty() && block.parameters.is_empty());
     assert!(block.children.is_empty() && block.directives.is_empty());

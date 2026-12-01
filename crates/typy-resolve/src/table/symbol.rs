@@ -15,13 +15,6 @@ pub struct Symbol {
 }
 
 impl Symbol {
-    #[cfg_attr(
-        not(test),
-        expect(
-            dead_code,
-            reason = "a table is built only by the tests so far, which the lint does not count"
-        )
-    )]
     pub(crate) const fn new(name: String, flags: Flags, scope: Scope) -> Self {
         Self { name, flags, scope }
     }

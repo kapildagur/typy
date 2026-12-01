@@ -1,8 +1,28 @@
 //! Tests of the crate root: the public API is exactly the names the design documents.
+//! The helpers the tests of the passes share with the oracle tests are loaded here, once.
+
+#[path = "../tests/support/dump.rs"]
+pub(crate) mod dump;
+#[path = "../tests/support/place.rs"]
+pub(crate) mod place;
+
+use crate::table::{SymbolTable, Table};
+
+/// Runs `walk` on a thread with a stack of 1 GiB, which holds the deepest tree the passes
+/// walk in a debug build, and the drop of that tree.
+pub(crate) fn with_large_stack<T: Send + 'static>(walk: impl FnOnce() -> T + Send + 'static) -> T {
+    std::thread::Builder::new()
+        .stack_size(1 << 30)
+        .spawn(walk)
+        .expect("a thread")
+        .join()
+        .expect("no panic")
+}
 
 /// The names the crate root exports, which section 3 of the resolver's design documents.
-const PUBLIC_NAMES: [&str; 2] = [
+const PUBLIC_NAMES: [&str; 3] = [
     "mangle::mangle",
+    "resolve::resolve_module",
     "table::{Flags, Scope, Symbol, SymbolTable, Table, TableKind}",
 ];
 

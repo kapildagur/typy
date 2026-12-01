@@ -1,14 +1,6 @@
 //! The first pass of the symbol table, CPython's `symtable_visit_*` (ADR-0030): it walks a
 //! module in CPython's order and records, block by block, what each name is.
 
-#![cfg_attr(
-    not(test),
-    expect(
-        dead_code,
-        reason = "the first pass is run only by the tests so far, which the lint does not count"
-    )
-)]
-
 mod comprehensions;
 mod definitions;
 mod expressions;
@@ -127,6 +119,11 @@ impl Visitor {
         self.module
     }
 
+    /// Returns the blocks the walk made and the module's among them, for the second pass.
+    pub(crate) fn into_blocks(self) -> (Blocks, BlockId) {
+        (self.blocks, self.module)
+    }
+
     /// Returns the block the walk is in, CPython's `st_cur`: the last entered, or the
     /// module.
     pub(crate) fn current(&self) -> BlockId {
@@ -135,12 +132,11 @@ impl Visitor {
 
     /// Makes a block of `kind` named `name`, starting at `start`, inside the current one,
     /// without entering it, CPython's `ste_new`. A block inside a function-like or a
-    /// nested block is nested; a function in a class body is a method.
+    /// nested block is nested.
     pub(crate) fn new_block(&mut self, name: &str, kind: TableKind, start: u32) -> BlockId {
         let parent = &self.blocks[self.current()];
         let mut block = Block::new(kind, name.to_owned(), Some(start));
         block.nested = parent.nested || parent.kind.is_function_like();
-        block.method = parent.kind == TableKind::Class && kind == TableKind::Function;
         self.blocks.push(block)
     }
 

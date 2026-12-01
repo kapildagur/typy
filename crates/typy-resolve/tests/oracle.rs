@@ -1,4 +1,4 @@
-//! Compares the resolver with CPython 3.15 (RES-01, RES-03).
+//! Compares the resolver with CPython 3.15 (RES-01, RES-02, RES-03).
 //!
 //! These tests run CPython: `TYPY_ORACLE_PYTHON` names it, `python3.15` by default, as the
 //! development container provides, and `TYPY_ORACLE_CORPUS` names the directory of
@@ -8,7 +8,14 @@ use std::io::Write;
 use std::path::PathBuf;
 use std::process::{Command, Stdio};
 
-use typy_resolve::{Flags, Scope, TableKind, mangle};
+use typy_lexer::Source;
+use typy_parser::{ParseOptions, parse_module};
+use typy_resolve::{Flags, Scope, SymbolTable, Table, TableKind, mangle, resolve_module};
+
+#[path = "support/dump.rs"]
+mod dump;
+#[path = "support/place.rs"]
+mod place;
 
 /// The CPython the resolver follows.
 fn python() -> String {
@@ -270,4 +277,127 @@ fn the_table_oracle_drops_a_load_of_debug_and_keeps_its_declaration() {
         2
     );
     assert!(!declared.contains("'__debug__' GLOBAL_EXPLICIT DEF_GLOBAL|USE"));
+}
+
+/// Returns the 64-bit FNV-1a hash of the UTF-8 bytes of `text`, in hex, as the table
+/// oracle hashes a dump.
+fn fnv1a(text: &str) -> String {
+    let mut value: u64 = 0xcbf2_9ce4_8422_2325;
+    for byte in text.bytes() {
+        value = (value ^ u64::from(byte)).wrapping_mul(0x0100_0000_01b3);
+    }
+    format!("{value:016x}")
+}
+
+/// Returns the tables of `text` after parsing and resolving, or the first error.
+fn resolved(text: &str) -> Result<SymbolTable, typy_parser::SyntaxError> {
+    let source = Source::new(text).expect("a source the oracle did not skip");
+    let module = parse_module(&source, ParseOptions::default())?.into_module();
+    resolve_module(&module)
+}
+
+/// Returns what the resolver gives for `text` in the form of the table oracle's record:
+/// the hash of the dump of its tables, or its error with its class, message and place.
+fn resolver_record(text: &str) -> serde_json::Value {
+    match resolved(text) {
+        Ok(tables) => serde_json::json!({ "hash": fnv1a(&dump::dump(&tables, text)) }),
+        Err(error) => {
+            let [line, offset, end_line, end_offset] = place::place(text, error.span());
+            serde_json::json!({
+                "error": [error.class().name(), error.message(), line, offset, end_line, end_offset]
+            })
+        }
+    }
+}
+
+/// Returns the text of the file at `path`, decoded as the table oracle decodes it.
+fn file_text(path: &str) -> String {
+    let bytes = std::fs::read(path).unwrap_or_else(|error| panic!("{path}: {error}"));
+    let bytes = bytes.strip_prefix(b"\xef\xbb\xbf").unwrap_or(&bytes);
+    String::from_utf8(bytes.to_vec()).expect("a file the oracle decoded")
+}
+
+/// Returns the first line where `actual` departs from `expected`, with the line before.
+fn first_difference(expected: &str, actual: &str) -> String {
+    let expected: Vec<&str> = expected.lines().collect();
+    let actual: Vec<&str> = actual.lines().collect();
+    let index = expected
+        .iter()
+        .zip(&actual)
+        .position(|(left, right)| left != right)
+        .unwrap_or_else(|| expected.len().min(actual.len()));
+    let line =
+        |lines: &[&str], index: usize| lines.get(index).copied().unwrap_or("<end>").to_owned();
+    format!(
+        "after {:?}: CPython {:?}, resolver {:?}",
+        index
+            .checked_sub(1)
+            .map_or_else(String::new, |before| line(&expected, before)),
+        line(&expected, index),
+        line(&actual, index)
+    )
+}
+
+/// Compares the resolver with each record the table oracle writes for `arguments`, which
+/// are at least `minimum`, and returns a line for each source whose result differs: its
+/// first differing line for a dump, or both results.
+fn table_differences(arguments: &[&str], minimum: usize) -> Vec<String> {
+    let records = cpython_lines("cpython_symtable.py", arguments, &[], "");
+    let compared: Vec<&serde_json::Value> = records
+        .iter()
+        .filter(|record| record.get("hash").is_some() || record.get("error").is_some())
+        .collect();
+    assert!(
+        compared.len() >= minimum,
+        "{arguments:?}: {} sources compared, expected {minimum} or more",
+        compared.len()
+    );
+    let mut found = Vec::new();
+    for record in compared {
+        let path = record["path"].as_str().expect("a path");
+        let text = record["source"]
+            .as_str()
+            .map_or_else(|| file_text(path), str::to_owned);
+        let ours = resolver_record(&text);
+        let theirs = record.get("hash").map_or_else(
+            || serde_json::json!({ "error": record["error"] }),
+            |hash| serde_json::json!({ "hash": hash }),
+        );
+        if ours == theirs {
+            continue;
+        }
+        let detail = if theirs.get("hash").is_some() && ours.get("hash").is_some() {
+            let full = cpython_lines("cpython_symtable.py", &["--stdin"], &[], &text);
+            let expected = full[0]["dump"].as_str().expect("a dump");
+            let actual = dump::dump(&resolved(&text).expect("tables"), &text);
+            first_difference(expected, &actual)
+        } else {
+            format!("CPython {theirs}, resolver {ours}")
+        };
+        found.push(format!("{path}: {detail}"));
+    }
+    found
+}
+
+#[test]
+fn tables_are_cpython_s_for_the_cases_and_every_file_of_lib() {
+    let lib = cpython_lib();
+    // The trees of `Lib` are walked and dropped on a large stack, as a drop recurses once
+    // for each level of a tree.
+    let found = std::thread::Builder::new()
+        .stack_size(1 << 30)
+        .spawn(move || {
+            let mut found = table_differences(&["--cases"], 150);
+            found.extend(table_differences(&[lib.as_str()], 2_000));
+            found
+        })
+        .expect("a thread")
+        .join()
+        .expect("no panic");
+    assert!(
+        found.is_empty(),
+        "{} sources differ:\n{}",
+        found.len(),
+        found.join("\n")
+    );
 }

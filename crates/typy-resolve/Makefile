@@ -17,9 +17,9 @@ test: dev ## Run the unit and property tests and the doc tests
 	@$(EXEC) cargo test -p typy-resolve --locked --lib
 	@$(EXEC) cargo test -p typy-resolve --locked --doc
 
-test-int: dev ## Run the oracle tests against CPython 3.15
+test-int: dev ## Run the oracle tests against CPython 3.15, and the depth test, in a release build
 	@$(MAKE) -C ../typy-lexer cpython-sources
-	@$(EXEC) $(ORACLE) cargo test -p typy-resolve --locked --release --test oracle
+	@$(EXEC) $(ORACLE) cargo test -p typy-resolve --locked --release --test oracle --test depth
 
 coverage: dev ## Measure coverage of every test; fail under COVERAGE_FLOOR percent of lines, functions, regions or branches
 	@$(MAKE) -C ../typy-lexer cpython-sources

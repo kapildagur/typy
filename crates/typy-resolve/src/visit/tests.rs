@@ -7,6 +7,7 @@ use typy_parser::ast::ExprContext;
 
 use super::{FutureFeatures, Visitor};
 use crate::table::{Flags, TableKind};
+use crate::tests::place::place;
 
 const AT: Span = Span::new(3, 5);
 
@@ -29,11 +30,11 @@ fn the_walk_starts_in_the_module_named_top_which_has_no_line() {
     assert_eq!(module.kind, TableKind::Module);
     assert_eq!(module.name, "top");
     assert_eq!(module.start, None);
-    assert!(!module.nested && !module.method);
+    assert!(!module.nested);
 }
 
 #[test]
-fn a_block_is_nested_inside_a_function_like_or_nested_block_and_a_method_in_a_class() {
+fn a_block_is_nested_inside_a_function_like_or_a_nested_block() {
     let mut visitor = Visitor::new(FutureFeatures::default());
     let class = visitor.enter_block("C", TableKind::Class, 0);
     let method = visitor.enter_block("m", TableKind::Function, 10);
@@ -46,18 +47,17 @@ fn a_block_is_nested_inside_a_function_like_or_nested_block_and_a_method_in_a_cl
     let function = visitor.enter_block("f", TableKind::Function, 40);
     let inner = visitor.enter_block("D", TableKind::Class, 50);
     let inner_method = visitor.enter_block("n", TableKind::Function, 60);
-    for (id, nested, is_method) in [
-        (class, false, false),
-        (method, false, true),
-        (lambda, true, false),
-        (annotation, false, false),
-        (function, false, false),
-        (inner, true, false),
-        (inner_method, true, true),
+    for (id, nested) in [
+        (class, false),
+        (method, false),
+        (lambda, true),
+        (annotation, false),
+        (function, false),
+        (inner, true),
+        (inner_method, true),
     ] {
         let block = &visitor.blocks[id];
         assert_eq!(block.nested, nested, "{}", block.name);
-        assert_eq!(block.method, is_method, "{}", block.name);
     }
 }
 
@@ -434,23 +434,7 @@ fn quoted(name: &str) -> String {
 /// offsets counted in bytes from 1.
 fn first_pass_error(text: &str) -> (String, [i64; 4]) {
     let error = first_pass(text).expect_err("a refusal");
-    let lines = typy_lexer::LineIndex::new(text);
-    let at = |offset: u32| {
-        let line = lines.position(text, offset).line;
-        let line_start = text[..offset as usize]
-            .rfind('\n')
-            .map_or(0, |index| index + 1);
-        (
-            i64::from(line),
-            i64::try_from(offset as usize - line_start + 1).expect("a column"),
-        )
-    };
-    let (line, offset) = at(error.span().start());
-    let (end_line, end_offset) = at(error.span().end());
-    (
-        error.message().to_owned(),
-        [line, offset, end_line, end_offset],
-    )
+    (error.message().to_owned(), place(text, error.span()))
 }
 
 #[test]

@@ -3,7 +3,7 @@
 #[cfg(test)]
 mod tests;
 
-use super::{Symbol, TableKind};
+use super::{BlockId, Blocks, Symbol, TableKind};
 
 /// The table of one block: its kind, its name, where it starts, its parameters, the names
 /// it holds and the tables of the blocks inside it.
@@ -20,13 +20,6 @@ pub struct Table {
 
 impl Table {
     /// Returns a table whose symbols are taken in any order and kept sorted by name.
-    #[cfg_attr(
-        not(test),
-        expect(
-            dead_code,
-            reason = "a table is built only by the tests so far, which the lint does not count"
-        )
-    )]
     pub(crate) fn new(
         kind: TableKind,
         name: String,
@@ -46,6 +39,30 @@ impl Table {
             symbols,
             children,
         }
+    }
+
+    /// Returns the table of the analysed block `id` and the tables inside it.
+    fn from_block(blocks: &Blocks, id: BlockId) -> Self {
+        let block = &blocks[id];
+        let symbols = block
+            .symbols()
+            .iter()
+            .map(|(name, flags)| Symbol::new(name.clone(), *flags, block.scopes[name]))
+            .collect();
+        let children = block
+            .children
+            .iter()
+            .map(|&child| Self::from_block(blocks, child))
+            .collect();
+        Self::new(
+            block.kind,
+            block.name.clone(),
+            block.start,
+            block.nested,
+            block.parameters.clone(),
+            symbols,
+            children,
+        )
     }
 
     /// Returns the kind of block the table is of.
@@ -113,15 +130,13 @@ pub struct SymbolTable {
 }
 
 impl SymbolTable {
-    #[cfg_attr(
-        not(test),
-        expect(
-            dead_code,
-            reason = "a table is built only by the tests so far, which the lint does not count"
-        )
-    )]
     pub(crate) const fn new(module: Table) -> Self {
         Self { module }
+    }
+
+    /// Returns the tables of the analysed blocks, from the module's block `module` down.
+    pub(crate) fn from_blocks(blocks: &Blocks, module: BlockId) -> Self {
+        Self::new(Table::from_block(blocks, module))
     }
 
     /// Returns the module's table, the root of the tree.

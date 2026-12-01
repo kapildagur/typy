@@ -7,7 +7,7 @@ Detailed design of the resolver
    * - Document
      - Detailed design of the resolver
    * - Version
-     - 0.7
+     - 0.8
    * - Status
      - Draft
    * - Owner
@@ -53,13 +53,16 @@ with modules and packages in 0.7 (MOD-01 onward); this crate reads one module.
        ``type`` statements, type parameters and annotations, ``patterns``, and
        ``future``, which finds the future imports that open the module
    * - ``src/analyze.rs``, ``src/analyze/``
-     - The second pass: ``analyze_block``, ``analyze_name``, ``inline_comprehension``,
-       ``analyze_cells``, ``drop_class_free`` and ``update_symbols``
+     - The second pass: ``analyze_block`` and the order of the children, then
+       ``names`` for ``analyze_name`` and its errors, ``inline`` for
+       ``inline_comprehension``, and ``cells`` for ``analyze_cells``,
+       ``drop_class_free`` and ``update_symbols``
    * - ``src/checks.rs``, ``src/checks/``
      - The third pass, the checks of the code generator: the stack of open blocks,
        statements, expressions, patterns, and the folding of constants patterns need
    * - ``src/resolve.rs``
-     - ``resolve_module``: the three passes and the error they give
+     - ``resolve_module``: the three passes and the error they give, on a thread of
+       their own
    * - ``src/lib.rs``
      - The public API of section 3
    * - ``tests/oracle.rs``, ``tests/oracle/``
@@ -68,6 +71,11 @@ with modules and packages in 0.7 (MOD-01 onward); this crate reads one module.
        ``cpython_symtable.py`` dumps CPython's tables, ``cpython_compile.py`` gives
        ``compile()``'s errors, and ``scope_cases.py`` holds the sources CPython's
        ``Lib`` does not reach
+   * - ``tests/support/dump.rs``, ``tests/support/place.rs``
+     - The dump of the tables in the oracle's form, and the place of an error as
+       CPython gives it, shared by the unit tests and the oracle tests
+   * - ``tests/depth.rs``
+     - The depth of expression a release build holds on the resolver's thread
    * - ``tests/errors.rs``, ``tests/support/error_cases/``
      - The table of errors after parsing, one case for each message and each place
    * - ``benches/throughput.rs``
@@ -271,7 +279,11 @@ near the limit: the lexer allows 100 levels of indentation and 200 nested bracke
 and the parser 6,000 levels of other nesting. Only a left-recursive chain, such as
 ``a + a + ...`` or ``a.b.c``, grows deeper. The walk recurses once for each level, so
 ``resolve_module`` runs the passes on a thread of their own, as ``parse_module`` runs
-the parser, with a stack sized for ``MAX_DEPTH``.
+the parser. At ``MAX_DEPTH`` the walk takes between 4 and 8 MiB of stack in a release
+build, and between 384 and 448 MiB in a debug build, whose frames are larger; the
+thread's stack is 64 MiB in a release build and 1 GiB in a debug build. The stack is
+address space, and only the pages a walk touches take memory. When the thread cannot
+be started, the passes run on the caller's thread.
 
 6. Mangling
 -----------
@@ -291,15 +303,20 @@ string contents.
 
 ``analyze`` resolves every symbol's scope as ``symtable.c``'s ``analyze_block`` does:
 from the module down, each block with the names bound in the function-like blocks
-around it, the names declared global, and the type parameters, each copied for each
-child so siblings do not see one another's changes. ``analyze_name`` gives the first
-of:
+around it and the type parameters around it, ``Visible``, each copied for each child
+so siblings do not see one another's changes. A class's own names are not visible in
+the blocks inside it: they see what the class saw, with ``__class__``,
+``__classdict__`` and ``__conditional_annotations__`` added. ``analyze_name`` gives,
+in the block's order of first sight, the first of:
 
-1. ``DEF_GLOBAL``: ``GlobalExplicit``.
+1. ``DEF_GLOBAL``: ``GlobalExplicit``, and the name is no longer bound for the
+   blocks inside.
 2. ``DEF_NONLOCAL``: ``Free``, once a function-like block around binds the name.
-3. A binding (``DEF_LOCAL``, ``DEF_PARAM`` or ``DEF_IMPORT``): ``Local``.
-4. In a block that can see a class, a name the class binds: ``GlobalImplicit``, or
-   ``GlobalExplicit`` when the class declares it global.
+3. A binding (``DEF_LOCAL``, ``DEF_PARAM`` or ``DEF_IMPORT``): ``Local``; a binding
+   that is no type parameter ends one of the name for the blocks inside.
+4. In a block that can see a class, a name the class binds and does not declare
+   ``nonlocal``: ``GlobalImplicit``, or ``GlobalExplicit`` when the class declares it
+   global. The class is the block's parent, or the one its parent can see.
 5. A name a block around binds: ``Free``.
 6. Otherwise ``GlobalImplicit``.
 
@@ -310,9 +327,24 @@ children take its place, and its names join the parent's, its iteration variable
 child before analysing the next is what CPython does, and a later child's scopes depend
 on it. A function-like block then turns each of its locals that a child reads into a
 ``Cell``. A class drops ``__class__``, ``__classdict__`` and
-``__conditional_annotations__`` from what it passes up, and records that it needs
-them. A block that only passes a free name through to a child records it as ``Free``
-with no flags.
+``__conditional_annotations__`` from what it passes up; one of them free in a
+comprehension inlined into a class is a global of the class. A block that only passes
+a free name through to a child records it as ``Free`` with no flags, and a free name a
+class or a block that can see one holds gains ``DEF_FREE_CLASS``.
+
+Four things ``symtable.c`` does decide nothing the tables hold, and the port leaves them
+out, so that each line of it changes a result a test can see:
+
+- The set of names declared ``global`` around a block: a name found in it and a name
+  not found are both ``GlobalImplicit`` in CPython 3.15.
+- ``ste_needs_class_closure``, ``ste_needs_classdict`` and ``ste_method``, which only
+  the code generator reads, and with the first, the removal from the free names of a
+  class name a block inside an inlined comprehension does not read.
+- The deletion of the class names from an inlined comprehension's table, which has
+  left the tree.
+- The test in ``update_symbols`` that skips a free name no block around binds: a block
+  reads as free only a name that it or a block around it binds, and a name a block
+  declares global it holds, so the test never succeeds.
 
 The pass raises the four errors of ``analyze_name``, each at the first ``global`` or
 ``nonlocal`` statement of the name in its block: a name both ``nonlocal`` and
@@ -385,9 +417,14 @@ crate accepts a chain that CPython, by its build, may refuse (section 5).
      - Where
      - What it proves
    * - Unit
-     - ``src/**/tests.rs``, ``src/visit/tests/``
-     - Mangling, each rule and error of the first pass, the analysis and inlining, the
-       stack of blocks, the folding of constants
+     - ``src/**/tests.rs``, ``src/visit/tests/``, ``src/analyze/tests/``
+     - Mangling, each rule and error of the first pass, each rule and error of the
+       analysis and inlining, the passes on their thread, the stack of blocks, the
+       folding of constants
+   * - Depth
+     - ``tests/depth.rs``
+     - An expression ``MAX_DEPTH`` levels deep resolves on the resolver's thread in a
+       release build, and a deeper one is refused
    * - Error table
      - ``tests/errors.rs``, ``tests/support/error_cases/``
      - Each of the 449 sources of the research gets CPython's class, message and place,
@@ -433,6 +470,13 @@ expected dumps and errors are CPython 3.15.2's, written into the tables of
      - A chain CPython compiles passes, and one past ``MAX_DEPTH`` is refused, also as
        the value of a pattern
 
+The second pass is tested with the dumps of both passes, in the oracle's form, against
+CPython's, in ``src/analyze/tests/``: ``scopes.rs`` holds 65 sources, one rule of the
+analysis or a few each, and ``errors.rs`` the 13 sources of the research's catalogue
+whose error is the second pass's, with 7 where the order of names and blocks decides
+which error is first. Each rule was checked by breaking it on purpose: every break
+fails a test.
+
 The table oracle dumps one line for each table, its kind, name, line, whether it is
 nested and its parameters, and one for each symbol, its name, scope and flags, sorted
 by name, as CPython's ``set`` order of some names changes from run to run. It reads the
@@ -453,11 +497,12 @@ only read but keeps one that is declared.
    * - Requirement
      - Tests
    * - RES-01
-     - The table oracle over ``Lib`` and the committed cases; the oracle of
-       constants, which fails when CPython's flags, scopes or table kinds differ from
-       the crate's
+     - The dumps of the first and second passes against CPython's; the table oracle
+       over ``Lib`` and the committed cases; the oracle of constants, which fails when
+       CPython's flags, scopes or table kinds differ from the crate's
    * - RES-02
-     - The error table's binding cases, and the error oracle
+     - The errors of both passes against CPython's; the error table's binding cases,
+       and the error oracle
    * - RES-03
      - Mangling's unit and property tests; the oracle of 2,103 pairs of a class name
        and a name, which CPython mangles as it compiles ``import NAME`` in the class;

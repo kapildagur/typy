@@ -19,7 +19,9 @@
 //! says what to use instead. A name that is replaced keeps working for one minor release
 //! and is marked deprecated with its replacement.
 
+mod analyze;
 mod mangle;
+mod resolve;
 mod table;
 mod visit;
 
@@ -27,4 +29,5 @@ mod visit;
 mod tests;
 
 pub use mangle::mangle;
+pub use resolve::resolve_module;
 pub use table::{Flags, Scope, Symbol, SymbolTable, Table, TableKind};

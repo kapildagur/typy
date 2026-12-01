@@ -3,16 +3,7 @@
 use typy_parser::ErrorClass;
 
 use super::first_pass;
-
-/// Runs `walk` on a thread with a stack as large as the driver gives the passes.
-fn with_large_stack<T: Send + 'static>(walk: impl FnOnce() -> T + Send + 'static) -> T {
-    std::thread::Builder::new()
-        .stack_size(1 << 30)
-        .spawn(walk)
-        .expect("a thread")
-        .join()
-        .expect("no panic")
-}
+use crate::tests::with_large_stack;
 
 #[test]
 fn a_chain_deeper_than_cpython_compiles_is_refused_and_one_it_compiles_is_not() {

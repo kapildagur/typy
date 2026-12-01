@@ -83,6 +83,9 @@ The resolver, planned for 0.4, has its first names:
 
    * - Name
      - Use
+   * - ``resolve_module``
+     - The symbol table of a parsed module, as CPython's ``symtable`` module gives
+       it, or the first error of CPython's symbol table
    * - ``mangle``
      - A private name used in a class, as CPython reads it: ``_Account__balance``
        for ``__balance`` in ``class Account``
