@@ -30,9 +30,9 @@ Features
 Status
 ------
 
-Version 0.2.0: the lexer is complete for Python 3.15, with the values of
-literals and normalized names. The parser is built for 0.3, which is not yet
-released.
+Version 0.3.0-rc.1, the candidate for 0.3.0: the lexer and the parser are
+complete for Python 3.15, and the parser gives CPython's syntax tree and syntax
+errors. Names and scopes come next, in 0.4.
 
 Quick start
 -----------

@@ -7,7 +7,7 @@ Software architecture
    * - Document
      - Software architecture
    * - Version
-     - 0.1
+     - 0.2
    * - Status
      - Draft
    * - Owner
@@ -22,9 +22,9 @@ This document describes how TyPy is built: the phases a program passes through, 
 crate that carries out each phase, the rules between the crates, and how the
 architecture meets the :doc:`requirements <requirements/index>`. It builds on the
 requirements and on the :doc:`decision records <decisions/index>`; the
-:doc:`detailed design <design/index>` describes each crate in turn. In release 0.2 the
-lexer is built, with the values of literals; the other crates follow in the order of
-the release plan, section 8 of the requirements.
+:doc:`detailed design <design/index>` describes each crate in turn. In release 0.3 the
+lexer, with the values of literals, and the parser are built; the other crates follow
+in the order of the release plan, section 8 of the requirements.
 
 2. Architecture drivers
 -----------------------

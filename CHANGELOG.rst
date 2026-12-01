@@ -8,6 +8,9 @@ All notable changes to TyPy are recorded here. The format follows
 Unreleased
 ----------
 
+0.3.0-rc.1 - 2026-12-01
+-----------------------
+
 Added
 ~~~~~
 
