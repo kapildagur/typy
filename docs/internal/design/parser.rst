@@ -7,7 +7,7 @@ Detailed design of the parser
    * - Document
      - Detailed design of the parser
    * - Version
-     - 0.4
+     - 0.5
    * - Status
      - Draft
    * - Owner
@@ -130,8 +130,8 @@ layers, which ``make layout-check`` enforces:
    * - ``SyntaxError``
      - CPython's message, its ``ErrorClass`` and the ``Span`` it is placed at
    * - ``ErrorClass``
-     - ``SyntaxError``, ``IndentationError``, ``TabError``; ``MemoryError`` for a
-       source nested deeper than CPython's parser goes; ``UnicodeDecodeError`` for an
+     - Non-exhaustive: ``SyntaxError``, ``IndentationError``, ``TabError``;
+       ``MemoryError`` for a source nested deeper than CPython's parser goes; ``UnicodeDecodeError`` for an
        escape CPython's codec refuses in a format spec, which CPython raises there
        instead of a ``SyntaxError``; ``ValueError`` for a name NFKC makes ``None``,
        ``True`` or ``False``

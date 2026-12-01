@@ -1,0 +1,7 @@
+name      "total"
+operator  "="
+name      "price"
+operator  "*"
+number    "2"
+other     "\n"
+other     ""

@@ -33,5 +33,6 @@ and the :doc:`reference/index` for every type.
    reference/index
    troubleshooting
    changelog
+   migration
    contributing
    security

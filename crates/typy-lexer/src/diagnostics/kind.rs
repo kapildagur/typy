@@ -7,6 +7,7 @@ use super::{DiagnosticClass, InterpolatedKind, LiteralForm};
 
 /// What a diagnostic reports, with the values its message names.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+#[non_exhaustive]
 pub enum DiagnosticKind {
     /// A character that can start no token, such as `€` (LR 2.3).
     InvalidCharacter(char),
@@ -308,6 +309,7 @@ fn invalid_octal_escape(value: u16) -> String {
 
 /// What makes an escape of a `str` literal one CPython's `unicodeescape` codec refuses.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+#[non_exhaustive]
 pub enum EscapeProblem {
     /// A `\x`, `\u` or `\U` escape, by its letter, with too few hexadecimal digits.
     Truncated(char),

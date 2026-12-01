@@ -39,6 +39,7 @@ impl Token {
 
 /// The kind of a token, one for each token type of CPython 3.15's `tokenize`.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+#[non_exhaustive]
 pub enum TokenKind {
     /// An identifier, a soft keyword among them (LR 2.3).
     Name,

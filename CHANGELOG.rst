@@ -29,6 +29,14 @@ Added
 - ``interpolated_pieces`` gives the pieces CPython's tokenizer reads the literal
   text of an f-string or a t-string in.
 
+Changed
+~~~~~~~
+
+- ``TokenKind``, ``DiagnosticKind``, ``DiagnosticClass``, ``Keyword``,
+  ``SoftKeyword``, ``Operator``, ``InterpolatedKind``, ``EscapeProblem`` and
+  ``SourceError`` are non-exhaustive, as a new version of CPython can add to them:
+  a ``match`` on one needs a wildcard arm. The migration notes show one.
+
 Fixed
 ~~~~~
 

@@ -46,12 +46,13 @@ impl ErrorClass {
     }
 
     /// Returns the class CPython raises for a lexical diagnostic of `class`. A warning
-    /// CPython raises, as it does when warnings are errors, is a `SyntaxError`.
+    /// CPython raises, as it does when warnings are errors, is a `SyntaxError`, and so is
+    /// any other class, as every error CPython's tokenizer raises is one.
     pub(crate) const fn of_diagnostic(class: DiagnosticClass) -> Self {
         match class {
-            DiagnosticClass::SyntaxError | DiagnosticClass::SyntaxWarning => Self::SyntaxError,
             DiagnosticClass::IndentationError => Self::IndentationError,
             DiagnosticClass::TabError => Self::TabError,
+            _ => Self::SyntaxError,
         }
     }
 }

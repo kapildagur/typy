@@ -26,6 +26,7 @@ pub enum OperatorGroup {
 
 /// An operator or delimiter: the tokens CPython's `tokenize` reports as `OP`.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+#[non_exhaustive]
 pub enum Operator {
     /// `+`
     Plus,

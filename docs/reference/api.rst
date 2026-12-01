@@ -5,7 +5,10 @@ The public API of ``typy-lexer`` and of ``typy-parser`` is exactly the names eac
 crate root exports; everything else is internal and may change in any release. Versions follow
 semantic versioning: before 1.0 a minor release may change the API, and the
 :doc:`changelog </changelog>` says what to use instead. A replaced name keeps
-working for one minor release, marked deprecated with its replacement.
+working for one minor release, marked deprecated with its replacement. An enum a
+new version of CPython can add to, such as ``TokenKind`` or ``ErrorClass``, is
+non-exhaustive: a ``match`` on it needs a wildcard arm, and a new variant breaks
+no code.
 
 The reference for every type, method and constant is generated from the code:
 

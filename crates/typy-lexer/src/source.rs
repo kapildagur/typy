@@ -73,6 +73,7 @@ impl<'text> Source<'text> {
 
 /// The reason a text cannot be lexed at all.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[non_exhaustive]
 pub enum SourceError {
     /// The text is longer than [`MAX_SOURCE_LENGTH`].
     TooLarge {

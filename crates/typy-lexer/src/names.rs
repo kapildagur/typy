@@ -14,6 +14,7 @@ use crate::source::Cursor;
 
 /// A word reserved by the language, which cannot be an identifier (LR 2.3.1).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+#[non_exhaustive]
 pub enum Keyword {
     /// `False`
     False,
@@ -217,6 +218,7 @@ impl Keyword {
 /// A name that is a keyword only where the grammar expects one (LR 2.3.2); its token is a
 /// `TokenKind::Name`, as in CPython.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+#[non_exhaustive]
 pub enum SoftKeyword {
     /// `match`, which starts a `match` statement.
     Match,

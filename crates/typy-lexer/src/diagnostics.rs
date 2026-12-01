@@ -63,6 +63,7 @@ pub enum Severity {
 
 /// The exception or warning class CPython raises for a diagnostic.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+#[non_exhaustive]
 pub enum DiagnosticClass {
     /// `SyntaxError`.
     SyntaxError,
@@ -125,6 +126,7 @@ impl LiteralForm {
 
 /// Whether an interpolated string is an f-string or a t-string.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+#[non_exhaustive]
 pub enum InterpolatedKind {
     /// A formatted string literal, prefixed with `f`.
     FString,

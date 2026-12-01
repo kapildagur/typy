@@ -183,6 +183,8 @@ fn fits_its_kind(kind: TokenKind, text: &str) -> Result<(), String> {
         TokenKind::FStringMiddle | TokenKind::TStringMiddle | TokenKind::Unknown => {
             !text.is_empty()
         }
+        // A kind a later release adds needs a check of its own here.
+        _ => return Err(format!("{kind:?} has no check of its text")),
     };
     if fits {
         Ok(())

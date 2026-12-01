@@ -7,7 +7,7 @@ Detailed design of the lexer
    * - Document
      - Detailed design of the lexer
    * - Version
-     - 0.9
+     - 0.10
    * - Status
      - Draft
    * - Owner
@@ -128,7 +128,13 @@ More rules of the layout:
 
 The public API is exactly the names the crate root exports. A unit test,
 ``the_public_api_is_the_documented_list_of_names``, fails when the exports and
-this list differ.
+this list differ. An enum a new version of CPython can add to is
+``#[non_exhaustive]``, so a later release adds a variant without breaking a caller:
+``TokenKind``, ``DiagnosticKind``, ``DiagnosticClass``, ``Keyword``,
+``SoftKeyword``, ``Operator``, ``InterpolatedKind``, ``EscapeProblem`` and
+``SourceError``. The language fixes the variants of the others, ``Severity``,
+``Quotes``, ``NumberKind``, ``LiteralForm``, ``CommentKind``, ``OperatorGroup``,
+``Number`` and ``StringValue``, which stay exhaustive.
 
 .. list-table::
    :header-rows: 1
