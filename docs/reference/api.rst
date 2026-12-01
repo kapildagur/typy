@@ -1,8 +1,8 @@
 API reference
 =============
 
-The public API of ``typy-lexer`` and of ``typy-parser`` is exactly the names each
-crate root exports; everything else is internal and may change in any release. Versions follow
+The public API of ``typy-lexer``, ``typy-parser`` and ``typy-resolve`` is exactly the
+names each crate root exports; everything else is internal and may change in any release. Versions follow
 semantic versioning: before 1.0 a minor release may change the API, and the
 :doc:`changelog </changelog>` says what to use instead. A replaced name keeps
 working for one minor release, marked deprecated with its replacement. An enum a
@@ -14,6 +14,7 @@ The reference for every type, method and constant is generated from the code:
 
 - `typy_lexer API reference <../api/typy_lexer/index.html>`_
 - `typy_parser API reference <../api/typy_parser/index.html>`_
+- `typy_resolve API reference <../api/typy_resolve/index.html>`_
 
 The lexer
 ---------
@@ -70,3 +71,18 @@ The parser
      - The first error, as CPython reports it
    * - ``ast``
      - The nodes of CPython's ``ast`` module, each with its ``Span``
+
+The resolver
+------------
+
+The resolver, planned for 0.4, has its first name:
+
+.. list-table::
+   :header-rows: 1
+   :widths: 35 65
+
+   * - Name
+     - Use
+   * - ``mangle``
+     - A private name used in a class, as CPython reads it: ``_Account__balance``
+       for ``__balance`` in ``class Account``

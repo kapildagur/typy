@@ -46,3 +46,6 @@ engine = ["ast", "errors"]
 actions = ["ast", "engine", "errors"]
 generated = ["actions", "ast", "engine"]
 parse = ["ast", "engine", "errors", "tokens"]
+
+[layers."crates/typy-resolve"]
+mangle = []

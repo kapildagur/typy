@@ -55,7 +55,7 @@ every crate. A crate's own tasks are in its ``Makefile``: run
    * - ``make coverage``
      - Every test with coverage; fails under 95 percent of lines, functions,
        regions or branches, ``COVERAGE_FLOOR`` in ``make/common.mk``, which a
-       crate's Makefile may raise, as the lexer's raises it to 100
+       crate's Makefile may raise, as the lexer's and the resolver's raise it to 100
    * - ``make bench``
      - The benchmarks, against their budgets
    * - ``make fuzz``

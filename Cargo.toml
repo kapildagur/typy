@@ -1,6 +1,6 @@
 [workspace]
 resolver = "3"
-members = ["crates/typy-lexer", "crates/typy-parser"]
+members = ["crates/typy-lexer", "crates/typy-parser", "crates/typy-resolve"]
 
 [workspace.package]
 version = "0.3.0"

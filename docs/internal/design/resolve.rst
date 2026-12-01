@@ -7,7 +7,7 @@ Detailed design of the resolver
    * - Document
      - Detailed design of the resolver
    * - Version
-     - 0.1
+     - 0.2
    * - Status
      - Draft
    * - Owner
@@ -61,9 +61,10 @@ with modules and packages in 0.7 (MOD-01 onward); this crate reads one module.
    * - ``src/lib.rs``
      - The public API of section 3
    * - ``tests/oracle.rs``, ``tests/oracle/``
-     - The oracle tests: ``cpython_symtable.py`` dumps CPython's tables,
-       ``cpython_compile.py`` gives ``compile()``'s errors, and ``cases/`` holds the
-       sources CPython's ``Lib`` does not reach
+     - The oracle tests: ``cpython_mangle.py`` gives the names CPython mangles,
+       ``cpython_symtable.py`` dumps CPython's tables, ``cpython_compile.py`` gives
+       ``compile()``'s errors, and ``cases/`` holds the sources CPython's ``Lib`` does
+       not reach
    * - ``tests/errors.rs``, ``tests/support/error_cases/``
      - The table of errors after parsing, one case for each message and each place
    * - ``benches/throughput.rs``
@@ -100,6 +101,9 @@ lists its layers, which ``make layout-check`` enforces:
 
    * - Name
      - What it is
+   * - ``mangle(class_name, name)``
+     - A private name as CPython reads it inside a class (RES-03), for the names the
+       table holds and for the attributes the passes after it compile
    * - ``resolve_module(module)``
      - The ``SymbolTable`` of a ``ModModule``, or the first ``SyntaxError`` CPython's
        compiler raises for it after parsing
@@ -379,7 +383,9 @@ that keeps its table in a class's annotation.
    * - RES-02
      - The error table's binding cases, and the error oracle
    * - RES-03
-     - Mangling's unit tests, and the table oracle, whose names are mangled
+     - Mangling's unit and property tests; the oracle of 2,103 pairs of a class name
+       and a name, which CPython mangles as it compiles ``import NAME`` in the class;
+       and the table oracle, whose names are mangled
    * - RES-04
      - The error table's cases of misplaced code, and the error oracle
    * - RES-05

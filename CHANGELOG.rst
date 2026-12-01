@@ -8,6 +8,13 @@ All notable changes to TyPy are recorded here. The format follows
 Unreleased
 ----------
 
+Added
+~~~~~
+
+- The resolver, ``typy-resolve``, starts with ``mangle``, which gives a private
+  name used in a class as CPython reads it: ``__balance`` in ``class Account`` is
+  ``_Account__balance``, and a name that ends with ``__`` or holds a dot is kept.
+
 0.3.0 - 2026-12-05
 ------------------
 

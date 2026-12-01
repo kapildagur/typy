@@ -1,0 +1,16 @@
+[package]
+name = "typy-resolve"
+description = "The resolver of TyPy: CPython's symbol table of a module, and the errors CPython's compiler finds after parsing"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+authors.workspace = true
+publish.workspace = true
+
+[dev-dependencies]
+proptest.workspace = true
+serde_json.workspace = true
+
+[lints]
+workspace = true
