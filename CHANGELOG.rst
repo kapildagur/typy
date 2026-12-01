@@ -8,6 +8,12 @@ All notable changes to TyPy are recorded here. The format follows
 Unreleased
 ----------
 
+Added
+~~~~~
+
+- ``Text.append`` joins two ``str`` values as Python joins them: a surrogate at
+  the end of one and a surrogate at the start of the other stay two code points.
+
 0.2.0 - 2026-12-01
 ------------------
 

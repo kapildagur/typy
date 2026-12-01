@@ -7,7 +7,7 @@ Detailed design of the lexer
    * - Document
      - Detailed design of the lexer
    * - Version
-     - 0.6
+     - 0.7
    * - Status
      - Draft
    * - Owner
@@ -406,8 +406,11 @@ give.
 ``Text`` (ADR-0022) holds code points in generalized UTF-8: each code point as UTF-8
 writes it, and a surrogate, U+D800 to U+DFFF, as the three bytes ``ED A0..BF 80..BF``,
 never joined with its neighbour. ``Text::as_str`` gives a ``&str`` when it holds no
-surrogate, ``Text::code_points`` its code points, and ``Text::len`` their number. A
-bytes literal's value is a ``Vec<u8>``.
+surrogate, ``Text::code_points`` its code points, and ``Text::len`` their number.
+``Text::append`` joins two texts as Python joins two ``str``, which keeps a surrogate
+at the end of one and one at the start of the other as two code points; the parser
+joins adjacent string literals with it (STR-04). A bytes literal's value is a
+``Vec<u8>``.
 
 Decoding follows CPython's ``unicode_escape`` and ``escape_decode`` codecs:
 

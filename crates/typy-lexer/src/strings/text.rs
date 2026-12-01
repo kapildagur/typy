@@ -55,6 +55,12 @@ impl Text {
         self.0.is_empty()
     }
 
+    /// Appends `other`, as Python joins two `str`: a surrogate at the end of one and a
+    /// surrogate at the start of the other stay two code points.
+    pub fn append(&mut self, other: &Self) {
+        self.0.extend_from_slice(&other.0);
+    }
+
     /// Appends a code point, which is at most U+10FFFF.
     pub(crate) fn push(&mut self, code_point: u32) {
         let continuation = |shift: u32| 0x80 | low_bits(code_point >> shift, 6);

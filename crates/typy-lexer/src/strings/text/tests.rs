@@ -49,3 +49,14 @@ fn debug_shows_the_text_quoted_and_a_surrogate_escaped() {
         "Text(\"a\\\"\\u{d800}\")"
     );
 }
+
+#[test]
+fn appended_surrogates_stay_two_code_points() {
+    let mut text = text_of(&[0x61, 0xD83D]);
+    text.append(&text_of(&[0xDE00, 0x62]));
+    assert_eq!(
+        text.code_points().collect::<Vec<_>>(),
+        [0x61, 0xD83D, 0xDE00, 0x62]
+    );
+    assert_eq!(text.as_str(), None);
+}
