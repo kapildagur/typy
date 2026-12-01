@@ -8,7 +8,7 @@ use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};
 
 use serde_json::Value;
-use typy_lexer::{Severity, Source, tokenize};
+use typy_lexer::{Number, Severity, Source, TokenKind, decode_number, tokenize};
 
 /// The CPython the lexer follows.
 fn python() -> String {
@@ -114,6 +114,44 @@ fn expected_tokens(record: &Value) -> Vec<(String, u32, u32)> {
         .collect()
 }
 
+/// Returns the value of each number the lexer reads in `text`, in the oracle's terms.
+fn number_values(text: &str) -> Vec<Value> {
+    let source = Source::new(text).expect("a source within the limits");
+    tokenize(&source)
+        .tokens()
+        .iter()
+        .filter(|token| matches!(token.kind(), TokenKind::Number(_)))
+        .map(|token| {
+            let start = token.span().start();
+            let value = match decode_number(source.slice(token.span()), start)
+                .into_parts()
+                .0
+            {
+                Number::Integer(integer) => serde_json::json!(["integer", integer.to_string()]),
+                Number::Float(float) => serde_json::json!(["float", float.to_bits()]),
+                Number::Imaginary(float) => serde_json::json!(["imaginary", float.to_bits()]),
+            };
+            serde_json::json!([start, value])
+        })
+        .collect()
+}
+
+/// Describes the first number whose value differs from CPython's.
+fn number_difference(text: &str, record: &Value) -> Option<String> {
+    let expected = record["numbers"].as_array().expect("numbers");
+    let actual = number_values(text);
+    let index = actual
+        .iter()
+        .zip(expected)
+        .position(|(left, right)| left != right)
+        .or_else(|| (actual.len() != expected.len()).then(|| actual.len().min(expected.len())))?;
+    Some(format!(
+        "number {index}\n    lexer:   {:?}\n    CPython: {:?}",
+        actual.get(index),
+        expected.get(index)
+    ))
+}
+
 /// Describes the first difference between two token lists, with the text around it.
 fn first_difference(
     text: &str,
@@ -184,6 +222,10 @@ fn compare(verdicts: &[Verdict], corpus: Corpus) -> (usize, Vec<String>) {
         }
         let expected = expected_tokens(&verdict.record);
         if let Some(difference) = first_difference(&text, &actual, &expected) {
+            failures.push(format!("{}: {difference}", verdict.path.display()));
+            continue;
+        }
+        if let Some(difference) = number_difference(&text, &verdict.record) {
             failures.push(format!("{}: {difference}", verdict.path.display()));
         }
     }

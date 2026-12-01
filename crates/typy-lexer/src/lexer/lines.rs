@@ -84,6 +84,8 @@ impl Lexer<'_> {
             self.push(TokenKind::Dedent, here);
         }
         self.push(TokenKind::EndOfFile, here);
+        let literal_errors = std::mem::take(&mut self.literal_errors);
+        self.diagnostics.extend(literal_errors);
         self.finished = true;
     }
 }

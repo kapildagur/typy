@@ -40,11 +40,13 @@ mod token;
 mod tests;
 
 pub use comments::CommentKind;
-pub use diagnostics::{Diagnostic, DiagnosticClass, DiagnosticKind, LiteralForm, Severity};
+pub use diagnostics::{
+    Decoded, Diagnostic, DiagnosticClass, DiagnosticKind, LiteralForm, Severity,
+};
 pub use interpolation::InterpolatedKind;
 pub use lexer::{Lexer, Tokens, tokenize};
 pub use names::{Keyword, SoftKeyword};
-pub use numbers::NumberKind;
+pub use numbers::{Integer, Number, NumberKind, decode_number};
 pub use operators::{Operator, OperatorGroup};
 pub use source::{LineIndex, MAX_SOURCE_LENGTH, Position, Source, SourceError, Span};
 pub use strings::{Quotes, StringPrefix};

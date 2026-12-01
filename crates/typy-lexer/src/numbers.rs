@@ -1,7 +1,13 @@
 //! Numeric literals: integers, floating-point and imaginary numbers (LR 2.6).
 
+mod integer;
+mod value;
+
 #[cfg(test)]
 mod tests;
+
+pub use integer::Integer;
+pub use value::{Number, decode_number};
 
 use crate::diagnostics::{Diagnostic, DiagnosticKind, LiteralForm};
 use crate::source::{Cursor, Span};

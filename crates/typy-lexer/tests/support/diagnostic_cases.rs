@@ -41,6 +41,7 @@ pub(crate) fn cases() -> Vec<Case> {
         line_structure(),
         names_and_characters(),
         numeric_literals(),
+        literal_values(),
         string_literals(),
         interpolated_strings(),
     ]
@@ -258,6 +259,25 @@ fn numeric_literals() -> Vec<Case> {
             WARNING,
             "invalid hexadecimal literal",
             [1, 8, 1, 8],
+        ),
+    ]
+}
+
+/// The values of literals, which CPython checks after its tokenizer's errors (DIA-14).
+fn literal_values() -> Vec<Case> {
+    let long = "1".repeat(4301);
+    vec![
+        case(
+            format!("x = {long}\n"),
+            ERROR,
+            "Exceeds the limit (4300 digits) for integer string conversion: value has 4301 digits; use sys.set_int_max_str_digits() to increase the limit - Consider hexadecimal for huge integer literals to avoid decimal conversion limits.",
+            [1, 0, 1, 0],
+        ),
+        case(
+            format!("x = {long}\ny = 0x\n"),
+            ERROR,
+            "invalid hexadecimal literal",
+            [2, 6, 2, 6],
         ),
     ]
 }

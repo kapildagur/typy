@@ -13,11 +13,11 @@ use std::collections::VecDeque;
 pub use tokens::{Tokens, tokenize};
 
 use crate::comments;
-use crate::diagnostics::{Diagnostic, DiagnosticKind};
+use crate::diagnostics::{Diagnostic, DiagnosticKind, MAX_DECIMAL_DIGITS, Severity};
 use crate::interpolation::Interpolation;
 use crate::layout::{Brackets, IndentationStack};
 use crate::names::{self, Keyword, ScannedName};
-use crate::numbers;
+use crate::numbers::{self, NumberKind};
 use crate::source::{Cursor, Source, Span};
 use crate::strings::StringPrefix;
 use crate::token::{Token, TokenKind};
@@ -32,6 +32,8 @@ pub struct Lexer<'text> {
     interpolations: Vec<Interpolation>,
     pending: VecDeque<Token>,
     diagnostics: Vec<Diagnostic>,
+    /// Errors in literal values, which CPython finds after its tokenizer's (DIA-14).
+    literal_errors: Vec<Diagnostic>,
     at_line_start: bool,
     line_has_tokens: bool,
     finished: bool,
@@ -48,6 +50,7 @@ impl<'text> Lexer<'text> {
             interpolations: Vec::new(),
             pending: VecDeque::new(),
             diagnostics: Vec::new(),
+            literal_errors: Vec::new(),
             at_line_start: true,
             line_has_tokens: false,
             finished: false,
@@ -55,6 +58,10 @@ impl<'text> Lexer<'text> {
     }
 
     /// Returns the diagnostics of the tokens read so far, in the order they were found.
+    ///
+    /// An error in a literal's value, such as a decimal integer of too many digits, is
+    /// added at the end of the input, after every other error, as CPython finds it after
+    /// the errors of its tokenizer (DIA-14).
     #[must_use]
     pub fn diagnostics(&self) -> &[Diagnostic] {
         &self.diagnostics
@@ -117,12 +124,28 @@ impl<'text> Lexer<'text> {
         } else if character.is_ascii_digit()
             || (character == '.' && self.cursor.second().is_ascii_digit())
         {
-            let kind = numbers::scan(&mut self.cursor, &mut self.diagnostics);
-            self.push(TokenKind::Number(kind), self.cursor.span_from(start));
+            self.number(start);
         } else if matches!(character, '\'' | '"') {
             self.string(start, StringPrefix::default());
         } else {
             self.operator_or_unknown(start);
+        }
+    }
+
+    /// Reads a numeric literal, and refuses a decimal integer of more digits than CPython
+    /// converts (NUM-04), which only a literal that long can hold.
+    fn number(&mut self, start: u32) {
+        let found = self.diagnostics.len();
+        let kind = numbers::scan(&mut self.cursor, &mut self.diagnostics);
+        let span = self.cursor.span_from(start);
+        self.push(TokenKind::Number(kind), span);
+        let malformed = self.diagnostics[found..]
+            .iter()
+            .any(|diagnostic| diagnostic.severity() == Severity::Error);
+        if kind == NumberKind::Integer && span.len() > MAX_DECIMAL_DIGITS && !malformed {
+            let (_, errors) =
+                numbers::decode_number(self.cursor.text_from(start), start).into_parts();
+            self.literal_errors.extend(errors);
         }
     }
 

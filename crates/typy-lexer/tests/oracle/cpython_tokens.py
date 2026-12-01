@@ -5,7 +5,9 @@ Usage: cpython_tokens.py PATH...
 Each PATH is a file or a directory searched for `*.py` files. For each file one line
 holds its path and either the reason it was skipped, or whether CPython parses it
 (`parses`, and the `error` it raises) and the tokens `tokenize` gives (`tokens`, a list
-of [type, start, end] with byte offsets, or `tokenize_error`).
+of [type, start, end] with byte offsets, or `tokenize_error`), with the value of each
+number (`numbers`, a list of [start, value]). A value is ["integer", decimal digits],
+or ["float", bits] or ["imaginary", bits], the bits of the IEEE double as an integer.
 
 The tokens are put in the lexer's terms (ADR-0002): byte offsets instead of line and
 column; the newline CPython adds at the end of the input, and the tokens after it, at
@@ -20,6 +22,7 @@ import ast
 import io
 import json
 import pathlib
+import struct
 import sys
 import tokenize
 import warnings
@@ -84,8 +87,30 @@ def byte_offsets(text: str) -> tuple[list[str], list[int]]:
     return lines, starts
 
 
-def cpython_tokens(text: str, bom: int) -> list[list[object]]:
-    """Returns the normalized tokens of `text`."""
+def bits(value: float) -> int:
+    """Returns the IEEE double `value` as the integer its 64 bits make."""
+    return int(struct.unpack("<Q", struct.pack("<d", value))[0])
+
+
+def number_value(text: str) -> list[object] | None:
+    """Returns the value of the numeric literal `text`, exactly, or None if it has none.
+
+    A file that tokenizes need not compile: `tokenize` gives `0777` as a number, which
+    has no value.
+    """
+    try:
+        value = ast.literal_eval(text)
+    except (SyntaxError, ValueError):
+        return None
+    if isinstance(value, int):
+        return ["integer", str(value)]
+    if isinstance(value, float):
+        return ["float", bits(value)]
+    return ["imaginary", bits(value.imag)]
+
+
+def cpython_tokens(text: str, bom: int) -> tuple[list[list[object]], list[list[object]]]:
+    """Returns the normalized tokens of `text`, and the value of each number."""
     lines, starts = byte_offsets(text)
     end_of_text = len(text.encode("utf-8"))
 
@@ -96,6 +121,7 @@ def cpython_tokens(text: str, bom: int) -> list[list[object]]:
         return min(starts[row - 1] + len(line[:column].encode("utf-8")), end_of_text)
 
     raw = []
+    numbers: list[list[object]] = []
     for token in tokenize.generate_tokens(io.StringIO(text).readline):
         name = tokenize.tok_name[token.type]
         if name in {"NEWLINE", "NL"} and token.string == "":
@@ -103,6 +129,8 @@ def cpython_tokens(text: str, bom: int) -> list[list[object]]:
         else:
             start, end = offset(*token.start), offset(*token.end)
         raw.append([name, start + bom, end + bom])
+        if name == "NUMBER":
+            numbers.append([start + bom, number_value(token.string)])
 
     merged: list[list[object]] = []
     index = 0
@@ -119,7 +147,7 @@ def cpython_tokens(text: str, bom: int) -> list[list[object]]:
             end = raw[index][1]
         if start != end:
             merged.append([name, start, end])
-    return merged
+    return merged, numbers
 
 
 def describe(path: pathlib.Path) -> dict[str, object]:
@@ -139,7 +167,7 @@ def describe(path: pathlib.Path) -> dict[str, object]:
         text = text[1:]
         bom = len(BYTE_ORDER_MARK.encode("utf-8"))
     try:
-        result["tokens"] = cpython_tokens(text, bom)
+        result["tokens"], result["numbers"] = cpython_tokens(text, bom)
     except (SyntaxError, tokenize.TokenError) as error:
         result["tokenize_error"] = str(error)
     return result
@@ -151,6 +179,8 @@ def main() -> int:
         print(__doc__, file=sys.stderr)
         return 2
     sys.setrecursionlimit(10_000)
+    # An integer literal past 4300 digits cannot compile, so writing any value is safe.
+    sys.set_int_max_str_digits(0)
     for path in python_files(sys.argv[1:]):
         print(json.dumps(describe(path)), flush=False)
     return 0

@@ -62,7 +62,13 @@ fn place(text: &str, diagnostic: &Diagnostic, expected: [i32; 4]) -> [i32; 4] {
         (number(position.line), number(position.column) + 1)
     };
     let (line, column) = counted(diagnostic.span().start());
-    let [_, _, expected_end_line, expected_end_column] = expected;
+    let [_, expected_column, expected_end_line, expected_end_column] = expected;
+    // CPython gives some errors, such as a decimal literal too long, an offset of 0: no column.
+    let column = if expected_column <= 0 {
+        expected_column
+    } else {
+        column
+    };
     if (expected_end_line, expected_end_column) <= (line, column) || expected_end_column <= 0 {
         return [line, column, expected_end_line, expected_end_column];
     }

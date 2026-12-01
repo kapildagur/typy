@@ -22,3 +22,6 @@ Added
 - ``SoftKeyword`` tells whether a name is ``match``, ``case``, ``_``, ``type`` or
   ``lazy``.
 - ``LineIndex`` gives the line, and the column in characters, of an offset.
+- ``decode_number`` gives the value of a numeric literal: an ``Integer`` of any
+  size, a float rounded as CPython rounds it, or an imaginary number. A decimal
+  integer literal of more than 4300 digits is refused with CPython's message.

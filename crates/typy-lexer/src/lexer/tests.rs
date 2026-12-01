@@ -511,3 +511,44 @@ fn a_backslash_that_joins_no_lines_after_indentation_is_its_own_token() {
         [DiagnosticKind::UnexpectedCharacterAfterLineContinuation]
     );
 }
+
+#[test]
+fn a_decimal_literal_too_long_to_convert_is_refused_after_the_other_errors() {
+    let long = "1".repeat(4301);
+    let text = format!("x = {long}\ny = 0x\n");
+    let (tokens, diagnostics) = lexed(&text);
+    assert_eq!(
+        tokens[2],
+        (TokenKind::Number(NumberKind::Integer), long.as_str())
+    );
+    assert_eq!(
+        diagnostics,
+        [
+            DiagnosticKind::InvalidLiteral(LiteralForm::Hexadecimal),
+            DiagnosticKind::IntegerTooLong { digits: 4301 }
+        ]
+    );
+}
+
+#[test]
+fn a_long_literal_is_refused_only_when_it_is_a_well_formed_decimal_integer() {
+    let digits = "1".repeat(4301);
+    for (text, expected) in [
+        (
+            format!("{digits}_\n"),
+            vec![DiagnosticKind::InvalidLiteral(LiteralForm::Decimal)],
+        ),
+        (format!("0x{digits}\n"), vec![]),
+        (format!("{digits}.5\n"), vec![]),
+        (
+            format!("x = {digits}if y else 2\n"),
+            vec![
+                DiagnosticKind::LiteralFollowedByKeyword(LiteralForm::Decimal),
+                DiagnosticKind::IntegerTooLong { digits: 4301 },
+            ],
+        ),
+    ] {
+        let (_, diagnostics) = lexed(&text);
+        assert_eq!(diagnostics, expected, "{}", text.len());
+    }
+}
