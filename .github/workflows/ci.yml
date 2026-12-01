@@ -75,4 +75,4 @@ jobs:
         with:
           persist-credentials: false
       - uses: ./.github/actions/setup
-      - run: make docs docs-internal
+      - run: make diagrams-check docs docs-internal

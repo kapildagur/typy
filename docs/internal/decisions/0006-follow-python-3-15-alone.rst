@@ -4,7 +4,7 @@ ADR-0006: Follow Python 3.15 alone
 Status
 ------
 
-Accepted
+Superseded by ADR-0013
 
 Date
 ----

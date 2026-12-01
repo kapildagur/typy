@@ -7,7 +7,7 @@ Architecture decision records
    * - Document
      - Architecture decision records
    * - Version
-     - 0.2
+     - 0.3
    * - Status
      - Draft
    * - Owner
@@ -48,7 +48,7 @@ accepted record is not rewritten; a later record supersedes it.
      - 2026-11-30
    * - :doc:`ADR-0006 <0006-follow-python-3-15-alone>`
      - Follow Python 3.15 alone
-     - Accepted
+     - Superseded by ADR-0013
      - 2026-11-30
    * - :doc:`ADR-0007 <0007-run-ci-on-the-runner-without-the-development-image>`
      - Run CI on the runner without the development image
@@ -64,6 +64,26 @@ accepted record is not rewritten; a later record supersedes it.
      - 2026-12-01
    * - :doc:`ADR-0010 <0010-build-a-minimal-development-image-from-this-repository>`
      - Build a minimal development image from this repository
+     - Accepted
+     - 2026-12-01
+   * - :doc:`ADR-0011 <0011-build-the-compiler-as-the-phases-of-a-compiler-one-crate-each>`
+     - Build the compiler as the phases of a compiler, one crate each
+     - Accepted
+     - 2026-12-01
+   * - :doc:`ADR-0012 <0012-accept-the-whole-language-and-refuse-what-cannot-be-typed>`
+     - Accept the whole language and refuse what cannot be typed
+     - Accepted
+     - 2026-12-01
+   * - :doc:`ADR-0013 <0013-follow-python-3-15-and-every-later-version>`
+     - Follow Python 3.15 and every later version
+     - Accepted
+     - 2026-12-01
+   * - :doc:`ADR-0014 <0014-run-programs-on-one-thread-until-1-0>`
+     - Run programs on one thread until 1.0
+     - Accepted
+     - 2026-12-01
+   * - :doc:`ADR-0015 <0015-accept-an-int-where-a-float-is-declared>`
+     - Accept an int where a float is declared
      - Accepted
      - 2026-12-01
 

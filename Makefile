@@ -9,7 +9,7 @@ DOCS_VENV := $(TOP)/.cache/docs-venv
 SPHINX := $(DOCS_VENV)/bin/sphinx-build -W --keep-going -n -q
 
 .PHONY: shell fmt fmt-check lint type build test test-int test-all bench coverage tables-check \
-	docs-env docs docs-internal docs-lint ascii-check layout-check check hooks clean
+	docs-env docs docs-internal docs-lint diagrams diagrams-check ascii-check layout-check check hooks clean
 
 shell: dev ## Open a shell in the dev service
 	$(COMPOSE) exec dev bash
@@ -66,6 +66,21 @@ docs-lint: docs-env ## Check every reStructuredText file without building the si
 		"$$file" /dev/null || exit 1; done'
 	@$(EXEC) $(PYTHON) make/check-readme-example.py README.rst crates/typy-lexer/examples/quick_start.rs
 
+DIAGRAMS := $(wildcard docs/internal/diagrams/*-*.puml)
+PLANTUML := docker run --rm --network none --user $(USER_ID):$(GROUP_ID) -v $(ROOT):/work \
+	-w /work $(PLANTUML_IMAGE) -tsvg -nometadata
+
+diagrams: ## Render every PlantUML source to the SVG beside it, with the pinned image
+	@$(PLANTUML) $(DIAGRAMS)
+
+diagrams-check: ## Fail when a committed SVG differs from what its source renders
+	@rm -rf build/diagrams && mkdir -p build/diagrams
+	@$(PLANTUML) -o /work/build/diagrams $(DIAGRAMS)
+	@for svg in build/diagrams/*.svg; do \
+		cmp -s "$$svg" "docs/internal/diagrams/$$(basename $$svg)" \
+			|| { echo "$$(basename $$svg) differs from its source; run make diagrams" >&2; exit 1; }; \
+	done
+
 ascii-check: ## Fail on non-ASCII text in documents, scripts and settings
 	@! grep -rnP '[^\x00-\x7F]' --include='*.rst' --include='*.py' --include='*.toml' \
 		--include='*.yaml' --include='*.yml' --include='*.json' --include='*.sh' --include='*.mk' --include='Makefile' \
@@ -75,7 +90,7 @@ ascii-check: ## Fail on non-ASCII text in documents, scripts and settings
 layout-check: ## Fail when a module or a folder is larger than make/layout.toml allows
 	@$(EXEC) $(PYTHON) make/check-layout.py make/layout.toml
 
-check: fmt-check lint layout-check docs-lint ascii-check ## Run the gate of a commit
+check: fmt-check lint layout-check docs-lint diagrams-check ascii-check ## Run the gate of a commit
 	@$(call in_each_crate,check)
 
 hooks: ## Use the hooks in .githooks for this clone

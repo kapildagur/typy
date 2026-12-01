@@ -1,0 +1,64 @@
+@startuml component-crates
+!include style.puml
+skinparam componentStyle rectangle
+skinparam linetype ortho
+title Crates of TyPy, in the order of the phases
+
+package "Front end: analysis" {
+  [typy-lexer] as lexer
+  [typy-parser] as parser
+  [typy-source] as source
+  [typy-resolve] as resolve
+  [typy-types] as types
+  [typy-stdlib] as stdlib
+  [typy-check] as check
+}
+
+package "Middle: intermediate code" {
+  [typy-ir] as ir
+  [typy-lower] as lower
+  [typy-optimize] as optimize
+}
+
+package "Back end: synthesis" {
+  [typy-runtime] as runtime
+  [typy-codegen] as codegen
+  [typy-build] as build
+}
+
+package "Around the phases" {
+  [typy-diagnostics] as diagnostics
+  [typy-bind] as bind
+  [typy-driver] as driver
+  [typy-cli] as cli
+  [typy-conformance] as conformance
+}
+
+' Each arrow points from a crate to one it depends on; the earlier phase is drawn above.
+lexer <-- parser
+parser <-- source
+source <-- resolve
+resolve <-- check
+types <-- check
+stdlib <-- check
+check <-- lower
+ir <-- lower
+ir <-- optimize
+ir <-- codegen
+codegen <-- build
+runtime <.. build
+build <-- driver
+optimize <-- driver
+lower <-- driver
+driver <-- cli
+bind <-- cli
+driver <-- conformance
+
+legend bottom left
+  An arrow points from a crate to a crate it depends on.
+  The dashed arrow: typy-build links the archive built from
+  typy-runtime, and does not depend on the crate.
+  Every compiler crate may depend on typy-diagnostics;
+  typy-runtime depends on nothing but core.
+endlegend
+@enduml

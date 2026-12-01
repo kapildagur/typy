@@ -7,7 +7,7 @@ TyPy engineering documents
    * - Document
      - Index of the engineering documents
    * - Version
-     - 0.2
+     - 0.4
    * - Status
      - Draft
    * - Owner
@@ -21,30 +21,44 @@ the folder above this one. Each document builds on the one before it.
 
 .. list-table::
    :header-rows: 1
-   :widths: 10 50 15 25
+   :widths: 10 40 15 35
 
    * - Order
      - Document
      - Status
      - Holds
    * - 1
-     - :doc:`requirements`
+     - :doc:`requirements/index`
      - Draft
-     - What the lexer shall do, release by release
+     - What TyPy shall do, release by release
    * - 2
+     - :doc:`architecture`
+     - Draft
+     - The phases, the crates, their rules, and how the requirements are met
+   * - 3
      - :doc:`decisions/index`
      - Draft
      - One decision a record, with the options weighed
-   * - 3
+   * - 4
      - :doc:`design`
      - Draft
-     - Modules, types, the lexer's states, and how each requirement is tested
+     - Each crate's modules, types and states, and how each requirement is tested
 
-The documents hold no diagrams yet; the lexer's states are a table in the design.
+.. list-table::
+   :header-rows: 1
+   :widths: 35 25 40
+
+   * - Diagram
+     - UML type
+     - Used by
+   * - ``diagrams/component-crates.puml``
+     - Component diagram
+     - :doc:`architecture`, section 4.2
 
 .. toctree::
    :hidden:
 
-   requirements
+   requirements/index
+   architecture
    decisions/index
    design

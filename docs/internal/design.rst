@@ -19,9 +19,10 @@ Detailed design of the lexer
 --------------------
 
 This document describes how the crate ``typy-lexer`` meets the
-:doc:`requirements` under the :doc:`decisions <decisions/index>`: its modules, its
-types, the states of the lexer, what it does after each error, and how each
-requirement is tested. The names here are the names in the code.
+:doc:`requirements <requirements/index>` under the
+:doc:`decisions <decisions/index>`: its modules, its types, the states of the lexer,
+what it does after each error, and how each requirement is tested. The names here are
+the names in the code.
 
 2. Package layout
 -----------------

@@ -10,6 +10,7 @@ COMPOSE := docker compose -f $(ROOT)/docker/dev/compose.yaml
 # CI installs them from here.
 RUST_IMAGE := rust:1.99.1-slim-trixie@sha256:f6c4a35d21dbb3c89d7a8d056c193e94fc09037f2b58dd858b09c39a47dd02d7
 UV_IMAGE := ghcr.io/astral-sh/uv:0.13.7@sha256:96f40d3904aad8d0bd010539001d36c8e2188b981e1334471a90c4a1d93bb490
+PLANTUML_IMAGE := plantuml/plantuml:1.2026.8@sha256:d08610df482510844382caa4e016ba2bf7e3231f630f02ee12f250f3416c62b1
 NIGHTLY := nightly-2026-11-05
 PYTHON_VERSION := 3.15.2
 UV_VERSION := 0.13.7

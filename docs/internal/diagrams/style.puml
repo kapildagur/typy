@@ -1,0 +1,13 @@
+' The shared style of TyPy's diagrams: plain shapes, one font, no shadows, and a white
+' background of their own, so every diagram reads alike in the light and dark themes.
+skinparam shadowing false
+skinparam defaultFontName "DejaVu Sans"
+skinparam defaultFontSize 13
+skinparam backgroundColor #FFFFFF
+skinparam ArrowColor #555555
+skinparam ComponentBorderColor #555555
+skinparam ComponentBackgroundColor #F4F6F8
+skinparam PackageBorderColor #8A939C
+skinparam PackageBackgroundColor #FFFFFF
+skinparam NoteBorderColor #8A939C
+skinparam NoteBackgroundColor #FFFBEA
