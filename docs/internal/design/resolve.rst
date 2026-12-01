@@ -1,0 +1,408 @@
+Detailed design of the resolver
+===============================
+
+.. list-table::
+   :widths: 25 75
+
+   * - Document
+     - Detailed design of the resolver
+   * - Version
+     - 0.1
+   * - Status
+     - Draft
+   * - Owner
+     - TyPy contributors
+   * - Last updated
+     - 2026-12-01
+
+1. Purpose and scope
+--------------------
+
+This document describes how the crate ``typy-resolve`` meets the requirements of names
+and scopes, RES-01 to RES-06, in release 0.4, under :doc:`ADR-0030
+<../decisions/0030-port-cpythons-symbol-table-into-the-resolve-crate>`, :doc:`ADR-0031
+<../decisions/0031-check-the-code-generators-errors-in-the-resolve-crate>`,
+:doc:`ADR-0032 <../decisions/0032-read-a-load-of-debug-as-a-constant-before-the-symbol-table>`
+and :doc:`ADR-0033 <../decisions/0033-report-the-errors-after-parsing-as-the-parsers-syntax-error>`.
+It builds on the :doc:`parser's design <parser>`, whose tree it reads. Given a module
+the parser accepted, the crate gives CPython's symbol table of it, or the first error
+CPython's compiler raises after parsing. Its behaviour is that of CPython 3.15.2's
+``symtable.c`` and of the checks of ``codegen.c`` and ``compile.c``; the names here are
+the names in the code.
+
+The module graph of a project, which follows imports from module to module, is planned
+with modules and packages in 0.7 (MOD-01 onward); this crate reads one module.
+
+2. Package layout
+-----------------
+
+.. list-table::
+   :header-rows: 1
+   :widths: 30 70
+
+   * - Path
+     - Holds
+   * - ``src/table.rs``, ``src/table/``
+     - ``SymbolTable``, ``Table``, ``TableKind``, ``Symbol``, ``Flags`` and ``Scope``,
+       and the facts of a block the passes share
+   * - ``src/mangle.rs``
+     - Private name mangling (RES-03), ``_Py_Mangle`` and ``_Py_MaybeMangle``
+   * - ``src/visit.rs``, ``src/visit/``
+     - The first pass: one module each for statements, expressions, comprehensions,
+       annotations, type parameters and imports, and the errors the pass raises
+   * - ``src/analyze.rs``, ``src/analyze/``
+     - The second pass: ``analyze_block``, ``analyze_name``, ``inline_comprehension``,
+       ``analyze_cells``, ``drop_class_free`` and ``update_symbols``
+   * - ``src/checks.rs``, ``src/checks/``
+     - The third pass, the checks of the code generator: the stack of open blocks,
+       statements, expressions, patterns, and the folding of constants patterns need
+   * - ``src/resolve.rs``
+     - ``resolve_module``: the three passes and the error they give
+   * - ``src/lib.rs``
+     - The public API of section 3
+   * - ``tests/oracle.rs``, ``tests/oracle/``
+     - The oracle tests: ``cpython_symtable.py`` dumps CPython's tables,
+       ``cpython_compile.py`` gives ``compile()``'s errors, and ``cases/`` holds the
+       sources CPython's ``Lib`` does not reach
+   * - ``tests/errors.rs``, ``tests/support/error_cases/``
+     - The table of errors after parsing, one case for each message and each place
+   * - ``benches/throughput.rs``
+     - The benchmark of the speed OI-18 settles
+   * - ``fuzz/``
+     - A fuzz target: no parsed module makes the crate panic
+
+``typy-resolve`` depends on ``typy-lexer`` and ``typy-parser``. ``make/layout.toml``
+lists its layers, which ``make layout-check`` enforces:
+
+.. list-table::
+   :header-rows: 1
+   :widths: 25 75
+
+   * - Module
+     - May use
+   * - ``table``, ``mangle``
+     - No other module of the crate
+   * - ``visit``
+     - ``table`` and ``mangle``: the first pass records facts in the tables
+   * - ``analyze``
+     - ``table``: the second pass reads and completes them
+   * - ``checks``
+     - ``table``: the third pass reads the scopes, as the code generator does
+   * - ``resolve``
+     - Every other module: it runs the passes in order
+
+3. Public API
+-------------
+
+.. list-table::
+   :header-rows: 1
+   :widths: 30 70
+
+   * - Name
+     - What it is
+   * - ``resolve_module(module)``
+     - The ``SymbolTable`` of a ``ModModule``, or the first ``SyntaxError`` CPython's
+       compiler raises for it after parsing
+   * - ``SymbolTable``
+     - The tables of a module: ``module()`` gives the module's table, named ``top``
+   * - ``Table``
+     - One block: its ``kind()``, ``name()``, ``start()``, the offset CPython takes
+       its line from, ``is_nested()``, its ``parameters()`` in order, its
+       ``symbols()``, ``symbol(name)``, and its ``children()`` in CPython's order
+   * - ``TableKind``
+     - ``Module``, ``Class``, ``Function``, ``Annotation``, ``TypeAlias``,
+       ``TypeParameters`` or ``TypeVariable``; non-exhaustive
+   * - ``Symbol``
+     - A name as the table holds it, mangled, with its ``flags()`` and its ``scope()``
+   * - ``Flags``
+     - The facts of a name: ``DEF_GLOBAL``, ``DEF_LOCAL``, ``DEF_PARAM``,
+       ``DEF_NONLOCAL``, ``USE``, ``DEF_FREE_CLASS``, ``DEF_IMPORT``, ``DEF_ANNOT``,
+       ``DEF_COMP_ITER``, ``DEF_TYPE_PARAM`` and ``DEF_COMP_CELL``, CPython's names
+   * - ``Scope``
+     - ``Local``, ``GlobalExplicit``, ``GlobalImplicit``, ``Free`` or ``Cell``;
+       non-exhaustive
+
+An error is ``typy_parser::SyntaxError`` (ADR-0033), whose ``ErrorClass`` gains
+``UnicodeEncodeError`` for a docstring that holds a lone surrogate. Its span is the
+bytes of the node CPython places it at.
+
+4. The symbol table
+-------------------
+
+A table is a block of CPython's: the module, a class body, a function, a lambda, a
+comprehension or a generator expression, an annotation scope, the value of a ``type``
+statement, the type parameter list of a generic definition, or one bound, constraint
+tuple or default of a type parameter.
+
+.. list-table::
+   :header-rows: 1
+   :widths: 25 75
+
+   * - Construct
+     - Tables, in the order they are entered
+   * - ``def f(...)``
+     - ``Annotation`` named ``__annotate__``, even without annotations, then
+       ``Function`` ``f``
+   * - ``def f[T](...)``
+     - ``TypeParameters`` ``f``, holding the ``TypeVariable`` tables, the
+       ``Annotation`` and the ``Function``
+   * - ``lambda``
+     - ``Function`` ``<lambda>``, with no annotation table
+   * - ``class C``, ``class C[T]``
+     - ``Class`` ``C``; for a generic class, ``TypeParameters`` ``C`` around its
+       ``TypeVariable`` tables, its bases and keywords, and the ``Class``
+   * - ``type A = v``, ``type A[T] = v``
+     - ``TypeAlias`` ``A``, inside ``TypeParameters`` ``A`` when generic
+   * - ``x: A`` in a module or a class
+     - one ``Annotation`` table per block, created by the first such statement
+   * - a comprehension, a generator expression
+     - ``Function`` ``<listcomp>``, ``<setcomp>``, ``<dictcomp>`` or ``<genexpr>``
+
+Every block but the module and a class is function-like: its names are visible to
+the blocks inside it, and its cells are found. A table's children are in the order the
+first pass enters them, which is neither source nor evaluation order: a ``def``'s
+defaults before its decorators, a dict display's keys before its values, a dict
+comprehension's value before its key, ``a if t else b`` as ``t``, ``a``, ``b``.
+
+Each symbol carries ``Flags``, the facts the first pass records, and a ``Scope``, which
+the second pass decides. There is no class scope: a name bound in a class body is
+``Local`` in the class's table, and what a class lets its methods see is the
+analysis's. The table also holds the names CPython adds:
+
+.. list-table::
+   :header-rows: 1
+   :widths: 30 70
+
+   * - Name
+     - When
+   * - ``.0``
+     - the iterator parameter of a comprehension or a generator expression
+   * - ``.format``
+     - the parameter of an annotation, type alias or type variable table
+   * - ``.type_params``, ``.generic_base``, ``__type_params__``
+     - a generic class
+   * - ``.defaults``, ``.kwdefaults``
+     - a generic function; the second only with a keyword-only default
+   * - ``__classdict__``
+     - a block that can see a class: its annotation and type scopes, and every
+       method's annotation table
+   * - ``__class__``
+     - any function-like block that loads ``super``
+   * - ``__conditional_annotations__``
+     - a module with an annotated assignment, a class with one inside ``if``,
+       ``for``, ``while``, ``try``, ``with`` or ``match``
+
+``from __future__ import annotations`` leaves the annotation tables out of the tree,
+as CPython builds them but never attaches them.
+
+5. The first pass
+-----------------
+
+``visit`` walks the module in ``symtable.c``'s order and records, for each name of
+each block, its flags: ``DEF_LOCAL`` for a store or a deletion, ``USE`` for a load,
+``DEF_PARAM`` for a parameter, ``DEF_GLOBAL`` and ``DEF_NONLOCAL`` for the
+declarations, ``DEF_IMPORT``, ``DEF_ANNOT``, ``DEF_COMP_ITER`` and
+``DEF_TYPE_PARAM``. It mangles each name first (section 6). It reads a load of
+``__debug__`` as the constant CPython's preprocessing makes of it, and records nothing
+(ADR-0032). Rules that are easy to miss:
+
+- ``x += 1`` records ``DEF_LOCAL`` and no ``USE``; ``del x`` binds ``x``; ``x: int``
+  without a value makes ``x`` local.
+- ``global x`` anywhere sets ``DEF_GLOBAL`` on ``x`` in the module's table too.
+- A walrus in a comprehension binds its target in the nearest enclosing block that is
+  not a comprehension, passing over annotation scopes: in a function it is
+  ``DEF_LOCAL`` there and ``DEF_NONLOCAL`` in the comprehension, at module level
+  ``DEF_GLOBAL`` in both.
+- An annotation of a variable in a function body is never evaluated, so its names are
+  not recorded, but a lambda or a comprehension inside it opens a table that records
+  its own.
+- Loading ``super`` adds a use of ``__class__``.
+
+The pass raises the errors CPython's first pass raises, at the first offending node in
+its walking order: a duplicate parameter or type parameter, a ``global`` or
+``nonlocal`` after a use, an assignment, an annotation or a parameter of the name, a
+store or deletion of ``__debug__``, a late ``from __future__`` import, a lazy import
+inside a function, a class or a ``try``, ``import *`` outside the module, the walrus
+errors of comprehensions, ``yield``, ``await`` and the walrus in annotation and type
+scopes, ``yield`` in a comprehension, ``await``, ``async with``, ``async for`` and
+asynchronous comprehensions outside an async function, and ``__classdict__`` as a type
+parameter.
+
+6. Mangling
+-----------
+
+Inside a class, and every block nested in it until another class, a name that starts
+with ``__`` becomes ``_`` and the class's name without its leading underscores and the
+name. A name that ends with ``__`` or holds a dot is kept, and so is every name of a
+class named only with underscores. In the type parameter table of a generic class
+only the type parameters are mangled, so a generic class's bases are read as a plain
+class's are. Mangling applies to every name a table records, attributes, the module of
+``import __m``, which imports ``_C__m``, and the member of ``from m import __f``; it does
+not apply to keyword arguments, to the ``__name__`` of a ``def`` or a ``class``, or to
+string contents.
+
+7. The second pass
+------------------
+
+``analyze`` resolves every symbol's scope as ``symtable.c``'s ``analyze_block`` does:
+from the module down, each block with the names bound in the function-like blocks
+around it, the names declared global, and the type parameters, each copied for each
+child so siblings do not see one another's changes. ``analyze_name`` gives the first
+of:
+
+1. ``DEF_GLOBAL``: ``GlobalExplicit``.
+2. ``DEF_NONLOCAL``: ``Free``, once a function-like block around binds the name.
+3. A binding (``DEF_LOCAL``, ``DEF_PARAM`` or ``DEF_IMPORT``): ``Local``.
+4. In a block that can see a class, a name the class binds: ``GlobalImplicit``, or
+   ``GlobalExplicit`` when the class declares it global.
+5. A name a block around binds: ``Free``.
+6. Otherwise ``GlobalImplicit``.
+
+The children are analysed in order. A list, set or dict comprehension is then inlined
+into its parent, unless the parent can see a class: its table leaves the tree, its
+children take its place, and its names join the parent's, its iteration variables as
+``DEF_LOCAL|DEF_COMP_ITER``, its cells as ``Cell`` with ``DEF_COMP_CELL``. Inlining one
+child before analysing the next is what CPython does, and a later child's scopes depend
+on it. A function-like block then turns each of its locals that a child reads into a
+``Cell``. A class drops ``__class__``, ``__classdict__`` and
+``__conditional_annotations__`` from what it passes up, and records that it needs
+them. A block that only passes a free name through to a child records it as ``Free``
+with no flags.
+
+The pass raises the four errors of ``analyze_name``, each at the first ``global`` or
+``nonlocal`` statement of the name in its block: a name both ``nonlocal`` and
+``global``, ``nonlocal`` at module level, a ``nonlocal`` no block around binds, and a
+``nonlocal`` of a type parameter. A block's names are taken in the order each was first
+seen, so the error is that of the first name seen, not of the first declaration.
+
+8. The checks of the code generator
+-----------------------------------
+
+``checks`` walks the module as ``codegen.c`` compiles it (ADR-0031): decorators,
+defaults and type parameters of a ``def`` before its annotations and its body; a class
+body before its bases and keywords; a value before its targets; a ``for``'s iterable
+before its target; the annotations of a module or a class after its body; a call's
+repeated keywords before its callee. It keeps the stack of blocks ``codegen.c`` keeps,
+each loop, ``try``, handler, ``finally``, ``with`` item and ``except*``, and walks a
+``finally`` body again each time a ``return``, a ``break`` or a ``continue`` leaves
+through it, as CPython compiles it again there. It does not walk what CPython never
+compiles: a variable's annotation in a function, the annotation of an attribute or a
+subscript, every annotation under ``from __future__ import annotations``.
+
+It raises, at CPython's default optimisation level:
+
+- ``return``, ``yield`` and ``yield from`` outside a function, ``return`` with a value
+  in an async generator, ``yield from`` in an async function;
+- ``break`` outside a loop, ``continue`` not properly in a loop, and ``break``,
+  ``continue`` or ``return`` leaving an ``except*`` handler;
+- ``default 'except:' must be last``;
+- a starred target alone, a starred expression where one is compiled alone, two
+  starred targets in one list, and too many targets before a star;
+- a repeated keyword argument;
+- a type parameter without a default after one with a default;
+- the rules of patterns: a name bound twice, alternatives that bind different names,
+  a capture or a wildcard that makes later patterns unreachable, a repeated attribute
+  of a class pattern, two stars in a sequence pattern, a duplicate key of a mapping
+  pattern, and keys or values that are no literal or attribute;
+- a 22nd block open at once in one code unit;
+- a docstring holding a lone surrogate, as ``UnicodeEncodeError`` with no place.
+
+A mapping pattern's keys are compared after CPython's folding, so ``-0`` and ``0``,
+``1`` and ``1.0``, and ``'ab'`` and ``'a' 'b'`` are the same key, by Python's equality.
+
+9. Errors
+---------
+
+``resolve_module`` runs the three passes in order and returns the first error of the
+first pass that raises one, whatever their lines (RES-06): an error of the first pass
+on the last line wins over an error of the second pass on line 2, which wins over an
+error of the checks on line 1. Each pass stops at its first error.
+
+An error is placed at one node, its start and its end, as CPython places it. CPython
+counts these offsets in UTF-8 bytes, where it counts the parser's in characters: the
+tests convert a span by the pass that raised it. ``'break', 'continue' and 'return'
+cannot appear in an except* block`` has no place when the unwinding first passes a
+``with`` or a ``try`` body with a ``finally``, as CPython gives it none.
+
+CPython's warnings, such as ``is`` with a literal, wait for DIA-11 in 0.7, and so does
+the warning of a ``return`` in a ``finally`` block. A source CPython refuses only because
+its own stack overflows is out of scope.
+
+10. Verification
+----------------
+
+.. list-table::
+   :header-rows: 1
+   :widths: 20 35 45
+
+   * - Level
+     - Where
+     - What it proves
+   * - Unit
+     - ``src/**/tests.rs``
+     - Mangling, each rule of the first pass, the analysis and inlining, the stack of
+       blocks, the folding of constants
+   * - Error table
+     - ``tests/errors.rs``, ``tests/support/error_cases/``
+     - Each of the 449 sources of the research gets CPython's class, message and place,
+       and the sources with several errors get CPython's first
+   * - Oracle
+     - ``tests/oracle.rs``
+     - The tables of every committed case and of every file of CPython's ``Lib`` dump
+       as CPython's ``symtable`` module's do; every file and snippet ``ast.parse``
+       accepts gets ``compile()``'s error or none; the error table is what CPython
+       reports
+   * - Fuzz
+     - ``fuzz/fuzz_targets/resolve.rs``
+     - No module the parser accepts makes the crate panic
+   * - Benchmark
+     - ``benches/throughput.rs``
+     - The speed OI-18 sets
+
+The table oracle dumps one line for each table, its kind, name, line, whether it is
+nested and its parameters, and one for each symbol, its name, scope and flags, sorted
+by name, as CPython's ``set`` order of some names changes from run to run. It reads the
+flag word from the ``symtable`` module's private ``_table``, as no public predicate
+gives ``DEF_GLOBAL``, and drops a ``__debug__`` that is only read (ADR-0032). Over
+CPython's ``Lib`` it compares 168,124 tables and 650,247 symbols. ``cases/`` holds the
+213 sources the research ran, which reach what ``Lib`` does not, such as a comprehension
+that keeps its table in a class's annotation.
+
+.. list-table::
+   :header-rows: 1
+   :widths: 20 80
+
+   * - Requirement
+     - Tests
+   * - RES-01
+     - The table oracle over ``Lib`` and the committed cases
+   * - RES-02
+     - The error table's binding cases, and the error oracle
+   * - RES-03
+     - Mangling's unit tests, and the table oracle, whose names are mangled
+   * - RES-04
+     - The error table's cases of misplaced code, and the error oracle
+   * - RES-05
+     - The error table's other cases, and the error oracle
+   * - RES-06
+     - The error table's cases of several errors, and the error oracle over the
+       snippets
+
+11. Risks
+---------
+
+.. list-table::
+   :header-rows: 1
+   :widths: 40 60
+
+   * - Risk
+     - Answer
+   * - A new CPython changes ``symtable.c`` or ``codegen.c``
+     - The passes keep the C functions' names and order, so a new version is a
+       difference of two C files; the oracles show what changed.
+   * - The order of the checks departs from ``codegen.c`` in a case no test reaches
+     - The error oracle over the snippets of CPython's ``Lib``, 701 refusals, and the
+       449 sources of the research, many with several errors.
+   * - The oracle reads a private attribute of the ``symtable`` module
+     - Its tests check the decoded flags against every public predicate, so a change
+       of the attribute fails at once rather than silently.

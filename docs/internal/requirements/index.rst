@@ -7,7 +7,7 @@ Software requirements specification
    * - Document
      - Software requirements specification
    * - Version
-     - 0.13
+     - 0.14
    * - Status
      - Draft
    * - Owner
@@ -422,6 +422,8 @@ Linux x86_64 and a warm file cache, unless a row says otherwise.
 - Threads, until 1.1 (A-03, LIB-46, ADR-0020).
 - Encoding declarations and encodings other than UTF-8: the caller decodes the file
   (A-01, SRC-05).
+- A source CPython's compiler refuses only because its own stack overflows, with a
+  ``RecursionError`` at a depth that depends on how CPython was built.
 - Interactive input, IPython's escape commands, which are not Python, and
   ``from __future__ import barry_as_FLUFL``, under which ``<>`` is one operator.
 - Names of TyPy's own: no fixed-width integer types, no ``unsafe`` blocks and no
@@ -437,6 +439,8 @@ Linux x86_64 and a warm file cache, unless a row says otherwise.
 
    * - ID
      - Open issue
+   * - OI-18
+     - What throughput does the resolver hold, in MiB of source a second, as NFR-35 sets the parser's? It is settled once the crate's benchmark first measures it, as OI-17 was.
    * - OI-12
      - Which host serves https://typy-lang.org, https://docs.typy-lang.org and https://packages.typy-lang.org, given that GitHub Pages gives one custom domain to a repository, and how are the apt and dnf repositories signed when the project keeps no long-lived key (NFR-30)? It is settled before 1.0, as nothing is published earlier.
 
@@ -528,7 +532,7 @@ benchmark suite, built for release, against the same programs written in C.
    * - 0.4
      - Names and scopes: the symbol table of ``symtable``, and the errors CPython's compiler finds once a module parses.
      - None.
-     - RES-01 to RES-04
+     - RES-01 to RES-06
    * - 0.5
      - The first programs: functions, ``int``, ``float``, ``bool``, ``str`` and ``None``, ``if``, ``while``, ``for`` over ``range``, the operators; ``typy build``, ``run`` and ``check``; the runtime; Linux x86_64.
      - None; the benchmark suite is measured.

@@ -17,9 +17,14 @@ each of its requirements is tested, under the names used in its code.
    * - :doc:`parser`
      - Draft
      - ``typy-parser``: the syntax tree of CPython's ``ast`` module (release 0.3)
+   * - :doc:`resolve`
+     - Draft
+     - ``typy-resolve``: CPython's symbol table, and the errors its compiler finds
+       after parsing (release 0.4)
 
 .. toctree::
    :hidden:
 
    lexer
    parser
+   resolve

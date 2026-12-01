@@ -7,7 +7,7 @@ Architecture decision records
    * - Document
      - Architecture decision records
    * - Version
-     - 0.8
+     - 0.9
    * - Status
      - Draft
    * - Owner
@@ -140,6 +140,22 @@ accepted record is not rewritten; a later record supersedes it.
      - 2026-12-01
    * - :doc:`ADR-0029 <0029-share-each-node-of-the-syntax-tree-behind-an-arc>`
      - Share each node of the syntax tree behind an Arc
+     - Accepted
+     - 2026-12-01
+   * - :doc:`ADR-0030 <0030-port-cpythons-symbol-table-into-the-resolve-crate>`
+     - Port CPython's symbol table into the resolve crate
+     - Accepted
+     - 2026-12-01
+   * - :doc:`ADR-0031 <0031-check-the-code-generators-errors-in-the-resolve-crate>`
+     - Check the code generator's errors in the resolve crate
+     - Accepted
+     - 2026-12-01
+   * - :doc:`ADR-0032 <0032-read-a-load-of-debug-as-a-constant-before-the-symbol-table>`
+     - Read a load of ``__debug__`` as a constant before the symbol table
+     - Accepted
+     - 2026-12-01
+   * - :doc:`ADR-0033 <0033-report-the-errors-after-parsing-as-the-parsers-syntax-error>`
+     - Report the errors after parsing as the parser's SyntaxError
      - Accepted
      - 2026-12-01
 
