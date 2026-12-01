@@ -8,7 +8,7 @@ mod scope;
 mod symbol;
 mod symbol_table;
 
-pub(crate) use block::{Block, BlockId, Blocks, Directive};
+pub(crate) use block::{Block, BlockId, Blocks, Comprehension, Directive};
 pub use flags::Flags;
 pub use kind::TableKind;
 pub use scope::Scope;

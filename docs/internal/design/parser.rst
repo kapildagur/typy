@@ -7,7 +7,7 @@ Detailed design of the parser
    * - Document
      - Detailed design of the parser
    * - Version
-     - 0.8
+     - 0.9
    * - Status
      - Draft
    * - Owner
@@ -139,7 +139,8 @@ layers, which ``make layout-check`` enforces:
        ``MemoryError`` for a source nested deeper than CPython's parser goes; ``UnicodeDecodeError`` for an
        escape CPython's codec refuses in a format spec, which CPython raises there
        instead of a ``SyntaxError``; ``ValueError`` for a name NFKC makes ``None``,
-       ``True`` or ``False``
+       ``True`` or ``False``; ``RecursionError`` for a tree nested deeper than the
+       passes after the parser go, which they report with ``SyntaxError::new``
    * - ``ast``
      - The generated nodes: ``Mod``, ``Stmt``, ``Expr`` and the rest of
        ``Python.asdl``, each with its ``Span``

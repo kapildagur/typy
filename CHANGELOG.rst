@@ -20,6 +20,9 @@ Added
   module: each block's kind, name, parameters, names and inner blocks.
 - ``SyntaxError::new`` is public, so a pass after the parser reports its errors as
   the parser's, with CPython's message, class and place.
+- ``ErrorClass::RecursionError`` is the class of a source nested deeper than the
+  compiler goes after parsing, which CPython reports as ``RecursionError: maximum
+  recursion depth exceeded during compilation``.
 
 0.3.0 - 2026-12-05
 ------------------

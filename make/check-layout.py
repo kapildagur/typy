@@ -32,8 +32,9 @@ def modules(root: pathlib.Path) -> list[pathlib.Path]:
 
 
 def is_test(path: pathlib.Path) -> bool:
-    """Returns whether a module holds tests, which may be longer."""
-    return path.name == "tests.rs" or "tests" in path.parts[2:3]
+    """Returns whether a module holds tests, which may be longer: `tests.rs`, or a file in a
+    folder named `tests`, the crate's own or one inside its `src`."""
+    return path.name == "tests.rs" or "tests" in path.parts[2:-1]
 
 
 def problems(root: pathlib.Path, settings: dict) -> list[str]:

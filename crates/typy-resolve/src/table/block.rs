@@ -19,6 +19,15 @@ use typy_lexer::Span;
 
 use super::{Flags, TableKind};
 
+/// The kind of comprehension a block is, if any.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) enum Comprehension {
+    List,
+    Set,
+    Dict,
+    Generator,
+}
+
 /// The place of a block among the blocks of a module.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub(crate) struct BlockId(usize);
@@ -35,6 +44,10 @@ pub(crate) struct Directive {
 /// method, its names with their flags in the order first seen, its parameters, its
 /// children, its directives, and the state of the walk inside it.
 #[derive(Debug, Clone)]
+#[expect(
+    clippy::struct_excessive_bools,
+    reason = "each is a fact of its own, as CPython keeps each in a bit field of _symtable_entry"
+)]
 pub(crate) struct Block {
     pub(crate) kind: TableKind,
     pub(crate) name: String,
@@ -57,6 +70,34 @@ pub(crate) struct Block {
     pub(crate) comp_iter_target: bool,
     /// How deep the walk is inside the iterable of a comprehension's `for`.
     pub(crate) comp_iter_expr: u32,
+    /// The comprehension the block is, if any.
+    pub(crate) comprehension: Option<Comprehension>,
+    /// Whether the block holds `yield`, or is a generator expression.
+    pub(crate) generator: bool,
+    /// Whether the block is an `async def`, or awaits.
+    pub(crate) coroutine: bool,
+    /// Whether the block sees the names of a class around it: an annotation, type
+    /// parameter, type alias or type variable block of a class.
+    pub(crate) can_see_class_scope: bool,
+    /// Whether the walk is in a statement that may not run: `if`, a loop, `try`, `with`
+    /// or `match`, CPython's `ste_in_conditional_block`.
+    pub(crate) in_conditional: bool,
+    /// Whether the walk is in a `try` statement of the block, CPython's
+    /// `ste_in_try_block`.
+    pub(crate) in_try: bool,
+    /// Whether the walk is in an annotation CPython never evaluates, a variable's in a
+    /// function, whose names it does not record.
+    pub(crate) in_unevaluated_annotation: bool,
+    /// Whether the block has an annotated assignment that may not run.
+    pub(crate) has_conditional_annotations: bool,
+    /// The annotation block of the block's annotated assignments, once it has one,
+    /// CPython's `ste_annotation_block`.
+    pub(crate) annotation_scope: Option<BlockId>,
+    /// Whether a class needs its class dictionary as a cell.
+    pub(crate) needs_classdict: bool,
+    /// What a type variable block evaluates, which an error message names, such as `a
+    /// TypeVar bound`.
+    pub(crate) scope_info: Option<&'static str>,
 }
 
 impl Block {
@@ -76,6 +117,17 @@ impl Block {
             mangled_names: None,
             comp_iter_target: false,
             comp_iter_expr: 0,
+            comprehension: None,
+            generator: false,
+            coroutine: false,
+            can_see_class_scope: false,
+            in_conditional: false,
+            in_try: false,
+            in_unevaluated_annotation: false,
+            has_conditional_annotations: false,
+            annotation_scope: None,
+            needs_classdict: false,
+            scope_info: None,
         }
     }
 

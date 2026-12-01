@@ -7,7 +7,7 @@ Detailed design of the resolver
    * - Document
      - Detailed design of the resolver
    * - Version
-     - 0.6
+     - 0.7
    * - Status
      - Draft
    * - Owner
@@ -48,8 +48,10 @@ with modules and packages in 0.7 (MOD-01 onward); this crate reads one module.
    * - ``src/mangle.rs``
      - Private name mangling (RES-03), ``_Py_Mangle`` and ``_Py_MaybeMangle``
    * - ``src/visit.rs``, ``src/visit/``
-     - The first pass: one module each for statements, expressions, comprehensions,
-       annotations, type parameters and imports, and the errors the pass raises
+     - The first pass: ``Visitor`` and the recording of names, then ``statements``,
+       ``expressions``, ``comprehensions``, ``definitions`` for functions, classes,
+       ``type`` statements, type parameters and annotations, ``patterns``, and
+       ``future``, which finds the future imports that open the module
    * - ``src/analyze.rs``, ``src/analyze/``
      - The second pass: ``analyze_block``, ``analyze_name``, ``inline_comprehension``,
        ``analyze_cells``, ``drop_class_free`` and ``update_symbols``
@@ -215,8 +217,8 @@ as CPython builds them but never attaches them.
 -----------------
 
 The first pass's state is a ``Visitor``, CPython's ``struct symtable``: the blocks made
-so far, the stack of blocks the walk is in, the module's block, and the class whose
-names are mangled. Each block's facts are a ``Block``, CPython's ``_symtable_entry``,
+so far, the stack of blocks the walk is in, the module's block, the class whose names
+are mangled, the module's future features, and how deep the walk is. Each block's facts are a ``Block``, CPython's ``_symtable_entry``,
 reached by its ``BlockId``: its names with their flags in the order each was first
 seen, as the analysis reads them in that order, its parameters, its children and its
 ``global`` and ``nonlocal`` directives. ``add_def`` records a name as CPython's
@@ -224,6 +226,10 @@ seen, as the analysis reads them in that order, its parameters, its children and
 name, refuses a second parameter or type parameter of it by the name as written,
 refuses an iteration variable of a comprehension that names a walrus target, adds a
 parameter to the parameters, and marks a ``global`` name in the module's block too.
+An implicit name CPython adds, such as ``.0``, ``.type_params`` or ``__classdict__``,
+and a ``global`` or ``nonlocal`` declaration go to ``record``, which only joins the
+flags, as none of those checks can refuse them. So each error the pass can return is
+one a source reaches.
 
 ``visit`` walks the module in ``symtable.c``'s order and records, for each name of
 each block, its flags: ``DEF_LOCAL`` for a store or a deletion, ``USE`` for a load,
@@ -254,6 +260,18 @@ errors of comprehensions, ``yield``, ``await`` and the walrus in annotation and 
 scopes, ``yield`` in a comprehension, ``await``, ``async with``, ``async for`` and
 asynchronous comprehensions outside an async function, and ``__classdict__`` as a type
 parameter.
+
+The walk counts how deep it is in expressions, as CPython's ``ENTER_RECURSIVE`` does,
+and refuses an expression nested deeper than ``MAX_DEPTH``, 50,000 levels, with
+CPython's ``RecursionError: maximum recursion depth exceeded during compilation`` at
+the node past the limit. CPython refuses a chain of operations between 22,674 and
+47,409 levels deep, by its build, so every source it compiles passes. CPython counts
+statements, patterns and type parameters too; the walk does not, as they never come
+near the limit: the lexer allows 100 levels of indentation and 200 nested brackets,
+and the parser 6,000 levels of other nesting. Only a left-recursive chain, such as
+``a + a + ...`` or ``a.b.c``, grows deeper. The walk recurses once for each level, so
+``resolve_module`` runs the passes on a thread of their own, as ``parse_module`` runs
+the parser, with a stack sized for ``MAX_DEPTH``.
 
 6. Mangling
 -----------
@@ -353,7 +371,8 @@ cannot appear in an except* block`` has no place when the unwinding first passes
 
 CPython's warnings, such as ``is`` with a literal, wait for DIA-11 in 0.7, and so does
 the warning of a ``return`` in a ``finally`` block. A source CPython refuses only because
-its own stack overflows is out of scope.
+its own stack overflows is out of scope: between 22,674 levels and ``MAX_DEPTH`` the
+crate accepts a chain that CPython, by its build, may refuse (section 5).
 
 10. Verification
 ----------------
@@ -366,9 +385,9 @@ its own stack overflows is out of scope.
      - Where
      - What it proves
    * - Unit
-     - ``src/**/tests.rs``
-     - Mangling, each rule of the first pass, the analysis and inlining, the stack of
-       blocks, the folding of constants
+     - ``src/**/tests.rs``, ``src/visit/tests/``
+     - Mangling, each rule and error of the first pass, the analysis and inlining, the
+       stack of blocks, the folding of constants
    * - Error table
      - ``tests/errors.rs``, ``tests/support/error_cases/``
      - Each of the 449 sources of the research gets CPython's class, message and place,
@@ -385,6 +404,34 @@ its own stack overflows is out of scope.
    * - Benchmark
      - ``benches/throughput.rs``
      - The speed OI-18 sets
+
+The first pass has no result of its own in the API, so its tests compare a dump of
+its blocks with CPython's tables less what the second pass adds: the scope of each
+symbol, the flags ``DEF_FREE_CLASS`` and ``DEF_COMP_CELL``, and the symbols that carry
+no other flag. A list, set or dict comprehension is compared with the generator
+expression of the same clauses, as CPython's table shows it already inlined. The
+expected dumps and errors are CPython 3.15.2's, written into the tables of
+``src/visit/tests/``:
+
+.. list-table::
+   :header-rows: 1
+   :widths: 25 75
+
+   * - Table
+     - What it holds
+   * - ``walk.rs``
+     - 44 sources, one or a few constructs each, with the dump CPython's tables give
+   * - ``comprehensions.rs``
+     - Comprehensions of each kind, each compared with its generator expression
+   * - ``declarations.rs``, ``placement.rs``
+     - The 164 sources of the research's error catalogue whose error is the first
+       pass's, with its message and place
+   * - ``propagation.rs``
+     - 63 sources, each with an error in a different part of a construct, so the walk
+       is seen to reach every part and to stop there
+   * - ``depth.rs``
+     - A chain CPython compiles passes, and one past ``MAX_DEPTH`` is refused, also as
+       the value of a pattern
 
 The table oracle dumps one line for each table, its kind, name, line, whether it is
 nested and its parameters, and one for each symbol, its name, scope and flags, sorted

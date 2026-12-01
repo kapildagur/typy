@@ -4,7 +4,7 @@
 [limits]
 # Lines of a Rust or Python module.
 module-lines = 400
-# Lines of a test module: `tests.rs`, or a file under a crate's `tests/`, which hold tables.
+# Lines of a test module: `tests.rs`, or a file in a folder named `tests`, which hold tables.
 test-module-lines = 800
 # Modules in one folder, `tests.rs` not counted.
 folder-modules = 20

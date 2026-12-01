@@ -29,6 +29,10 @@ pub enum ErrorClass {
     /// `False`, such as `None` written with U+1D40D, a bold `N`, as no identifier may
     /// hold a constant.
     ValueError,
+    /// `RecursionError`, which CPython raises for a tree nested deeper than its compiler
+    /// goes, a depth that depends on how CPython was built; the resolver refuses a tree
+    /// deeper than any CPython compiles.
+    RecursionError,
 }
 
 impl ErrorClass {
@@ -42,6 +46,7 @@ impl ErrorClass {
             Self::MemoryError => "MemoryError",
             Self::UnicodeDecodeError => "UnicodeDecodeError",
             Self::ValueError => "ValueError",
+            Self::RecursionError => "RecursionError",
         }
     }
 

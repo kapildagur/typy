@@ -11,6 +11,7 @@ fn each_class_has_the_name_of_cpython_s_exception() {
         (ErrorClass::MemoryError, "MemoryError"),
         (ErrorClass::UnicodeDecodeError, "UnicodeDecodeError"),
         (ErrorClass::ValueError, "ValueError"),
+        (ErrorClass::RecursionError, "RecursionError"),
     ] {
         assert_eq!(class.name(), name);
     }

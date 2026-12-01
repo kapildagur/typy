@@ -9,21 +9,45 @@
     )
 )]
 
+mod comprehensions;
+mod definitions;
+mod expressions;
+mod future;
+mod patterns;
+mod statements;
 #[cfg(test)]
 mod tests;
 
 use std::borrow::Cow;
 
 use typy_lexer::Span;
-use typy_parser::ast::ExprContext;
+use typy_parser::ast::{self, ExprContext};
 use typy_parser::{ErrorClass, SyntaxError};
 
 use crate::mangle::mangle;
 use crate::table::{Block, BlockId, Blocks, Directive, Flags, TableKind};
 
+pub(crate) use future::FutureFeatures;
+
+/// How deep the walk goes into nested expressions before it refuses the source. CPython's
+/// compiler refuses a chain of operations somewhere between 22,674 and 47,409 levels deep,
+/// by its build; this is deeper than any it compiles. CPython counts statements, patterns
+/// and type parameters too, but they never come near the limit: statements nest no deeper
+/// than the 100 levels of indentation the lexer allows, and patterns and type parameters
+/// no deeper than its 200 nested brackets.
+pub(crate) const MAX_DEPTH: usize = 50_000;
+
+/// Walks a module as CPython's first pass walks it, and returns the blocks it records, or
+/// the first error the pass raises.
+pub(crate) fn visit_module(module: &ast::ModModule) -> Result<Visitor, SyntaxError> {
+    let mut visitor = Visitor::new(FutureFeatures::of(module));
+    visitor.visit_body(&module.body)?;
+    Ok(visitor)
+}
+
 /// The state of the first pass, CPython's `struct symtable`: the blocks made so far, the
 /// stack of blocks the walk entered inside the module, the module's block, the class whose
-/// names are mangled, and whether `from __future__ import annotations` is in force.
+/// names are mangled, the module's future features, and how deep the walk is.
 #[derive(Debug)]
 pub(crate) struct Visitor {
     pub(crate) blocks: Blocks,
@@ -31,12 +55,13 @@ pub(crate) struct Visitor {
     module: BlockId,
     /// The innermost class around the walk, CPython's `st_private`.
     pub(crate) private: Option<String>,
-    future_annotations: bool,
+    future: FutureFeatures,
+    depth: usize,
 }
 
 impl Visitor {
     /// Returns a visitor in the module's block, named `top` as CPython names it.
-    pub(crate) fn new(future_annotations: bool) -> Self {
+    pub(crate) fn new(future: FutureFeatures) -> Self {
         let mut blocks = Blocks::default();
         let module = blocks.push(Block::new(TableKind::Module, "top".to_owned(), None));
         Self {
@@ -44,8 +69,57 @@ impl Visitor {
             stack: Vec::new(),
             module,
             private: None,
-            future_annotations,
+            future,
+            depth: 0,
         }
+    }
+
+    /// Returns the block the walk is in, to read or change.
+    pub(crate) fn here(&mut self) -> &mut Block {
+        let current = self.current();
+        &mut self.blocks[current]
+    }
+
+    /// Returns the blocks the walk entered inside the module, the outermost first.
+    fn entered(&self) -> impl DoubleEndedIterator<Item = BlockId> + '_ {
+        self.stack.iter().copied()
+    }
+
+    /// Goes one level deeper into an expression, CPython's `ENTER_RECURSIVE`, and refuses
+    /// one deeper than `MAX_DEPTH` at the node `span` places.
+    pub(crate) fn descend(&mut self, span: Span) -> Result<(), SyntaxError> {
+        self.depth += 1;
+        if self.depth > MAX_DEPTH {
+            return Err(SyntaxError::new(
+                ErrorClass::RecursionError,
+                "maximum recursion depth exceeded during compilation".to_owned(),
+                span,
+            ));
+        }
+        Ok(())
+    }
+
+    /// Comes back up one level, CPython's `LEAVE_RECURSIVE`.
+    pub(crate) const fn ascend(&mut self) {
+        self.depth -= 1;
+    }
+
+    /// Runs `walk` with the current block in a statement that may not run, and, when
+    /// `trying`, in a `try` statement, as CPython's `ENTER_CONDITIONAL_BLOCK` and
+    /// `ENTER_TRY_BLOCK` mark it, then gives the block back the marks it had.
+    pub(crate) fn in_conditional(
+        &mut self,
+        trying: bool,
+        walk: impl FnOnce(&mut Self) -> Result<(), SyntaxError>,
+    ) -> Result<(), SyntaxError> {
+        let block = self.here();
+        let marks = (block.in_conditional, block.in_try);
+        block.in_conditional = true;
+        block.in_try |= trying;
+        let walked = walk(self);
+        let block = self.here();
+        (block.in_conditional, block.in_try) = marks;
+        walked
     }
 
     /// Returns the module's block.
@@ -59,23 +133,29 @@ impl Visitor {
         self.stack.last().copied().unwrap_or(self.module)
     }
 
-    /// Makes a block of `kind` named `name` inside the current one and enters it, as
-    /// CPython's `symtable_enter_block` does. A block inside a function-like or a nested
-    /// block is nested; a function in a class body is a method. An annotation, type alias
-    /// or type variable block reads its implicit parameter `.format`.
-    pub(crate) fn enter_block(&mut self, name: &str, kind: TableKind, start: u32) -> BlockId {
+    /// Makes a block of `kind` named `name`, starting at `start`, inside the current one,
+    /// without entering it, CPython's `ste_new`. A block inside a function-like or a
+    /// nested block is nested; a function in a class body is a method.
+    pub(crate) fn new_block(&mut self, name: &str, kind: TableKind, start: u32) -> BlockId {
         let parent = &self.blocks[self.current()];
         let mut block = Block::new(kind, name.to_owned(), Some(start));
         block.nested = parent.nested || parent.kind.is_function_like();
         block.method = parent.kind == TableKind::Class && kind == TableKind::Function;
-        let id = self.blocks.push(block);
+        self.blocks.push(block)
+    }
+
+    /// Makes a block of `kind` named `name` inside the current one and enters it, as
+    /// CPython's `symtable_enter_block` does. An annotation, type alias or type variable
+    /// block reads its implicit parameter `.format`.
+    pub(crate) fn enter_block(&mut self, name: &str, kind: TableKind, start: u32) -> BlockId {
+        let id = self.new_block(name, kind, start);
         self.enter_existing_block(id, true);
         if matches!(
             kind,
             TableKind::Annotation | TableKind::TypeAlias | TableKind::TypeVariable
         ) {
-            self.record(id, ".format", Flags::DEF_PARAM);
-            self.record(id, ".format", Flags::USE);
+            self.implicit(".format", Flags::DEF_PARAM);
+            self.implicit(".format", Flags::USE);
         }
         id
     }
@@ -95,7 +175,7 @@ impl Visitor {
         if mangled_names.is_some() && block.kind != TableKind::Class {
             block.mangled_names = mangled_names;
         }
-        if self.future_annotations && block.kind == TableKind::Annotation {
+        if self.future.annotations && block.kind == TableKind::Annotation {
             return;
         }
         if add_to_children {
@@ -187,24 +267,22 @@ impl Visitor {
     ) -> Result<(), SyntaxError> {
         let mangled = self.maybe_mangle(self.current(), name).into_owned();
         let block = &self.blocks[id];
-        let mut recorded = flags;
-        if let Some(before) = block.flags(&mangled) {
-            if flags.contains(Flags::DEF_PARAM) && before.contains(Flags::DEF_PARAM) {
-                return Err(syntax_error(
-                    format!("duplicate parameter '{name}' in function definition"),
-                    span,
-                ));
-            }
-            if flags.contains(Flags::DEF_TYPE_PARAM) && before.contains(Flags::DEF_TYPE_PARAM) {
-                return Err(syntax_error(
-                    format!("duplicate type parameter '{name}'"),
-                    span,
-                ));
-            }
-            recorded |= before;
+        let before = block.flags(&mangled).unwrap_or_default();
+        if flags.contains(Flags::DEF_PARAM) && before.contains(Flags::DEF_PARAM) {
+            return Err(syntax_error(
+                format!("duplicate parameter '{name}' in function definition"),
+                span,
+            ));
         }
+        if flags.contains(Flags::DEF_TYPE_PARAM) && before.contains(Flags::DEF_TYPE_PARAM) {
+            return Err(syntax_error(
+                format!("duplicate type parameter '{name}'"),
+                span,
+            ));
+        }
+        let mut recorded = flags;
         if block.comp_iter_target {
-            if recorded.intersects(Flags::DEF_GLOBAL | Flags::DEF_NONLOCAL) {
+            if (before | flags).intersects(Flags::DEF_GLOBAL | Flags::DEF_NONLOCAL) {
                 return Err(syntax_error(
                     format!(
                         "comprehension inner loop cannot rebind assignment expression target '{name}'"
@@ -214,27 +292,32 @@ impl Visitor {
             }
             recorded |= Flags::DEF_COMP_ITER;
         }
-        let block = &mut self.blocks[id];
-        block.set_flags(&mangled, recorded);
-        if flags.contains(Flags::DEF_PARAM) {
-            block.parameters.push(mangled);
-        } else if flags.contains(Flags::DEF_GLOBAL) {
-            let module = &mut self.blocks[self.module];
-            let marked = module.flags(&mangled).unwrap_or_default() | flags;
-            module.set_flags(&mangled, marked);
-        }
+        self.record(id, &mangled, recorded);
         Ok(())
     }
 
-    /// Records `flags` of `name`, as the block `id` holds it, joined with those it has; a
-    /// parameter joins the block's parameters.
-    fn record(&mut self, id: BlockId, name: &str, flags: Flags) {
+    /// Joins `flags` to those the block `id` records of `name`, which is as the block holds
+    /// it: a parameter joins the block's parameters, and `global` marks the name in the
+    /// module too.
+    pub(crate) fn record(&mut self, id: BlockId, name: &str, flags: Flags) {
         let block = &mut self.blocks[id];
         let joined = block.flags(name).unwrap_or_default() | flags;
         block.set_flags(name, joined);
         if flags.contains(Flags::DEF_PARAM) {
             block.parameters.push(name.to_owned());
+        } else if flags.contains(Flags::DEF_GLOBAL) {
+            let module = &mut self.blocks[self.module];
+            let marked = module.flags(name).unwrap_or_default() | flags;
+            module.set_flags(name, marked);
         }
+    }
+
+    /// Records `flags` of the implicit name `name` in the current block. CPython adds one
+    /// with `symtable_add_def`, but nothing there can refuse it: no implicit name is
+    /// `__debug__` or mangled, none is a parameter twice, and none is added while the walk
+    /// is in the target of a comprehension's `for`.
+    pub(crate) fn implicit(&mut self, name: &str, flags: Flags) {
+        self.record(self.current(), name, flags);
     }
 
     /// Records a `global` or `nonlocal` declaration of `name` in the current block, at
@@ -245,6 +328,15 @@ impl Visitor {
         self.blocks[current]
             .directives
             .push(Directive { name, span });
+    }
+}
+
+/// Returns the identifier of a name expression, which the grammar gives as the target of a
+/// walrus and the name of a `type` statement; another expression has none.
+fn name_of(expression: &ast::Expr) -> &str {
+    match expression {
+        ast::Expr::Name(name) => &name.id,
+        _ => "",
     }
 }
 
