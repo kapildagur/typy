@@ -27,7 +27,8 @@ impl Diagnostic {
         self.kind
     }
 
-    /// Returns the bytes the diagnostic is about.
+    /// Returns the bytes the diagnostic is about. It starts where CPython places the caret of
+    /// the same error, so its line and column are those of CPython's `SyntaxError`.
     #[must_use]
     pub const fn span(&self) -> Span {
         self.span

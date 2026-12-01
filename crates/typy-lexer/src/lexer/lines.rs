@@ -23,7 +23,14 @@ impl Lexer<'_> {
         let change = self.indentation.apply(measured.indentation);
         let indentation_span = self.cursor.span_from(line_start);
         if let Some(problem) = change.problem {
-            self.report(problem, indentation_span);
+            // CPython reads to the end of the line before it reports a dedent to an unknown
+            // column, so its caret stands there; its other indentation errors start the line.
+            let span = if problem == DiagnosticKind::InconsistentDedent {
+                Span::empty(self.cursor.end_of_line())
+            } else {
+                indentation_span
+            };
+            self.report(problem, span);
         }
         if change.indent {
             self.push(TokenKind::Indent, indentation_span);

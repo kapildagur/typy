@@ -95,7 +95,7 @@ impl Scanner<'_, '_> {
                 form,
             });
         }
-        self.report_here(DiagnosticKind::InvalidLiteral(form))
+        self.report_before(DiagnosticKind::InvalidLiteral(form))
     }
 
     /// Reads a decimal literal that starts with `0`: zeros, a float, or a refused `012`.
@@ -103,7 +103,9 @@ impl Scanner<'_, '_> {
         self.cursor.bump();
         loop {
             if self.cursor.eat('_') && !self.cursor.first().is_ascii_digit() {
-                return Err(self.report_here(DiagnosticKind::InvalidLiteral(LiteralForm::Decimal)));
+                return Err(
+                    self.report_before(DiagnosticKind::InvalidLiteral(LiteralForm::Decimal))
+                );
             }
             if !self.cursor.eat('0') {
                 break;
@@ -156,7 +158,9 @@ impl Scanner<'_, '_> {
             } else if signed {
                 self.cursor.bump();
                 self.cursor.bump();
-                return Err(self.report_here(DiagnosticKind::InvalidLiteral(LiteralForm::Decimal)));
+                return Err(
+                    self.report_before(DiagnosticKind::InvalidLiteral(LiteralForm::Decimal))
+                );
             } else {
                 // The `e` starts the next token; CPython checks it as the end of the literal.
                 return self.verify_end(LiteralForm::Decimal);
@@ -179,7 +183,9 @@ impl Scanner<'_, '_> {
                 return Ok(());
             }
             if !self.cursor.first().is_ascii_digit() {
-                return Err(self.report_here(DiagnosticKind::InvalidLiteral(LiteralForm::Decimal)));
+                return Err(
+                    self.report_before(DiagnosticKind::InvalidLiteral(LiteralForm::Decimal))
+                );
             }
         }
     }
@@ -199,24 +205,28 @@ impl Scanner<'_, '_> {
             _ => false,
         };
         if keyword_follows {
-            let span = self.cursor.span_from(self.start);
             self.diagnostics.push(Diagnostic::new(
                 DiagnosticKind::LiteralFollowedByKeyword(form),
-                span,
+                self.cursor.previous_span(),
             ));
             return Ok(());
         }
         if character.is_ascii_alphanumeric() || character == '_' {
-            return Err(self.report_here(DiagnosticKind::InvalidLiteral(form)));
+            return Err(self.report_before(DiagnosticKind::InvalidLiteral(form)));
         }
         Ok(())
     }
 
+    /// Reports `kind` at the last character read, where CPython places the caret after it
+    /// steps back from the character that ends the literal.
+    fn report_before(&mut self, kind: DiagnosticKind) -> Reported {
+        let span = self.cursor.previous_span();
+        self.report(kind, span)
+    }
+
     /// Reports `kind` at the character the cursor stands on.
     fn report_here(&mut self, kind: DiagnosticKind) -> Reported {
-        let position = self.cursor.position();
-        let width = self.cursor.rest().chars().next().map_or(0, char::len_utf8);
-        let span = Span::new(position, position + u32::try_from(width).unwrap_or(0));
+        let span = self.cursor.next_span();
         self.report(kind, span)
     }
 

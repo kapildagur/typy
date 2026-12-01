@@ -7,7 +7,7 @@ Detailed design of the lexer
    * - Document
      - Detailed design of the lexer
    * - Version
-     - 0.2
+     - 0.3
    * - Status
      - Draft
    * - Owner
@@ -167,7 +167,8 @@ after construction, and compared by value. Only ``Lexer`` has state.
        ``EndOfFile``, and only the last.
    * - ``Diagnostic``
      - Value object
-     - Its span is inside the source; its message is CPython's for its kind.
+     - Its span is inside the source and starts where CPython places the caret of the
+       same error; its message is CPython's for its kind.
    * - ``IndentationStack``
      - Entity
      - Holds the column 0 at the bottom, never popped; columns grow strictly
@@ -238,6 +239,14 @@ t-strings it is inside; the top one decides the mode.
 CPython stops at its first error. The lexer reports the error and goes on, so a
 parser or an editor sees every lexical error in one pass (DIA-02). The first
 diagnostic is the one CPython reports (DIA-03).
+
+A diagnostic's span starts where CPython places its caret (DIA-13). CPython reports
+most errors at the last character it read, after it steps back from the character that
+ends a literal, so the span of a malformed number, or of a number followed by a
+keyword, is its last character, and the span of a field nested too deeply is the
+character before its ``{``. After a backslash the caret is on the next character, and
+for a dedent to an unknown column it is at the end of the line, where CPython has read
+to when it reports it.
 
 .. list-table::
    :header-rows: 1
@@ -455,6 +464,11 @@ Entry and exit: a change enters review when ``make check`` passes, and is done w
        ``a_character_that_starts_no_token_is_unknown_and_lexing_goes_on``
    * - DIA-03
      - ``each_case_is_reported_as_cpython_reports_it``
+   * - DIA-13
+     - ``each_case_is_reported_as_cpython_reports_it``,
+       ``diagnostic_cases_are_what_cpython_reports``,
+       ``a_cursor_gives_the_spans_of_the_characters_around_it``,
+       ``the_end_of_a_line_is_its_newline_or_the_end_of_the_text``
    * - NFR-01
      - ``benches/throughput.rs``
    * - NFR-02

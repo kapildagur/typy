@@ -215,16 +215,15 @@ impl Interpolation {
 
     /// Reads a backslash and what it escapes; returns whether it starts `\N{...}`.
     fn scan_escape(&self, cursor: &mut Cursor<'_>, diagnostics: &mut Vec<Diagnostic>) -> bool {
-        let backslash = cursor.position();
         cursor.bump();
         match cursor.first() {
             // A brace is never escaped: it still opens or closes a field.
             brace @ ('{' | '}') => {
                 if !self.raw {
-                    let span = Span::new(backslash, cursor.position() + 1);
+                    // CPython places the caret on the brace, the last character it read.
                     diagnostics.push(Diagnostic::new(
                         DiagnosticKind::InvalidEscapeBeforeBrace(brace),
-                        span,
+                        cursor.next_span(),
                     ));
                 }
                 false
@@ -246,10 +245,10 @@ impl Interpolation {
     fn open_field(&mut self, cursor: &Cursor<'_>, diagnostics: &mut Vec<Diagnostic>) {
         self.open_fields += 1;
         if self.open_fields > MAX_OPEN_FIELDS {
-            let span = Span::new(cursor.position(), cursor.position() + 1);
+            // CPython steps back from the `{` and places the caret before it.
             diagnostics.push(Diagnostic::new(
                 DiagnosticKind::ExpressionsNestedTooDeeply(self.kind),
-                span,
+                cursor.previous_span(),
             ));
         }
         self.leave_literal();

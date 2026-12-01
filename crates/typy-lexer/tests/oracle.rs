@@ -256,7 +256,9 @@ fn diagnostic_cases_are_what_cpython_reports() {
         .iter()
         .zip(&reports)
         .filter_map(|(case, report)| {
-            let expected = serde_json::json!([case.class, case.message, case.line]);
+            let [line, column, end_line, end_column] = case.place;
+            let expected =
+                serde_json::json!([case.class, case.message, line, column, end_line, end_column]);
             (report != &expected).then(|| {
                 format!(
                     "{:?}\n    table:   {expected}\n    CPython: {report}",

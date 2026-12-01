@@ -8,9 +8,12 @@ fn main() -> Result<(), SourceError> {
     let lines = LineIndex::new(text);
     let tokens = tokenize(&source);
     for diagnostic in tokens.diagnostics() {
-        let line = lines.position(text, diagnostic.span().start()).line;
+        let place = lines.position(text, diagnostic.span().start());
+        // CPython counts columns from 1.
+        let (line, column) = (place.line, place.column + 1);
         let class = diagnostic.kind().class().name();
-        println!("line {line}: {class}: {}", diagnostic.message());
+        let message = diagnostic.message();
+        println!("line {line}, column {column}: {class}: {message}");
     }
     println!("refused: {}", tokens.has_errors());
     Ok(())

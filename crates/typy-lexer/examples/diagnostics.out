@@ -1,4 +1,4 @@
-line 1: SyntaxError: invalid digit '2' in binary literal
-line 2: SyntaxError: unterminated string literal (detected at line 2)
-line 3: SyntaxWarning: invalid decimal literal
+line 1, column 11: SyntaxError: invalid digit '2' in binary literal
+line 2, column 8: SyntaxError: unterminated string literal (detected at line 2)
+line 3, column 9: SyntaxWarning: invalid decimal literal
 refused: true

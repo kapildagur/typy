@@ -261,6 +261,6 @@
      - M
      - 0.1
    * - DIA-13
-     - Each lexical error and warning shall carry the column and end column that CPython's ``SyntaxError`` gives as ``offset`` and ``end_offset``, or that its warning gives.
+     - Each lexical error and warning shall start at the line and column CPython's ``SyntaxError`` gives as ``lineno`` and ``offset``, and shall end at its ``end_lineno`` and ``end_offset`` where CPython gives an end after the start; a warning, which carries no place, shall take the place CPython gives it raised as an error.
      - M
      - 0.2

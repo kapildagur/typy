@@ -53,6 +53,34 @@ impl<'text> Cursor<'text> {
         Span::new(start, self.position)
     }
 
+    /// Returns the span of the character before the cursor, where CPython places the caret of
+    /// most errors; it is empty at the start of the text.
+    pub(crate) fn previous_span(&self) -> Span {
+        let before = &self.text[..self.position as usize];
+        let start = before
+            .char_indices()
+            .next_back()
+            .map_or(self.position, |(index, _)| to_offset(index));
+        Span::new(start, self.position)
+    }
+
+    /// Returns the span of the character after the cursor; it is empty at the end of the text.
+    pub(crate) fn next_span(&self) -> Span {
+        let width = self.rest().chars().next().map_or(0, char::len_utf8);
+        Span::new(self.position, self.position + to_offset(width))
+    }
+
+    /// Returns the offset where the physical line of the cursor ends: its newline, or the end
+    /// of the text where the newline is the implicit one.
+    pub(crate) fn end_of_line(&self) -> u32 {
+        let rest = &self.text.as_bytes()[self.position as usize..];
+        let length = rest
+            .iter()
+            .position(|&byte| byte == b'\n' || byte == b'\r')
+            .unwrap_or(rest.len());
+        self.position + to_offset(length)
+    }
+
     /// Returns the next character, `\n` for the implicit newline, or [`END_OF_INPUT`].
     pub(crate) fn first(&self) -> char {
         // Most source is ASCII, so the next byte is read without decoding.
@@ -124,12 +152,7 @@ impl<'text> Cursor<'text> {
 
     /// Reads up to the next newline or the end of the input, whichever comes first.
     pub(crate) fn eat_line(&mut self) {
-        let rest = &self.text.as_bytes()[self.position as usize..];
-        let length = rest
-            .iter()
-            .position(|&byte| byte == b'\n' || byte == b'\r')
-            .unwrap_or(rest.len());
-        self.position += to_offset(length);
+        self.position = self.end_of_line();
     }
 
     /// Reads characters while `predicate` holds, and stops at the end even if it accepts

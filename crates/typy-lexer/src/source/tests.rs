@@ -197,3 +197,34 @@ fn a_cursor_looks_past_non_ascii_characters_and_the_implicit_newline() {
         ('é', '€', '\n', '\0')
     );
 }
+
+#[test]
+fn a_cursor_gives_the_spans_of_the_characters_around_it() {
+    let mut cursor = cursor_of("é€x");
+    assert_eq!(cursor.previous_span(), Span::empty(0));
+    assert_eq!(cursor.next_span(), Span::new(0, 2));
+    cursor.bump();
+    assert_eq!(cursor.previous_span(), Span::new(0, 2));
+    assert_eq!(cursor.next_span(), Span::new(2, 5));
+    cursor.bump();
+    cursor.bump();
+    assert_eq!(cursor.previous_span(), Span::new(5, 6));
+    assert_eq!(cursor.next_span(), Span::empty(6));
+}
+
+#[test]
+fn the_end_of_a_line_is_its_newline_or_the_end_of_the_text() {
+    for (text, end) in [
+        ("ab\ncd", 2),
+        ("ab\r\ncd", 2),
+        ("ab\rcd", 2),
+        ("ab", 2),
+        ("", 0),
+    ] {
+        assert_eq!(cursor_of(text).end_of_line(), end, "{text:?}");
+    }
+    let mut cursor = cursor_of("ab\ncd");
+    cursor.eat_line();
+    assert!(cursor.eat_newline());
+    assert_eq!(cursor.end_of_line(), 5);
+}

@@ -3,7 +3,9 @@ Report errors and warnings
 
 Each lexical error and warning is a ``Diagnostic``. Its kind gives CPython's
 message, and the class CPython raises: ``SyntaxError``, ``IndentationError``,
-``TabError``, or ``SyntaxWarning`` for a warning.
+``TabError``, or ``SyntaxWarning`` for a warning. Its span starts where CPython
+places the caret, so ``LineIndex`` gives the line and the column CPython's
+``SyntaxError`` reports; add 1 to the column, as CPython counts columns from 1.
 
 .. literalinclude:: /../crates/typy-lexer/examples/diagnostics.rs
    :language: rust

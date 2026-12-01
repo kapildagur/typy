@@ -1,9 +1,9 @@
-//! The lexer reports each lexical error and warning with CPython 3.15's class, message and line.
+//! The lexer reports each lexical error and warning with CPython 3.15's class, message and place.
 
 #[path = "support/diagnostic_cases.rs"]
 mod diagnostic_cases;
 
-use typy_lexer::{LineIndex, Severity, Source, tokenize};
+use typy_lexer::{Diagnostic, LineIndex, Severity, Source, tokenize};
 
 #[test]
 fn each_case_is_reported_as_cpython_reports_it() {
@@ -31,15 +31,16 @@ fn each_case_is_reported_as_cpython_reports_it() {
             ));
             continue;
         };
-        let line = LineIndex::new(&case.source)
-            .position(&case.source, diagnostic.span().start())
-            .line;
-        let actual = (diagnostic.kind().class().name(), diagnostic.message(), line);
-        if actual != (case.class, case.message.to_owned(), case.line) {
+        let actual = (
+            diagnostic.kind().class().name(),
+            diagnostic.message(),
+            place(&case.source, diagnostic, case.place),
+        );
+        if actual != (case.class, case.message.to_owned(), case.place) {
             mismatches.push(format!(
                 "{:?}: expected {:?}, found {actual:?}",
                 case.source,
-                (case.class, case.message, case.line)
+                (case.class, case.message, case.place)
             ));
         }
     }
@@ -49,4 +50,22 @@ fn each_case_is_reported_as_cpython_reports_it() {
         mismatches.len(),
         mismatches.join("\n")
     );
+}
+
+/// The place of `diagnostic` as CPython counts it: lines and columns from 1, and the end
+/// only where CPython's `expected` place has one, an end column after its column.
+fn place(text: &str, diagnostic: &Diagnostic, expected: [i32; 4]) -> [i32; 4] {
+    let lines = LineIndex::new(text);
+    let counted = |offset| {
+        let position = lines.position(text, offset);
+        let number = |value: u32| i32::try_from(value).expect("a small position");
+        (number(position.line), number(position.column) + 1)
+    };
+    let (line, column) = counted(diagnostic.span().start());
+    let [_, _, expected_end_line, expected_end_column] = expected;
+    if (expected_end_line, expected_end_column) <= (line, column) || expected_end_column <= 0 {
+        return [line, column, expected_end_line, expected_end_column];
+    }
+    let (end_line, end_column) = counted(diagnostic.span().end());
+    [line, column, end_line, end_column]
 }

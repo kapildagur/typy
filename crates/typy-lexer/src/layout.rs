@@ -83,20 +83,17 @@ pub(crate) fn measure(cursor: &mut Cursor<'_>) -> MeasuredIndentation {
 
 /// Reads a backslash and the newline it joins the next line with (LR 2.1.5).
 pub(crate) fn join_lines(cursor: &mut Cursor<'_>) -> Result<(), (DiagnosticKind, Span)> {
-    let backslash = cursor.position();
+    // CPython places the caret on the character after the backslash.
     cursor.bump();
+    let after = cursor.position();
     if !cursor.eat_newline() {
-        let span = Span::new(backslash, backslash + 1);
         return Err((
             DiagnosticKind::UnexpectedCharacterAfterLineContinuation,
-            span,
+            cursor.next_span(),
         ));
     }
     if cursor.is_at_end() {
-        return Err((
-            DiagnosticKind::UnexpectedEndOfFile,
-            Span::new(backslash, backslash + 1),
-        ));
+        return Err((DiagnosticKind::UnexpectedEndOfFile, cursor.span_from(after)));
     }
     Ok(())
 }
