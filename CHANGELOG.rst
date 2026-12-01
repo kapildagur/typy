@@ -8,6 +8,13 @@ All notable changes to TyPy are recorded here. The format follows
 Unreleased
 ----------
 
+Fixed
+~~~~~
+
+- A syntax tree of any depth drops on any stack. The tree of a chain such as
+  ``a + a + ... + a`` of 40,000 terms aborted the process with a stack overflow
+  when it was dropped on a thread with a stack of 2 MiB.
+
 0.3.0-rc.1 - 2026-12-01
 -----------------------
 

@@ -7,6 +7,10 @@ use std::sync::Arc;
 
 use typy_lexer::Span;
 
+use super::teardown::{
+    Subtrees, drop_subtrees, take_boxed, take_each, take_each_optional, take_optional,
+    take_unique,
+};
 use super::{ConstantValue, Identifier};
 
 /// `mod` of CPython's `ast`.
@@ -940,4 +944,471 @@ pub struct TypeParamTypeVarTuple {
     pub name: Identifier,
     pub default_value: Option<Box<Expr>>,
     pub span: Span,
+}
+
+impl Expr {
+    /// Returns whether the expression holds expressions of its own and no other tree
+    /// shares it, so that its drop would go deeper.
+    pub(crate) fn is_subtree(&mut self) -> bool {
+        match self {
+            Self::BoolOp(node) => Arc::get_mut(node).is_some(),
+            Self::NamedExpr(node) => Arc::get_mut(node).is_some(),
+            Self::BinOp(node) => Arc::get_mut(node).is_some(),
+            Self::UnaryOp(node) => Arc::get_mut(node).is_some(),
+            Self::Lambda(node) => Arc::get_mut(node).is_some(),
+            Self::IfExp(node) => Arc::get_mut(node).is_some(),
+            Self::Dict(node) => Arc::get_mut(node).is_some(),
+            Self::Set(node) => Arc::get_mut(node).is_some(),
+            Self::ListComp(node) => Arc::get_mut(node).is_some(),
+            Self::SetComp(node) => Arc::get_mut(node).is_some(),
+            Self::DictComp(node) => Arc::get_mut(node).is_some(),
+            Self::GeneratorExp(node) => Arc::get_mut(node).is_some(),
+            Self::Await(node) => Arc::get_mut(node).is_some(),
+            Self::Yield(node) => Arc::get_mut(node).is_some(),
+            Self::YieldFrom(node) => Arc::get_mut(node).is_some(),
+            Self::Compare(node) => Arc::get_mut(node).is_some(),
+            Self::Call(node) => Arc::get_mut(node).is_some(),
+            Self::FormattedValue(node) => Arc::get_mut(node).is_some(),
+            Self::Interpolation(node) => Arc::get_mut(node).is_some(),
+            Self::JoinedStr(node) => Arc::get_mut(node).is_some(),
+            Self::TemplateStr(node) => Arc::get_mut(node).is_some(),
+            Self::Attribute(node) => Arc::get_mut(node).is_some(),
+            Self::Subscript(node) => Arc::get_mut(node).is_some(),
+            Self::Starred(node) => Arc::get_mut(node).is_some(),
+            Self::List(node) => Arc::get_mut(node).is_some(),
+            Self::Tuple(node) => Arc::get_mut(node).is_some(),
+            Self::Slice(node) => Arc::get_mut(node).is_some(),
+            Self::Constant(_) | Self::Name(_) => false,
+        }
+    }
+}
+
+impl Subtrees for Expr {
+    fn take_subtrees(&mut self, out: &mut Vec<Expr>) {
+        match self {
+            Self::BoolOp(node) => take_unique(node, out),
+            Self::NamedExpr(node) => take_unique(node, out),
+            Self::BinOp(node) => take_unique(node, out),
+            Self::UnaryOp(node) => take_unique(node, out),
+            Self::Lambda(node) => take_unique(node, out),
+            Self::IfExp(node) => take_unique(node, out),
+            Self::Dict(node) => take_unique(node, out),
+            Self::Set(node) => take_unique(node, out),
+            Self::ListComp(node) => take_unique(node, out),
+            Self::SetComp(node) => take_unique(node, out),
+            Self::DictComp(node) => take_unique(node, out),
+            Self::GeneratorExp(node) => take_unique(node, out),
+            Self::Await(node) => take_unique(node, out),
+            Self::Yield(node) => take_unique(node, out),
+            Self::YieldFrom(node) => take_unique(node, out),
+            Self::Compare(node) => take_unique(node, out),
+            Self::Call(node) => take_unique(node, out),
+            Self::FormattedValue(node) => take_unique(node, out),
+            Self::Interpolation(node) => take_unique(node, out),
+            Self::JoinedStr(node) => take_unique(node, out),
+            Self::TemplateStr(node) => take_unique(node, out),
+            Self::Attribute(node) => take_unique(node, out),
+            Self::Subscript(node) => take_unique(node, out),
+            Self::Starred(node) => take_unique(node, out),
+            Self::List(node) => take_unique(node, out),
+            Self::Tuple(node) => take_unique(node, out),
+            Self::Slice(node) => take_unique(node, out),
+            Self::Constant(_) | Self::Name(_) => {}
+        }
+    }
+}
+
+impl Subtrees for ExprBoolOp {
+    fn take_subtrees(&mut self, out: &mut Vec<Expr>) {
+        take_each(&mut self.values, out);
+    }
+}
+
+impl Drop for ExprBoolOp {
+    fn drop(&mut self) {
+        drop_subtrees(self);
+    }
+}
+
+impl Subtrees for ExprNamedExpr {
+    fn take_subtrees(&mut self, out: &mut Vec<Expr>) {
+        take_boxed(&mut self.target, out);
+        take_boxed(&mut self.value, out);
+    }
+}
+
+impl Drop for ExprNamedExpr {
+    fn drop(&mut self) {
+        drop_subtrees(self);
+    }
+}
+
+impl Subtrees for ExprBinOp {
+    fn take_subtrees(&mut self, out: &mut Vec<Expr>) {
+        take_boxed(&mut self.left, out);
+        take_boxed(&mut self.right, out);
+    }
+}
+
+impl Drop for ExprBinOp {
+    fn drop(&mut self) {
+        drop_subtrees(self);
+    }
+}
+
+impl Subtrees for ExprUnaryOp {
+    fn take_subtrees(&mut self, out: &mut Vec<Expr>) {
+        take_boxed(&mut self.operand, out);
+    }
+}
+
+impl Drop for ExprUnaryOp {
+    fn drop(&mut self) {
+        drop_subtrees(self);
+    }
+}
+
+impl Subtrees for ExprLambda {
+    fn take_subtrees(&mut self, out: &mut Vec<Expr>) {
+        self.args.take_subtrees(out);
+        take_boxed(&mut self.body, out);
+    }
+}
+
+impl Drop for ExprLambda {
+    fn drop(&mut self) {
+        drop_subtrees(self);
+    }
+}
+
+impl Subtrees for ExprIfExp {
+    fn take_subtrees(&mut self, out: &mut Vec<Expr>) {
+        take_boxed(&mut self.test, out);
+        take_boxed(&mut self.body, out);
+        take_boxed(&mut self.orelse, out);
+    }
+}
+
+impl Drop for ExprIfExp {
+    fn drop(&mut self) {
+        drop_subtrees(self);
+    }
+}
+
+impl Subtrees for ExprDict {
+    fn take_subtrees(&mut self, out: &mut Vec<Expr>) {
+        take_each_optional(&mut self.keys, out);
+        take_each(&mut self.values, out);
+    }
+}
+
+impl Drop for ExprDict {
+    fn drop(&mut self) {
+        drop_subtrees(self);
+    }
+}
+
+impl Subtrees for ExprSet {
+    fn take_subtrees(&mut self, out: &mut Vec<Expr>) {
+        take_each(&mut self.elts, out);
+    }
+}
+
+impl Drop for ExprSet {
+    fn drop(&mut self) {
+        drop_subtrees(self);
+    }
+}
+
+impl Subtrees for ExprListComp {
+    fn take_subtrees(&mut self, out: &mut Vec<Expr>) {
+        take_boxed(&mut self.elt, out);
+        for item in &mut self.generators {
+            item.take_subtrees(out);
+        }
+    }
+}
+
+impl Drop for ExprListComp {
+    fn drop(&mut self) {
+        drop_subtrees(self);
+    }
+}
+
+impl Subtrees for ExprSetComp {
+    fn take_subtrees(&mut self, out: &mut Vec<Expr>) {
+        take_boxed(&mut self.elt, out);
+        for item in &mut self.generators {
+            item.take_subtrees(out);
+        }
+    }
+}
+
+impl Drop for ExprSetComp {
+    fn drop(&mut self) {
+        drop_subtrees(self);
+    }
+}
+
+impl Subtrees for ExprDictComp {
+    fn take_subtrees(&mut self, out: &mut Vec<Expr>) {
+        take_boxed(&mut self.key, out);
+        take_optional(&mut self.value, out);
+        for item in &mut self.generators {
+            item.take_subtrees(out);
+        }
+    }
+}
+
+impl Drop for ExprDictComp {
+    fn drop(&mut self) {
+        drop_subtrees(self);
+    }
+}
+
+impl Subtrees for ExprGeneratorExp {
+    fn take_subtrees(&mut self, out: &mut Vec<Expr>) {
+        take_boxed(&mut self.elt, out);
+        for item in &mut self.generators {
+            item.take_subtrees(out);
+        }
+    }
+}
+
+impl Drop for ExprGeneratorExp {
+    fn drop(&mut self) {
+        drop_subtrees(self);
+    }
+}
+
+impl Subtrees for ExprAwait {
+    fn take_subtrees(&mut self, out: &mut Vec<Expr>) {
+        take_boxed(&mut self.value, out);
+    }
+}
+
+impl Drop for ExprAwait {
+    fn drop(&mut self) {
+        drop_subtrees(self);
+    }
+}
+
+impl Subtrees for ExprYield {
+    fn take_subtrees(&mut self, out: &mut Vec<Expr>) {
+        take_optional(&mut self.value, out);
+    }
+}
+
+impl Drop for ExprYield {
+    fn drop(&mut self) {
+        drop_subtrees(self);
+    }
+}
+
+impl Subtrees for ExprYieldFrom {
+    fn take_subtrees(&mut self, out: &mut Vec<Expr>) {
+        take_boxed(&mut self.value, out);
+    }
+}
+
+impl Drop for ExprYieldFrom {
+    fn drop(&mut self) {
+        drop_subtrees(self);
+    }
+}
+
+impl Subtrees for ExprCompare {
+    fn take_subtrees(&mut self, out: &mut Vec<Expr>) {
+        take_boxed(&mut self.left, out);
+        take_each(&mut self.comparators, out);
+    }
+}
+
+impl Drop for ExprCompare {
+    fn drop(&mut self) {
+        drop_subtrees(self);
+    }
+}
+
+impl Subtrees for ExprCall {
+    fn take_subtrees(&mut self, out: &mut Vec<Expr>) {
+        take_boxed(&mut self.func, out);
+        take_each(&mut self.args, out);
+        for item in &mut self.keywords {
+            item.take_subtrees(out);
+        }
+    }
+}
+
+impl Drop for ExprCall {
+    fn drop(&mut self) {
+        drop_subtrees(self);
+    }
+}
+
+impl Subtrees for ExprFormattedValue {
+    fn take_subtrees(&mut self, out: &mut Vec<Expr>) {
+        take_boxed(&mut self.value, out);
+        take_optional(&mut self.format_spec, out);
+    }
+}
+
+impl Drop for ExprFormattedValue {
+    fn drop(&mut self) {
+        drop_subtrees(self);
+    }
+}
+
+impl Subtrees for ExprInterpolation {
+    fn take_subtrees(&mut self, out: &mut Vec<Expr>) {
+        take_boxed(&mut self.value, out);
+        take_optional(&mut self.format_spec, out);
+    }
+}
+
+impl Drop for ExprInterpolation {
+    fn drop(&mut self) {
+        drop_subtrees(self);
+    }
+}
+
+impl Subtrees for ExprJoinedStr {
+    fn take_subtrees(&mut self, out: &mut Vec<Expr>) {
+        take_each(&mut self.values, out);
+    }
+}
+
+impl Drop for ExprJoinedStr {
+    fn drop(&mut self) {
+        drop_subtrees(self);
+    }
+}
+
+impl Subtrees for ExprTemplateStr {
+    fn take_subtrees(&mut self, out: &mut Vec<Expr>) {
+        take_each(&mut self.values, out);
+    }
+}
+
+impl Drop for ExprTemplateStr {
+    fn drop(&mut self) {
+        drop_subtrees(self);
+    }
+}
+
+impl Subtrees for ExprAttribute {
+    fn take_subtrees(&mut self, out: &mut Vec<Expr>) {
+        take_boxed(&mut self.value, out);
+    }
+}
+
+impl Drop for ExprAttribute {
+    fn drop(&mut self) {
+        drop_subtrees(self);
+    }
+}
+
+impl Subtrees for ExprSubscript {
+    fn take_subtrees(&mut self, out: &mut Vec<Expr>) {
+        take_boxed(&mut self.value, out);
+        take_boxed(&mut self.slice, out);
+    }
+}
+
+impl Drop for ExprSubscript {
+    fn drop(&mut self) {
+        drop_subtrees(self);
+    }
+}
+
+impl Subtrees for ExprStarred {
+    fn take_subtrees(&mut self, out: &mut Vec<Expr>) {
+        take_boxed(&mut self.value, out);
+    }
+}
+
+impl Drop for ExprStarred {
+    fn drop(&mut self) {
+        drop_subtrees(self);
+    }
+}
+
+impl Subtrees for ExprList {
+    fn take_subtrees(&mut self, out: &mut Vec<Expr>) {
+        take_each(&mut self.elts, out);
+    }
+}
+
+impl Drop for ExprList {
+    fn drop(&mut self) {
+        drop_subtrees(self);
+    }
+}
+
+impl Subtrees for ExprTuple {
+    fn take_subtrees(&mut self, out: &mut Vec<Expr>) {
+        take_each(&mut self.elts, out);
+    }
+}
+
+impl Drop for ExprTuple {
+    fn drop(&mut self) {
+        drop_subtrees(self);
+    }
+}
+
+impl Subtrees for ExprSlice {
+    fn take_subtrees(&mut self, out: &mut Vec<Expr>) {
+        take_optional(&mut self.lower, out);
+        take_optional(&mut self.upper, out);
+        take_optional(&mut self.step, out);
+    }
+}
+
+impl Drop for ExprSlice {
+    fn drop(&mut self) {
+        drop_subtrees(self);
+    }
+}
+
+impl Subtrees for Arguments {
+    fn take_subtrees(&mut self, out: &mut Vec<Expr>) {
+        for item in &mut self.posonlyargs {
+            item.take_subtrees(out);
+        }
+        for item in &mut self.args {
+            item.take_subtrees(out);
+        }
+        if let Some(item) = &mut self.vararg {
+            item.take_subtrees(out);
+        }
+        for item in &mut self.kwonlyargs {
+            item.take_subtrees(out);
+        }
+        take_each_optional(&mut self.kw_defaults, out);
+        if let Some(item) = &mut self.kwarg {
+            item.take_subtrees(out);
+        }
+        take_each(&mut self.defaults, out);
+    }
+}
+
+impl Subtrees for Comprehension {
+    fn take_subtrees(&mut self, out: &mut Vec<Expr>) {
+        take_boxed(&mut self.target, out);
+        take_boxed(&mut self.iter, out);
+        take_each(&mut self.ifs, out);
+    }
+}
+
+impl Subtrees for Keyword {
+    fn take_subtrees(&mut self, out: &mut Vec<Expr>) {
+        take_boxed(&mut self.value, out);
+    }
+}
+
+impl Subtrees for Arg {
+    fn take_subtrees(&mut self, out: &mut Vec<Expr>) {
+        take_optional(&mut self.annotation, out);
+    }
 }

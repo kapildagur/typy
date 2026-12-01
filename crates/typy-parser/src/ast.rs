@@ -4,6 +4,7 @@
 #[rustfmt::skip]
 #[allow(missing_docs, reason = "the fields are those of CPython's ast module, documented there")]
 mod nodes;
+mod teardown;
 
 #[cfg(test)]
 mod tests;

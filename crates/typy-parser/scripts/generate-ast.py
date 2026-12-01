@@ -16,6 +16,13 @@ the parser's memo copies the nodes it keeps. A product type is a struct. A field
 type of the tree is boxed, an optional field is an `Option`, a sequence a `Vec`, and the
 attributes `lineno`, `col_offset`, `end_lineno` and `end_col_offset` are one `span`, which
 an enum of spanned nodes returns from its `span` method.
+
+An expression can hold another without bound, as in `a + a + ... + a`, so an expression
+node drops its children one at a time (`src/ast/teardown.rs`). `teardown.py` writes the
+`Subtrees` of each node that holds expressions, directly or in a product type such as
+`keyword`, which moves those children out, and the `Drop` of each such expression node. A statement or a
+pattern nests no deeper than the brackets and indentation the lexer allows, and its
+expressions drop as expressions do.
 """
 
 from __future__ import annotations
@@ -25,6 +32,10 @@ import pathlib
 import re
 import sys
 from dataclasses import dataclass
+
+sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
+
+import teardown  # noqa: E402 - found through the path set above
 
 __all__ = ["main"]
 
@@ -328,9 +339,14 @@ def render(asdl: pathlib.Path) -> str:
         "\n"
         "use typy_lexer::Span;\n"
         "\n"
+        "use super::teardown::{\n"
+        "    Subtrees, drop_subtrees, take_boxed, take_each, take_each_optional, take_optional,\n"
+        "    take_unique,\n"
+        "};\n"
         "use super::{ConstantValue, Identifier};\n"
     )
     parts = [part for definition in definitions for part in writer.definition(definition)]
+    parts += teardown.render(writer.definitions, writer.type_name, RUST_KEYWORDS)
     return header + "\n" + "\n\n".join(parts) + "\n"
 
 

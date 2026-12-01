@@ -7,13 +7,13 @@ Detailed design of the parser
    * - Document
      - Detailed design of the parser
    * - Version
-     - 0.6
+     - 0.7
    * - Status
      - Draft
    * - Owner
      - TyPy contributors
    * - Last updated
-     - 2026-12-01
+     - 2026-12-02
 
 1. Purpose and scope
 --------------------
@@ -48,14 +48,18 @@ The names here are the names in the code.
      - The generator: ``grammar.py`` reads pegen's notation, ``analysis.py`` finds the
        left recursion CPython's generator finds, ``writer.py`` writes the Rust of each
        rule, and ``files.py`` lays the rules out in the files of ``src/generated/parser/``
-   * - ``scripts/generate-ast.py``
-     - Reads the ASDL and writes the tree, and the oracle tests' writer of a tree
+   * - ``scripts/generate-ast.py``, ``scripts/teardown.py``
+     - Reads the ASDL and writes the tree, and the oracle tests' writer of a tree;
+       ``teardown.py`` writes how its expressions drop (section 9)
    * - ``src/generated/``
      - The generated syntax tree, ``ast.rs``, and parser, ``parser/``: one module
        for each section of the grammar, such as ``operators.rs``, and in
        ``parser/invalid/`` one for the ``invalid_`` rules each section calls first,
        such as ``invalid/operators.rs``; committed, and compared with the
        generators' output by ``make parser-check``
+   * - ``src/ast.rs``, ``src/ast/``
+     - The tree's public module, around the generated nodes: ``ConstantValue``, and
+       ``teardown.rs``, which drops an expression's children one at a time (section 9)
    * - ``src/tokens.rs``, ``src/tokens/``
      - The tokens the grammar reads, from ``typy-lexer``'s token stream;
        ``format_specs.rs`` adds the empty middle token of a format spec
@@ -368,6 +372,17 @@ never exhausts the stack (SYN-02). The stack is address space; only the pages a 
 touches take memory. When the thread cannot be started, the parse runs on the
 caller's thread.
 
+A chain that repeats an operator or a trailer, such as ``a + a + ... + a`` or
+``a.b.c``, is left recursive (section 5): the engine reads it in a loop, and no depth
+limits it, as none does in CPython's parser. Its tree is as deep as the chain is long,
+so an expression node drops its children one at a time (``ast/teardown.rs``): each
+child that holds expressions of its own, and that no other tree shares, moves to a
+list on the heap, and its own such children move out before it drops. A tree of any
+depth then drops on any stack, also on a thread the caller made with a small one. A
+name, a constant and a node the memo shares stay in place, so most drops need no list,
+and the parser's speed (section 10) is unchanged. ``scripts/teardown.py`` writes the
+``Subtrees`` of each node from the ASDL, so a node CPython adds drops the same way.
+
 10. Speed
 ---------
 
@@ -440,7 +455,9 @@ the lines, functions, regions and branches of the crate, the generated parser in
      - The oracle over the corpora, and the error table, its names and future
        imports included
    * - SYN-02
-     - The nesting cases of the error table, at CPython's limits and one below
+     - The nesting cases of the error table, at CPython's limits and one below; the
+       drop of a tree 100,000 levels deep, built through each kind of field, and of
+       the tree of a chain of 100,000 terms, on a stack of 256 KiB
    * - SYN-03
      - The oracle over the corpora
    * - SYN-04

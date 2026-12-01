@@ -76,8 +76,11 @@ pub(crate) fn call_of_arguments(
 pub(crate) fn call_arguments(call: Option<ast::Expr>) -> (Vec<ast::Expr>, Vec<ast::Keyword>) {
     match call {
         Some(ast::Expr::Call(call)) => {
-            let call = Arc::unwrap_or_clone(call);
-            (call.args, call.keywords)
+            let mut call = Arc::unwrap_or_clone(call);
+            (
+                std::mem::take(&mut call.args),
+                std::mem::take(&mut call.keywords),
+            )
         }
         _ => (Vec::new(), Vec::new()),
     }

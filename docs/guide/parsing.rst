@@ -63,6 +63,11 @@ source nested deeper than CPython's parser goes, such as 5,968 unary minus signs
 in a row, is refused with ``MemoryError`` and CPython's message, "Parser stack
 overflowed - Python source too complex to parse".
 
+A chain that repeats an operator, such as ``a + a + ... + a``, has no limit, as
+it has none in CPython's parser, and its tree is as deep as the chain is long.
+You can drop such a tree on any thread, however small its stack: the tree drops
+one expression at a time.
+
 A module that parses is still refused when the future imports at its top name a
 feature CPython 3.15 does not know: ``from __future__ import braces`` gets "not a
 chance", and another unknown feature "future feature nope is not defined". For

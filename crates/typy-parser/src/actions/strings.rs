@@ -108,7 +108,9 @@ impl<Memo> Parser<'_, Memo> {
         let mut values = Vec::with_capacity(parts.len());
         for part in parts {
             match part {
-                ast::Expr::JoinedStr(debug) => values.extend(Arc::unwrap_or_clone(debug).values),
+                ast::Expr::JoinedStr(debug) => {
+                    values.append(&mut Arc::unwrap_or_clone(debug).values);
+                }
                 ast::Expr::Constant(literal) => {
                     let pieces = match decoded_pieces(self.source(), literal.span, raw) {
                         Ok(pieces) => pieces,
@@ -200,8 +202,11 @@ fn prefix_is_raw(start: Token) -> bool {
 /// text folded into one `Constant` with the kind of its first, and empty text dropped.
 fn concatenated_values(strings: Vec<ast::Expr>) -> Vec<ast::Expr> {
     let flattened = strings.into_iter().flat_map(|string| match string {
-        ast::Expr::JoinedStr(joined) => Arc::unwrap_or_clone(joined).values,
-        ast::Expr::TemplateStr(template) => Arc::unwrap_or_clone(template).values,
+        // A string node drops its parts itself, so they are taken out rather than moved.
+        ast::Expr::JoinedStr(joined) => std::mem::take(&mut Arc::unwrap_or_clone(joined).values),
+        ast::Expr::TemplateStr(template) => {
+            std::mem::take(&mut Arc::unwrap_or_clone(template).values)
+        }
         other => vec![other],
     });
     let mut values = Vec::new();

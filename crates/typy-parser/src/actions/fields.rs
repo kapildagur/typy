@@ -75,7 +75,9 @@ impl<Memo> Parser<'_, Memo> {
         let spec: Vec<ast::Expr> = spec
             .into_iter()
             .flat_map(|item| match item {
-                ast::Expr::JoinedStr(parts) => Arc::unwrap_or_clone(parts).values,
+                ast::Expr::JoinedStr(parts) => {
+                    std::mem::take(&mut Arc::unwrap_or_clone(parts).values)
+                }
                 other => vec![other],
             })
             .filter(|item| !is_empty_text(item))

@@ -44,6 +44,20 @@ fn each_case_is_reported_as_cpython_reports_it() {
 }
 
 #[test]
+fn a_chain_of_any_length_parses_and_its_tree_drops_on_a_small_stack() {
+    let text = format!("x = {}a\n", "a + ".repeat(99_999));
+    let source = Source::new(&text).expect("a source within the limits");
+    let parsed = parse_module(&source, ParseOptions::default()).expect("a module");
+    // The parse runs on a thread of its own; the tree drops on one of 256 KiB.
+    std::thread::Builder::new()
+        .stack_size(256 << 10)
+        .spawn(move || drop(parsed))
+        .expect("a thread")
+        .join()
+        .expect("no panic");
+}
+
+#[test]
 fn sources_as_deep_as_cpython_accepts_parse() {
     for text in [
         format!("{}1\n", "-".repeat(5967)),
