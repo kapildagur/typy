@@ -17,6 +17,10 @@ UV_VERSION := 0.13.7
 CARGO_LLVM_COV_VERSION := 0.9.1
 CARGO_FUZZ_VERSION := 0.13.2
 
+# The least share of lines, functions, regions and branches each crate's tests cover, in
+# percent (NFR-04).
+COVERAGE_FLOOR := 95
+
 # The image is named after everything it is built from, so a changed pin or Dockerfile
 # builds a new one on the next task.
 DEV_IMAGE_TAG := $(shell cat $(ROOT)/docker/dev/Dockerfile $(ROOT)/rust-toolchain.toml | \

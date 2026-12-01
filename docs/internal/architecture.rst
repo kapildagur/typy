@@ -300,8 +300,8 @@ the program, not from addresses.
 ~~~~~~~~~~~~~~~~~~~~~~
 
 Every crate is organised by the domains of its phase, each module under 400 lines and
-each folder under 20 modules (ADR-0008), and every line, function, region and branch
-is covered by tests (NFR-04).
+each folder under 20 modules (ADR-0008), and the tests of each crate cover at least
+95 percent of its lines, functions, regions and branches (NFR-04).
 
 8. Quality requirements
 -----------------------

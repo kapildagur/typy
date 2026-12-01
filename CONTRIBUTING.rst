@@ -47,8 +47,8 @@ every crate. A crate's own tasks are in its ``Makefile``: run
    * - ``make test-int``
      - The tests against CPython 3.15, which fetch CPython's sources once
    * - ``make coverage``
-     - Every test with coverage; fails unless every line, function, region and
-       branch is covered
+     - Every test with coverage; fails under 95 percent of lines, functions,
+       regions or branches, ``COVERAGE_FLOOR`` in ``make/common.mk``
    * - ``make bench``
      - The benchmarks, against their budgets
    * - ``make fuzz``

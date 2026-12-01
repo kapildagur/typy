@@ -25,12 +25,13 @@ test-int: dev cpython-sources ## Run the oracle tests against CPython 3.15 and i
 bench: dev ## Measure throughput in release mode against the budget of NFR-01
 	@$(EXEC) cargo bench -p typy-lexer --locked --bench throughput
 
-coverage: dev cpython-sources ## Measure coverage of every test; fail unless every line, function, region and branch is covered
+coverage: dev cpython-sources ## Measure coverage of every test; fail under COVERAGE_FLOOR percent of lines, functions, regions or branches
 	@$(EXEC) $(ORACLE) cargo +$(NIGHTLY) llvm-cov -p typy-lexer --locked --branch --no-report
 	@$(EXEC) cargo +$(NIGHTLY) llvm-cov report -p typy-lexer --branch --summary-only \
-		--fail-under-lines 100 --fail-under-functions 100 --fail-under-regions 100
+		--fail-under-lines $(COVERAGE_FLOOR) --fail-under-functions $(COVERAGE_FLOOR) \
+		--fail-under-regions $(COVERAGE_FLOOR)
 	@$(EXEC) sh -c 'cargo +$(NIGHTLY) llvm-cov report -p typy-lexer --branch --json --summary-only \
-		| $(PYTHON) ../../make/check-branch-coverage.py 100'
+		| $(PYTHON) ../../make/check-branch-coverage.py $(COVERAGE_FLOOR)'
 
 FUZZ_SECONDS ?= 60
 

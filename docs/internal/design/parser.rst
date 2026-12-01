@@ -191,10 +191,10 @@ attributes its ``Span``. ``Constant`` holds ``typy-lexer``'s values: a ``Number`
      - ``fuzz/fuzz_targets/parse.rs``
      - No input makes the parser panic or exhaust its stack (SYN-02).
 
-The tests together cover every line, function, region and branch of the crate, the
-generated parser included (NFR-04): the corpora reach the rules of valid Python, and
-the error table reaches the ``invalid_`` rules, each of which raises at least one of
-its cases.
+The tests together cover at least 95 percent of the lines, functions, regions and
+branches of the crate, the generated parser included (NFR-04): the corpora reach the
+rules of valid Python, and the error table reaches the ``invalid_`` rules, each of
+which raises at least one of its cases.
 
 .. list-table::
    :header-rows: 1

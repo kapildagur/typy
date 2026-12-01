@@ -537,7 +537,8 @@ the oracle tests, in the development image of ``docker/dev``
 on a developer's machine, and on CI's runner
 (:doc:`ADR-0007 <../decisions/0007-run-ci-on-the-runner-without-the-development-image>`). ``make test`` runs the unit, integration and
 property tests; ``make test-int`` the oracle tests; ``make coverage`` all of them,
-and fails unless they cover every line, function, region and branch.
+and fails when they cover less than 95 percent of the lines, functions, regions or
+branches (NFR-04).
 
 Entry and exit: a change enters review when ``make check`` passes, and is done when
 ``make test-int`` and ``make coverage`` pass as well.

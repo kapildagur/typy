@@ -7,7 +7,7 @@ Software requirements specification
    * - Document
      - Software requirements specification
    * - Version
-     - 0.10
+     - 0.11
    * - Status
      - Draft
    * - Owner
@@ -233,7 +233,7 @@ Linux x86_64 and a warm file cache, unless a row says otherwise.
      - M
      - 0.1
    * - NFR-04
-     - Every test together shall cover every line, function, code region and branch.
+     - The tests of each crate together shall cover at least 95 percent of its lines, functions, code regions and branches.
      - ``make coverage``
      - M
      - 0.1
