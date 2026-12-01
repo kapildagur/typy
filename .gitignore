@@ -6,3 +6,23 @@
 .cache/
 # Each developer's own editor settings for containers; the image is in docker/dev.
 /.devcontainer/
+
+# Python writes bytecode beside the scripts it imports, such as the oracle scripts.
+__pycache__/
+*.py[cod]
+# Caches and environments of Python tools a developer may run.
+.venv/
+.mypy_cache/
+.ruff_cache/
+.pytest_cache/
+
+# Coverage data that a stray run writes outside the target folder.
+*.profraw
+*.profdata
+
+# Editor backups and swap files, and operating system metadata.
+*~
+*.swp
+*.swo
+.DS_Store
+Thumbs.db
