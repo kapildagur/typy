@@ -184,13 +184,14 @@ impl Parser<'_, Memo> {
     }
 
     #[allow(unused_variables, clippy::let_unit_value, reason = "an alternative binds every item an action may read, of the grammar's types")]
-    fn rule_invalid_with_item_body_alternative_1(&mut self, _cut: &mut bool) -> Option<()> {
+    fn rule_invalid_with_item_body_alternative_1(&mut self, cut: &mut bool) -> Option<()> {
         let start = self.mark();
         let item_0 = self.rule_expression()?;
         let item_1 = self.literal("as")?;
         let a = self.rule_expression()?;
         self.followed_by(|parser| parser.helper_323().is_some())?;
         let _ = start;
+        *cut = true;
         let value = self.raise_invalid_target(TargetsType::Star, &a)?;
         Some(value)
     }
@@ -200,12 +201,13 @@ impl Parser<'_, Memo> {
     }
 
     #[allow(unused_variables, clippy::let_unit_value, reason = "an alternative binds every item an action may read, of the grammar's types")]
-    fn rule_invalid_for_target_body_alternative_1(&mut self, _cut: &mut bool) -> Option<()> {
+    fn rule_invalid_for_target_body_alternative_1(&mut self, cut: &mut bool) -> Option<()> {
         let start = self.mark();
         let item_0 = self.helper_329();
         let item_1 = self.literal("for")?;
         let a = self.rule_star_expressions()?;
         let _ = start;
+        *cut = true;
         let value = self.raise_invalid_target(TargetsType::For, &a)?;
         Some(value)
     }
@@ -249,7 +251,7 @@ impl Parser<'_, Memo> {
     }
 
     #[allow(unused_variables, clippy::let_unit_value, reason = "an alternative binds every item an action may read, of the grammar's types")]
-    fn rule_invalid_with_stmt_body_alternative_1(&mut self, _cut: &mut bool) -> Option<()> {
+    fn rule_invalid_with_stmt_body_alternative_1(&mut self, cut: &mut bool) -> Option<()> {
         let start = self.mark();
         let item_0 = self.helper_337();
         let item_1 = self.literal("with")?;
@@ -257,6 +259,7 @@ impl Parser<'_, Memo> {
         let trailing = self.literal(",")?;
         let item_4 = self.literal(":")?;
         let _ = start;
+        *cut = true;
         let value = self.raise_known_location(&trailing, "the last 'with' item has a trailing comma")?;
         Some(value)
     }
@@ -300,13 +303,14 @@ impl Parser<'_, Memo> {
     }
 
     #[allow(unused_variables, clippy::let_unit_value, reason = "an alternative binds every item an action may read, of the grammar's types")]
-    fn rule_invalid_with_stmt_body_alternative_2(&mut self, _cut: &mut bool) -> Option<()> {
+    fn rule_invalid_with_stmt_body_alternative_2(&mut self, cut: &mut bool) -> Option<()> {
         let start = self.mark();
         let item_0 = self.helper_342();
         let item_1 = self.literal("with")?;
         let item_2 = self.helper_343()?;
         let item_3 = self.kind(terminals::newline)?;
         let _ = start;
+        *cut = true;
         let value = self.raise_syntax_error("expected ':'")?;
         Some(value)
     }
@@ -354,7 +358,7 @@ impl Parser<'_, Memo> {
     }
 
     #[allow(unused_variables, clippy::let_unit_value, reason = "an alternative binds every item an action may read, of the grammar's types")]
-    fn rule_invalid_with_stmt_body_alternative_3(&mut self, _cut: &mut bool) -> Option<()> {
+    fn rule_invalid_with_stmt_body_alternative_3(&mut self, cut: &mut bool) -> Option<()> {
         let start = self.mark();
         let item_0 = self.helper_347();
         let item_1 = self.literal("with")?;
@@ -364,6 +368,7 @@ impl Parser<'_, Memo> {
         let item_5 = self.literal(")")?;
         let item_6 = self.kind(terminals::newline)?;
         let _ = start;
+        *cut = true;
         let value = self.raise_syntax_error("expected ':'")?;
         Some(value)
     }
@@ -407,7 +412,7 @@ impl Parser<'_, Memo> {
     }
 
     #[allow(unused_variables, clippy::let_unit_value, reason = "an alternative binds every item an action may read, of the grammar's types")]
-    fn rule_invalid_with_stmt_indent_body_alternative_1(&mut self, _cut: &mut bool) -> Option<()> {
+    fn rule_invalid_with_stmt_indent_body_alternative_1(&mut self, cut: &mut bool) -> Option<()> {
         let start = self.mark();
         let item_0 = self.helper_353();
         let a = self.literal("with")?;
@@ -416,6 +421,7 @@ impl Parser<'_, Memo> {
         let item_4 = self.kind(terminals::newline)?;
         self.not_followed_by(|parser| parser.kind(terminals::indent).is_some())?;
         let _ = start;
+        *cut = true;
         let value = self.raise_indentation_error(format!("expected an indented block after 'with' statement on line {}", self.line_number(a.span().start())))?;
         Some(value)
     }
@@ -463,7 +469,7 @@ impl Parser<'_, Memo> {
     }
 
     #[allow(unused_variables, clippy::let_unit_value, reason = "an alternative binds every item an action may read, of the grammar's types")]
-    fn rule_invalid_with_stmt_indent_body_alternative_2(&mut self, _cut: &mut bool) -> Option<()> {
+    fn rule_invalid_with_stmt_indent_body_alternative_2(&mut self, cut: &mut bool) -> Option<()> {
         let start = self.mark();
         let item_0 = self.helper_358();
         let a = self.literal("with")?;
@@ -475,18 +481,20 @@ impl Parser<'_, Memo> {
         let item_7 = self.kind(terminals::newline)?;
         self.not_followed_by(|parser| parser.kind(terminals::indent).is_some())?;
         let _ = start;
+        *cut = true;
         let value = self.raise_indentation_error(format!("expected an indented block after 'with' statement on line {}", self.line_number(a.span().start())))?;
         Some(value)
     }
 
     #[allow(unused_variables, clippy::let_unit_value, reason = "an alternative binds every item an action may read, of the grammar's types")]
-    fn rule_invalid_try_stmt_body_alternative_1(&mut self, _cut: &mut bool) -> Option<()> {
+    fn rule_invalid_try_stmt_body_alternative_1(&mut self, cut: &mut bool) -> Option<()> {
         let start = self.mark();
         let a = self.literal("try")?;
         let item_1 = self.literal(":")?;
         let item_2 = self.kind(terminals::newline)?;
         self.not_followed_by(|parser| parser.kind(terminals::indent).is_some())?;
         let _ = start;
+        *cut = true;
         let value = self.raise_indentation_error(format!("expected an indented block after 'try' statement on line {}", self.line_number(a.span().start())))?;
         Some(value)
     }
@@ -512,13 +520,14 @@ impl Parser<'_, Memo> {
     }
 
     #[allow(unused_variables, clippy::let_unit_value, reason = "an alternative binds every item an action may read, of the grammar's types")]
-    fn rule_invalid_try_stmt_body_alternative_2(&mut self, _cut: &mut bool) -> Option<()> {
+    fn rule_invalid_try_stmt_body_alternative_2(&mut self, cut: &mut bool) -> Option<()> {
         let start = self.mark();
         let item_0 = self.literal("try")?;
         let item_1 = self.literal(":")?;
         let item_2 = self.rule_block()?;
         self.not_followed_by(|parser| parser.helper_364().is_some())?;
         let _ = start;
+        *cut = true;
         let value = self.raise_syntax_error("expected 'except' or 'finally' block")?;
         Some(value)
     }
@@ -549,7 +558,7 @@ impl Parser<'_, Memo> {
     }
 
     #[allow(unused_variables, clippy::let_unit_value, reason = "an alternative binds every item an action may read, of the grammar's types")]
-    fn rule_invalid_try_stmt_body_alternative_3(&mut self, _cut: &mut bool) -> Option<()> {
+    fn rule_invalid_try_stmt_body_alternative_3(&mut self, cut: &mut bool) -> Option<()> {
         let start = self.mark();
         let item_0 = self.literal("try")?;
         let item_1 = self.literal(":")?;
@@ -561,6 +570,7 @@ impl Parser<'_, Memo> {
         let item_7 = self.helper_367();
         let item_8 = self.literal(":")?;
         let _ = start;
+        *cut = true;
         let value = self.raise_known_range(&a, &b, "cannot have both 'except' and 'except*' on the same 'try'")?;
         Some(value)
     }
@@ -608,7 +618,7 @@ impl Parser<'_, Memo> {
     }
 
     #[allow(unused_variables, clippy::let_unit_value, reason = "an alternative binds every item an action may read, of the grammar's types")]
-    fn rule_invalid_try_stmt_body_alternative_4(&mut self, _cut: &mut bool) -> Option<()> {
+    fn rule_invalid_try_stmt_body_alternative_4(&mut self, cut: &mut bool) -> Option<()> {
         let start = self.mark();
         let item_0 = self.literal("try")?;
         let item_1 = self.literal(":")?;
@@ -618,12 +628,13 @@ impl Parser<'_, Memo> {
         let item_5 = self.helper_371();
         let item_6 = self.literal(":")?;
         let _ = start;
+        *cut = true;
         let value = self.raise_known_location(&a, "cannot have both 'except' and 'except*' on the same 'try'")?;
         Some(value)
     }
 
     #[allow(unused_variables, clippy::let_unit_value, reason = "an alternative binds every item an action may read, of the grammar's types")]
-    fn rule_invalid_except_stmt_body_alternative_1(&mut self, _cut: &mut bool) -> Option<()> {
+    fn rule_invalid_except_stmt_body_alternative_1(&mut self, cut: &mut bool) -> Option<()> {
         let start = self.mark();
         let item_0 = self.literal("except")?;
         let a = self.rule_expression()?;
@@ -633,6 +644,7 @@ impl Parser<'_, Memo> {
         let item_5 = self.name_token()?;
         let item_6 = self.literal(":")?;
         let _ = start;
+        *cut = true;
         let value = self.raise_starting_from(&a, "multiple exception types must be parenthesized when using 'as'")?;
         Some(value)
     }
@@ -655,29 +667,31 @@ impl Parser<'_, Memo> {
     }
 
     #[allow(unused_variables, clippy::let_unit_value, reason = "an alternative binds every item an action may read, of the grammar's types")]
-    fn rule_invalid_except_stmt_body_alternative_2(&mut self, _cut: &mut bool) -> Option<()> {
+    fn rule_invalid_except_stmt_body_alternative_2(&mut self, cut: &mut bool) -> Option<()> {
         let start = self.mark();
         let a = self.literal("except")?;
         let item_1 = self.rule_expression()?;
         let item_2 = self.helper_375();
         let item_3 = self.kind(terminals::newline)?;
         let _ = start;
+        *cut = true;
         let value = self.raise_syntax_error("expected ':'")?;
         Some(value)
     }
 
     #[allow(unused_variables, clippy::let_unit_value, reason = "an alternative binds every item an action may read, of the grammar's types")]
-    fn rule_invalid_except_stmt_body_alternative_3(&mut self, _cut: &mut bool) -> Option<()> {
+    fn rule_invalid_except_stmt_body_alternative_3(&mut self, cut: &mut bool) -> Option<()> {
         let start = self.mark();
         let a = self.literal("except")?;
         let item_1 = self.kind(terminals::newline)?;
         let _ = start;
+        *cut = true;
         let value = self.raise_syntax_error("expected ':'")?;
         Some(value)
     }
 
     #[allow(unused_variables, clippy::let_unit_value, reason = "an alternative binds every item an action may read, of the grammar's types")]
-    fn rule_invalid_except_stmt_body_alternative_4(&mut self, _cut: &mut bool) -> Option<()> {
+    fn rule_invalid_except_stmt_body_alternative_4(&mut self, cut: &mut bool) -> Option<()> {
         let start = self.mark();
         let item_0 = self.literal("except")?;
         let item_1 = self.rule_expression()?;
@@ -686,12 +700,13 @@ impl Parser<'_, Memo> {
         let item_4 = self.literal(":")?;
         let item_5 = self.rule_block()?;
         let _ = start;
+        *cut = true;
         let value = self.raise_known_location(&a, format!("cannot use except statement with {}", expression_name(&a)))?;
         Some(value)
     }
 
     #[allow(unused_variables, clippy::let_unit_value, reason = "an alternative binds every item an action may read, of the grammar's types")]
-    fn rule_invalid_except_star_stmt_body_alternative_1(&mut self, _cut: &mut bool) -> Option<()> {
+    fn rule_invalid_except_star_stmt_body_alternative_1(&mut self, cut: &mut bool) -> Option<()> {
         let start = self.mark();
         let item_0 = self.literal("except")?;
         let item_1 = self.literal("*")?;
@@ -702,6 +717,7 @@ impl Parser<'_, Memo> {
         let item_6 = self.name_token()?;
         let item_7 = self.literal(":")?;
         let _ = start;
+        *cut = true;
         let value = self.raise_starting_from(&a, "multiple exception types must be parenthesized when using 'as'")?;
         Some(value)
     }
@@ -724,7 +740,7 @@ impl Parser<'_, Memo> {
     }
 
     #[allow(unused_variables, clippy::let_unit_value, reason = "an alternative binds every item an action may read, of the grammar's types")]
-    fn rule_invalid_except_star_stmt_body_alternative_2(&mut self, _cut: &mut bool) -> Option<()> {
+    fn rule_invalid_except_star_stmt_body_alternative_2(&mut self, cut: &mut bool) -> Option<()> {
         let start = self.mark();
         let a = self.literal("except")?;
         let item_1 = self.literal("*")?;
@@ -732,6 +748,7 @@ impl Parser<'_, Memo> {
         let item_3 = self.helper_377();
         let item_4 = self.kind(terminals::newline)?;
         let _ = start;
+        *cut = true;
         let value = self.raise_syntax_error("expected ':'")?;
         Some(value)
     }
@@ -757,18 +774,19 @@ impl Parser<'_, Memo> {
     }
 
     #[allow(unused_variables, clippy::let_unit_value, reason = "an alternative binds every item an action may read, of the grammar's types")]
-    fn rule_invalid_except_star_stmt_body_alternative_3(&mut self, _cut: &mut bool) -> Option<()> {
+    fn rule_invalid_except_star_stmt_body_alternative_3(&mut self, cut: &mut bool) -> Option<()> {
         let start = self.mark();
         let a = self.literal("except")?;
         let item_1 = self.literal("*")?;
         let item_2 = self.helper_379()?;
         let _ = start;
+        *cut = true;
         let value = self.raise_syntax_error("expected one or more exception types")?;
         Some(value)
     }
 
     #[allow(unused_variables, clippy::let_unit_value, reason = "an alternative binds every item an action may read, of the grammar's types")]
-    fn rule_invalid_except_star_stmt_body_alternative_4(&mut self, _cut: &mut bool) -> Option<()> {
+    fn rule_invalid_except_star_stmt_body_alternative_4(&mut self, cut: &mut bool) -> Option<()> {
         let start = self.mark();
         let item_0 = self.literal("except")?;
         let item_1 = self.literal("*")?;
@@ -778,18 +796,20 @@ impl Parser<'_, Memo> {
         let item_5 = self.literal(":")?;
         let item_6 = self.rule_block()?;
         let _ = start;
+        *cut = true;
         let value = self.raise_known_location(&a, format!("cannot use except* statement with {}", expression_name(&a)))?;
         Some(value)
     }
 
     #[allow(unused_variables, clippy::let_unit_value, reason = "an alternative binds every item an action may read, of the grammar's types")]
-    fn rule_invalid_finally_stmt_body_alternative_1(&mut self, _cut: &mut bool) -> Option<()> {
+    fn rule_invalid_finally_stmt_body_alternative_1(&mut self, cut: &mut bool) -> Option<()> {
         let start = self.mark();
         let a = self.literal("finally")?;
         let item_1 = self.literal(":")?;
         let item_2 = self.kind(terminals::newline)?;
         self.not_followed_by(|parser| parser.kind(terminals::indent).is_some())?;
         let _ = start;
+        *cut = true;
         let value = self.raise_indentation_error(format!("expected an indented block after 'finally' statement on line {}", self.line_number(a.span().start())))?;
         Some(value)
     }
@@ -812,7 +832,7 @@ impl Parser<'_, Memo> {
     }
 
     #[allow(unused_variables, clippy::let_unit_value, reason = "an alternative binds every item an action may read, of the grammar's types")]
-    fn rule_invalid_except_stmt_indent_body_alternative_1(&mut self, _cut: &mut bool) -> Option<()> {
+    fn rule_invalid_except_stmt_indent_body_alternative_1(&mut self, cut: &mut bool) -> Option<()> {
         let start = self.mark();
         let a = self.literal("except")?;
         let item_1 = self.rule_expression()?;
@@ -821,18 +841,20 @@ impl Parser<'_, Memo> {
         let item_4 = self.kind(terminals::newline)?;
         self.not_followed_by(|parser| parser.kind(terminals::indent).is_some())?;
         let _ = start;
+        *cut = true;
         let value = self.raise_indentation_error(format!("expected an indented block after 'except' statement on line {}", self.line_number(a.span().start())))?;
         Some(value)
     }
 
     #[allow(unused_variables, clippy::let_unit_value, reason = "an alternative binds every item an action may read, of the grammar's types")]
-    fn rule_invalid_except_stmt_indent_body_alternative_2(&mut self, _cut: &mut bool) -> Option<()> {
+    fn rule_invalid_except_stmt_indent_body_alternative_2(&mut self, cut: &mut bool) -> Option<()> {
         let start = self.mark();
         let a = self.literal("except")?;
         let item_1 = self.literal(":")?;
         let item_2 = self.kind(terminals::newline)?;
         self.not_followed_by(|parser| parser.kind(terminals::indent).is_some())?;
         let _ = start;
+        *cut = true;
         let value = self.raise_indentation_error(format!("expected an indented block after 'except' statement on line {}", self.line_number(a.span().start())))?;
         Some(value)
     }
@@ -855,7 +877,7 @@ impl Parser<'_, Memo> {
     }
 
     #[allow(unused_variables, clippy::let_unit_value, reason = "an alternative binds every item an action may read, of the grammar's types")]
-    fn rule_invalid_except_star_stmt_indent_body_alternative_1(&mut self, _cut: &mut bool) -> Option<()> {
+    fn rule_invalid_except_star_stmt_indent_body_alternative_1(&mut self, cut: &mut bool) -> Option<()> {
         let start = self.mark();
         let a = self.literal("except")?;
         let item_1 = self.literal("*")?;
@@ -865,47 +887,51 @@ impl Parser<'_, Memo> {
         let item_5 = self.kind(terminals::newline)?;
         self.not_followed_by(|parser| parser.kind(terminals::indent).is_some())?;
         let _ = start;
+        *cut = true;
         let value = self.raise_indentation_error(format!("expected an indented block after 'except*' statement on line {}", self.line_number(a.span().start())))?;
         Some(value)
     }
 
     #[allow(unused_variables, clippy::let_unit_value, reason = "an alternative binds every item an action may read, of the grammar's types")]
-    fn rule_invalid_if_stmt_body_alternative_1(&mut self, _cut: &mut bool) -> Option<()> {
+    fn rule_invalid_if_stmt_body_alternative_1(&mut self, cut: &mut bool) -> Option<()> {
         let start = self.mark();
         let item_0 = self.literal("if")?;
         let item_1 = self.rule_named_expression()?;
         let item_2 = self.kind(terminals::newline)?;
         let _ = start;
+        *cut = true;
         let value = self.raise_syntax_error("expected ':'")?;
         Some(value)
     }
 
     #[allow(unused_variables, clippy::let_unit_value, reason = "an alternative binds every item an action may read, of the grammar's types")]
-    fn rule_invalid_if_stmt_body_alternative_2(&mut self, _cut: &mut bool) -> Option<()> {
+    fn rule_invalid_if_stmt_body_alternative_2(&mut self, cut: &mut bool) -> Option<()> {
         let start = self.mark();
         let a = self.literal("if")?;
-        let a = self.rule_named_expression()?;
+        let a_1 = self.rule_named_expression()?;
         let item_2 = self.literal(":")?;
         let item_3 = self.kind(terminals::newline)?;
         self.not_followed_by(|parser| parser.kind(terminals::indent).is_some())?;
         let _ = start;
+        *cut = true;
         let value = self.raise_indentation_error(format!("expected an indented block after 'if' statement on line {}", self.line_number(a.span().start())))?;
         Some(value)
     }
 
     #[allow(unused_variables, clippy::let_unit_value, reason = "an alternative binds every item an action may read, of the grammar's types")]
-    fn rule_invalid_elif_stmt_body_alternative_1(&mut self, _cut: &mut bool) -> Option<()> {
+    fn rule_invalid_elif_stmt_body_alternative_1(&mut self, cut: &mut bool) -> Option<()> {
         let start = self.mark();
         let item_0 = self.literal("elif")?;
         let item_1 = self.rule_named_expression()?;
         let item_2 = self.kind(terminals::newline)?;
         let _ = start;
+        *cut = true;
         let value = self.raise_syntax_error("expected ':'")?;
         Some(value)
     }
 
     #[allow(unused_variables, clippy::let_unit_value, reason = "an alternative binds every item an action may read, of the grammar's types")]
-    fn rule_invalid_elif_stmt_body_alternative_2(&mut self, _cut: &mut bool) -> Option<()> {
+    fn rule_invalid_elif_stmt_body_alternative_2(&mut self, cut: &mut bool) -> Option<()> {
         let start = self.mark();
         let a = self.literal("elif")?;
         let item_1 = self.rule_named_expression()?;
@@ -913,47 +939,51 @@ impl Parser<'_, Memo> {
         let item_3 = self.kind(terminals::newline)?;
         self.not_followed_by(|parser| parser.kind(terminals::indent).is_some())?;
         let _ = start;
+        *cut = true;
         let value = self.raise_indentation_error(format!("expected an indented block after 'elif' statement on line {}", self.line_number(a.span().start())))?;
         Some(value)
     }
 
     #[allow(unused_variables, clippy::let_unit_value, reason = "an alternative binds every item an action may read, of the grammar's types")]
-    fn rule_invalid_else_stmt_body_alternative_1(&mut self, _cut: &mut bool) -> Option<()> {
+    fn rule_invalid_else_stmt_body_alternative_1(&mut self, cut: &mut bool) -> Option<()> {
         let start = self.mark();
         let a = self.literal("else")?;
         let item_1 = self.literal(":")?;
         let item_2 = self.kind(terminals::newline)?;
         self.not_followed_by(|parser| parser.kind(terminals::indent).is_some())?;
         let _ = start;
+        *cut = true;
         let value = self.raise_indentation_error(format!("expected an indented block after 'else' statement on line {}", self.line_number(a.span().start())))?;
         Some(value)
     }
 
     #[allow(unused_variables, clippy::let_unit_value, reason = "an alternative binds every item an action may read, of the grammar's types")]
-    fn rule_invalid_else_stmt_body_alternative_2(&mut self, _cut: &mut bool) -> Option<()> {
+    fn rule_invalid_else_stmt_body_alternative_2(&mut self, cut: &mut bool) -> Option<()> {
         let start = self.mark();
         let item_0 = self.literal("else")?;
         let item_1 = self.literal(":")?;
         let item_2 = self.rule_block()?;
         let item_3 = self.literal("elif")?;
         let _ = start;
+        *cut = true;
         let value = self.raise_syntax_error("'elif' block follows an 'else' block")?;
         Some(value)
     }
 
     #[allow(unused_variables, clippy::let_unit_value, reason = "an alternative binds every item an action may read, of the grammar's types")]
-    fn rule_invalid_while_stmt_body_alternative_1(&mut self, _cut: &mut bool) -> Option<()> {
+    fn rule_invalid_while_stmt_body_alternative_1(&mut self, cut: &mut bool) -> Option<()> {
         let start = self.mark();
         let item_0 = self.literal("while")?;
         let item_1 = self.rule_named_expression()?;
         let item_2 = self.kind(terminals::newline)?;
         let _ = start;
+        *cut = true;
         let value = self.raise_syntax_error("expected ':'")?;
         Some(value)
     }
 
     #[allow(unused_variables, clippy::let_unit_value, reason = "an alternative binds every item an action may read, of the grammar's types")]
-    fn rule_invalid_while_stmt_body_alternative_2(&mut self, _cut: &mut bool) -> Option<()> {
+    fn rule_invalid_while_stmt_body_alternative_2(&mut self, cut: &mut bool) -> Option<()> {
         let start = self.mark();
         let a = self.literal("while")?;
         let item_1 = self.rule_named_expression()?;
@@ -961,6 +991,7 @@ impl Parser<'_, Memo> {
         let item_3 = self.kind(terminals::newline)?;
         self.not_followed_by(|parser| parser.kind(terminals::indent).is_some())?;
         let _ = start;
+        *cut = true;
         let value = self.raise_indentation_error(format!("expected an indented block after 'while' statement on line {}", self.line_number(a.span().start())))?;
         Some(value)
     }
@@ -970,7 +1001,7 @@ impl Parser<'_, Memo> {
     }
 
     #[allow(unused_variables, clippy::let_unit_value, reason = "an alternative binds every item an action may read, of the grammar's types")]
-    fn rule_invalid_for_stmt_body_alternative_1(&mut self, _cut: &mut bool) -> Option<()> {
+    fn rule_invalid_for_stmt_body_alternative_1(&mut self, cut: &mut bool) -> Option<()> {
         let start = self.mark();
         let item_0 = self.helper_392();
         let item_1 = self.literal("for")?;
@@ -979,6 +1010,7 @@ impl Parser<'_, Memo> {
         let item_4 = self.rule_star_expressions()?;
         let item_5 = self.kind(terminals::newline)?;
         let _ = start;
+        *cut = true;
         let value = self.raise_syntax_error("expected ':'")?;
         Some(value)
     }
@@ -988,7 +1020,7 @@ impl Parser<'_, Memo> {
     }
 
     #[allow(unused_variables, clippy::let_unit_value, reason = "an alternative binds every item an action may read, of the grammar's types")]
-    fn rule_invalid_for_stmt_body_alternative_2(&mut self, _cut: &mut bool) -> Option<()> {
+    fn rule_invalid_for_stmt_body_alternative_2(&mut self, cut: &mut bool) -> Option<()> {
         let start = self.mark();
         let item_0 = self.helper_393();
         let a = self.literal("for")?;
@@ -999,6 +1031,7 @@ impl Parser<'_, Memo> {
         let item_6 = self.kind(terminals::newline)?;
         self.not_followed_by(|parser| parser.kind(terminals::indent).is_some())?;
         let _ = start;
+        *cut = true;
         let value = self.raise_indentation_error(format!("expected an indented block after 'for' statement on line {}", self.line_number(a.span().start())))?;
         Some(value)
     }

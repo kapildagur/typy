@@ -39,13 +39,14 @@ impl Parser<'_, Memo> {
     }
 
     #[allow(unused_variables, clippy::let_unit_value, reason = "an alternative binds every item an action may read, of the grammar's types")]
-    fn rule_block_body_alternative_1(&mut self, _cut: &mut bool) -> Option<Vec<ast::Stmt>> {
+    fn rule_block_body_alternative_1(&mut self, cut: &mut bool) -> Option<Vec<ast::Stmt>> {
         let start = self.mark();
         let item_0 = self.kind(terminals::newline)?;
         let item_1 = self.kind(terminals::indent)?;
         let a = self.rule_statements()?;
         let item_3 = self.kind(terminals::dedent)?;
         let _ = start;
+        *cut = true;
         let value = a;
         Some(value)
     }
@@ -66,12 +67,13 @@ impl Parser<'_, Memo> {
     }
 
     #[allow(unused_variables, clippy::let_unit_value, reason = "an alternative binds every item an action may read, of the grammar's types")]
-    fn helper_39_alternative_1(&mut self, _cut: &mut bool) -> Option<ast::Expr> {
+    fn helper_39_alternative_1(&mut self, cut: &mut bool) -> Option<ast::Expr> {
         let start = self.mark();
         let item_0 = self.literal("@")?;
         let f = self.rule_named_expression()?;
         let item_2 = self.kind(terminals::newline)?;
         let _ = start;
+        *cut = true;
         let value = f;
         Some(value)
     }
@@ -85,10 +87,11 @@ impl Parser<'_, Memo> {
     }
 
     #[allow(unused_variables, clippy::let_unit_value, reason = "an alternative binds every item an action may read, of the grammar's types")]
-    fn rule_decorators_body_alternative_1(&mut self, _cut: &mut bool) -> Option<Vec<ast::Expr>> {
+    fn rule_decorators_body_alternative_1(&mut self, cut: &mut bool) -> Option<Vec<ast::Expr>> {
         let start = self.mark();
         let a = self.helper_38()?;
         let _ = start;
+        *cut = true;
         let value = a;
         Some(value)
     }

@@ -7,7 +7,7 @@ Detailed design of the parser
    * - Document
      - Detailed design of the parser
    * - Version
-     - 0.2
+     - 0.3
    * - Status
      - Draft
    * - Owner
@@ -46,7 +46,8 @@ The names here are the names in the code.
      - The PEG generator's command: reads a grammar and writes its parser
    * - ``scripts/peg/``
      - The generator: ``grammar.py`` reads pegen's notation, ``analysis.py`` finds the
-       left recursion CPython's generator finds, ``writer.py`` writes the Rust
+       left recursion CPython's generator finds, ``writer.py`` writes the Rust of each
+       rule, and ``files.py`` lays the rules out in the files of ``src/generated/parser/``
    * - ``scripts/generate-ast.py``
      - Reads the ASDL and writes the tree, and the oracle tests' writer of a tree
    * - ``src/generated/``
@@ -59,14 +60,24 @@ The names here are the names in the code.
      - The tokens the grammar reads, from ``typy-lexer``'s token stream
    * - ``src/engine.rs``
      - The state of a parse: tokens, position, depth, memo, the pass, the first error
-   * - ``src/engine/combinators.rs``
-     - The control flow the generated rules call: alternatives, optionals,
-       repetitions, lookaheads, forced items, the memo and left recursion
+   * - ``src/engine/``
+     - ``reading.rs`` fetches and matches tokens as CPython's parser does;
+       ``places.rs`` places nodes and errors; ``diamond.rs`` joins ``<>`` after
+       ``barry_as_FLUFL``; ``terminals.rs`` names the terminals; ``combinators.rs``
+       holds the control flow the generated rules call: alternatives, optionals,
+       repetitions, lookaheads, forced items, the memo and left recursion;
+       ``memo.rs`` holds the memo's map
    * - ``src/actions.rs``, ``src/actions/``
-     - The helpers the actions call, ports of CPython's ``action_helpers.c``: names and
-       numbers, arguments, targets, strings, replacement fields, errors
+     - The helpers the actions call, ports of CPython's ``action_helpers.c``, one module
+       for each part of the language: names, imports, definitions, parameters,
+       arguments, targets, places, strings and replacement fields; ``errors.rs`` and
+       ``errors/`` hold CPython's ``RAISE_...`` macros and the errors that name a node
    * - ``src/parse.rs``
-     - ``parse_module``: the thread, the two passes and the choice of error
+     - ``parse_module``: the thread and the two passes
+   * - ``src/parse/``
+     - ``choice.rs`` chooses between a lexical error and the parser's;
+       ``future.rs`` checks the future imports of a module that parses;
+       ``type_ignores.rs`` lists the ``type: ignore`` comments
    * - ``src/errors.rs``
      - ``SyntaxError`` and ``ErrorClass``
    * - ``src/lib.rs``
@@ -121,15 +132,23 @@ layers, which ``make layout-check`` enforces:
      - ``SyntaxError``, ``IndentationError``, ``TabError``; ``MemoryError`` for a
        source nested deeper than CPython's parser goes; ``UnicodeDecodeError`` for an
        escape CPython's codec refuses in a format spec, which CPython raises there
-       instead of a ``SyntaxError``
+       instead of a ``SyntaxError``; ``ValueError`` for a name NFKC makes ``None``,
+       ``True`` or ``False``
    * - ``ast``
      - The generated nodes: ``Mod``, ``Stmt``, ``Expr`` and the rest of
        ``Python.asdl``, each with its ``Span``
 
-A ``Span`` holds bytes. A test converts it to CPython's line and column: a column of a
-syntax error counts characters from 1 on the error's first line, as CPython counts both
-the start and the end there, and an end just after a newline is at the end of that
-newline's line.
+A ``Span`` holds bytes. ``tests/support/place.rs`` converts it to CPython's line and
+column, for the error table and the oracle alike. CPython reads ``\r\n`` and a lone
+``\r`` as ``\n``, so each ends a line and is one character. A column counts characters
+from 1 on the error's first line, as CPython counts both the start and the end there,
+and that line holds its newline while the error ends on it. An end just after a newline
+is at the end of that newline's line. At the end of a source without a final newline,
+CPython reads a newline: an empty span there is that newline, one column wide, and a
+span that ends there after a comment ends after it, as a ``NEWLINE`` after a comment
+starts at the comment (section 4). An error of the future-import check (section 7) is
+placed by CPython's ``future.c``, which counts columns in bytes from 1, each on its own
+line.
 
 4. Tokens
 ---------
@@ -137,11 +156,16 @@ newline's line.
 ``src/tokens.rs`` reads every token of ``typy-lexer`` and keeps those the grammar
 names: names, keywords, numbers, strings, the parts of f-strings and t-strings,
 operators, ``NEWLINE``, ``INDENT``, ``DEDENT`` and ``ENDMARKER``. Comments and
-non-logical newlines are dropped. When ``ParseOptions`` asks for type comments, they
-are kept as CPython's tokenizer gives them: a ``TYPE_COMMENT`` token spans the
-comment's text after ``type:``, and the end of a line that holds only a type comment,
-outside brackets, is a ``NEWLINE``. A ``type: ignore`` comment is no token; the module
-lists it with its line and tag. A name is matched against a soft keyword, such as
+non-logical newlines are dropped. A ``NEWLINE`` after a comment starts where the
+comment does, as CPython's tokenizer reads the comment as part of the ``NEWLINE``, so
+``try  # c`` gets ``expected ':'`` from the ``#`` to the end of the line. When
+``ParseOptions`` asks for type comments, they are kept as CPython's tokenizer gives
+them: a ``TYPE_COMMENT`` token spans the comment's text after ``type:``, and the end of
+a line that holds only a type comment, outside brackets, is a ``NEWLINE``. A ``type:
+ignore`` comment is then no token, and the ``NEWLINE`` after a type comment or a
+``type: ignore`` starts at the newline. The module lists each ``type: ignore`` with its
+line and tag; the tag of one that begins its line ends with a newline, as CPython's
+tokenizer reads that line's newline with the comment. A name is matched against a soft keyword, such as
 ``match``, by its text. The tokens are kept in a vector, since a PEG parser returns to
 earlier tokens, and with each the number of brackets open after it, which CPython's
 error for a missing comma reads.
@@ -182,7 +206,7 @@ The control flow of these forms is the engine's combinators, which every rule ca
 rule and ``grow`` a left-recursive one. The generated methods are straight lines, so
 the tests that cover the combinators cover the branches of every rule.
 
-Five behaviours are those of CPython's generator, since they decide which source is
+Six behaviours are those of CPython's generator, since they decide which source is
 accepted and which error a source gets:
 
 1. **Left recursion.** The rules that can call one another before reading a token form
@@ -201,6 +225,10 @@ accepted and which error a source gets:
    is read in place, with no method and no level of its own.
 5. **Depth.** Each rule, group, repetition and gather is one level, a leader two, and
    the parse stops past CPython's limit of 6000 levels (section 9).
+6. **Commitment.** Once the items of an alternative with an action match, the rule
+   returns what the action gives and tries no later alternative, even where the action
+   gives no value and raises nothing, as ``invalid_expression`` does for ``print x``.
+   The alternative sets the rule's cut before its action.
 
 The sections of ``python.gram``, each a title in capitals underlined, decide the
 modules of the generated parser: CPython's, with six TyPy adds so that each module
@@ -211,8 +239,8 @@ table show that on every change.
 
 The grammar's actions are Rust. ``self.span_from(start)`` is CPython's ``EXTRA``: the
 span from the alternative's first token to its last, a final ``NEWLINE``, ``INDENT``,
-``DEDENT`` or ``ENDMARKER`` not included. An action fails its alternative with ``?``,
-as a C action does by returning ``NULL``. An alternative without an action gives its
+``DEDENT`` or ``ENDMARKER`` not included. An action fails its rule with ``?``, as a
+C action does by returning ``NULL`` (behaviour 6). An alternative without an action gives its
 one item's value, and one that has no value of its rule's type fails once it matches,
 which the grammar only does where an ``invalid_`` rule it calls raises. The generator
 writes every rule of the grammar and refuses one the start rule does not reach. The
@@ -227,9 +255,10 @@ TyPy parses modules.
 The helpers of ``src/actions/`` keep the names of the C functions they port, without
 ``_PyPegen_``, so an action reads as CPython's. What they do in C, they do in Rust:
 
-- **Names and numbers.** ``NAME`` gives a ``Name`` to load, its identifier in NFKC;
-  ``NUMBER`` a ``Constant`` with the lexer's value, or the error of a value CPython
-  refuses (DIA-14). ``from __future__ import barry_as_FLUFL`` makes ``<>`` the
+- **Names and numbers.** ``NAME`` gives a ``Name`` to load, its identifier in NFKC, or
+  CPython's ``ValueError`` for a name NFKC makes ``None``, ``True`` or ``False``, such
+  as ``None`` written with U+1D40D, a bold ``N``; ``NUMBER`` a ``Constant`` with the
+  lexer's value, or the error of a value CPython refuses (DIA-14). ``from __future__ import barry_as_FLUFL`` makes ``<>`` the
   inequality operator and ``!=`` an error, as in CPython; whether TyPy accepts such a
   program is the checker's question.
 - **Strings.** A string literal is decoded where it is read; the literal text of an
@@ -265,23 +294,36 @@ The helpers of ``src/actions/`` keep the names of the C functions they port, wit
 4. When neither pass raises, the error is CPython's generic one: by the kind of the
    furthest token the first pass read, ``unexpected indent``, ``unexpected unindent``
    or ``invalid syntax`` at that token.
-5. If a pass reached the token of step 1, the lexical error is the error. Otherwise an
-   error that is no ``SyntaxError``, a ``MemoryError`` or a ``UnicodeDecodeError``,
-   stands, as CPython stops at it; CPython also keeps the parser's error when the
-   lexical error is inside an f-string or a t-string, or is a bracket left open on a
-   line no later than the parser's furthest token; else the lexical error replaces
-   it.
+5. If a pass reached the token of step 1, the lexical error is the error. Otherwise
+   CPython's tokenizer reads on from the parser's error to the lexical one, and:
+
+   - an error that is no ``SyntaxError``, a ``MemoryError``, a ``UnicodeDecodeError``
+     or a ``ValueError``, stands, as CPython stops at it without reading on;
+   - inside an f-string or a t-string, the parser's error stands;
+   - an error the tokenizer raises itself replaces the parser's;
+   - an error it gives as a token without raising, of indentation, of a line
+     continuation or of the end of the input, does not, unless a bracket is left
+     open, opened on a line before the parser's furthest token: then ``'(' was never
+     closed`` at that bracket replaces it.
+
+6. A module that parses is checked as CPython's ``future.c`` checks it: the
+   ``from __future__`` imports that open it, after its docstring if any, may name only
+   the ten features CPython 3.15 knows. ``braces`` gets ``not a chance``, another
+   feature ``future feature X is not defined``, its name cut at 100 bytes, at the
+   feature's alias. A future import further down is no error of the parser's, as
+   ``ast.parse`` accepts it; CPython's compiler refuses it afterwards.
 
 The first error stops the parse. Each error is placed as CPython's macro places it: at
 a node or a range of nodes; at the furthest token read, or the next token; or from a
 node to where CPython's tokenizer stands, one column short of the furthest token's
-end, as CPython counts it. An error at an ``INDENT`` or a ``DEDENT``, which have no
-column in CPython's parser, is placed at the character before where the tokenizer
-stands, with no end; where it stands at the start of a line it has read, CPython gives
-that line and an offset of 0, no column, and the error is empty at the line's start.
-Like a lexical error (DIA-13), an error is compared with CPython's only in what CPython
-gives: the line alone for an offset of 0, the start alone where it gives no end after
-the start, and nothing for a ``MemoryError`` or a ``UnicodeDecodeError``.
+end, as CPython counts it. An error at an ``INDENT``, a ``DEDENT`` or the ``ENDMARKER``,
+which have no column in CPython's parser, is placed at the character before where the
+tokenizer stands, with no end; where it stands at the start of a line it has read,
+CPython gives that line and an offset of 0, no column, and the error is empty at the
+line's start. Like a lexical error (DIA-13), an error is compared with CPython's only in
+what CPython gives: the line alone for an offset of 0, the start alone where it gives no
+end after the start, and nothing for a ``MemoryError``, a ``UnicodeDecodeError`` or a
+``ValueError``.
 
 8. The syntax tree
 ------------------
@@ -331,8 +373,9 @@ and memoization only on the rules CPython memoizes.
      - What it proves
    * - Unit
      - ``src/**/tests.rs``
-     - The engine and its combinators against a calculator grammar, the token
-       adapter, the tree, the action helpers and the driver.
+     - The engine and its combinators against a calculator grammar, whose Rust the
+       generator writes, the token adapter, the tree, the action helpers, the driver
+       and the future-import check.
    * - Error table
      - ``tests/errors.rs``, ``tests/support/error_cases/``
      - Each source of the table gets CPython's class, message and place, and sources
@@ -354,11 +397,11 @@ and memoization only on the rules CPython memoizes.
 ``make test-int`` runs the oracle but its test over CPython's sources, which is slow,
 since the standard library is part of them, and runs in ``make test-slow`` and the
 nightly gate (NFR-37); ``make coverage`` measures what ``make test`` and ``make
-test-int`` run. The oracle dumps a tree as ``tests/oracle/cpython_ast.py`` dumps CPython's, through a
-writer ``scripts/generate-ast.py`` generates from the same ASDL, and compares the two
-by a hash, showing the first different line when they differ. It gives CPython the
-file's text decoded as UTF-8, as TyPy's caller does, since encoding declarations are
-out of scope (A-01, SRC-05). The tests together cover at least 95 percent of the
+test-int`` run. The oracle dumps a tree as ``tests/oracle/cpython_ast.py`` dumps
+CPython's, through a writer ``scripts/generate-ast.py`` generates from the same ASDL,
+and compares the two by a hash, showing the first different line when they differ. It
+gives CPython the file's text decoded as UTF-8, as TyPy's caller does, since encoding
+declarations are out of scope (A-01, SRC-05). The tests together cover at least 95 percent of the
 lines, functions, regions and branches of the crate, the generated parser included
 (NFR-04).
 
@@ -369,7 +412,8 @@ lines, functions, regions and branches of the crate, the generated parser includ
    * - Requirement
      - Tests
    * - SYN-01
-     - The oracle over the corpora, and the error table
+     - The oracle over the corpora, and the error table, its names and future
+       imports included
    * - SYN-02
      - The nesting cases of the error table, at CPython's limits and one below
    * - SYN-03

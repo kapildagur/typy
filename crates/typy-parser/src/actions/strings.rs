@@ -1,15 +1,23 @@
-//! String literals, f-strings and t-strings: their values, and the joining of adjacent
-//! literals into one (STR-04).
+//! The values of string literals and of the literal text of f-strings and t-strings, and
+//! the joining of adjacent literals into one (STR-04).
 
+#[cfg(test)]
+mod tests;
+
+use std::ops::Range;
 use std::sync::Arc;
 
 use typy_lexer::{
-    Severity, Span, StringValue, Text, Token, TokenKind, decode_interpolated_text, decode_string,
+    Diagnostic, Severity, Span, StringValue, Text, Token, TokenKind, decode_interpolated_text,
+    decode_string,
 };
 
 use crate::ast;
-use crate::engine::Parser;
+use crate::engine::{Mark, Parser};
 use crate::errors::ErrorClass;
+
+/// What CPython puts before a codec's message when it raises it as a `SyntaxError`.
+const UNICODE_ERROR: &str = "(unicode error) ";
 
 impl<Memo> Parser<'_, Memo> {
     /// Returns the `Constant` of a string or bytes literal; an error in its value raises
@@ -38,28 +46,30 @@ impl<Memo> Parser<'_, Memo> {
         )
     }
 
-    /// Returns the literal text of a format spec, decoded at once, as CPython decodes it.
+    /// Returns the literal text of a format spec, decoded at once, as CPython decodes it:
+    /// a `Constant`, or a `JoinedStr` of one for each token CPython's tokenizer gives the
+    /// text in, which `setup_full_format_spec` takes apart. An escape the codec refuses
+    /// raises its `UnicodeDecodeError`.
     pub(crate) fn decoded_constant_from_token(&mut self, token: Token) -> Option<ast::Expr> {
-        let raw = self.enclosing_string(token).is_some_and(prefix_is_raw);
-        let span = token.span();
-        let text = &self.source()[span.start() as usize..span.end() as usize];
-        let (value, diagnostics) = decode_interpolated_text(text, span.start(), raw).into_parts();
-        if let Some(error) = first_error(diagnostics) {
-            // CPython lets its codec's error through here, without the `(unicode error)`
-            // it gives a string literal's.
-            let message = error.message();
-            let message = message
-                .strip_prefix("(unicode error) ")
-                .unwrap_or(&message)
-                .to_owned();
-            self.raise_class(ErrorClass::UnicodeDecodeError, message, error.span());
-            return None;
+        // CPython takes the prefix from the string its tokenizer is in, which in the second
+        // pass is where the first pass left it. Text without a backslash decodes the same
+        // either way, so that string is looked for only when the text holds one.
+        let raw =
+            self.text(token).contains('\\') && self.tokenizer_string().is_some_and(prefix_is_raw);
+        match decoded_pieces(self.source(), token.span(), raw) {
+            Ok(mut pieces) if pieces.len() == 1 => pieces.pop(),
+            Ok(pieces) => Some(ast::Expr::JoinedStr(Arc::new(ast::ExprJoinedStr {
+                values: pieces,
+                span: token.span(),
+            }))),
+            Err((message, span)) => {
+                // CPython lets its codec's error through here, without the prefix it gives
+                // the error of a string literal.
+                let message = message.strip_prefix(UNICODE_ERROR).unwrap_or(&message);
+                self.raise_class(ErrorClass::UnicodeDecodeError, message, span);
+                None
+            }
         }
-        Some(constant(
-            ast::ConstantValue::Text(value),
-            None,
-            token.span(),
-        ))
     }
 
     /// Returns the `JoinedStr` of an f-string from its parts.
@@ -90,8 +100,10 @@ impl<Memo> Parser<'_, Memo> {
         })))
     }
 
-    /// Returns the values of an f-string or a t-string: its literal text decoded, empty
-    /// text dropped, and a debug field `{x=}` as its text and its value.
+    /// Returns the values of an f-string or a t-string: its literal text decoded, one
+    /// `Constant` for each token CPython's tokenizer gives it in, empty ones dropped, and a
+    /// debug field `{x=}` as its text and its value. The string's joining folds adjacent
+    /// constants into one.
     fn resized_exprs(&mut self, start: Token, parts: Vec<ast::Expr>) -> Option<Vec<ast::Expr>> {
         let raw = prefix_is_raw(start);
         let mut values = Vec::with_capacity(parts.len());
@@ -99,14 +111,14 @@ impl<Memo> Parser<'_, Memo> {
             match part {
                 ast::Expr::JoinedStr(debug) => values.extend(Arc::unwrap_or_clone(debug).values),
                 ast::Expr::Constant(literal) => {
-                    let value = self.decode_text(literal.span, raw)?;
-                    if !value.is_empty() {
-                        values.push(constant(
-                            ast::ConstantValue::Text(value),
-                            None,
-                            literal.span,
-                        ));
-                    }
+                    let pieces = match decoded_pieces(self.source(), literal.span, raw) {
+                        Ok(pieces) => pieces,
+                        Err((message, span)) => {
+                            self.raise(message, span);
+                            return None;
+                        }
+                    };
+                    values.extend(pieces.into_iter().filter(|piece| !is_empty_text(piece)));
                 }
                 other => values.push(other),
             }
@@ -114,30 +126,29 @@ impl<Memo> Parser<'_, Memo> {
         Some(values)
     }
 
-    /// Returns the value of the literal text at `span` of an f-string or a t-string.
-    fn decode_text(&mut self, span: Span, raw: bool) -> Option<Text> {
-        let text = &self.source()[span.start() as usize..span.end() as usize];
-        let (value, diagnostics) = decode_interpolated_text(text, span.start(), raw).into_parts();
-        if let Some(error) = first_error(diagnostics) {
-            return self.raise_diagnostic(&error);
-        }
-        Some(value)
+    /// Returns the start token of the f-string or t-string CPython's tokenizer is in: the
+    /// innermost one open after the furthest token read. CPython's helpers read a string's
+    /// prefix there, and in the second pass that can be a string other than the one being
+    /// parsed.
+    pub(super) fn tokenizer_string(&self) -> Option<Token> {
+        self.string_open_after(self.furthest())
     }
 
-    /// Returns the start token of the innermost f-string or t-string around `token`.
-    pub(super) fn enclosing_string(&self, token: Token) -> Option<Token> {
+    /// Returns the start token of the innermost f-string or t-string open after the token
+    /// at `mark`. No string holds the end of a logical line, so the search stops there.
+    fn string_open_after(&self, mark: Mark) -> Option<Token> {
         let tokens = self.tokens();
-        let index = tokens.partition_point(|other| other.span().start() < token.span().start());
         let mut depth = 0_usize;
-        for other in tokens[..index].iter().rev() {
-            match other.kind() {
+        for token in tokens[..=mark.min(tokens.len() - 1)].iter().rev() {
+            match token.kind() {
                 TokenKind::FStringEnd | TokenKind::TStringEnd => depth += 1,
                 TokenKind::FStringStart(..) | TokenKind::TStringStart(..) => {
                     if depth == 0 {
-                        return Some(*other);
+                        return Some(*token);
                     }
                     depth -= 1;
                 }
+                TokenKind::Newline | TokenKind::Indent | TokenKind::Dedent => return None,
                 _ => {}
             }
         }
@@ -152,22 +163,14 @@ impl<Memo> Parser<'_, Memo> {
         strings: Vec<ast::Expr>,
         span: Span,
     ) -> Option<ast::Expr> {
-        let mut bytes = false;
-        let mut text = false;
-        let mut formatted = false;
-        for string in &strings {
-            match string {
-                ast::Expr::Constant(constant) => match constant.value {
-                    ast::ConstantValue::Bytes(_) => bytes = true,
-                    _ => text = true,
-                },
-                _ => formatted = true,
-            }
-        }
-        if bytes && (text || formatted) {
+        let bytes = strings.iter().filter(|string| is_bytes(string)).count();
+        if bytes > 0 && bytes < strings.len() {
             return self.raise_syntax_error("cannot mix bytes and nonbytes literals");
         }
-        if formatted {
+        if strings
+            .iter()
+            .any(|string| !matches!(string, ast::Expr::Constant(_)))
+        {
             let values = concatenated_values(strings);
             return Some(ast::Expr::JoinedStr(Arc::new(ast::ExprJoinedStr {
                 values,
@@ -192,19 +195,27 @@ pub(crate) fn concatenate_tstrings(strings: Vec<ast::Expr>, span: Span) -> ast::
     }))
 }
 
+/// Returns a `Constant` without a kind, or with the kind `u`.
 pub(super) fn constant(value: ast::ConstantValue, kind: Option<String>, span: Span) -> ast::Expr {
     ast::Expr::Constant(Arc::new(ast::ExprConstant { value, kind, span }))
 }
 
+/// Returns whether an expression is a `Constant` of the empty `str`.
+pub(super) fn is_empty_text(expression: &ast::Expr) -> bool {
+    matches!(expression, ast::Expr::Constant(constant) if matches!(&constant.value, ast::ConstantValue::Text(text) if text.is_empty()))
+}
+
+/// Returns whether an expression is a `Constant` of bytes.
+fn is_bytes(expression: &ast::Expr) -> bool {
+    matches!(expression, ast::Expr::Constant(constant) if matches!(constant.value, ast::ConstantValue::Bytes(_)))
+}
+
+/// Returns whether the start token of an f-string or a t-string has an `r` in its prefix.
 fn prefix_is_raw(start: Token) -> bool {
     match start.kind() {
         TokenKind::FStringStart(prefix, _) | TokenKind::TStringStart(prefix, _) => prefix.is_raw(),
         _ => false,
     }
-}
-
-pub(super) fn is_empty_text(expression: &ast::Expr) -> bool {
-    matches!(expression, ast::Expr::Constant(constant) if matches!(&constant.value, ast::ConstantValue::Text(text) if text.is_empty()))
 }
 
 /// Returns the values of joined f-strings or t-strings: their parts in order, adjacent
@@ -275,8 +286,85 @@ fn join_constants(constants: Vec<Arc<ast::ExprConstant>>, span: Span) -> ast::Ex
 }
 
 /// Returns the first error of a value; its warnings are the lexer's, which reports them.
-fn first_error(diagnostics: Vec<typy_lexer::Diagnostic>) -> Option<typy_lexer::Diagnostic> {
+fn first_error(diagnostics: Vec<Diagnostic>) -> Option<Diagnostic> {
     diagnostics
         .into_iter()
         .find(|diagnostic| diagnostic.severity() == Severity::Error)
+}
+
+/// Returns one `Constant` for each token CPython's tokenizer gives the literal text at
+/// `span` in, each decoded and placed at its token; or the message of the first error and
+/// the place of its token.
+fn decoded_pieces(source: &str, span: Span, raw: bool) -> Result<Vec<ast::Expr>, (String, Span)> {
+    let text = &source[span.start() as usize..span.end() as usize];
+    let offset = |index: usize| span.start() + u32::try_from(index).unwrap_or(u32::MAX);
+    pieces(text, raw)
+        .into_iter()
+        .map(|piece| {
+            let place = Span::new(offset(piece.token.start), offset(piece.token.end));
+            let decoded = decode_interpolated_text(&text[piece.text], place.start(), raw);
+            let (value, diagnostics) = decoded.into_parts();
+            match first_error(diagnostics) {
+                Some(error) => Err((error.message(), place)),
+                None => Ok(constant(ast::ConstantValue::Text(value), None, place)),
+            }
+        })
+        .collect()
+}
+
+/// A run of literal text CPython's tokenizer gives as one token: the bytes of its text,
+/// and the bytes of its token, which after the first brace of a `{{` or a `}}` holds the
+/// second brace too.
+#[derive(Debug, Clone, PartialEq, Eq)]
+struct Piece {
+    text: Range<usize>,
+    token: Range<usize>,
+}
+
+/// Returns the pieces CPython's tokenizer gives literal text in, one token each: a piece
+/// ends after the first brace of a `{{` or a `}}`, and after the `}` of a `\N{...}` escape
+/// in a string that is not raw. Empty text is one empty piece.
+fn pieces(text: &str, raw: bool) -> Vec<Piece> {
+    let bytes = text.as_bytes();
+    let mut pieces = Vec::new();
+    let mut start = 0;
+    let mut index = 0;
+    let mut named_escape = false;
+    while index < bytes.len() {
+        let end = match bytes[index] {
+            b'\\' => {
+                // A backslash keeps the character after it from ending a piece, but for a
+                // brace, which the tokenizer reads on its own.
+                index += match bytes.get(index + 1) {
+                    Some(b'{' | b'}') => 1,
+                    Some(b'N') if !raw && bytes.get(index + 2) == Some(&b'{') => {
+                        named_escape = true;
+                        3
+                    }
+                    _ => 2,
+                };
+                continue;
+            }
+            b'}' if named_escape => index + 1,
+            brace @ (b'{' | b'}') if bytes.get(index + 1) == Some(&brace) => index + 2,
+            _ => {
+                index += 1;
+                continue;
+            }
+        };
+        pieces.push(Piece {
+            text: start..index + 1,
+            token: start..end,
+        });
+        named_escape = false;
+        start = end;
+        index = end;
+    }
+    if start < bytes.len() || pieces.is_empty() {
+        pieces.push(Piece {
+            text: start..bytes.len(),
+            token: start..bytes.len(),
+        });
+    }
+    pieces
 }

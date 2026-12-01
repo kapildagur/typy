@@ -70,39 +70,43 @@ impl Parser<'_, Memo> {
     }
 
     #[allow(unused_variables, clippy::let_unit_value, reason = "an alternative binds every item an action may read, of the grammar's types")]
-    fn rule_statements_body_alternative_1(&mut self, _cut: &mut bool) -> Option<Vec<ast::Stmt>> {
+    fn rule_statements_body_alternative_1(&mut self, cut: &mut bool) -> Option<Vec<ast::Stmt>> {
         let start = self.mark();
         let a = self.helper_2()?;
         let _ = start;
+        *cut = true;
         let value = a.into_iter().flatten().collect();
         Some(value)
     }
 
     #[allow(unused_variables, clippy::let_unit_value, reason = "an alternative binds every item an action may read, of the grammar's types")]
-    fn rule_statement_body_alternative_1(&mut self, _cut: &mut bool) -> Option<Vec<ast::Stmt>> {
+    fn rule_statement_body_alternative_1(&mut self, cut: &mut bool) -> Option<Vec<ast::Stmt>> {
         let start = self.mark();
         let a = self.rule_compound_stmt()?;
         let _ = start;
+        *cut = true;
         let value = vec![a];
         Some(value)
     }
 
     #[allow(unused_variables, clippy::let_unit_value, reason = "an alternative binds every item an action may read, of the grammar's types")]
-    fn rule_statement_body_alternative_2(&mut self, _cut: &mut bool) -> Option<Vec<ast::Stmt>> {
+    fn rule_statement_body_alternative_2(&mut self, cut: &mut bool) -> Option<Vec<ast::Stmt>> {
         let start = self.mark();
         let a = self.rule_simple_stmts()?;
         let _ = start;
+        *cut = true;
         let value = a;
         Some(value)
     }
 
     #[allow(unused_variables, clippy::let_unit_value, reason = "an alternative binds every item an action may read, of the grammar's types")]
-    fn rule_simple_stmts_body_alternative_1(&mut self, _cut: &mut bool) -> Option<Vec<ast::Stmt>> {
+    fn rule_simple_stmts_body_alternative_1(&mut self, cut: &mut bool) -> Option<Vec<ast::Stmt>> {
         let start = self.mark();
         let a = self.rule_simple_stmt()?;
         self.not_followed_by(|parser| parser.literal(";").is_some())?;
         let item_1 = self.kind(terminals::newline)?;
         let _ = start;
+        *cut = true;
         let value = vec![a];
         Some(value)
     }
@@ -116,12 +120,13 @@ impl Parser<'_, Memo> {
     }
 
     #[allow(unused_variables, clippy::let_unit_value, reason = "an alternative binds every item an action may read, of the grammar's types")]
-    fn rule_simple_stmts_body_alternative_2(&mut self, _cut: &mut bool) -> Option<Vec<ast::Stmt>> {
+    fn rule_simple_stmts_body_alternative_2(&mut self, cut: &mut bool) -> Option<Vec<ast::Stmt>> {
         let start = self.mark();
         let a = self.helper_3()?;
         let item_1 = self.helper_4();
         let item_2 = self.kind(terminals::newline)?;
         let _ = start;
+        *cut = true;
         let value = a;
         Some(value)
     }
@@ -181,10 +186,11 @@ impl Parser<'_, Memo> {
     }
 
     #[allow(unused_variables, clippy::let_unit_value, reason = "an alternative binds every item an action may read, of the grammar's types")]
-    fn rule_simple_stmt_body_alternative_4(&mut self, _cut: &mut bool) -> Option<ast::Stmt> {
+    fn rule_simple_stmt_body_alternative_4(&mut self, cut: &mut bool) -> Option<ast::Stmt> {
         let start = self.mark();
         let e = self.rule_star_expressions()?;
         let _ = start;
+        *cut = true;
         let value = ast::Stmt::Expr(Arc::new(ast::StmtExpr { value: Box::new(e), span: self.span_from(start) }));
         Some(value)
     }

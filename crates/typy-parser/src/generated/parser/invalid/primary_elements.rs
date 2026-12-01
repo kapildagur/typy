@@ -66,11 +66,12 @@ impl Parser<'_, Memo> {
     }
 
     #[allow(unused_variables, clippy::let_unit_value, reason = "an alternative binds every item an action may read, of the grammar's types")]
-    fn rule_invalid_lambda_parameters_body_alternative_1(&mut self, _cut: &mut bool) -> Option<()> {
+    fn rule_invalid_lambda_parameters_body_alternative_1(&mut self, cut: &mut bool) -> Option<()> {
         let start = self.mark();
         let a = self.literal("/")?;
         let item_1 = self.literal(",")?;
         let _ = start;
+        *cut = true;
         let value = self.raise_known_location(&a, "at least one parameter must precede /")?;
         Some(value)
     }
@@ -100,12 +101,13 @@ impl Parser<'_, Memo> {
     }
 
     #[allow(unused_variables, clippy::let_unit_value, reason = "an alternative binds every item an action may read, of the grammar's types")]
-    fn rule_invalid_lambda_parameters_body_alternative_2(&mut self, _cut: &mut bool) -> Option<()> {
+    fn rule_invalid_lambda_parameters_body_alternative_2(&mut self, cut: &mut bool) -> Option<()> {
         let start = self.mark();
         let item_0 = self.helper_303()?;
         let item_1 = self.helper_304();
         let a = self.literal("/")?;
         let _ = start;
+        *cut = true;
         let value = self.raise_known_location(&a, "/ may appear only once")?;
         Some(value)
     }
@@ -119,13 +121,14 @@ impl Parser<'_, Memo> {
     }
 
     #[allow(unused_variables, clippy::let_unit_value, reason = "an alternative binds every item an action may read, of the grammar's types")]
-    fn rule_invalid_lambda_parameters_body_alternative_3(&mut self, _cut: &mut bool) -> Option<()> {
+    fn rule_invalid_lambda_parameters_body_alternative_3(&mut self, cut: &mut bool) -> Option<()> {
         let start = self.mark();
         let item_0 = self.helper_305();
         let item_1 = self.helper_306();
         let item_2 = self.rule_invalid_lambda_parameters_helper()?;
         let a = self.rule_lambda_param_no_default()?;
         let _ = start;
+        *cut = true;
         let value = self.raise_known_location(&a, "parameter without a default follows parameter with a default")?;
         Some(value)
     }
@@ -143,7 +146,7 @@ impl Parser<'_, Memo> {
     }
 
     #[allow(unused_variables, clippy::let_unit_value, reason = "an alternative binds every item an action may read, of the grammar's types")]
-    fn rule_invalid_lambda_parameters_body_alternative_4(&mut self, _cut: &mut bool) -> Option<()> {
+    fn rule_invalid_lambda_parameters_body_alternative_4(&mut self, cut: &mut bool) -> Option<()> {
         let start = self.mark();
         let item_0 = self.helper_307();
         let a = self.literal("(")?;
@@ -151,6 +154,7 @@ impl Parser<'_, Memo> {
         let item_3 = self.helper_309();
         let b = self.literal(")")?;
         let _ = start;
+        *cut = true;
         let value = self.raise_known_range(&a, &b, "Lambda expression parameters cannot be parenthesized")?;
         Some(value)
     }
@@ -208,7 +212,7 @@ impl Parser<'_, Memo> {
     }
 
     #[allow(unused_variables, clippy::let_unit_value, reason = "an alternative binds every item an action may read, of the grammar's types")]
-    fn rule_invalid_lambda_parameters_body_alternative_5(&mut self, _cut: &mut bool) -> Option<()> {
+    fn rule_invalid_lambda_parameters_body_alternative_5(&mut self, cut: &mut bool) -> Option<()> {
         let start = self.mark();
         let item_0 = self.helper_310();
         let item_1 = self.helper_312();
@@ -217,6 +221,7 @@ impl Parser<'_, Memo> {
         let item_4 = self.helper_314();
         let a = self.literal("/")?;
         let _ = start;
+        *cut = true;
         let value = self.raise_known_location(&a, "/ must be ahead of *")?;
         Some(value)
     }
@@ -226,12 +231,13 @@ impl Parser<'_, Memo> {
     }
 
     #[allow(unused_variables, clippy::let_unit_value, reason = "an alternative binds every item an action may read, of the grammar's types")]
-    fn rule_invalid_lambda_parameters_body_alternative_6(&mut self, _cut: &mut bool) -> Option<()> {
+    fn rule_invalid_lambda_parameters_body_alternative_6(&mut self, cut: &mut bool) -> Option<()> {
         let start = self.mark();
         let item_0 = self.helper_315()?;
         let item_1 = self.literal("/")?;
         let a = self.literal("*")?;
         let _ = start;
+        *cut = true;
         let value = self.raise_known_location(&a, "expected comma between / and *")?;
         Some(value)
     }
@@ -298,22 +304,24 @@ impl Parser<'_, Memo> {
     }
 
     #[allow(unused_variables, clippy::let_unit_value, reason = "an alternative binds every item an action may read, of the grammar's types")]
-    fn rule_invalid_lambda_star_etc_body_alternative_1(&mut self, _cut: &mut bool) -> Option<()> {
+    fn rule_invalid_lambda_star_etc_body_alternative_1(&mut self, cut: &mut bool) -> Option<()> {
         let start = self.mark();
         let item_0 = self.literal("*")?;
         let item_1 = self.helper_317()?;
         let _ = start;
+        *cut = true;
         let value = self.raise_syntax_error("named parameters must follow bare *")?;
         Some(value)
     }
 
     #[allow(unused_variables, clippy::let_unit_value, reason = "an alternative binds every item an action may read, of the grammar's types")]
-    fn rule_invalid_lambda_star_etc_body_alternative_2(&mut self, _cut: &mut bool) -> Option<()> {
+    fn rule_invalid_lambda_star_etc_body_alternative_2(&mut self, cut: &mut bool) -> Option<()> {
         let start = self.mark();
         let item_0 = self.literal("*")?;
         let item_1 = self.rule_lambda_param()?;
         let a = self.literal("=")?;
         let _ = start;
+        *cut = true;
         let value = self.raise_known_location(&a, "var-positional parameter cannot have default value")?;
         Some(value)
     }
@@ -363,7 +371,7 @@ impl Parser<'_, Memo> {
     }
 
     #[allow(unused_variables, clippy::let_unit_value, reason = "an alternative binds every item an action may read, of the grammar's types")]
-    fn rule_invalid_lambda_star_etc_body_alternative_3(&mut self, _cut: &mut bool) -> Option<()> {
+    fn rule_invalid_lambda_star_etc_body_alternative_3(&mut self, cut: &mut bool) -> Option<()> {
         let start = self.mark();
         let item_0 = self.literal("*")?;
         let item_1 = self.helper_319()?;
@@ -371,29 +379,32 @@ impl Parser<'_, Memo> {
         let a = self.literal("*")?;
         let item_4 = self.helper_321()?;
         let _ = start;
+        *cut = true;
         let value = self.raise_known_location(&a, "* may appear only once")?;
         Some(value)
     }
 
     #[allow(unused_variables, clippy::let_unit_value, reason = "an alternative binds every item an action may read, of the grammar's types")]
-    fn rule_invalid_lambda_kwds_body_alternative_1(&mut self, _cut: &mut bool) -> Option<()> {
+    fn rule_invalid_lambda_kwds_body_alternative_1(&mut self, cut: &mut bool) -> Option<()> {
         let start = self.mark();
         let item_0 = self.literal("**")?;
         let item_1 = self.rule_lambda_param()?;
         let a = self.literal("=")?;
         let _ = start;
+        *cut = true;
         let value = self.raise_known_location(&a, "var-keyword parameter cannot have default value")?;
         Some(value)
     }
 
     #[allow(unused_variables, clippy::let_unit_value, reason = "an alternative binds every item an action may read, of the grammar's types")]
-    fn rule_invalid_lambda_kwds_body_alternative_2(&mut self, _cut: &mut bool) -> Option<()> {
+    fn rule_invalid_lambda_kwds_body_alternative_2(&mut self, cut: &mut bool) -> Option<()> {
         let start = self.mark();
         let item_0 = self.literal("**")?;
         let item_1 = self.rule_lambda_param()?;
         let item_2 = self.literal(",")?;
         let a = self.rule_lambda_param()?;
         let _ = start;
+        *cut = true;
         let value = self.raise_known_location(&a, "parameters cannot follow var-keyword parameter")?;
         Some(value)
     }
@@ -427,36 +438,39 @@ impl Parser<'_, Memo> {
     }
 
     #[allow(unused_variables, clippy::let_unit_value, reason = "an alternative binds every item an action may read, of the grammar's types")]
-    fn rule_invalid_lambda_kwds_body_alternative_3(&mut self, _cut: &mut bool) -> Option<()> {
+    fn rule_invalid_lambda_kwds_body_alternative_3(&mut self, cut: &mut bool) -> Option<()> {
         let start = self.mark();
         let item_0 = self.literal("**")?;
         let item_1 = self.rule_lambda_param()?;
         let item_2 = self.literal(",")?;
         let a = self.helper_322()?;
         let _ = start;
+        *cut = true;
         let value = self.raise_known_location(&a, "parameters cannot follow var-keyword parameter")?;
         Some(value)
     }
 
     #[allow(unused_variables, clippy::let_unit_value, reason = "an alternative binds every item an action may read, of the grammar's types")]
-    fn rule_invalid_group_body_alternative_1(&mut self, _cut: &mut bool) -> Option<()> {
+    fn rule_invalid_group_body_alternative_1(&mut self, cut: &mut bool) -> Option<()> {
         let start = self.mark();
         let item_0 = self.literal("(")?;
         let a = self.rule_starred_expression()?;
         let item_2 = self.literal(")")?;
         let _ = start;
+        *cut = true;
         let value = self.raise_known_location(&a, "cannot use starred expression here")?;
         Some(value)
     }
 
     #[allow(unused_variables, clippy::let_unit_value, reason = "an alternative binds every item an action may read, of the grammar's types")]
-    fn rule_invalid_group_body_alternative_2(&mut self, _cut: &mut bool) -> Option<()> {
+    fn rule_invalid_group_body_alternative_2(&mut self, cut: &mut bool) -> Option<()> {
         let start = self.mark();
         let item_0 = self.literal("(")?;
         let a = self.literal("**")?;
         let item_2 = self.rule_expression()?;
         let item_3 = self.literal(")")?;
         let _ = start;
+        *cut = true;
         let value = self.raise_known_location(&a, "cannot use double starred expression here")?;
         Some(value)
     }

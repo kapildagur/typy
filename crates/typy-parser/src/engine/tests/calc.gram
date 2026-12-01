@@ -18,6 +18,8 @@ factor[i64]:
     | '(' ~ e=expression &&')' { e }
     | "largest" '(' values=','.expression+ ')' { values.into_iter().max().unwrap_or_default() }
     | '[' values=expression* ']' { values.into_iter().sum() }
+    | "even" '(' e=expression ')' { (e % 2 == 0).then_some(e)? }
+    | NAME '(' e=expression ')' { -e }
     | invalid_factor
     | &NUMBER n=number !'.' { n }
     | '+'? n=number { n }

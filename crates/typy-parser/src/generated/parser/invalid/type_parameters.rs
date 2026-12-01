@@ -39,13 +39,14 @@ impl Parser<'_, Memo> {
     }
 
     #[allow(unused_variables, clippy::let_unit_value, reason = "an alternative binds every item an action may read, of the grammar's types")]
-    fn rule_invalid_type_param_body_alternative_1(&mut self, _cut: &mut bool) -> Option<()> {
+    fn rule_invalid_type_param_body_alternative_1(&mut self, cut: &mut bool) -> Option<()> {
         let start = self.mark();
         let item_0 = self.literal("*")?;
         let a = self.name_token()?;
         let colon = self.literal(":")?;
         let e = self.rule_expression()?;
         let _ = start;
+        *cut = true;
         let value = self.raise_starting_from(
             &colon,
             if matches!(e, ast::Expr::Tuple(_)) {
@@ -58,13 +59,14 @@ impl Parser<'_, Memo> {
     }
 
     #[allow(unused_variables, clippy::let_unit_value, reason = "an alternative binds every item an action may read, of the grammar's types")]
-    fn rule_invalid_type_param_body_alternative_2(&mut self, _cut: &mut bool) -> Option<()> {
+    fn rule_invalid_type_param_body_alternative_2(&mut self, cut: &mut bool) -> Option<()> {
         let start = self.mark();
         let item_0 = self.literal("**")?;
         let a = self.name_token()?;
         let colon = self.literal(":")?;
         let e = self.rule_expression()?;
         let _ = start;
+        *cut = true;
         let value = self.raise_starting_from(
             &colon,
             if matches!(e, ast::Expr::Tuple(_)) {
@@ -77,11 +79,12 @@ impl Parser<'_, Memo> {
     }
 
     #[allow(unused_variables, clippy::let_unit_value, reason = "an alternative binds every item an action may read, of the grammar's types")]
-    fn rule_invalid_type_params_body_alternative_1(&mut self, _cut: &mut bool) -> Option<()> {
+    fn rule_invalid_type_params_body_alternative_1(&mut self, cut: &mut bool) -> Option<()> {
         let start = self.mark();
         let item_0 = self.literal("[")?;
         let token = self.literal("]")?;
         let _ = start;
+        *cut = true;
         let value = self.raise_starting_from(&token, "Type parameter list cannot be empty")?;
         Some(value)
     }

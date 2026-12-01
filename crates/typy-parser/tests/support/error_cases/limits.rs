@@ -1,4 +1,5 @@
-//! Lexical errors against syntax errors, type comments and nesting depth.
+//! Lexical errors against syntax errors, the places of errors at the end of the input and
+//! across lines, type comments and nesting depth.
 
 #![allow(
     clippy::too_many_lines,
@@ -8,6 +9,17 @@
 use super::{Case, ERROR, INDENTATION, MEMORY, TAB, TOO_DEEP, UNICODE, case, typed};
 
 pub(super) fn lexical_and_syntax_errors() -> Vec<Case> {
+    [
+        lexical_errors_against_syntax_errors(),
+        lexical_errors_the_tokenizer_does_not_raise(),
+        places(),
+    ]
+    .into_iter()
+    .flatten()
+    .collect()
+}
+
+fn lexical_errors_against_syntax_errors() -> Vec<Case> {
     vec![
         case(
             "foo(1 2,\n",
@@ -174,11 +186,273 @@ pub(super) fn lexical_and_syntax_errors() -> Vec<Case> {
             "'unicodeescape' codec can't decode bytes in position 0-2: truncated \\xXX escape",
             [0, 0, 0, 0],
         ),
+        // A later lexical error replaces an error in a literal's value as it replaces the
+        // parser's, but not an error that is no SyntaxError.
+        case(
+            "x = '\\N{nope}'\ny = 'abc\n",
+            ERROR,
+            "unterminated string literal (detected at line 2)",
+            [2, 5, 2, 5],
+        ),
+        case(
+            "x = '\\N{nope}'\ny = (\n",
+            ERROR,
+            "(unicode error) 'unicodeescape' codec can't decode bytes in position 0-7: unknown \
+             Unicode character name",
+            [1, 5, 1, 15],
+        ),
+        case(
+            format!("{}1\nx = 'abc\n", "-".repeat(5968)),
+            MEMORY,
+            TOO_DEEP,
+            [0, 0, 0, 0],
+        ),
+        case(
+            "f'{x:\\N{nope}}'\ny = 'abc\n",
+            UNICODE,
+            "'unicodeescape' codec can't decode bytes in position 0-7: unknown Unicode character name",
+            [0, 0, 0, 0],
+        ),
+    ]
+}
+
+/// Lexical errors CPython's tokenizer gives without raising them: of indentation, of a
+/// line continuation and of the end of the input.
+fn lexical_errors_the_tokenizer_does_not_raise() -> Vec<Case> {
+    let deep_blocks: String = (0..100)
+        .map(|depth| "    ".repeat(depth) + "if x:\n")
+        .collect();
+    vec![
+        // After the parser's error they do not replace it.
+        case(
+            "x = = 1\nif x:\n    pass\n  y = 1\n",
+            ERROR,
+            "invalid syntax",
+            [1, 5, 1, 6],
+        ),
+        case(
+            "x = = 1\nif x:\n\tpass\n        pass\n",
+            ERROR,
+            "invalid syntax",
+            [1, 5, 1, 6],
+        ),
+        case(
+            format!("x = = 1\n{deep_blocks}{}pass\n", "    ".repeat(100)),
+            ERROR,
+            "invalid syntax",
+            [1, 5, 1, 6],
+        ),
+        case(
+            "x = = 1\ny = 1 \\ 2\n",
+            ERROR,
+            "invalid syntax",
+            [1, 5, 1, 6],
+        ),
+        case(
+            "x = = 1\ny = 1 + \\\n",
+            ERROR,
+            "invalid syntax",
+            [1, 5, 1, 6],
+        ),
+        case(
+            "f'{1 2}' + \\ 3\n",
+            ERROR,
+            "invalid syntax. Perhaps you forgot a comma?",
+            [1, 4, 1, 7],
+        ),
+        // Unless a bracket is left open there, opened on a line before the parser's
+        // furthest token.
+        case(
+            "x = (\n= 1 \\ 2)\n",
+            ERROR,
+            "'(' was never closed",
+            [1, 5, 1, 0],
+        ),
+        case("x = (= 1 \\ 2)\n", ERROR, "invalid syntax", [1, 6, 1, 7]),
+        case(
+            "(\nx = = 1\n\\ y\n",
+            ERROR,
+            "'(' was never closed",
+            [1, 1, 1, 0],
+        ),
+        case(
+            "x = [\n1 2,\n3 \\ 4]\n",
+            ERROR,
+            "'[' was never closed",
+            [1, 5, 1, 0],
+        ),
+        case(
+            "x = (\nf'{1 2}' \\ 3)\n",
+            ERROR,
+            "'(' was never closed",
+            [1, 5, 1, 0],
+        ),
+        // The end of the input after a backslash, inside brackets, is a bracket left open.
+        case("x = (1 + \\\n", ERROR, "'(' was never closed", [1, 5, 1, 0]),
+        case(
+            "x = (\n= 1 + \\\n",
+            ERROR,
+            "'(' was never closed",
+            [1, 5, 1, 0],
+        ),
+        case(
+            "x = = 1\ny = (1 + \\\n",
+            ERROR,
+            "invalid syntax",
+            [1, 5, 1, 6],
+        ),
+        // The tokenizer fails as it reads a line's indentation, before the line's tokens.
+        case(
+            "if x:\n    pass\n  y = = 1\n",
+            INDENTATION,
+            "unindent does not match any outer indentation level",
+            [3, 10, 3, -1],
+        ),
+        case(
+            "x = 1\n  \\ y\n",
+            ERROR,
+            "unexpected character after line continuation character",
+            [2, 4, 2, 0],
+        ),
+        case(
+            "def f():\n    pass\n     \\\n",
+            ERROR,
+            "unexpected EOF while parsing",
+            [3, 7, 3, -1],
+        ),
+    ]
+}
+
+/// Errors placed where CPython places them at the end of the input, across lines, and
+/// after non-ASCII text.
+fn places() -> Vec<Case> {
+    vec![
+        // CPython's ENDMARKER has no column: an error there has its line, the last read.
+        case("@d\n", ERROR, "invalid syntax", [1, 0, 1, 0]),
+        case("@d\n\n", ERROR, "invalid syntax", [2, 0, 2, 0]),
+        case("x = 1\n@d\n", ERROR, "invalid syntax", [2, 0, 2, 0]),
+        case("x = 1\r\n@d\r\n", ERROR, "invalid syntax", [2, 0, 2, 0]),
+        case("@d", ERROR, "invalid syntax", [1, 0, 1, 0]),
+        // CPython reads a source without a final newline with one added.
+        case("x = 1 +", ERROR, "invalid syntax", [1, 8, 1, 9]),
+        case("class C", ERROR, "expected ':'", [1, 8, 1, 9]),
+        case("x = 1 +\n\n\n", ERROR, "invalid syntax", [1, 8, 1, 9]),
+        case(
+            "if x:",
+            INDENTATION,
+            "expected an indented block after 'if' statement on line 1",
+            [1, 6, 1, -1],
+        ),
+        case(
+            "class C:\n    def f(self):\n",
+            INDENTATION,
+            "expected an indented block after function definition on line 2",
+            [2, 17, 2, -1],
+        ),
+        // A NEWLINE after a comment starts at the comment, as CPython's tokenizer skips the
+        // comment as part of it, and ends after the newline, the one CPython adds included.
+        case("try  # c\n", ERROR, "expected ':'", [1, 6, 1, 10]),
+        case("try  # c", ERROR, "expected ':'", [1, 6, 1, 10]),
+        case("try  # c\r\n", ERROR, "expected ':'", [1, 6, 1, 10]),
+        case("try  # c\r", ERROR, "expected ':'", [1, 6, 1, 10]),
+        case("try \\\n  # c\n", ERROR, "expected ':'", [2, 3, 2, 7]),
+        case(
+            "for x in y  # \u{e9}\u{e9}\n",
+            ERROR,
+            "expected ':'",
+            [1, 13, 1, 18],
+        ),
+        case("x = 1 +  # c\n", ERROR, "invalid syntax", [1, 10, 1, 14]),
+        case("x = 1 +  # c", ERROR, "invalid syntax", [1, 10, 1, 14]),
+        case("try  # type: int\n", ERROR, "expected ':'", [1, 6, 1, 18]),
+        case(
+            "try  # type: ignore\n",
+            ERROR,
+            "expected ':'",
+            [1, 6, 1, 21],
+        ),
+        // An error at the token after the NEWLINE is placed where the tokenizer stands,
+        // after the comment.
+        case(
+            "if x:  # c\n",
+            INDENTATION,
+            "expected an indented block after 'if' statement on line 1",
+            [1, 11, 1, -1],
+        ),
+        case(
+            "if x:  # c",
+            INDENTATION,
+            "expected an indented block after 'if' statement on line 1",
+            [1, 11, 1, -1],
+        ),
+        case(
+            "class C:  # \u{e9}\n",
+            INDENTATION,
+            "expected an indented block after class definition on line 1",
+            [1, 14, 1, -1],
+        ),
+        case(
+            "import a from b",
+            ERROR,
+            "Did you mean to use 'from ... import ...' instead?",
+            [1, 1, 1, 16],
+        ),
+        // A key over several lines is placed on its first line, at the column of its last
+        // character on its last line.
+        case(
+            "{1: 2, (a +\nb)}\n",
+            ERROR,
+            "':' expected after dictionary key",
+            [1, 1, 2, 0],
+        ),
+        case(
+            "{1: 2, (\u{e9} +\n\u{e9}\u{e9})}\n",
+            ERROR,
+            "':' expected after dictionary key",
+            [1, 4, 2, 0],
+        ),
+        case(
+            "{1: 2, '''a\nbc'''}\n",
+            ERROR,
+            "':' expected after dictionary key",
+            [1, 5, 2, 0],
+        ),
+        // Strings joined across lines are placed on their last line, from the column they
+        // start at, which can fall inside a character there.
+        case(
+            "(\n  'a'\n'\u{e9}' 2)\n",
+            ERROR,
+            "invalid syntax. Perhaps you forgot a comma?",
+            [3, 2, 3, 4],
+        ),
+        // CPython counts the end of an error over several lines on its first line, without
+        // that line's newline.
+        case(
+            "[x\nfor x in y] = 1\n",
+            ERROR,
+            "cannot assign to list comprehension here. Maybe you meant '==' instead of '='?",
+            [1, 1, 2, 3],
+        ),
+        case(
+            "[\u{e9}\u{e9}\u{e9}\u{e9}\nfor x in y] = 1\n",
+            ERROR,
+            "cannot assign to list comprehension here. Maybe you meant '==' instead of '='?",
+            [1, 1, 2, 6],
+        ),
     ]
 }
 
 pub(super) fn type_comments() -> Vec<Case> {
     vec![
+        // A type comment is a token of its own, and a type: ignore is skipped, so the
+        // NEWLINE after either starts at the newline.
+        typed("try  # type: int\n", ERROR, "expected ':'", [1, 14, 1, 17]),
+        typed(
+            "try  # type: ignore\n",
+            ERROR,
+            "expected ':'",
+            [1, 20, 1, 21],
+        ),
         typed(
             "def f(*,  # type: int\n      a): pass\n",
             ERROR,

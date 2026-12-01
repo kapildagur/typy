@@ -111,12 +111,13 @@ impl Parser<'_, Memo> {
     }
 
     #[allow(unused_variables, clippy::let_unit_value, reason = "an alternative binds every item an action may read, of the grammar's types")]
-    fn rule_invalid_assignment_body_alternative_1(&mut self, _cut: &mut bool) -> Option<()> {
+    fn rule_invalid_assignment_body_alternative_1(&mut self, cut: &mut bool) -> Option<()> {
         let start = self.mark();
         let a = self.rule_invalid_ann_assign_target()?;
         let item_1 = self.literal(":")?;
         let item_2 = self.rule_expression()?;
         let _ = start;
+        *cut = true;
         let value = self.raise_known_location(&a, format!("only single target (not {}) can be annotated", expression_name(&a)))?;
         Some(value)
     }
@@ -126,7 +127,7 @@ impl Parser<'_, Memo> {
     }
 
     #[allow(unused_variables, clippy::let_unit_value, reason = "an alternative binds every item an action may read, of the grammar's types")]
-    fn rule_invalid_assignment_body_alternative_2(&mut self, _cut: &mut bool) -> Option<()> {
+    fn rule_invalid_assignment_body_alternative_2(&mut self, cut: &mut bool) -> Option<()> {
         let start = self.mark();
         let a = self.rule_star_named_expression()?;
         let item_1 = self.literal(",")?;
@@ -134,17 +135,19 @@ impl Parser<'_, Memo> {
         let item_3 = self.literal(":")?;
         let item_4 = self.rule_expression()?;
         let _ = start;
+        *cut = true;
         let value = self.raise_known_location(&a, "only single target (not tuple) can be annotated")?;
         Some(value)
     }
 
     #[allow(unused_variables, clippy::let_unit_value, reason = "an alternative binds every item an action may read, of the grammar's types")]
-    fn rule_invalid_assignment_body_alternative_3(&mut self, _cut: &mut bool) -> Option<()> {
+    fn rule_invalid_assignment_body_alternative_3(&mut self, cut: &mut bool) -> Option<()> {
         let start = self.mark();
         let a = self.rule_expression()?;
         let item_1 = self.literal(":")?;
         let item_2 = self.rule_expression()?;
         let _ = start;
+        *cut = true;
         let value = self.raise_known_location(&a, "illegal target for annotation")?;
         Some(value)
     }
@@ -167,12 +170,13 @@ impl Parser<'_, Memo> {
     }
 
     #[allow(unused_variables, clippy::let_unit_value, reason = "an alternative binds every item an action may read, of the grammar's types")]
-    fn rule_invalid_assignment_body_alternative_4(&mut self, _cut: &mut bool) -> Option<()> {
+    fn rule_invalid_assignment_body_alternative_4(&mut self, cut: &mut bool) -> Option<()> {
         let start = self.mark();
         let item_0 = self.helper_276();
         let a = self.rule_star_expressions()?;
         let item_2 = self.literal("=")?;
         let _ = start;
+        *cut = true;
         let value = self.raise_invalid_target(TargetsType::Star, &a)?;
         Some(value)
     }
@@ -195,23 +199,25 @@ impl Parser<'_, Memo> {
     }
 
     #[allow(unused_variables, clippy::let_unit_value, reason = "an alternative binds every item an action may read, of the grammar's types")]
-    fn rule_invalid_assignment_body_alternative_5(&mut self, _cut: &mut bool) -> Option<()> {
+    fn rule_invalid_assignment_body_alternative_5(&mut self, cut: &mut bool) -> Option<()> {
         let start = self.mark();
         let item_0 = self.helper_278();
         let a = self.rule_yield_expr()?;
         let item_2 = self.literal("=")?;
         let _ = start;
+        *cut = true;
         let value = self.raise_known_location(&a, "assignment to yield expression not possible")?;
         Some(value)
     }
 
     #[allow(unused_variables, clippy::let_unit_value, reason = "an alternative binds every item an action may read, of the grammar's types")]
-    fn rule_invalid_assignment_body_alternative_6(&mut self, _cut: &mut bool) -> Option<()> {
+    fn rule_invalid_assignment_body_alternative_6(&mut self, cut: &mut bool) -> Option<()> {
         let start = self.mark();
         let a = self.rule_star_expressions()?;
         let item_1 = self.rule_augassign()?;
         let item_2 = self.rule_annotated_rhs()?;
         let _ = start;
+        *cut = true;
         let value = self.raise_known_location(&a, format!("'{}' is an illegal expression for augmented assignment", expression_name(&a)))?;
         Some(value)
     }
@@ -233,61 +239,66 @@ impl Parser<'_, Memo> {
     }
 
     #[allow(unused_variables, clippy::let_unit_value, reason = "an alternative binds every item an action may read, of the grammar's types")]
-    fn rule_invalid_ann_assign_target_body_alternative_3(&mut self, _cut: &mut bool) -> Option<ast::Expr> {
+    fn rule_invalid_ann_assign_target_body_alternative_3(&mut self, cut: &mut bool) -> Option<ast::Expr> {
         let start = self.mark();
         let item_0 = self.literal("(")?;
         let a = self.rule_invalid_ann_assign_target()?;
         let item_2 = self.literal(")")?;
         let _ = start;
+        *cut = true;
         let value = a;
         Some(value)
     }
 
     #[allow(unused_variables, clippy::let_unit_value, reason = "an alternative binds every item an action may read, of the grammar's types")]
-    fn rule_invalid_raise_stmt_body_alternative_1(&mut self, _cut: &mut bool) -> Option<()> {
+    fn rule_invalid_raise_stmt_body_alternative_1(&mut self, cut: &mut bool) -> Option<()> {
         let start = self.mark();
         let a = self.literal("raise")?;
         let b = self.literal("from")?;
         let _ = start;
+        *cut = true;
         let value = self.raise_known_range(&a, &b, "did you forget an expression between 'raise' and 'from'?")?;
         Some(value)
     }
 
     #[allow(unused_variables, clippy::let_unit_value, reason = "an alternative binds every item an action may read, of the grammar's types")]
-    fn rule_invalid_raise_stmt_body_alternative_2(&mut self, _cut: &mut bool) -> Option<()> {
+    fn rule_invalid_raise_stmt_body_alternative_2(&mut self, cut: &mut bool) -> Option<()> {
         let start = self.mark();
         let item_0 = self.literal("raise")?;
         let item_1 = self.rule_expression()?;
         let a = self.literal("from")?;
         let _ = start;
+        *cut = true;
         let value = self.raise_known_location(&a, "did you forget an expression after 'from'?")?;
         Some(value)
     }
 
     #[allow(unused_variables, clippy::let_unit_value, reason = "an alternative binds every item an action may read, of the grammar's types")]
-    fn rule_invalid_del_stmt_body_alternative_1(&mut self, _cut: &mut bool) -> Option<()> {
+    fn rule_invalid_del_stmt_body_alternative_1(&mut self, cut: &mut bool) -> Option<()> {
         let start = self.mark();
         let item_0 = self.literal("del")?;
         let a = self.rule_star_expressions()?;
         let _ = start;
+        *cut = true;
         let value = self.raise_invalid_target(TargetsType::Del, &a)?;
         Some(value)
     }
 
     #[allow(unused_variables, clippy::let_unit_value, reason = "an alternative binds every item an action may read, of the grammar's types")]
-    fn rule_invalid_assert_stmt_body_alternative_1(&mut self, _cut: &mut bool) -> Option<()> {
+    fn rule_invalid_assert_stmt_body_alternative_1(&mut self, cut: &mut bool) -> Option<()> {
         let start = self.mark();
         let item_0 = self.literal("assert")?;
         let a = self.rule_expression()?;
         let item_2 = self.literal("=")?;
         let b = self.rule_expression()?;
         let _ = start;
+        *cut = true;
         let value = self.raise_known_range(&a, &b, format!("cannot assign to {} here. Maybe you meant '==' instead of '='?", expression_name(&a)))?;
         Some(value)
     }
 
     #[allow(unused_variables, clippy::let_unit_value, reason = "an alternative binds every item an action may read, of the grammar's types")]
-    fn rule_invalid_assert_stmt_body_alternative_2(&mut self, _cut: &mut bool) -> Option<()> {
+    fn rule_invalid_assert_stmt_body_alternative_2(&mut self, cut: &mut bool) -> Option<()> {
         let start = self.mark();
         let item_0 = self.literal("assert")?;
         let item_1 = self.rule_expression()?;
@@ -296,24 +307,26 @@ impl Parser<'_, Memo> {
         let item_4 = self.literal("=")?;
         let b = self.rule_expression()?;
         let _ = start;
+        *cut = true;
         let value = self.raise_known_range(&a, &b, format!("cannot assign to {} here. Maybe you meant '==' instead of '='?", expression_name(&a)))?;
         Some(value)
     }
 
     #[allow(unused_variables, clippy::let_unit_value, reason = "an alternative binds every item an action may read, of the grammar's types")]
-    fn rule_invalid_assert_stmt_body_alternative_3(&mut self, _cut: &mut bool) -> Option<()> {
+    fn rule_invalid_assert_stmt_body_alternative_3(&mut self, cut: &mut bool) -> Option<()> {
         let start = self.mark();
         let item_0 = self.literal("assert")?;
         let a = self.rule_expression()?;
         let item_2 = self.literal(":=")?;
         let b = self.rule_expression()?;
         let _ = start;
+        *cut = true;
         let value = self.raise_known_range(&a, &b, "cannot use named expression without parentheses here")?;
         Some(value)
     }
 
     #[allow(unused_variables, clippy::let_unit_value, reason = "an alternative binds every item an action may read, of the grammar's types")]
-    fn rule_invalid_assert_stmt_body_alternative_4(&mut self, _cut: &mut bool) -> Option<()> {
+    fn rule_invalid_assert_stmt_body_alternative_4(&mut self, cut: &mut bool) -> Option<()> {
         let start = self.mark();
         let item_0 = self.literal("assert")?;
         let item_1 = self.rule_expression()?;
@@ -322,6 +335,7 @@ impl Parser<'_, Memo> {
         let item_4 = self.literal(":=")?;
         let b = self.rule_expression()?;
         let _ = start;
+        *cut = true;
         let value = self.raise_known_range(&a, &b, "cannot use named expression without parentheses here")?;
         Some(value)
     }
@@ -331,23 +345,25 @@ impl Parser<'_, Memo> {
     }
 
     #[allow(unused_variables, clippy::let_unit_value, reason = "an alternative binds every item an action may read, of the grammar's types")]
-    fn rule_invalid_import_body_alternative_1(&mut self, _cut: &mut bool) -> Option<()> {
+    fn rule_invalid_import_body_alternative_1(&mut self, cut: &mut bool) -> Option<()> {
         let start = self.mark();
         let a = self.literal("import")?;
         let item_1 = self.helper_330()?;
         let item_2 = self.literal("from")?;
         let item_3 = self.rule_dotted_name()?;
         let _ = start;
+        *cut = true;
         let value = self.raise_starting_from(&a, "Did you mean to use 'from ... import ...' instead?")?;
         Some(value)
     }
 
     #[allow(unused_variables, clippy::let_unit_value, reason = "an alternative binds every item an action may read, of the grammar's types")]
-    fn rule_invalid_import_body_alternative_2(&mut self, _cut: &mut bool) -> Option<()> {
+    fn rule_invalid_import_body_alternative_2(&mut self, cut: &mut bool) -> Option<()> {
         let start = self.mark();
         let item_0 = self.literal("import")?;
         let token = self.kind(terminals::newline)?;
         let _ = start;
+        *cut = true;
         let value = self.raise_starting_from(&token, "Expected one or more names after 'import'")?;
         Some(value)
     }
@@ -402,13 +418,14 @@ impl Parser<'_, Memo> {
     }
 
     #[allow(unused_variables, clippy::let_unit_value, reason = "an alternative binds every item an action may read, of the grammar's types")]
-    fn rule_invalid_dotted_as_name_body_alternative_1(&mut self, _cut: &mut bool) -> Option<()> {
+    fn rule_invalid_dotted_as_name_body_alternative_1(&mut self, cut: &mut bool) -> Option<()> {
         let start = self.mark();
         let item_0 = self.rule_dotted_name()?;
         let item_1 = self.literal("as")?;
         self.not_followed_by(|parser| parser.helper_331().is_some())?;
         let a = self.rule_expression()?;
         let _ = start;
+        *cut = true;
         let value = self.raise_known_location(&a, format!("cannot use {} as import target", expression_name(&a)))?;
         Some(value)
     }
@@ -463,13 +480,14 @@ impl Parser<'_, Memo> {
     }
 
     #[allow(unused_variables, clippy::let_unit_value, reason = "an alternative binds every item an action may read, of the grammar's types")]
-    fn rule_invalid_import_from_as_name_body_alternative_1(&mut self, _cut: &mut bool) -> Option<()> {
+    fn rule_invalid_import_from_as_name_body_alternative_1(&mut self, cut: &mut bool) -> Option<()> {
         let start = self.mark();
         let item_0 = self.name_token()?;
         let item_1 = self.literal("as")?;
         self.not_followed_by(|parser| parser.helper_333().is_some())?;
         let a = self.rule_expression()?;
         let _ = start;
+        *cut = true;
         let value = self.raise_known_location(&a, format!("cannot use {} as import target", expression_name(&a)))?;
         Some(value)
     }
@@ -499,7 +517,7 @@ impl Parser<'_, Memo> {
     }
 
     #[allow(unused_variables, clippy::let_unit_value, reason = "an alternative binds every item an action may read, of the grammar's types")]
-    fn rule_invalid_import_from_body_alternative_1(&mut self, _cut: &mut bool) -> Option<()> {
+    fn rule_invalid_import_from_body_alternative_1(&mut self, cut: &mut bool) -> Option<()> {
         let start = self.mark();
         let item_0 = self.literal("from")?;
         let item_1 = self.helper_335();
@@ -508,26 +526,29 @@ impl Parser<'_, Memo> {
         let item_4 = self.literal("import")?;
         let item_5 = self.rule_import_from_targets()?;
         let _ = start;
+        *cut = true;
         let value = self.raise_known_location(&a, "use 'lazy from ... ' instead of 'from ... lazy import'")?;
         Some(value)
     }
 
     #[allow(unused_variables, clippy::let_unit_value, reason = "an alternative binds every item an action may read, of the grammar's types")]
-    fn rule_invalid_import_from_targets_body_alternative_1(&mut self, _cut: &mut bool) -> Option<()> {
+    fn rule_invalid_import_from_targets_body_alternative_1(&mut self, cut: &mut bool) -> Option<()> {
         let start = self.mark();
         let item_0 = self.rule_import_from_as_names()?;
         let item_1 = self.literal(",")?;
         let item_2 = self.kind(terminals::newline)?;
         let _ = start;
+        *cut = true;
         let value = self.raise_syntax_error("trailing comma not allowed without surrounding parentheses")?;
         Some(value)
     }
 
     #[allow(unused_variables, clippy::let_unit_value, reason = "an alternative binds every item an action may read, of the grammar's types")]
-    fn rule_invalid_import_from_targets_body_alternative_2(&mut self, _cut: &mut bool) -> Option<()> {
+    fn rule_invalid_import_from_targets_body_alternative_2(&mut self, cut: &mut bool) -> Option<()> {
         let start = self.mark();
         let token = self.kind(terminals::newline)?;
         let _ = start;
+        *cut = true;
         let value = self.raise_starting_from(&token, "Expected one or more names after 'import'")?;
         Some(value)
     }

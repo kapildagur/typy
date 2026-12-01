@@ -1,11 +1,11 @@
-"""Reads a grammar in CPython's pegen notation (PEP 617) into its rules."""
+"""Reads a grammar in CPython's pegen notation (PEP 617) into its directives and rules."""
 
 from __future__ import annotations
 
 import re
 from dataclasses import dataclass, field
 
-__all__ = ["Alternative", "Item", "Reader", "Rule", "balanced", "sections", "tokens"]
+__all__ = ["Alternative", "Item", "Reader", "Rule", "sections"]
 
 # A section of a grammar: a title in capitals underlined with `=`, as CPython's grammar
 # marks `# EXPRESSIONS`, or a line `# ==== START OF INVALID RULES ====`.
@@ -23,11 +23,26 @@ def sections(text: str) -> list[tuple[int, str]]:
     return found
 
 
-@dataclass
+@dataclass(eq=False)
 class Item:
-    """One item of an alternative."""
+    """One item of an alternative, compared by identity, as each occurrence is its own.
 
-    kind: str  # rule, literal, soft, terminal, group, optional, repeat0, repeat1, gather, and, not, forced, cut
+    `kind` says what it reads, and which other fields it uses:
+
+    - `rule`, `terminal`, `literal`, `soft`: a rule, a terminal such as `NAME`, a keyword or
+      operator such as `'if'`, or a soft keyword such as `"match"`, named by `value`;
+    - `group`: one of the `children` alternatives;
+    - `optional`, `repeat0`, `repeat1`: `inner` at most once, any number of times, or once
+      or more;
+    - `gather`: `inner` once or more, with `separator` between;
+    - `and`, `not`: a lookahead, which reads nothing, for `inner` or its absence;
+    - `forced`: `inner`, which must match;
+    - `cut`: no later alternative is tried once the items before it matched.
+
+    `name` binds its value for the action, and `type` gives that value's type.
+    """
+
+    kind: str
     value: str = ""
     children: list[Alternative] = field(default_factory=list)
     inner: Item | None = None
@@ -36,14 +51,19 @@ class Item:
     type: str | None = None
 
 
-@dataclass
+@dataclass(eq=False)
 class Alternative:
+    """The items of one alternative and its action, the Rust that gives its value."""
+
     items: list[Item]
     action: str | None
 
 
-@dataclass
+@dataclass(eq=False)
 class Rule:
+    """A rule: its name, the type of its value, whether it is memoized, its alternatives in
+    order, and where it starts in the grammar's text."""
+
     name: str
     type: str | None
     memo: bool
@@ -65,18 +85,17 @@ TOKEN = re.compile(
 
 
 def balanced(text: str, start: int, opening: str, closing: str) -> int:
-    """Returns the offset after the bracket that closes the one at `start`."""
+    """Returns the offset after the bracket that closes the one at `start`. A quote starts a
+    string literal, whose brackets do not count, so an action holds no lifetime."""
     depth = 0
     position = start
     while position < len(text):
         character = text[position]
         if character in "\"'":
-            end = text.index(character, position + 1)
-            while text[end - 1] == "\\":
-                end = text.index(character, end + 1)
-            position = end + 1
-            continue
-        if character == opening:
+            position += 1
+            while text[position] != character:
+                position += 2 if text[position] == "\\" else 1
+        elif character == opening:
             depth += 1
         elif character == closing:
             depth -= 1
@@ -114,7 +133,8 @@ def tokens(text: str) -> list[tuple[str, str, int]]:
 
 
 class Reader:
-    """Reads the directives and rules of a grammar from its tokens."""
+    """Reads the directives and rules of a grammar from its tokens, by recursive descent over
+    pegen's notation."""
 
     def __init__(self, text: str) -> None:
         self.text = text
@@ -122,10 +142,13 @@ class Reader:
         self.index = 0
 
     def peek(self, ahead: int = 0) -> tuple[str, str, int] | None:
+        """Returns the token `ahead` tokens on, or None past the last."""
         index = self.index + ahead
         return self.tokens[index] if index < len(self.tokens) else None
 
     def take(self, kind: str | None = None, value: str | None = None) -> tuple[str, str, int]:
+        """Returns the next token and moves past it; one not of `kind` or `value` raises
+        `ValueError`."""
         token = self.tokens[self.index]
         if (kind is not None and token[0] != kind) or (value is not None and token[1] != value):
             raise ValueError(f"expected {value or kind} at {token[2]}, found {token[1]!r}")
@@ -143,16 +166,17 @@ class Reader:
         ahead = 1
         if (following := self.peek(ahead)) and following[0] == "type":
             ahead += 1
-        if (following := self.peek(ahead)) and following[1] == "(" and self.peek(ahead + 1) and self.peek(ahead + 1)[1] == "memo":
+        if (following := self.peek(ahead)) and following[1] == "(" and (memo := self.peek(ahead + 1)) and memo[1] == "memo":
             ahead += 3
         following = self.peek(ahead)
         return following is not None and following[1] == ":"
 
     def grammar(self) -> tuple[dict[str, str], list[Rule]]:
+        """Returns the directives, such as `@header`, by name, and the rules in order."""
         directives: dict[str, str] = {}
         rules: list[Rule] = []
-        while self.peek() is not None:
-            if self.peek()[1] == "@":
+        while (token := self.peek()) is not None:
+            if token[1] == "@":
                 self.take()
                 name = self.take("name")[1]
                 value = self.take()[1]
@@ -162,11 +186,12 @@ class Reader:
         return directives, rules
 
     def rule(self) -> Rule:
-        position = self.peek()[2]
+        """Reads `name[type] (memo): alternatives`."""
+        position = self.tokens[self.index][2]
         name = self.take("name")[1]
-        rule_type = self.take()[1] if self.peek()[0] == "type" else None
+        rule_type = self.take()[1] if self.tokens[self.index][0] == "type" else None
         memo = False
-        if self.peek()[1] == "(":
+        if self.tokens[self.index][1] == "(":
             self.take()
             self.take("name", "memo")
             self.take(value=")")
@@ -175,22 +200,25 @@ class Reader:
         return Rule(name, rule_type, memo, self.alternatives(top=True), position)
 
     def alternatives(self, top: bool) -> list[Alternative]:
+        """Reads alternatives separated by `|`, a first `|` allowed; at the `top` of a rule
+        they end where the next rule starts."""
         found = []
-        if self.peek() and self.peek()[1] == "|":
+        if (token := self.peek()) and token[1] == "|":
             self.take()
         while True:
             found.append(self.alternative(top))
-            if self.peek() and self.peek()[1] == "|" and not (top and self.at_rule_start()):
+            if (token := self.peek()) and token[1] == "|" and not (top and self.at_rule_start()):
                 self.take()
                 continue
             return found
 
     def alternative(self, top: bool) -> Alternative:
+        """Reads the items of one alternative and its action, if it has one."""
         items = []
         action = None
         while True:
             token = self.peek()
-            if token is None or token[1] in {"|", ")", "]"} or (top and self.at_rule_start()) or token[1] == "@":
+            if token is None or token[1] in {"|", ")", "]", "@"} or (top and self.at_rule_start()):
                 break
             if token[0] == "action":
                 action = self.take()[1]
@@ -199,23 +227,26 @@ class Reader:
         return Alternative(items, action)
 
     def named_item(self) -> Item:
-        token, following = self.peek(), self.peek(1)
+        """Reads an item with its optional `name=` or `name[type]=`."""
+        token, following = self.tokens[self.index], self.peek(1)
         name = item_type = None
-        if token[0] == "name" and following and (following[1] == "=" or (following[0] == "type" and self.peek(2) and self.peek(2)[1] == "=")):
+        if token[0] == "name" and following and (following[1] == "=" or (following[0] == "type" and (equals := self.peek(2)) and equals[1] == "=")):
             name = self.take()[1]
-            if self.peek()[0] == "type":
+            if self.tokens[self.index][0] == "type":
                 item_type = self.take()[1]
             self.take(value="=")
         item = self.prefixed()
         item.name, item.type = name, item_type
         # A type given to a repetition or an optional is also its element's.
         wrapper = {"optional": "Option<", "repeat0": "Vec<", "repeat1": "Vec<", "gather": "Vec<"}.get(item.kind)
-        if item_type and wrapper and item_type.startswith(wrapper) and item.inner.type is None:
+        if item_type and wrapper and item_type.startswith(wrapper) and item.inner is not None and item.inner.type is None:
             item.inner.type = item_type[len(wrapper):-1]
         return item
 
     def prefixed(self) -> Item:
-        token = self.peek()
+        """Reads a lookahead `&e` or `!e`, a forced item `&&e`, a cut `~`, or an item without
+        a prefix."""
+        token = self.tokens[self.index]
         if token[1] in {"&", "!", "&&"}:
             self.take()
             kind = {"&": "and", "!": "not", "&&": "forced"}[token[1]]
@@ -226,9 +257,10 @@ class Reader:
         return self.postfixed()
 
     def postfixed(self) -> Item:
+        """Reads an atom with its optional `?`, `*` or `+`, or a gather `s.e+`."""
         atom = self.atom()
         token = self.peek()
-        if token and token[1] == "." and self.peek(1) and self.peek(1)[0] in {"name", "string"} or (token and token[1] == "." and self.peek(1) and self.peek(1)[1] == "("):
+        if token and token[1] == "." and (following := self.peek(1)) and (following[0] in {"name", "string"} or following[1] == "("):
             self.take()
             element = self.atom()
             self.take(value="+")
@@ -239,6 +271,7 @@ class Reader:
         return atom
 
     def atom(self) -> Item:
+        """Reads a name, a string, a group `(...)` or an optional group `[...]`."""
         kind, text, _ = self.take()
         if text == "(":
             alternatives = self.alternatives(top=False)

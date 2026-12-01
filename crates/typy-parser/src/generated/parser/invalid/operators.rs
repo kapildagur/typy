@@ -108,13 +108,14 @@ impl Parser<'_, Memo> {
     }
 
     #[allow(unused_variables, clippy::let_unit_value, reason = "an alternative binds every item an action may read, of the grammar's types")]
-    fn rule_invalid_arithmetic_body_alternative_1(&mut self, _cut: &mut bool) -> Option<()> {
+    fn rule_invalid_arithmetic_body_alternative_1(&mut self, cut: &mut bool) -> Option<()> {
         let start = self.mark();
         let item_0 = self.rule_sum()?;
         let item_1 = self.helper_452()?;
         let a = self.literal("not")?;
         let b = self.rule_inversion()?;
         let _ = start;
+        *cut = true;
         let value = self.raise_known_range(&a, &b, "'not' after an operator must be parenthesized")?;
         Some(value)
     }
@@ -148,22 +149,24 @@ impl Parser<'_, Memo> {
     }
 
     #[allow(unused_variables, clippy::let_unit_value, reason = "an alternative binds every item an action may read, of the grammar's types")]
-    fn rule_invalid_factor_body_alternative_1(&mut self, _cut: &mut bool) -> Option<()> {
+    fn rule_invalid_factor_body_alternative_1(&mut self, cut: &mut bool) -> Option<()> {
         let start = self.mark();
         let item_0 = self.helper_453()?;
         let a = self.literal("not")?;
         let b = self.rule_factor()?;
         let _ = start;
+        *cut = true;
         let value = self.raise_known_range(&a, &b, "'not' after an operator must be parenthesized")?;
         Some(value)
     }
 
     #[allow(unused_variables, clippy::let_unit_value, reason = "an alternative binds every item an action may read, of the grammar's types")]
-    fn rule_invalid_noteq_body_alternative_1(&mut self, _cut: &mut bool) -> Option<()> {
+    fn rule_invalid_noteq_body_alternative_1(&mut self, cut: &mut bool) -> Option<()> {
         let start = self.mark();
         let a = self.literal("<")?;
         let b = self.literal(">")?;
         let _ = start;
+        *cut = true;
         let value = { { if !tokens_are_adjacent(&a, &b) { return None; } self.raise_known_range(&a, &b, "invalid syntax.  Maybe you meant '!=' instead of '<>'?")? } };
         Some(value)
     }

@@ -12,10 +12,10 @@ is a `Copy` enum. A sum type of one constructor is that constructor's struct. An
 sum type is an enum whose variants hold one struct each behind an `Arc`, named after the
 type and the constructor, as `StmtExpr` for `Expr` of `stmt`, since `stmt` has a
 constructor named like the type `expr`. The `Arc` makes a copy of a node one count, as
-the parser's memo copies the nodes it keeps. A product type is a struct. A field of a type of the tree is
-boxed, an optional field is an `Option`, a sequence a `Vec`, and the attributes `lineno`,
-`col_offset`, `end_lineno` and `end_col_offset` are one `span`, which an enum of spanned
-nodes returns from its `span` method.
+the parser's memo copies the nodes it keeps. A product type is a struct. A field of a
+type of the tree is boxed, an optional field is an `Option`, a sequence a `Vec`, and the
+attributes `lineno`, `col_offset`, `end_lineno` and `end_col_offset` are one `span`, which
+an enum of spanned nodes returns from its `span` method.
 """
 
 from __future__ import annotations
@@ -50,6 +50,8 @@ class Field:
 
 @dataclass(frozen=True)
 class Constructor:
+    """A constructor of a sum type and its fields."""
+
     name: str
     fields: tuple[Field, ...]
 
@@ -65,10 +67,12 @@ class Definition:
 
     @property
     def is_product(self) -> bool:
+        """Whether the type is a product, with fields and no constructors."""
         return not self.constructors
 
     @property
     def is_simple(self) -> bool:
+        """Whether the type is a sum whose constructors have no fields and no attributes."""
         return bool(self.constructors) and not self.attributes and all(
             not constructor.fields for constructor in self.constructors
         )
@@ -99,9 +103,12 @@ class Reader:
         self.index = 0
 
     def peek(self) -> str | None:
+        """Returns the next word, or None past the last."""
         return self.words[self.index] if self.index < len(self.words) else None
 
     def take(self, expected: str | None = None) -> str:
+        """Returns the next word and moves past it; one other than `expected` raises
+        `ValueError`."""
         word = self.words[self.index]
         if expected is not None and word != expected:
             raise ValueError(f"expected {expected!r}, found {word!r}")
@@ -109,6 +116,7 @@ class Reader:
         return word
 
     def module(self) -> list[Definition]:
+        """Reads `module NAME { definitions }`."""
         self.take("module")
         self.take()
         self.take("{")
@@ -119,6 +127,7 @@ class Reader:
         return definitions
 
     def fields(self) -> tuple[Field, ...]:
+        """Reads `(type name, type? name, type* name, ...)`."""
         self.take("(")
         found = []
         while True:
@@ -133,12 +142,14 @@ class Reader:
                 return tuple(found)
 
     def attributes(self) -> tuple[Field, ...]:
+        """Reads `attributes (fields)`, if they follow."""
         if self.peek() != "attributes":
             return ()
         self.take()
         return self.fields()
 
     def definition(self) -> Definition:
+        """Reads `name = (fields)`, a product, or `name = A(fields) | B | ...`, a sum."""
         name = self.take()
         self.take("=")
         if self.peek() == "(":
@@ -167,6 +178,8 @@ class Writer:
         self.definitions = {definition.name: definition for definition in definitions}
 
     def type_name(self, asdl: str) -> str:
+        """Returns the Rust type of an ASDL type: a builtin's, the struct of a sum of one
+        constructor, or the type's name in Rust's case."""
         if asdl in BUILTINS:
             return BUILTINS[asdl]
         definition = self.definitions[asdl]
@@ -175,6 +188,8 @@ class Writer:
         return camel(asdl)
 
     def field_type(self, field: Field) -> str:
+        """Returns the Rust type of a field: a node boxed, in an `Option` or a `Vec` as the
+        field is optional or a sequence."""
         name = self.type_name(field.type)
         node = field.type not in BUILTINS and not self.definitions[field.type].is_simple
         if field.sequence:
@@ -184,6 +199,7 @@ class Writer:
         return f"Option<{name}>" if field.optional else name
 
     def structure(self, name: str, description: str, fields: tuple[Field, ...], spanned: bool) -> str:
+        """Returns a struct of the fields, with a `span` when the node has a place."""
         lines = [
             f"/// {description}",
             "#[derive(Debug, Clone, PartialEq)]",
@@ -198,6 +214,7 @@ class Writer:
         return "\n".join(lines)
 
     def definition(self, definition: Definition) -> list[str]:
+        """Returns the Rust items of an ASDL type, as the module's docstring describes."""
         name = camel(definition.name)
         spanned = bool(definition.attributes)
         if definition.is_product:
@@ -252,20 +269,23 @@ def dump_fields(fields: tuple[Field, ...], prefix: str, spanned: bool, name: str
     return lines
 
 
+def impl(type_name: str, body: list[str]) -> str:
+    """Returns the `Dump` implementation of a type, whose `dump` runs the statements."""
+    return (
+        f"impl Dump for ast::{type_name} {{\n"
+        "    fn dump(&self, out: &mut Dumper<'_>) {\n"
+        + "".join(f"        {line}\n" for line in body)
+        + "    }\n}"
+    )
+
+
 def render_dump(asdl: pathlib.Path) -> str:
     """Returns the oracle tests' writer of a tree."""
     definitions = Reader(tokens(asdl.read_text(encoding="utf-8"))).module()
-    writer = Writer(definitions)
     parts = []
     for definition in definitions:
         name = camel(definition.name)
         spanned = bool(definition.attributes)
-        impl = lambda type_name, body: (
-            f"impl Dump for ast::{type_name} {{\n"
-            "    fn dump(&self, out: &mut Dumper<'_>) {\n"
-            + "".join(f"        {line}\n" for line in body)
-            + "    }\n}"
-        )
         if definition.is_product:
             parts.append(impl(name, dump_fields(definition.fields, "self.", spanned, definition.name)))
             continue
@@ -291,7 +311,6 @@ def render_dump(asdl: pathlib.Path) -> str:
         "\n"
         "use super::{Dump, Dumper};\n"
     )
-    del writer
     return header + "\n" + "\n\n".join(parts) + "\n"
 
 
@@ -318,18 +337,18 @@ def render(asdl: pathlib.Path) -> str:
 def main() -> int:
     """Writes or checks the tree; returns the exit status."""
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    parser.add_argument("--check", action="store_true", help="fail when the file differs")
+    parser.add_argument("--check", action="store_true", help="fail when the files differ")
     parser.add_argument("asdl", type=pathlib.Path)
     parser.add_argument("output", type=pathlib.Path)
     parser.add_argument("dump", type=pathlib.Path)
     arguments = parser.parse_args()
-    files = [(arguments.output, render(arguments.asdl)), (arguments.dump, render_dump(arguments.asdl))]
-    for path, text in files:
-        if arguments.check:
-            if not path.exists() or path.read_text(encoding="utf-8") != text:
-                print(f"{path} differs from {arguments.asdl}; run make parser")
-                return 1
-            continue
+    generated = [(arguments.output, render(arguments.asdl)), (arguments.dump, render_dump(arguments.asdl))]
+    if arguments.check:
+        differing = [path for path, text in generated if not path.exists() or path.read_text(encoding="utf-8") != text]
+        for path in differing:
+            print(f"{path} differs from {arguments.asdl}; run make parser")
+        return 1 if differing else 0
+    for path, text in generated:
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_text(text, encoding="utf-8")
     return 0

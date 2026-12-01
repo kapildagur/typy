@@ -43,12 +43,13 @@ impl Parser<'_, Memo> {
     }
 
     #[allow(unused_variables, clippy::let_unit_value, reason = "an alternative binds every item an action may read, of the grammar's types")]
-    fn rule_func_type_comment_body_alternative_1(&mut self, _cut: &mut bool) -> Option<Token> {
+    fn rule_func_type_comment_body_alternative_1(&mut self, cut: &mut bool) -> Option<Token> {
         let start = self.mark();
         let item_0 = self.kind(terminals::newline)?;
         let t = self.kind(terminals::type_comment)?;
         self.followed_by(|parser| parser.helper_250().is_some())?;
         let _ = start;
+        *cut = true;
         let value = t;
         Some(value)
     }

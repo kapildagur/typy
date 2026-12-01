@@ -138,21 +138,23 @@ impl Parser<'_, Memo> {
     }
 
     #[allow(unused_variables, clippy::let_unit_value, reason = "an alternative binds every item an action may read, of the grammar's types")]
-    fn rule_star_targets_body_alternative_1(&mut self, _cut: &mut bool) -> Option<ast::Expr> {
+    fn rule_star_targets_body_alternative_1(&mut self, cut: &mut bool) -> Option<ast::Expr> {
         let start = self.mark();
         let a = self.rule_star_target()?;
         self.not_followed_by(|parser| parser.literal(",").is_some())?;
         let _ = start;
+        *cut = true;
         let value = a;
         Some(value)
     }
 
     #[allow(unused_variables, clippy::let_unit_value, reason = "an alternative binds every item an action may read, of the grammar's types")]
-    fn helper_235_alternative_1(&mut self, _cut: &mut bool) -> Option<ast::Expr> {
+    fn helper_235_alternative_1(&mut self, cut: &mut bool) -> Option<ast::Expr> {
         let start = self.mark();
         let item_0 = self.literal(",")?;
         let c = self.rule_star_target()?;
         let _ = start;
+        *cut = true;
         let value = c;
         Some(value)
     }
@@ -170,12 +172,13 @@ impl Parser<'_, Memo> {
     }
 
     #[allow(unused_variables, clippy::let_unit_value, reason = "an alternative binds every item an action may read, of the grammar's types")]
-    fn rule_star_targets_body_alternative_2(&mut self, _cut: &mut bool) -> Option<ast::Expr> {
+    fn rule_star_targets_body_alternative_2(&mut self, cut: &mut bool) -> Option<ast::Expr> {
         let start = self.mark();
         let a = self.rule_star_target()?;
         let b = self.helper_234();
         let item_2 = self.helper_236();
         let _ = start;
+        *cut = true;
         let value = ast::Expr::Tuple(Arc::new(ast::ExprTuple { elts: seq_insert_in_front(a, b), ctx: ast::ExprContext::Store, span: self.span_from(start) }));
         Some(value)
     }
@@ -189,21 +192,23 @@ impl Parser<'_, Memo> {
     }
 
     #[allow(unused_variables, clippy::let_unit_value, reason = "an alternative binds every item an action may read, of the grammar's types")]
-    fn rule_star_targets_list_seq_body_alternative_1(&mut self, _cut: &mut bool) -> Option<Vec<ast::Expr>> {
+    fn rule_star_targets_list_seq_body_alternative_1(&mut self, cut: &mut bool) -> Option<Vec<ast::Expr>> {
         let start = self.mark();
         let a = self.helper_237()?;
         let item_1 = self.helper_238();
         let _ = start;
+        *cut = true;
         let value = a;
         Some(value)
     }
 
     #[allow(unused_variables, clippy::let_unit_value, reason = "an alternative binds every item an action may read, of the grammar's types")]
-    fn helper_240_alternative_1(&mut self, _cut: &mut bool) -> Option<ast::Expr> {
+    fn helper_240_alternative_1(&mut self, cut: &mut bool) -> Option<ast::Expr> {
         let start = self.mark();
         let item_0 = self.literal(",")?;
         let c = self.rule_star_target()?;
         let _ = start;
+        *cut = true;
         let value = c;
         Some(value)
     }
@@ -221,22 +226,24 @@ impl Parser<'_, Memo> {
     }
 
     #[allow(unused_variables, clippy::let_unit_value, reason = "an alternative binds every item an action may read, of the grammar's types")]
-    fn rule_star_targets_tuple_seq_body_alternative_1(&mut self, _cut: &mut bool) -> Option<Vec<ast::Expr>> {
+    fn rule_star_targets_tuple_seq_body_alternative_1(&mut self, cut: &mut bool) -> Option<Vec<ast::Expr>> {
         let start = self.mark();
         let a = self.rule_star_target()?;
         let b = self.helper_239()?;
         let item_2 = self.helper_241();
         let _ = start;
+        *cut = true;
         let value = seq_insert_in_front(a, b);
         Some(value)
     }
 
     #[allow(unused_variables, clippy::let_unit_value, reason = "an alternative binds every item an action may read, of the grammar's types")]
-    fn rule_star_targets_tuple_seq_body_alternative_2(&mut self, _cut: &mut bool) -> Option<Vec<ast::Expr>> {
+    fn rule_star_targets_tuple_seq_body_alternative_2(&mut self, cut: &mut bool) -> Option<Vec<ast::Expr>> {
         let start = self.mark();
         let a = self.rule_star_target()?;
         let item_1 = self.literal(",")?;
         let _ = start;
+        *cut = true;
         let value = vec![a];
         Some(value)
     }
@@ -255,11 +262,12 @@ impl Parser<'_, Memo> {
     }
 
     #[allow(unused_variables, clippy::let_unit_value, reason = "an alternative binds every item an action may read, of the grammar's types")]
-    fn rule_star_target_body_alternative_1(&mut self, _cut: &mut bool) -> Option<ast::Expr> {
+    fn rule_star_target_body_alternative_1(&mut self, cut: &mut bool) -> Option<ast::Expr> {
         let start = self.mark();
         let item_0 = self.literal("*")?;
         let a = self.helper_242()?;
         let _ = start;
+        *cut = true;
         let value = ast::Expr::Starred(Arc::new(ast::ExprStarred { value: Box::new(set_expr_context(a, ast::ExprContext::Store)), ctx: ast::ExprContext::Store, span: self.span_from(start) }));
         Some(value)
     }
@@ -273,19 +281,20 @@ impl Parser<'_, Memo> {
     }
 
     #[allow(unused_variables, clippy::let_unit_value, reason = "an alternative binds every item an action may read, of the grammar's types")]
-    fn rule_target_with_star_atom_body_alternative_1(&mut self, _cut: &mut bool) -> Option<ast::Expr> {
+    fn rule_target_with_star_atom_body_alternative_1(&mut self, cut: &mut bool) -> Option<ast::Expr> {
         let start = self.mark();
         let a = self.rule_t_primary()?;
         let item_1 = self.literal(".")?;
         let b = self.name_token()?;
         self.not_followed_by(|parser| parser.rule_t_lookahead().is_some())?;
         let _ = start;
+        *cut = true;
         let value = ast::Expr::Attribute(Arc::new(ast::ExprAttribute { value: Box::new(a), attr: identifier(b), ctx: ast::ExprContext::Store, span: self.span_from(start) }));
         Some(value)
     }
 
     #[allow(unused_variables, clippy::let_unit_value, reason = "an alternative binds every item an action may read, of the grammar's types")]
-    fn rule_target_with_star_atom_body_alternative_2(&mut self, _cut: &mut bool) -> Option<ast::Expr> {
+    fn rule_target_with_star_atom_body_alternative_2(&mut self, cut: &mut bool) -> Option<ast::Expr> {
         let start = self.mark();
         let a = self.rule_t_primary()?;
         let item_1 = self.literal("[")?;
@@ -293,6 +302,7 @@ impl Parser<'_, Memo> {
         let item_3 = self.literal("]")?;
         self.not_followed_by(|parser| parser.rule_t_lookahead().is_some())?;
         let _ = start;
+        *cut = true;
         let value = ast::Expr::Subscript(Arc::new(ast::ExprSubscript { value: Box::new(a), slice: Box::new(b), ctx: ast::ExprContext::Store, span: self.span_from(start) }));
         Some(value)
     }
@@ -306,21 +316,23 @@ impl Parser<'_, Memo> {
     }
 
     #[allow(unused_variables, clippy::let_unit_value, reason = "an alternative binds every item an action may read, of the grammar's types")]
-    fn rule_star_atom_body_alternative_1(&mut self, _cut: &mut bool) -> Option<ast::Expr> {
+    fn rule_star_atom_body_alternative_1(&mut self, cut: &mut bool) -> Option<ast::Expr> {
         let start = self.mark();
         let a = self.name_token()?;
         let _ = start;
+        *cut = true;
         let value = set_expr_context(a, ast::ExprContext::Store);
         Some(value)
     }
 
     #[allow(unused_variables, clippy::let_unit_value, reason = "an alternative binds every item an action may read, of the grammar's types")]
-    fn rule_star_atom_body_alternative_2(&mut self, _cut: &mut bool) -> Option<ast::Expr> {
+    fn rule_star_atom_body_alternative_2(&mut self, cut: &mut bool) -> Option<ast::Expr> {
         let start = self.mark();
         let item_0 = self.literal("(")?;
         let a = self.rule_target_with_star_atom()?;
         let item_2 = self.literal(")")?;
         let _ = start;
+        *cut = true;
         let value = set_expr_context(a, ast::ExprContext::Store);
         Some(value)
     }
@@ -330,12 +342,13 @@ impl Parser<'_, Memo> {
     }
 
     #[allow(unused_variables, clippy::let_unit_value, reason = "an alternative binds every item an action may read, of the grammar's types")]
-    fn rule_star_atom_body_alternative_3(&mut self, _cut: &mut bool) -> Option<ast::Expr> {
+    fn rule_star_atom_body_alternative_3(&mut self, cut: &mut bool) -> Option<ast::Expr> {
         let start = self.mark();
         let item_0 = self.literal("(")?;
         let a = self.helper_243();
         let item_2 = self.literal(")")?;
         let _ = start;
+        *cut = true;
         let value = ast::Expr::Tuple(Arc::new(ast::ExprTuple { elts: a.unwrap_or_default(), ctx: ast::ExprContext::Store, span: self.span_from(start) }));
         Some(value)
     }
@@ -345,12 +358,13 @@ impl Parser<'_, Memo> {
     }
 
     #[allow(unused_variables, clippy::let_unit_value, reason = "an alternative binds every item an action may read, of the grammar's types")]
-    fn rule_star_atom_body_alternative_4(&mut self, _cut: &mut bool) -> Option<ast::Expr> {
+    fn rule_star_atom_body_alternative_4(&mut self, cut: &mut bool) -> Option<ast::Expr> {
         let start = self.mark();
         let item_0 = self.literal("[")?;
         let a = self.helper_244();
         let item_2 = self.literal("]")?;
         let _ = start;
+        *cut = true;
         let value = ast::Expr::List(Arc::new(ast::ExprList { elts: a.unwrap_or_default(), ctx: ast::ExprContext::Store, span: self.span_from(start) }));
         Some(value)
     }
@@ -364,39 +378,42 @@ impl Parser<'_, Memo> {
     }
 
     #[allow(unused_variables, clippy::let_unit_value, reason = "an alternative binds every item an action may read, of the grammar's types")]
-    fn rule_single_target_body_alternative_2(&mut self, _cut: &mut bool) -> Option<ast::Expr> {
+    fn rule_single_target_body_alternative_2(&mut self, cut: &mut bool) -> Option<ast::Expr> {
         let start = self.mark();
         let a = self.name_token()?;
         let _ = start;
+        *cut = true;
         let value = set_expr_context(a, ast::ExprContext::Store);
         Some(value)
     }
 
     #[allow(unused_variables, clippy::let_unit_value, reason = "an alternative binds every item an action may read, of the grammar's types")]
-    fn rule_single_target_body_alternative_3(&mut self, _cut: &mut bool) -> Option<ast::Expr> {
+    fn rule_single_target_body_alternative_3(&mut self, cut: &mut bool) -> Option<ast::Expr> {
         let start = self.mark();
         let item_0 = self.literal("(")?;
         let a = self.rule_single_target()?;
         let item_2 = self.literal(")")?;
         let _ = start;
+        *cut = true;
         let value = a;
         Some(value)
     }
 
     #[allow(unused_variables, clippy::let_unit_value, reason = "an alternative binds every item an action may read, of the grammar's types")]
-    fn rule_single_subscript_attribute_target_body_alternative_1(&mut self, _cut: &mut bool) -> Option<ast::Expr> {
+    fn rule_single_subscript_attribute_target_body_alternative_1(&mut self, cut: &mut bool) -> Option<ast::Expr> {
         let start = self.mark();
         let a = self.rule_t_primary()?;
         let item_1 = self.literal(".")?;
         let b = self.name_token()?;
         self.not_followed_by(|parser| parser.rule_t_lookahead().is_some())?;
         let _ = start;
+        *cut = true;
         let value = ast::Expr::Attribute(Arc::new(ast::ExprAttribute { value: Box::new(a), attr: identifier(b), ctx: ast::ExprContext::Store, span: self.span_from(start) }));
         Some(value)
     }
 
     #[allow(unused_variables, clippy::let_unit_value, reason = "an alternative binds every item an action may read, of the grammar's types")]
-    fn rule_single_subscript_attribute_target_body_alternative_2(&mut self, _cut: &mut bool) -> Option<ast::Expr> {
+    fn rule_single_subscript_attribute_target_body_alternative_2(&mut self, cut: &mut bool) -> Option<ast::Expr> {
         let start = self.mark();
         let a = self.rule_t_primary()?;
         let item_1 = self.literal("[")?;
@@ -404,24 +421,26 @@ impl Parser<'_, Memo> {
         let item_3 = self.literal("]")?;
         self.not_followed_by(|parser| parser.rule_t_lookahead().is_some())?;
         let _ = start;
+        *cut = true;
         let value = ast::Expr::Subscript(Arc::new(ast::ExprSubscript { value: Box::new(a), slice: Box::new(b), ctx: ast::ExprContext::Store, span: self.span_from(start) }));
         Some(value)
     }
 
     #[allow(unused_variables, clippy::let_unit_value, reason = "an alternative binds every item an action may read, of the grammar's types")]
-    fn rule_t_primary_body_alternative_1(&mut self, _cut: &mut bool) -> Option<ast::Expr> {
+    fn rule_t_primary_body_alternative_1(&mut self, cut: &mut bool) -> Option<ast::Expr> {
         let start = self.mark();
         let a = self.rule_t_primary()?;
         let item_1 = self.literal(".")?;
         let b = self.name_token()?;
         self.followed_by(|parser| parser.rule_t_lookahead().is_some())?;
         let _ = start;
+        *cut = true;
         let value = ast::Expr::Attribute(Arc::new(ast::ExprAttribute { value: Box::new(a), attr: identifier(b), ctx: ast::ExprContext::Load, span: self.span_from(start) }));
         Some(value)
     }
 
     #[allow(unused_variables, clippy::let_unit_value, reason = "an alternative binds every item an action may read, of the grammar's types")]
-    fn rule_t_primary_body_alternative_2(&mut self, _cut: &mut bool) -> Option<ast::Expr> {
+    fn rule_t_primary_body_alternative_2(&mut self, cut: &mut bool) -> Option<ast::Expr> {
         let start = self.mark();
         let a = self.rule_t_primary()?;
         let item_1 = self.literal("[")?;
@@ -429,17 +448,19 @@ impl Parser<'_, Memo> {
         let item_3 = self.literal("]")?;
         self.followed_by(|parser| parser.rule_t_lookahead().is_some())?;
         let _ = start;
+        *cut = true;
         let value = ast::Expr::Subscript(Arc::new(ast::ExprSubscript { value: Box::new(a), slice: Box::new(b), ctx: ast::ExprContext::Load, span: self.span_from(start) }));
         Some(value)
     }
 
     #[allow(unused_variables, clippy::let_unit_value, reason = "an alternative binds every item an action may read, of the grammar's types")]
-    fn rule_t_primary_body_alternative_3(&mut self, _cut: &mut bool) -> Option<ast::Expr> {
+    fn rule_t_primary_body_alternative_3(&mut self, cut: &mut bool) -> Option<ast::Expr> {
         let start = self.mark();
         let a = self.rule_t_primary()?;
         let b = self.rule_genexp()?;
         self.followed_by(|parser| parser.rule_t_lookahead().is_some())?;
         let _ = start;
+        *cut = true;
         let value = ast::Expr::Call(Arc::new(ast::ExprCall { func: Box::new(a), args: vec![b], keywords: Vec::new(), span: self.span_from(start) }));
         Some(value)
     }
@@ -449,7 +470,7 @@ impl Parser<'_, Memo> {
     }
 
     #[allow(unused_variables, clippy::let_unit_value, reason = "an alternative binds every item an action may read, of the grammar's types")]
-    fn rule_t_primary_body_alternative_4(&mut self, _cut: &mut bool) -> Option<ast::Expr> {
+    fn rule_t_primary_body_alternative_4(&mut self, cut: &mut bool) -> Option<ast::Expr> {
         let start = self.mark();
         let a = self.rule_t_primary()?;
         let item_1 = self.literal("(")?;
@@ -457,6 +478,7 @@ impl Parser<'_, Memo> {
         let item_3 = self.literal(")")?;
         self.followed_by(|parser| parser.rule_t_lookahead().is_some())?;
         let _ = start;
+        *cut = true;
         let value = { let (args, keywords) = call_arguments(b);
         ast::Expr::Call(Arc::new(ast::ExprCall {
             func: Box::new(a), args, keywords, span: self.span_from(start),
@@ -465,11 +487,12 @@ impl Parser<'_, Memo> {
     }
 
     #[allow(unused_variables, clippy::let_unit_value, reason = "an alternative binds every item an action may read, of the grammar's types")]
-    fn rule_t_primary_body_alternative_5(&mut self, _cut: &mut bool) -> Option<ast::Expr> {
+    fn rule_t_primary_body_alternative_5(&mut self, cut: &mut bool) -> Option<ast::Expr> {
         let start = self.mark();
         let a = self.rule_atom()?;
         self.followed_by(|parser| parser.rule_t_lookahead().is_some())?;
         let _ = start;
+        *cut = true;
         let value = a;
         Some(value)
     }
@@ -507,29 +530,31 @@ impl Parser<'_, Memo> {
     }
 
     #[allow(unused_variables, clippy::let_unit_value, reason = "an alternative binds every item an action may read, of the grammar's types")]
-    fn rule_del_targets_body_alternative_1(&mut self, _cut: &mut bool) -> Option<Vec<ast::Expr>> {
+    fn rule_del_targets_body_alternative_1(&mut self, cut: &mut bool) -> Option<Vec<ast::Expr>> {
         let start = self.mark();
         let a = self.helper_246()?;
         let item_1 = self.helper_247();
         let _ = start;
+        *cut = true;
         let value = a;
         Some(value)
     }
 
     #[allow(unused_variables, clippy::let_unit_value, reason = "an alternative binds every item an action may read, of the grammar's types")]
-    fn rule_del_target_body_alternative_1(&mut self, _cut: &mut bool) -> Option<ast::Expr> {
+    fn rule_del_target_body_alternative_1(&mut self, cut: &mut bool) -> Option<ast::Expr> {
         let start = self.mark();
         let a = self.rule_t_primary()?;
         let item_1 = self.literal(".")?;
         let b = self.name_token()?;
         self.not_followed_by(|parser| parser.rule_t_lookahead().is_some())?;
         let _ = start;
+        *cut = true;
         let value = ast::Expr::Attribute(Arc::new(ast::ExprAttribute { value: Box::new(a), attr: identifier(b), ctx: ast::ExprContext::Del, span: self.span_from(start) }));
         Some(value)
     }
 
     #[allow(unused_variables, clippy::let_unit_value, reason = "an alternative binds every item an action may read, of the grammar's types")]
-    fn rule_del_target_body_alternative_2(&mut self, _cut: &mut bool) -> Option<ast::Expr> {
+    fn rule_del_target_body_alternative_2(&mut self, cut: &mut bool) -> Option<ast::Expr> {
         let start = self.mark();
         let a = self.rule_t_primary()?;
         let item_1 = self.literal("[")?;
@@ -537,6 +562,7 @@ impl Parser<'_, Memo> {
         let item_3 = self.literal("]")?;
         self.not_followed_by(|parser| parser.rule_t_lookahead().is_some())?;
         let _ = start;
+        *cut = true;
         let value = ast::Expr::Subscript(Arc::new(ast::ExprSubscript { value: Box::new(a), slice: Box::new(b), ctx: ast::ExprContext::Del, span: self.span_from(start) }));
         Some(value)
     }
@@ -550,21 +576,23 @@ impl Parser<'_, Memo> {
     }
 
     #[allow(unused_variables, clippy::let_unit_value, reason = "an alternative binds every item an action may read, of the grammar's types")]
-    fn rule_del_t_atom_body_alternative_1(&mut self, _cut: &mut bool) -> Option<ast::Expr> {
+    fn rule_del_t_atom_body_alternative_1(&mut self, cut: &mut bool) -> Option<ast::Expr> {
         let start = self.mark();
         let a = self.name_token()?;
         let _ = start;
+        *cut = true;
         let value = set_expr_context(a, ast::ExprContext::Del);
         Some(value)
     }
 
     #[allow(unused_variables, clippy::let_unit_value, reason = "an alternative binds every item an action may read, of the grammar's types")]
-    fn rule_del_t_atom_body_alternative_2(&mut self, _cut: &mut bool) -> Option<ast::Expr> {
+    fn rule_del_t_atom_body_alternative_2(&mut self, cut: &mut bool) -> Option<ast::Expr> {
         let start = self.mark();
         let item_0 = self.literal("(")?;
         let a = self.rule_del_target()?;
         let item_2 = self.literal(")")?;
         let _ = start;
+        *cut = true;
         let value = set_expr_context(a, ast::ExprContext::Del);
         Some(value)
     }
@@ -574,12 +602,13 @@ impl Parser<'_, Memo> {
     }
 
     #[allow(unused_variables, clippy::let_unit_value, reason = "an alternative binds every item an action may read, of the grammar's types")]
-    fn rule_del_t_atom_body_alternative_3(&mut self, _cut: &mut bool) -> Option<ast::Expr> {
+    fn rule_del_t_atom_body_alternative_3(&mut self, cut: &mut bool) -> Option<ast::Expr> {
         let start = self.mark();
         let item_0 = self.literal("(")?;
         let a = self.helper_248();
         let item_2 = self.literal(")")?;
         let _ = start;
+        *cut = true;
         let value = ast::Expr::Tuple(Arc::new(ast::ExprTuple { elts: a.unwrap_or_default(), ctx: ast::ExprContext::Del, span: self.span_from(start) }));
         Some(value)
     }
@@ -589,12 +618,13 @@ impl Parser<'_, Memo> {
     }
 
     #[allow(unused_variables, clippy::let_unit_value, reason = "an alternative binds every item an action may read, of the grammar's types")]
-    fn rule_del_t_atom_body_alternative_4(&mut self, _cut: &mut bool) -> Option<ast::Expr> {
+    fn rule_del_t_atom_body_alternative_4(&mut self, cut: &mut bool) -> Option<ast::Expr> {
         let start = self.mark();
         let item_0 = self.literal("[")?;
         let a = self.helper_249();
         let item_2 = self.literal("]")?;
         let _ = start;
+        *cut = true;
         let value = ast::Expr::List(Arc::new(ast::ExprList { elts: a.unwrap_or_default(), ctx: ast::ExprContext::Del, span: self.span_from(start) }));
         Some(value)
     }

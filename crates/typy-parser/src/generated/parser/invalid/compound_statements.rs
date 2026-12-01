@@ -30,11 +30,12 @@ impl Parser<'_, Memo> {
     }
 
     #[allow(unused_variables, clippy::let_unit_value, reason = "an alternative binds every item an action may read, of the grammar's types")]
-    fn rule_invalid_block_body_alternative_1(&mut self, _cut: &mut bool) -> Option<()> {
+    fn rule_invalid_block_body_alternative_1(&mut self, cut: &mut bool) -> Option<()> {
         let start = self.mark();
         let item_0 = self.kind(terminals::newline)?;
         self.not_followed_by(|parser| parser.kind(terminals::indent).is_some())?;
         let _ = start;
+        *cut = true;
         let value = self.raise_indentation_error("expected an indented block")?;
         Some(value)
     }

@@ -22,6 +22,8 @@ with a as b:  # type: int
     pass
 x = 1  # type: int
 x = 1  # type: ignore[attr]
+# A type: ignore that begins its line keeps the newline in its tag.
+# type: ignore[line]
 async def f():
     async with a as b:  # type: int
         pass

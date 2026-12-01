@@ -5,7 +5,9 @@
     reason = "each group is a table of cases, one after another"
 )]
 
-use super::{Case, ERROR, case};
+use super::{Case, ERROR, UNICODE, case};
+
+const CONTINUATION: &str = "unexpected character after line continuation character";
 
 pub(super) fn f_strings_and_t_strings() -> Vec<Case> {
     vec![
@@ -309,5 +311,99 @@ pub(super) fn f_strings_and_t_strings() -> Vec<Case> {
             "t-string: expecting '}', or format specs",
             [1, 11, 1, 12],
         ),
+        // A conversion is named by its normalized name, quoted as Python's `repr` quotes it.
+        case(
+            "f'{x!r\u{200d}}'\n",
+            ERROR,
+            "f-string: invalid conversion character 'r\\u200d': expected 's', 'r', or 'a'",
+            [1, 6, 1, 8],
+        ),
+        case(
+            "f'{x!\u{3164}}'\n",
+            ERROR,
+            "f-string: invalid conversion character '\u{1160}': expected 's', 'r', or 'a'",
+            [1, 6, 1, 7],
+        ),
+        // An error in the value of an f-string's or a t-string's literal text. CPython's
+        // tokenizer gives the text in pieces, each a token: one ends after the first brace of
+        // a `{{` or a `}}`, its token holding the second, and one after a `\N{...}` escape.
+        // The error is placed at its piece and counts its bytes from the piece's start.
+        case(
+            "f'\\N{BULLET}\\x1'\n",
+            ERROR,
+            "(unicode error) 'unicodeescape' codec can't decode bytes in position 0-2: truncated \\xXX escape",
+            [1, 13, 1, 16],
+        ),
+        case(
+            "t'\\N{BULLET}\\x1'\n",
+            ERROR,
+            "(unicode error) 'unicodeescape' codec can't decode bytes in position 0-2: truncated \\xXX escape",
+            [1, 13, 1, 16],
+        ),
+        case(
+            "f'a\\N{BULLET}\\N{nope}'\n",
+            ERROR,
+            "(unicode error) 'unicodeescape' codec can't decode bytes in position 0-7: unknown Unicode character name",
+            [1, 14, 1, 22],
+        ),
+        case(
+            "f'\\x1{{'\n",
+            ERROR,
+            "(unicode error) 'unicodeescape' codec can't decode bytes in position 0-2: truncated \\xXX escape",
+            [1, 3, 1, 8],
+        ),
+        case(
+            "f'\\x1}}a'\n",
+            ERROR,
+            "(unicode error) 'unicodeescape' codec can't decode bytes in position 0-2: truncated \\xXX escape",
+            [1, 3, 1, 8],
+        ),
+        case(
+            "f'{x:\\N{BULLET}\\x1}'\n",
+            UNICODE,
+            "'unicodeescape' codec can't decode bytes in position 0-2: truncated \\xXX escape",
+            [0, 0, 0, 0],
+        ),
+        // A format spec CPython decodes in its second pass. It takes the `r` of the prefix
+        // from the string its tokenizer is in, where the first pass stopped, so a raw
+        // string's spec is decoded with its escapes unless that pass stopped in a raw string.
+        case(
+            "rf'{x:\\N}' 1 2\n",
+            UNICODE,
+            "'unicodeescape' codec can't decode bytes in position 0-1: malformed \\N character escape",
+            [0, 0, 0, 0],
+        ),
+        case(
+            "rt'{x:\\N}' 1 2\n",
+            UNICODE,
+            "'unicodeescape' codec can't decode bytes in position 0-1: malformed \\N character escape",
+            [0, 0, 0, 0],
+        ),
+        case(
+            "x = rf'{x:\\N}'\ny = = 1\n",
+            UNICODE,
+            "'unicodeescape' codec can't decode bytes in position 0-1: malformed \\N character escape",
+            [0, 0, 0, 0],
+        ),
+        case(
+            "rf'{x:\\N}' + f'{1 2}'\n",
+            UNICODE,
+            "'unicodeescape' codec can't decode bytes in position 0-1: malformed \\N character escape",
+            [0, 0, 0, 0],
+        ),
+        case(
+            "rf'{x:\\N}' rf'{y 1}'\n",
+            ERROR,
+            "invalid syntax. Perhaps you forgot a comma?",
+            [1, 16, 1, 19],
+        ),
+        // A backslash in a replacement field is a line continuation, followed here by a
+        // character other than a newline.
+        case("f'{x!\\nr}'\n", ERROR, CONTINUATION, [1, 7, 1, 0]),
+        case("t'{x!\\nr}'\n", ERROR, CONTINUATION, [1, 7, 1, 0]),
+        case("f'{x!r\\n}'\n", ERROR, CONTINUATION, [1, 8, 1, 0]),
+        case("f'{x\\n}'\n", ERROR, CONTINUATION, [1, 6, 1, 0]),
+        case("f'{\\n}'\n", ERROR, CONTINUATION, [1, 5, 1, 0]),
+        case("f'{x \\ y}'\n", ERROR, CONTINUATION, [1, 7, 1, 0]),
     ]
 }

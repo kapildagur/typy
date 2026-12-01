@@ -20,6 +20,9 @@ Added
   ``ast.parse(..., type_comments=True)`` does.
 - A source nested as deep as CPython's parser accepts parses, and a deeper one is
   refused with CPython's ``MemoryError`` message.
+- A module whose future imports name a feature CPython does not know is refused
+  with CPython's error, and a name that NFKC makes ``None``, ``True`` or ``False``
+  with CPython's ``ValueError``.
 - The parser reads 5 MiB of source a second in a release build, lexing included.
 - ``Text.append`` joins two ``str`` values as Python joins them: a surrogate at
   the end of one and a surrogate at the start of the other stay two code points.

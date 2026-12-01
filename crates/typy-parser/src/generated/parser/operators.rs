@@ -205,11 +205,12 @@ impl Parser<'_, Memo> {
     }
 
     #[allow(unused_variables, clippy::let_unit_value, reason = "an alternative binds every item an action may read, of the grammar's types")]
-    fn rule_comparison_body_alternative_1(&mut self, _cut: &mut bool) -> Option<ast::Expr> {
+    fn rule_comparison_body_alternative_1(&mut self, cut: &mut bool) -> Option<ast::Expr> {
         let start = self.mark();
         let a = self.rule_bitwise_or()?;
         let b = self.helper_156()?;
         let _ = start;
+        *cut = true;
         let value = { let (ops, comparators) = b.into_iter().map(|pair| (pair.cmpop, pair.expr)).unzip();
         ast::Expr::Compare(Arc::new(ast::ExprCompare {
             left: Box::new(a), ops, comparators, span: self.span_from(start),
@@ -313,20 +314,22 @@ impl Parser<'_, Memo> {
     }
 
     #[allow(unused_variables, clippy::let_unit_value, reason = "an alternative binds every item an action may read, of the grammar's types")]
-    fn rule_eq_bitwise_or_body_alternative_1(&mut self, _cut: &mut bool) -> Option<CmpopExprPair> {
+    fn rule_eq_bitwise_or_body_alternative_1(&mut self, cut: &mut bool) -> Option<CmpopExprPair> {
         let start = self.mark();
         let item_0 = self.literal("==")?;
         let a = self.rule_bitwise_or()?;
         let _ = start;
+        *cut = true;
         let value = CmpopExprPair { cmpop: ast::Cmpop::Eq, expr: a };
         Some(value)
     }
 
     #[allow(unused_variables, clippy::let_unit_value, reason = "an alternative binds every item an action may read, of the grammar's types")]
-    fn helper_157_alternative_1(&mut self, _cut: &mut bool) -> Option<Token> {
+    fn helper_157_alternative_1(&mut self, cut: &mut bool) -> Option<Token> {
         let start = self.mark();
         let tok = self.literal("!=")?;
         let _ = start;
+        *cut = true;
         let value = { { if self.check_barry_as_flufl(tok) { return None; } tok } };
         Some(value)
     }
@@ -336,104 +339,114 @@ impl Parser<'_, Memo> {
     }
 
     #[allow(unused_variables, clippy::let_unit_value, reason = "an alternative binds every item an action may read, of the grammar's types")]
-    fn rule_noteq_bitwise_or_body_alternative_1(&mut self, _cut: &mut bool) -> Option<CmpopExprPair> {
+    fn rule_noteq_bitwise_or_body_alternative_1(&mut self, cut: &mut bool) -> Option<CmpopExprPair> {
         let start = self.mark();
         let token = self.helper_157()?;
         let a = self.rule_bitwise_or()?;
         let _ = start;
+        *cut = true;
         let value = CmpopExprPair { cmpop: ast::Cmpop::NotEq, expr: a };
         Some(value)
     }
 
     #[allow(unused_variables, clippy::let_unit_value, reason = "an alternative binds every item an action may read, of the grammar's types")]
-    fn rule_lte_bitwise_or_body_alternative_1(&mut self, _cut: &mut bool) -> Option<CmpopExprPair> {
+    fn rule_lte_bitwise_or_body_alternative_1(&mut self, cut: &mut bool) -> Option<CmpopExprPair> {
         let start = self.mark();
         let item_0 = self.literal("<=")?;
         let a = self.rule_bitwise_or()?;
         let _ = start;
+        *cut = true;
         let value = CmpopExprPair { cmpop: ast::Cmpop::LtE, expr: a };
         Some(value)
     }
 
     #[allow(unused_variables, clippy::let_unit_value, reason = "an alternative binds every item an action may read, of the grammar's types")]
-    fn rule_lt_bitwise_or_body_alternative_1(&mut self, _cut: &mut bool) -> Option<CmpopExprPair> {
+    fn rule_lt_bitwise_or_body_alternative_1(&mut self, cut: &mut bool) -> Option<CmpopExprPair> {
         let start = self.mark();
         let item_0 = self.literal("<")?;
         let a = self.rule_bitwise_or()?;
         let _ = start;
+        *cut = true;
         let value = CmpopExprPair { cmpop: ast::Cmpop::Lt, expr: a };
         Some(value)
     }
 
     #[allow(unused_variables, clippy::let_unit_value, reason = "an alternative binds every item an action may read, of the grammar's types")]
-    fn rule_gte_bitwise_or_body_alternative_1(&mut self, _cut: &mut bool) -> Option<CmpopExprPair> {
+    fn rule_gte_bitwise_or_body_alternative_1(&mut self, cut: &mut bool) -> Option<CmpopExprPair> {
         let start = self.mark();
         let item_0 = self.literal(">=")?;
         let a = self.rule_bitwise_or()?;
         let _ = start;
+        *cut = true;
         let value = CmpopExprPair { cmpop: ast::Cmpop::GtE, expr: a };
         Some(value)
     }
 
     #[allow(unused_variables, clippy::let_unit_value, reason = "an alternative binds every item an action may read, of the grammar's types")]
-    fn rule_gt_bitwise_or_body_alternative_1(&mut self, _cut: &mut bool) -> Option<CmpopExprPair> {
+    fn rule_gt_bitwise_or_body_alternative_1(&mut self, cut: &mut bool) -> Option<CmpopExprPair> {
         let start = self.mark();
         let item_0 = self.literal(">")?;
         let a = self.rule_bitwise_or()?;
         let _ = start;
+        *cut = true;
         let value = CmpopExprPair { cmpop: ast::Cmpop::Gt, expr: a };
         Some(value)
     }
 
     #[allow(unused_variables, clippy::let_unit_value, reason = "an alternative binds every item an action may read, of the grammar's types")]
-    fn rule_notin_bitwise_or_body_alternative_1(&mut self, _cut: &mut bool) -> Option<CmpopExprPair> {
+    fn rule_notin_bitwise_or_body_alternative_1(&mut self, cut: &mut bool) -> Option<CmpopExprPair> {
         let start = self.mark();
         let item_0 = self.literal("not")?;
         let item_1 = self.literal("in")?;
         let a = self.rule_bitwise_or()?;
         let _ = start;
+        *cut = true;
         let value = CmpopExprPair { cmpop: ast::Cmpop::NotIn, expr: a };
         Some(value)
     }
 
     #[allow(unused_variables, clippy::let_unit_value, reason = "an alternative binds every item an action may read, of the grammar's types")]
-    fn rule_in_bitwise_or_body_alternative_1(&mut self, _cut: &mut bool) -> Option<CmpopExprPair> {
+    fn rule_in_bitwise_or_body_alternative_1(&mut self, cut: &mut bool) -> Option<CmpopExprPair> {
         let start = self.mark();
         let item_0 = self.literal("in")?;
         let a = self.rule_bitwise_or()?;
         let _ = start;
+        *cut = true;
         let value = CmpopExprPair { cmpop: ast::Cmpop::In, expr: a };
         Some(value)
     }
 
     #[allow(unused_variables, clippy::let_unit_value, reason = "an alternative binds every item an action may read, of the grammar's types")]
-    fn rule_isnot_bitwise_or_body_alternative_1(&mut self, _cut: &mut bool) -> Option<CmpopExprPair> {
+    fn rule_isnot_bitwise_or_body_alternative_1(&mut self, cut: &mut bool) -> Option<CmpopExprPair> {
         let start = self.mark();
         let item_0 = self.literal("is")?;
         let item_1 = self.literal("not")?;
         let a = self.rule_bitwise_or()?;
         let _ = start;
+        *cut = true;
         let value = CmpopExprPair { cmpop: ast::Cmpop::IsNot, expr: a };
         Some(value)
     }
 
     #[allow(unused_variables, clippy::let_unit_value, reason = "an alternative binds every item an action may read, of the grammar's types")]
-    fn rule_is_bitwise_or_body_alternative_1(&mut self, _cut: &mut bool) -> Option<CmpopExprPair> {
+    fn rule_is_bitwise_or_body_alternative_1(&mut self, cut: &mut bool) -> Option<CmpopExprPair> {
         let start = self.mark();
         let item_0 = self.literal("is")?;
         let a = self.rule_bitwise_or()?;
         let _ = start;
+        *cut = true;
         let value = CmpopExprPair { cmpop: ast::Cmpop::Is, expr: a };
         Some(value)
     }
 
     #[allow(unused_variables, clippy::let_unit_value, reason = "an alternative binds every item an action may read, of the grammar's types")]
-    fn rule_bitwise_or_body_alternative_1(&mut self, _cut: &mut bool) -> Option<ast::Expr> {
+    fn rule_bitwise_or_body_alternative_1(&mut self, cut: &mut bool) -> Option<ast::Expr> {
         let start = self.mark();
         let a = self.rule_bitwise_or()?;
         let item_1 = self.literal("|")?;
         let b = self.rule_bitwise_xor()?;
         let _ = start;
+        *cut = true;
         let value = ast::Expr::BinOp(Arc::new(ast::ExprBinOp { left: Box::new(a), op: ast::Operator::BitOr, right: Box::new(b), span: self.span_from(start) }));
         Some(value)
     }
@@ -447,12 +460,13 @@ impl Parser<'_, Memo> {
     }
 
     #[allow(unused_variables, clippy::let_unit_value, reason = "an alternative binds every item an action may read, of the grammar's types")]
-    fn rule_bitwise_xor_body_alternative_1(&mut self, _cut: &mut bool) -> Option<ast::Expr> {
+    fn rule_bitwise_xor_body_alternative_1(&mut self, cut: &mut bool) -> Option<ast::Expr> {
         let start = self.mark();
         let a = self.rule_bitwise_xor()?;
         let item_1 = self.literal("^")?;
         let b = self.rule_bitwise_and()?;
         let _ = start;
+        *cut = true;
         let value = ast::Expr::BinOp(Arc::new(ast::ExprBinOp { left: Box::new(a), op: ast::Operator::BitXor, right: Box::new(b), span: self.span_from(start) }));
         Some(value)
     }
@@ -466,12 +480,13 @@ impl Parser<'_, Memo> {
     }
 
     #[allow(unused_variables, clippy::let_unit_value, reason = "an alternative binds every item an action may read, of the grammar's types")]
-    fn rule_bitwise_and_body_alternative_1(&mut self, _cut: &mut bool) -> Option<ast::Expr> {
+    fn rule_bitwise_and_body_alternative_1(&mut self, cut: &mut bool) -> Option<ast::Expr> {
         let start = self.mark();
         let a = self.rule_bitwise_and()?;
         let item_1 = self.literal("&")?;
         let b = self.rule_shift_expr()?;
         let _ = start;
+        *cut = true;
         let value = ast::Expr::BinOp(Arc::new(ast::ExprBinOp { left: Box::new(a), op: ast::Operator::BitAnd, right: Box::new(b), span: self.span_from(start) }));
         Some(value)
     }
@@ -485,23 +500,25 @@ impl Parser<'_, Memo> {
     }
 
     #[allow(unused_variables, clippy::let_unit_value, reason = "an alternative binds every item an action may read, of the grammar's types")]
-    fn rule_shift_expr_body_alternative_1(&mut self, _cut: &mut bool) -> Option<ast::Expr> {
+    fn rule_shift_expr_body_alternative_1(&mut self, cut: &mut bool) -> Option<ast::Expr> {
         let start = self.mark();
         let a = self.rule_shift_expr()?;
         let item_1 = self.literal("<<")?;
         let b = self.rule_sum()?;
         let _ = start;
+        *cut = true;
         let value = ast::Expr::BinOp(Arc::new(ast::ExprBinOp { left: Box::new(a), op: ast::Operator::LShift, right: Box::new(b), span: self.span_from(start) }));
         Some(value)
     }
 
     #[allow(unused_variables, clippy::let_unit_value, reason = "an alternative binds every item an action may read, of the grammar's types")]
-    fn rule_shift_expr_body_alternative_2(&mut self, _cut: &mut bool) -> Option<ast::Expr> {
+    fn rule_shift_expr_body_alternative_2(&mut self, cut: &mut bool) -> Option<ast::Expr> {
         let start = self.mark();
         let a = self.rule_shift_expr()?;
         let item_1 = self.literal(">>")?;
         let b = self.rule_sum()?;
         let _ = start;
+        *cut = true;
         let value = ast::Expr::BinOp(Arc::new(ast::ExprBinOp { left: Box::new(a), op: ast::Operator::RShift, right: Box::new(b), span: self.span_from(start) }));
         Some(value)
     }
@@ -522,23 +539,25 @@ impl Parser<'_, Memo> {
     }
 
     #[allow(unused_variables, clippy::let_unit_value, reason = "an alternative binds every item an action may read, of the grammar's types")]
-    fn rule_sum_body_alternative_1(&mut self, _cut: &mut bool) -> Option<ast::Expr> {
+    fn rule_sum_body_alternative_1(&mut self, cut: &mut bool) -> Option<ast::Expr> {
         let start = self.mark();
         let a = self.rule_sum()?;
         let item_1 = self.literal("+")?;
         let b = self.rule_term()?;
         let _ = start;
+        *cut = true;
         let value = ast::Expr::BinOp(Arc::new(ast::ExprBinOp { left: Box::new(a), op: ast::Operator::Add, right: Box::new(b), span: self.span_from(start) }));
         Some(value)
     }
 
     #[allow(unused_variables, clippy::let_unit_value, reason = "an alternative binds every item an action may read, of the grammar's types")]
-    fn rule_sum_body_alternative_2(&mut self, _cut: &mut bool) -> Option<ast::Expr> {
+    fn rule_sum_body_alternative_2(&mut self, cut: &mut bool) -> Option<ast::Expr> {
         let start = self.mark();
         let a = self.rule_sum()?;
         let item_1 = self.literal("-")?;
         let b = self.rule_term()?;
         let _ = start;
+        *cut = true;
         let value = ast::Expr::BinOp(Arc::new(ast::ExprBinOp { left: Box::new(a), op: ast::Operator::Sub, right: Box::new(b), span: self.span_from(start) }));
         Some(value)
     }
@@ -552,56 +571,61 @@ impl Parser<'_, Memo> {
     }
 
     #[allow(unused_variables, clippy::let_unit_value, reason = "an alternative binds every item an action may read, of the grammar's types")]
-    fn rule_term_body_alternative_1(&mut self, _cut: &mut bool) -> Option<ast::Expr> {
+    fn rule_term_body_alternative_1(&mut self, cut: &mut bool) -> Option<ast::Expr> {
         let start = self.mark();
         let a = self.rule_term()?;
         let item_1 = self.literal("*")?;
         let b = self.rule_factor()?;
         let _ = start;
+        *cut = true;
         let value = ast::Expr::BinOp(Arc::new(ast::ExprBinOp { left: Box::new(a), op: ast::Operator::Mult, right: Box::new(b), span: self.span_from(start) }));
         Some(value)
     }
 
     #[allow(unused_variables, clippy::let_unit_value, reason = "an alternative binds every item an action may read, of the grammar's types")]
-    fn rule_term_body_alternative_2(&mut self, _cut: &mut bool) -> Option<ast::Expr> {
+    fn rule_term_body_alternative_2(&mut self, cut: &mut bool) -> Option<ast::Expr> {
         let start = self.mark();
         let a = self.rule_term()?;
         let item_1 = self.literal("/")?;
         let b = self.rule_factor()?;
         let _ = start;
+        *cut = true;
         let value = ast::Expr::BinOp(Arc::new(ast::ExprBinOp { left: Box::new(a), op: ast::Operator::Div, right: Box::new(b), span: self.span_from(start) }));
         Some(value)
     }
 
     #[allow(unused_variables, clippy::let_unit_value, reason = "an alternative binds every item an action may read, of the grammar's types")]
-    fn rule_term_body_alternative_3(&mut self, _cut: &mut bool) -> Option<ast::Expr> {
+    fn rule_term_body_alternative_3(&mut self, cut: &mut bool) -> Option<ast::Expr> {
         let start = self.mark();
         let a = self.rule_term()?;
         let item_1 = self.literal("//")?;
         let b = self.rule_factor()?;
         let _ = start;
+        *cut = true;
         let value = ast::Expr::BinOp(Arc::new(ast::ExprBinOp { left: Box::new(a), op: ast::Operator::FloorDiv, right: Box::new(b), span: self.span_from(start) }));
         Some(value)
     }
 
     #[allow(unused_variables, clippy::let_unit_value, reason = "an alternative binds every item an action may read, of the grammar's types")]
-    fn rule_term_body_alternative_4(&mut self, _cut: &mut bool) -> Option<ast::Expr> {
+    fn rule_term_body_alternative_4(&mut self, cut: &mut bool) -> Option<ast::Expr> {
         let start = self.mark();
         let a = self.rule_term()?;
         let item_1 = self.literal("%")?;
         let b = self.rule_factor()?;
         let _ = start;
+        *cut = true;
         let value = ast::Expr::BinOp(Arc::new(ast::ExprBinOp { left: Box::new(a), op: ast::Operator::Mod, right: Box::new(b), span: self.span_from(start) }));
         Some(value)
     }
 
     #[allow(unused_variables, clippy::let_unit_value, reason = "an alternative binds every item an action may read, of the grammar's types")]
-    fn rule_term_body_alternative_5(&mut self, _cut: &mut bool) -> Option<ast::Expr> {
+    fn rule_term_body_alternative_5(&mut self, cut: &mut bool) -> Option<ast::Expr> {
         let start = self.mark();
         let a = self.rule_term()?;
         let item_1 = self.literal("@")?;
         let b = self.rule_factor()?;
         let _ = start;
+        *cut = true;
         let value = ast::Expr::BinOp(Arc::new(ast::ExprBinOp { left: Box::new(a), op: ast::Operator::MatMult, right: Box::new(b), span: self.span_from(start) }));
         Some(value)
     }
@@ -622,31 +646,34 @@ impl Parser<'_, Memo> {
     }
 
     #[allow(unused_variables, clippy::let_unit_value, reason = "an alternative binds every item an action may read, of the grammar's types")]
-    fn rule_factor_body_alternative_1(&mut self, _cut: &mut bool) -> Option<ast::Expr> {
+    fn rule_factor_body_alternative_1(&mut self, cut: &mut bool) -> Option<ast::Expr> {
         let start = self.mark();
         let item_0 = self.literal("+")?;
         let a = self.rule_factor()?;
         let _ = start;
+        *cut = true;
         let value = ast::Expr::UnaryOp(Arc::new(ast::ExprUnaryOp { op: ast::Unaryop::UAdd, operand: Box::new(a), span: self.span_from(start) }));
         Some(value)
     }
 
     #[allow(unused_variables, clippy::let_unit_value, reason = "an alternative binds every item an action may read, of the grammar's types")]
-    fn rule_factor_body_alternative_2(&mut self, _cut: &mut bool) -> Option<ast::Expr> {
+    fn rule_factor_body_alternative_2(&mut self, cut: &mut bool) -> Option<ast::Expr> {
         let start = self.mark();
         let item_0 = self.literal("-")?;
         let a = self.rule_factor()?;
         let _ = start;
+        *cut = true;
         let value = ast::Expr::UnaryOp(Arc::new(ast::ExprUnaryOp { op: ast::Unaryop::USub, operand: Box::new(a), span: self.span_from(start) }));
         Some(value)
     }
 
     #[allow(unused_variables, clippy::let_unit_value, reason = "an alternative binds every item an action may read, of the grammar's types")]
-    fn rule_factor_body_alternative_3(&mut self, _cut: &mut bool) -> Option<ast::Expr> {
+    fn rule_factor_body_alternative_3(&mut self, cut: &mut bool) -> Option<ast::Expr> {
         let start = self.mark();
         let item_0 = self.literal("~")?;
         let a = self.rule_factor()?;
         let _ = start;
+        *cut = true;
         let value = ast::Expr::UnaryOp(Arc::new(ast::ExprUnaryOp { op: ast::Unaryop::Invert, operand: Box::new(a), span: self.span_from(start) }));
         Some(value)
     }
@@ -660,12 +687,13 @@ impl Parser<'_, Memo> {
     }
 
     #[allow(unused_variables, clippy::let_unit_value, reason = "an alternative binds every item an action may read, of the grammar's types")]
-    fn rule_power_body_alternative_1(&mut self, _cut: &mut bool) -> Option<ast::Expr> {
+    fn rule_power_body_alternative_1(&mut self, cut: &mut bool) -> Option<ast::Expr> {
         let start = self.mark();
         let a = self.rule_await_primary()?;
         let item_1 = self.literal("**")?;
         let b = self.rule_factor()?;
         let _ = start;
+        *cut = true;
         let value = ast::Expr::BinOp(Arc::new(ast::ExprBinOp { left: Box::new(a), op: ast::Operator::Pow, right: Box::new(b), span: self.span_from(start) }));
         Some(value)
     }

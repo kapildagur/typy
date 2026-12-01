@@ -127,7 +127,7 @@ impl Parser<'_, Memo> {
     }
 
     #[allow(unused_variables, clippy::let_unit_value, reason = "an alternative binds every item an action may read, of the grammar's types")]
-    fn rule_if_stmt_body_alternative_2(&mut self, _cut: &mut bool) -> Option<ast::Stmt> {
+    fn rule_if_stmt_body_alternative_2(&mut self, cut: &mut bool) -> Option<ast::Stmt> {
         let start = self.mark();
         let item_0 = self.literal("if")?;
         let a = self.rule_named_expression()?;
@@ -135,6 +135,7 @@ impl Parser<'_, Memo> {
         let b = self.rule_block()?;
         let c = self.rule_elif_stmt()?;
         let _ = start;
+        *cut = true;
         let value = ast::Stmt::If(Arc::new(ast::StmtIf { test: Box::new(a), body: b, orelse: vec![c], span: self.span_from(start) }));
         Some(value)
     }
@@ -144,7 +145,7 @@ impl Parser<'_, Memo> {
     }
 
     #[allow(unused_variables, clippy::let_unit_value, reason = "an alternative binds every item an action may read, of the grammar's types")]
-    fn rule_if_stmt_body_alternative_3(&mut self, _cut: &mut bool) -> Option<ast::Stmt> {
+    fn rule_if_stmt_body_alternative_3(&mut self, cut: &mut bool) -> Option<ast::Stmt> {
         let start = self.mark();
         let item_0 = self.literal("if")?;
         let a = self.rule_named_expression()?;
@@ -152,6 +153,7 @@ impl Parser<'_, Memo> {
         let b = self.rule_block()?;
         let c = self.helper_87();
         let _ = start;
+        *cut = true;
         let value = ast::Stmt::If(Arc::new(ast::StmtIf { test: Box::new(a), body: b, orelse: c.unwrap_or_default(), span: self.span_from(start) }));
         Some(value)
     }
@@ -164,7 +166,7 @@ impl Parser<'_, Memo> {
     }
 
     #[allow(unused_variables, clippy::let_unit_value, reason = "an alternative binds every item an action may read, of the grammar's types")]
-    fn rule_elif_stmt_body_alternative_2(&mut self, _cut: &mut bool) -> Option<ast::Stmt> {
+    fn rule_elif_stmt_body_alternative_2(&mut self, cut: &mut bool) -> Option<ast::Stmt> {
         let start = self.mark();
         let item_0 = self.literal("elif")?;
         let a = self.rule_named_expression()?;
@@ -172,6 +174,7 @@ impl Parser<'_, Memo> {
         let b = self.rule_block()?;
         let c = self.rule_elif_stmt()?;
         let _ = start;
+        *cut = true;
         let value = ast::Stmt::If(Arc::new(ast::StmtIf { test: Box::new(a), body: b, orelse: vec![c], span: self.span_from(start) }));
         Some(value)
     }
@@ -181,7 +184,7 @@ impl Parser<'_, Memo> {
     }
 
     #[allow(unused_variables, clippy::let_unit_value, reason = "an alternative binds every item an action may read, of the grammar's types")]
-    fn rule_elif_stmt_body_alternative_3(&mut self, _cut: &mut bool) -> Option<ast::Stmt> {
+    fn rule_elif_stmt_body_alternative_3(&mut self, cut: &mut bool) -> Option<ast::Stmt> {
         let start = self.mark();
         let item_0 = self.literal("elif")?;
         let a = self.rule_named_expression()?;
@@ -189,6 +192,7 @@ impl Parser<'_, Memo> {
         let b = self.rule_block()?;
         let c = self.helper_88();
         let _ = start;
+        *cut = true;
         let value = ast::Stmt::If(Arc::new(ast::StmtIf { test: Box::new(a), body: b, orelse: c.unwrap_or_default(), span: self.span_from(start) }));
         Some(value)
     }
@@ -201,12 +205,13 @@ impl Parser<'_, Memo> {
     }
 
     #[allow(unused_variables, clippy::let_unit_value, reason = "an alternative binds every item an action may read, of the grammar's types")]
-    fn rule_else_block_body_alternative_2(&mut self, _cut: &mut bool) -> Option<Vec<ast::Stmt>> {
+    fn rule_else_block_body_alternative_2(&mut self, cut: &mut bool) -> Option<Vec<ast::Stmt>> {
         let start = self.mark();
         let item_0 = self.literal("else")?;
         let item_1 = self.forced(|parser| parser.literal(":"), ":")?;
         let b = self.rule_block()?;
         let _ = start;
+        *cut = true;
         let value = b;
         Some(value)
     }
@@ -223,7 +228,7 @@ impl Parser<'_, Memo> {
     }
 
     #[allow(unused_variables, clippy::let_unit_value, reason = "an alternative binds every item an action may read, of the grammar's types")]
-    fn rule_while_stmt_body_alternative_2(&mut self, _cut: &mut bool) -> Option<ast::Stmt> {
+    fn rule_while_stmt_body_alternative_2(&mut self, cut: &mut bool) -> Option<ast::Stmt> {
         let start = self.mark();
         let item_0 = self.literal("while")?;
         let a = self.rule_named_expression()?;
@@ -231,6 +236,7 @@ impl Parser<'_, Memo> {
         let b = self.rule_block()?;
         let c = self.helper_89();
         let _ = start;
+        *cut = true;
         let value = ast::Stmt::While(Arc::new(ast::StmtWhile { test: Box::new(a), body: b, orelse: c.unwrap_or_default(), span: self.span_from(start) }));
         Some(value)
     }
@@ -263,6 +269,7 @@ impl Parser<'_, Memo> {
         let b = self.rule_block()?;
         let el = self.helper_91();
         let _ = start;
+        *cut = true;
         let value = ast::Stmt::For(Arc::new(ast::StmtFor { target: Box::new(t), iter: Box::new(ex), body: b, orelse: el.unwrap_or_default(), type_comment: self.new_type_comment(tc), span: self.span_from(start) }));
         Some(value)
     }
@@ -289,6 +296,7 @@ impl Parser<'_, Memo> {
         let b = self.rule_block()?;
         let el = self.helper_93();
         let _ = start;
+        *cut = true;
         let value = ast::Stmt::AsyncFor(Arc::new(ast::StmtAsyncFor { target: Box::new(t), iter: Box::new(ex), body: b, orelse: el.unwrap_or_default(), type_comment: self.new_type_comment(tc), span: self.span_from(start) }));
         Some(value)
     }
@@ -320,7 +328,7 @@ impl Parser<'_, Memo> {
     }
 
     #[allow(unused_variables, clippy::let_unit_value, reason = "an alternative binds every item an action may read, of the grammar's types")]
-    fn rule_with_stmt_body_alternative_2(&mut self, _cut: &mut bool) -> Option<ast::Stmt> {
+    fn rule_with_stmt_body_alternative_2(&mut self, cut: &mut bool) -> Option<ast::Stmt> {
         let start = self.mark();
         let item_0 = self.literal("with")?;
         let item_1 = self.literal("(")?;
@@ -331,6 +339,7 @@ impl Parser<'_, Memo> {
         let tc = self.helper_96();
         let b = self.rule_block()?;
         let _ = start;
+        *cut = true;
         let value = ast::Stmt::With(Arc::new(ast::StmtWith { items: a, body: b, type_comment: self.new_type_comment(tc), span: self.span_from(start) }));
         Some(value)
     }
@@ -344,7 +353,7 @@ impl Parser<'_, Memo> {
     }
 
     #[allow(unused_variables, clippy::let_unit_value, reason = "an alternative binds every item an action may read, of the grammar's types")]
-    fn rule_with_stmt_body_alternative_3(&mut self, _cut: &mut bool) -> Option<ast::Stmt> {
+    fn rule_with_stmt_body_alternative_3(&mut self, cut: &mut bool) -> Option<ast::Stmt> {
         let start = self.mark();
         let item_0 = self.literal("with")?;
         let a = self.helper_97()?;
@@ -352,6 +361,7 @@ impl Parser<'_, Memo> {
         let tc = self.helper_98();
         let b = self.rule_block()?;
         let _ = start;
+        *cut = true;
         let value = ast::Stmt::With(Arc::new(ast::StmtWith { items: a, body: b, type_comment: self.new_type_comment(tc), span: self.span_from(start) }));
         Some(value)
     }
@@ -365,7 +375,7 @@ impl Parser<'_, Memo> {
     }
 
     #[allow(unused_variables, clippy::let_unit_value, reason = "an alternative binds every item an action may read, of the grammar's types")]
-    fn rule_with_stmt_body_alternative_4(&mut self, _cut: &mut bool) -> Option<ast::Stmt> {
+    fn rule_with_stmt_body_alternative_4(&mut self, cut: &mut bool) -> Option<ast::Stmt> {
         let start = self.mark();
         let item_0 = self.literal("async")?;
         let item_1 = self.literal("with")?;
@@ -376,6 +386,7 @@ impl Parser<'_, Memo> {
         let item_6 = self.literal(":")?;
         let b = self.rule_block()?;
         let _ = start;
+        *cut = true;
         let value = ast::Stmt::AsyncWith(Arc::new(ast::StmtAsyncWith { items: a, body: b, type_comment: None, span: self.span_from(start) }));
         Some(value)
     }
@@ -389,7 +400,7 @@ impl Parser<'_, Memo> {
     }
 
     #[allow(unused_variables, clippy::let_unit_value, reason = "an alternative binds every item an action may read, of the grammar's types")]
-    fn rule_with_stmt_body_alternative_5(&mut self, _cut: &mut bool) -> Option<ast::Stmt> {
+    fn rule_with_stmt_body_alternative_5(&mut self, cut: &mut bool) -> Option<ast::Stmt> {
         let start = self.mark();
         let item_0 = self.literal("async")?;
         let item_1 = self.literal("with")?;
@@ -398,6 +409,7 @@ impl Parser<'_, Memo> {
         let tc = self.helper_102();
         let b = self.rule_block()?;
         let _ = start;
+        *cut = true;
         let value = ast::Stmt::AsyncWith(Arc::new(ast::StmtAsyncWith { items: a, body: b, type_comment: self.new_type_comment(tc), span: self.span_from(start) }));
         Some(value)
     }
@@ -438,13 +450,14 @@ impl Parser<'_, Memo> {
     }
 
     #[allow(unused_variables, clippy::let_unit_value, reason = "an alternative binds every item an action may read, of the grammar's types")]
-    fn rule_with_item_body_alternative_1(&mut self, _cut: &mut bool) -> Option<ast::Withitem> {
+    fn rule_with_item_body_alternative_1(&mut self, cut: &mut bool) -> Option<ast::Withitem> {
         let start = self.mark();
         let e = self.rule_expression()?;
         let item_1 = self.literal("as")?;
         let t = self.rule_star_target()?;
         self.followed_by(|parser| parser.helper_103().is_some())?;
         let _ = start;
+        *cut = true;
         let value = ast::Withitem { context_expr: Box::new(e), optional_vars: Some(Box::new(t)) };
         Some(value)
     }
@@ -457,10 +470,11 @@ impl Parser<'_, Memo> {
     }
 
     #[allow(unused_variables, clippy::let_unit_value, reason = "an alternative binds every item an action may read, of the grammar's types")]
-    fn rule_with_item_body_alternative_3(&mut self, _cut: &mut bool) -> Option<ast::Withitem> {
+    fn rule_with_item_body_alternative_3(&mut self, cut: &mut bool) -> Option<ast::Withitem> {
         let start = self.mark();
         let e = self.rule_expression()?;
         let _ = start;
+        *cut = true;
         let value = ast::Withitem { context_expr: Box::new(e), optional_vars: None };
         Some(value)
     }
@@ -473,13 +487,14 @@ impl Parser<'_, Memo> {
     }
 
     #[allow(unused_variables, clippy::let_unit_value, reason = "an alternative binds every item an action may read, of the grammar's types")]
-    fn rule_try_stmt_body_alternative_2(&mut self, _cut: &mut bool) -> Option<ast::Stmt> {
+    fn rule_try_stmt_body_alternative_2(&mut self, cut: &mut bool) -> Option<ast::Stmt> {
         let start = self.mark();
         let item_0 = self.literal("try")?;
         let item_1 = self.forced(|parser| parser.literal(":"), ":")?;
         let b = self.rule_block()?;
         let f = self.rule_finally_block()?;
         let _ = start;
+        *cut = true;
         let value = ast::Stmt::Try(Arc::new(ast::StmtTry { body: b, handlers: Vec::new(), orelse: Vec::new(), finalbody: f, span: self.span_from(start) }));
         Some(value)
     }
@@ -497,7 +512,7 @@ impl Parser<'_, Memo> {
     }
 
     #[allow(unused_variables, clippy::let_unit_value, reason = "an alternative binds every item an action may read, of the grammar's types")]
-    fn rule_try_stmt_body_alternative_3(&mut self, _cut: &mut bool) -> Option<ast::Stmt> {
+    fn rule_try_stmt_body_alternative_3(&mut self, cut: &mut bool) -> Option<ast::Stmt> {
         let start = self.mark();
         let item_0 = self.literal("try")?;
         let item_1 = self.forced(|parser| parser.literal(":"), ":")?;
@@ -506,6 +521,7 @@ impl Parser<'_, Memo> {
         let el = self.helper_105();
         let f = self.helper_106();
         let _ = start;
+        *cut = true;
         let value = ast::Stmt::Try(Arc::new(ast::StmtTry { body: b, handlers: ex, orelse: el.unwrap_or_default(), finalbody: f.unwrap_or_default(), span: self.span_from(start) }));
         Some(value)
     }
@@ -523,7 +539,7 @@ impl Parser<'_, Memo> {
     }
 
     #[allow(unused_variables, clippy::let_unit_value, reason = "an alternative binds every item an action may read, of the grammar's types")]
-    fn rule_try_stmt_body_alternative_4(&mut self, _cut: &mut bool) -> Option<ast::Stmt> {
+    fn rule_try_stmt_body_alternative_4(&mut self, cut: &mut bool) -> Option<ast::Stmt> {
         let start = self.mark();
         let item_0 = self.literal("try")?;
         let item_1 = self.forced(|parser| parser.literal(":"), ":")?;
@@ -532,6 +548,7 @@ impl Parser<'_, Memo> {
         let el = self.helper_108();
         let f = self.helper_109();
         let _ = start;
+        *cut = true;
         let value = ast::Stmt::TryStar(Arc::new(ast::StmtTryStar { body: b, handlers: ex, orelse: el.unwrap_or_default(), finalbody: f.unwrap_or_default(), span: self.span_from(start) }));
         Some(value)
     }
@@ -544,19 +561,20 @@ impl Parser<'_, Memo> {
     }
 
     #[allow(unused_variables, clippy::let_unit_value, reason = "an alternative binds every item an action may read, of the grammar's types")]
-    fn rule_except_block_body_alternative_2(&mut self, _cut: &mut bool) -> Option<ast::ExceptHandler> {
+    fn rule_except_block_body_alternative_2(&mut self, cut: &mut bool) -> Option<ast::ExceptHandler> {
         let start = self.mark();
         let item_0 = self.literal("except")?;
         let e = self.rule_expression()?;
         let item_2 = self.literal(":")?;
         let b = self.rule_block()?;
         let _ = start;
+        *cut = true;
         let value = ast::ExceptHandler { r#type: Some(Box::new(e)), name: None, body: b, span: self.span_from(start) };
         Some(value)
     }
 
     #[allow(unused_variables, clippy::let_unit_value, reason = "an alternative binds every item an action may read, of the grammar's types")]
-    fn rule_except_block_body_alternative_3(&mut self, _cut: &mut bool) -> Option<ast::ExceptHandler> {
+    fn rule_except_block_body_alternative_3(&mut self, cut: &mut bool) -> Option<ast::ExceptHandler> {
         let start = self.mark();
         let item_0 = self.literal("except")?;
         let e = self.rule_expression()?;
@@ -565,29 +583,32 @@ impl Parser<'_, Memo> {
         let item_4 = self.literal(":")?;
         let b = self.rule_block()?;
         let _ = start;
+        *cut = true;
         let value = ast::ExceptHandler { r#type: Some(Box::new(e)), name: Some(identifier(t)), body: b, span: self.span_from(start) };
         Some(value)
     }
 
     #[allow(unused_variables, clippy::let_unit_value, reason = "an alternative binds every item an action may read, of the grammar's types")]
-    fn rule_except_block_body_alternative_4(&mut self, _cut: &mut bool) -> Option<ast::ExceptHandler> {
+    fn rule_except_block_body_alternative_4(&mut self, cut: &mut bool) -> Option<ast::ExceptHandler> {
         let start = self.mark();
         let item_0 = self.literal("except")?;
         let e = self.rule_expressions()?;
         let item_2 = self.literal(":")?;
         let b = self.rule_block()?;
         let _ = start;
+        *cut = true;
         let value = ast::ExceptHandler { r#type: Some(Box::new(e)), name: None, body: b, span: self.span_from(start) };
         Some(value)
     }
 
     #[allow(unused_variables, clippy::let_unit_value, reason = "an alternative binds every item an action may read, of the grammar's types")]
-    fn rule_except_block_body_alternative_5(&mut self, _cut: &mut bool) -> Option<ast::ExceptHandler> {
+    fn rule_except_block_body_alternative_5(&mut self, cut: &mut bool) -> Option<ast::ExceptHandler> {
         let start = self.mark();
         let item_0 = self.literal("except")?;
         let item_1 = self.literal(":")?;
         let b = self.rule_block()?;
         let _ = start;
+        *cut = true;
         let value = ast::ExceptHandler { r#type: None, name: None, body: b, span: self.span_from(start) };
         Some(value)
     }
@@ -607,7 +628,7 @@ impl Parser<'_, Memo> {
     }
 
     #[allow(unused_variables, clippy::let_unit_value, reason = "an alternative binds every item an action may read, of the grammar's types")]
-    fn rule_except_star_block_body_alternative_2(&mut self, _cut: &mut bool) -> Option<ast::ExceptHandler> {
+    fn rule_except_star_block_body_alternative_2(&mut self, cut: &mut bool) -> Option<ast::ExceptHandler> {
         let start = self.mark();
         let item_0 = self.literal("except")?;
         let item_1 = self.literal("*")?;
@@ -615,12 +636,13 @@ impl Parser<'_, Memo> {
         let item_3 = self.literal(":")?;
         let b = self.rule_block()?;
         let _ = start;
+        *cut = true;
         let value = ast::ExceptHandler { r#type: Some(Box::new(e)), name: None, body: b, span: self.span_from(start) };
         Some(value)
     }
 
     #[allow(unused_variables, clippy::let_unit_value, reason = "an alternative binds every item an action may read, of the grammar's types")]
-    fn rule_except_star_block_body_alternative_3(&mut self, _cut: &mut bool) -> Option<ast::ExceptHandler> {
+    fn rule_except_star_block_body_alternative_3(&mut self, cut: &mut bool) -> Option<ast::ExceptHandler> {
         let start = self.mark();
         let item_0 = self.literal("except")?;
         let item_1 = self.literal("*")?;
@@ -630,12 +652,13 @@ impl Parser<'_, Memo> {
         let item_5 = self.literal(":")?;
         let b = self.rule_block()?;
         let _ = start;
+        *cut = true;
         let value = ast::ExceptHandler { r#type: Some(Box::new(e)), name: Some(identifier(t)), body: b, span: self.span_from(start) };
         Some(value)
     }
 
     #[allow(unused_variables, clippy::let_unit_value, reason = "an alternative binds every item an action may read, of the grammar's types")]
-    fn rule_except_star_block_body_alternative_4(&mut self, _cut: &mut bool) -> Option<ast::ExceptHandler> {
+    fn rule_except_star_block_body_alternative_4(&mut self, cut: &mut bool) -> Option<ast::ExceptHandler> {
         let start = self.mark();
         let item_0 = self.literal("except")?;
         let item_1 = self.literal("*")?;
@@ -643,6 +666,7 @@ impl Parser<'_, Memo> {
         let item_3 = self.literal(":")?;
         let b = self.rule_block()?;
         let _ = start;
+        *cut = true;
         let value = ast::ExceptHandler { r#type: Some(Box::new(e)), name: None, body: b, span: self.span_from(start) };
         Some(value)
     }
@@ -662,12 +686,13 @@ impl Parser<'_, Memo> {
     }
 
     #[allow(unused_variables, clippy::let_unit_value, reason = "an alternative binds every item an action may read, of the grammar's types")]
-    fn rule_finally_block_body_alternative_2(&mut self, _cut: &mut bool) -> Option<Vec<ast::Stmt>> {
+    fn rule_finally_block_body_alternative_2(&mut self, cut: &mut bool) -> Option<Vec<ast::Stmt>> {
         let start = self.mark();
         let item_0 = self.literal("finally")?;
         let item_1 = self.forced(|parser| parser.literal(":"), ":")?;
         let a = self.rule_block()?;
         let _ = start;
+        *cut = true;
         let value = a;
         Some(value)
     }

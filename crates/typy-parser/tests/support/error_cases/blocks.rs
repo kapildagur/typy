@@ -16,6 +16,13 @@ pub(super) fn blocks() -> Vec<Case> {
             "expected an indented block after 'if' statement on line 1",
             [2, 1, 2, 5],
         ),
+        // The line is the `if`'s, not that of a condition starting on a later line.
+        case(
+            "if (\nx):\npass\n",
+            INDENTATION,
+            "expected an indented block after 'if' statement on line 1",
+            [3, 1, 3, 5],
+        ),
         case(
             "if x:\n    pass\nelif y\n    pass\n",
             ERROR,

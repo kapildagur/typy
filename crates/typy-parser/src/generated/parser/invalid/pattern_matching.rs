@@ -75,18 +75,19 @@ impl Parser<'_, Memo> {
     }
 
     #[allow(unused_variables, clippy::let_unit_value, reason = "an alternative binds every item an action may read, of the grammar's types")]
-    fn rule_invalid_match_stmt_body_alternative_1(&mut self, _cut: &mut bool) -> Option<()> {
+    fn rule_invalid_match_stmt_body_alternative_1(&mut self, cut: &mut bool) -> Option<()> {
         let start = self.mark();
         let item_0 = self.soft_keyword("match")?;
         let item_1 = self.rule_subject_expr()?;
         let item_2 = self.kind(terminals::newline)?;
         let _ = start;
+        *cut = true;
         let value = self.raise_syntax_error("expected ':'")?;
         Some(value)
     }
 
     #[allow(unused_variables, clippy::let_unit_value, reason = "an alternative binds every item an action may read, of the grammar's types")]
-    fn rule_invalid_match_stmt_body_alternative_2(&mut self, _cut: &mut bool) -> Option<()> {
+    fn rule_invalid_match_stmt_body_alternative_2(&mut self, cut: &mut bool) -> Option<()> {
         let start = self.mark();
         let a = self.soft_keyword("match")?;
         let subject = self.rule_subject_expr()?;
@@ -94,6 +95,7 @@ impl Parser<'_, Memo> {
         let item_3 = self.kind(terminals::newline)?;
         self.not_followed_by(|parser| parser.kind(terminals::indent).is_some())?;
         let _ = start;
+        *cut = true;
         let value = self.raise_indentation_error(format!("expected an indented block after 'match' statement on line {}", self.line_number(a.span().start())))?;
         Some(value)
     }
@@ -103,7 +105,7 @@ impl Parser<'_, Memo> {
     }
 
     #[allow(unused_variables, clippy::let_unit_value, reason = "an alternative binds every item an action may read, of the grammar's types")]
-    fn rule_invalid_match_stmt_body_alternative_3(&mut self, _cut: &mut bool) -> Option<()> {
+    fn rule_invalid_match_stmt_body_alternative_3(&mut self, cut: &mut bool) -> Option<()> {
         let start = self.mark();
         let a = self.soft_keyword("case")?;
         let item_1 = self.rule_patterns()?;
@@ -111,6 +113,7 @@ impl Parser<'_, Memo> {
         let b = self.literal(":")?;
         let item_4 = self.rule_block()?;
         let _ = start;
+        *cut = true;
         let value = self.raise_known_range(&a, &b, "case statement must be inside match statement")?;
         Some(value)
     }
@@ -120,13 +123,14 @@ impl Parser<'_, Memo> {
     }
 
     #[allow(unused_variables, clippy::let_unit_value, reason = "an alternative binds every item an action may read, of the grammar's types")]
-    fn rule_invalid_case_block_body_alternative_1(&mut self, _cut: &mut bool) -> Option<()> {
+    fn rule_invalid_case_block_body_alternative_1(&mut self, cut: &mut bool) -> Option<()> {
         let start = self.mark();
         let item_0 = self.soft_keyword("case")?;
         let item_1 = self.rule_patterns()?;
         let item_2 = self.helper_385();
         let item_3 = self.kind(terminals::newline)?;
         let _ = start;
+        *cut = true;
         let value = self.raise_syntax_error("expected ':'")?;
         Some(value)
     }
@@ -136,7 +140,7 @@ impl Parser<'_, Memo> {
     }
 
     #[allow(unused_variables, clippy::let_unit_value, reason = "an alternative binds every item an action may read, of the grammar's types")]
-    fn rule_invalid_case_block_body_alternative_2(&mut self, _cut: &mut bool) -> Option<()> {
+    fn rule_invalid_case_block_body_alternative_2(&mut self, cut: &mut bool) -> Option<()> {
         let start = self.mark();
         let a = self.soft_keyword("case")?;
         let item_1 = self.rule_patterns()?;
@@ -145,39 +149,43 @@ impl Parser<'_, Memo> {
         let item_4 = self.kind(terminals::newline)?;
         self.not_followed_by(|parser| parser.kind(terminals::indent).is_some())?;
         let _ = start;
+        *cut = true;
         let value = self.raise_indentation_error(format!("expected an indented block after 'case' statement on line {}", self.line_number(a.span().start())))?;
         Some(value)
     }
 
     #[allow(unused_variables, clippy::let_unit_value, reason = "an alternative binds every item an action may read, of the grammar's types")]
-    fn rule_invalid_as_pattern_body_alternative_1(&mut self, _cut: &mut bool) -> Option<()> {
+    fn rule_invalid_as_pattern_body_alternative_1(&mut self, cut: &mut bool) -> Option<()> {
         let start = self.mark();
         let item_0 = self.rule_or_pattern()?;
         let item_1 = self.literal("as")?;
         let a = self.soft_keyword("_")?;
         let _ = start;
+        *cut = true;
         let value = self.raise_known_location(&a, "cannot use '_' as a target")?;
         Some(value)
     }
 
     #[allow(unused_variables, clippy::let_unit_value, reason = "an alternative binds every item an action may read, of the grammar's types")]
-    fn rule_invalid_as_pattern_body_alternative_2(&mut self, _cut: &mut bool) -> Option<()> {
+    fn rule_invalid_as_pattern_body_alternative_2(&mut self, cut: &mut bool) -> Option<()> {
         let start = self.mark();
         let item_0 = self.rule_or_pattern()?;
         let item_1 = self.literal("as")?;
         let a = self.rule_expression()?;
         let _ = start;
+        *cut = true;
         let value = self.raise_known_location(&a, format!("cannot use {} as pattern target", expression_name(&a)))?;
         Some(value)
     }
 
     #[allow(unused_variables, clippy::let_unit_value, reason = "an alternative binds every item an action may read, of the grammar's types")]
-    fn rule_invalid_class_pattern_body_alternative_1(&mut self, _cut: &mut bool) -> Option<()> {
+    fn rule_invalid_class_pattern_body_alternative_1(&mut self, cut: &mut bool) -> Option<()> {
         let start = self.mark();
         let item_0 = self.rule_name_or_attr()?;
         let item_1 = self.literal("(")?;
         let a = self.rule_invalid_class_argument_pattern()?;
         let _ = start;
+        *cut = true;
         let value = self.raise_known_range(a.first()?, a.last()?, "positional patterns follow keyword patterns")?;
         Some(value)
     }
@@ -204,7 +212,7 @@ impl Parser<'_, Memo> {
     }
 
     #[allow(unused_variables, clippy::let_unit_value, reason = "an alternative binds every item an action may read, of the grammar's types")]
-    fn rule_invalid_mapping_pattern_body_alternative_1(&mut self, _cut: &mut bool) -> Option<()> {
+    fn rule_invalid_mapping_pattern_body_alternative_1(&mut self, cut: &mut bool) -> Option<()> {
         let start = self.mark();
         let item_0 = self.literal("{")?;
         let item_1 = self.helper_387();
@@ -214,6 +222,7 @@ impl Parser<'_, Memo> {
         let item_5 = self.helper_389();
         let item_6 = self.literal("}")?;
         let _ = start;
+        *cut = true;
         let value = self.raise_known_location(&rest, "double star pattern must be the last (right-most) subpattern in the mapping pattern")?;
         Some(value)
     }
@@ -236,13 +245,14 @@ impl Parser<'_, Memo> {
     }
 
     #[allow(unused_variables, clippy::let_unit_value, reason = "an alternative binds every item an action may read, of the grammar's types")]
-    fn rule_invalid_class_argument_pattern_body_alternative_1(&mut self, _cut: &mut bool) -> Option<Vec<ast::Pattern>> {
+    fn rule_invalid_class_argument_pattern_body_alternative_1(&mut self, cut: &mut bool) -> Option<Vec<ast::Pattern>> {
         let start = self.mark();
         let item_0 = self.helper_390();
         let item_1 = self.rule_keyword_patterns()?;
         let item_2 = self.literal(",")?;
         let a = self.rule_positional_patterns()?;
         let _ = start;
+        *cut = true;
         let value = a;
         Some(value)
     }

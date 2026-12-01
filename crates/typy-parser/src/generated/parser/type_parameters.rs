@@ -88,7 +88,7 @@ impl Parser<'_, Memo> {
     }
 
     #[allow(unused_variables, clippy::let_unit_value, reason = "an alternative binds every item an action may read, of the grammar's types")]
-    fn rule_type_alias_body_alternative_1(&mut self, _cut: &mut bool) -> Option<ast::Stmt> {
+    fn rule_type_alias_body_alternative_1(&mut self, cut: &mut bool) -> Option<ast::Stmt> {
         let start = self.mark();
         let item_0 = self.soft_keyword("type")?;
         let n = self.name_token()?;
@@ -96,6 +96,7 @@ impl Parser<'_, Memo> {
         let item_3 = self.literal("=")?;
         let b = self.rule_expression()?;
         let _ = start;
+        *cut = true;
         let value = ast::Stmt::TypeAlias(Arc::new(ast::StmtTypeAlias { name: Box::new(set_expr_context(n, ast::ExprContext::Store)), type_params: t.unwrap_or_default(), value: Box::new(b), span: self.span_from(start) }));
         Some(value)
     }
@@ -108,12 +109,13 @@ impl Parser<'_, Memo> {
     }
 
     #[allow(unused_variables, clippy::let_unit_value, reason = "an alternative binds every item an action may read, of the grammar's types")]
-    fn rule_type_params_body_alternative_2(&mut self, _cut: &mut bool) -> Option<Vec<ast::TypeParam>> {
+    fn rule_type_params_body_alternative_2(&mut self, cut: &mut bool) -> Option<Vec<ast::TypeParam>> {
         let start = self.mark();
         let item_0 = self.literal("[")?;
         let t = self.rule_type_param_seq()?;
         let item_2 = self.literal("]")?;
         let _ = start;
+        *cut = true;
         let value = t;
         Some(value)
     }
@@ -127,11 +129,12 @@ impl Parser<'_, Memo> {
     }
 
     #[allow(unused_variables, clippy::let_unit_value, reason = "an alternative binds every item an action may read, of the grammar's types")]
-    fn rule_type_param_seq_body_alternative_1(&mut self, _cut: &mut bool) -> Option<Vec<ast::TypeParam>> {
+    fn rule_type_param_seq_body_alternative_1(&mut self, cut: &mut bool) -> Option<Vec<ast::TypeParam>> {
         let start = self.mark();
         let a = self.helper_135()?;
         let item_1 = self.helper_136();
         let _ = start;
+        *cut = true;
         let value = a;
         Some(value)
     }
@@ -145,12 +148,13 @@ impl Parser<'_, Memo> {
     }
 
     #[allow(unused_variables, clippy::let_unit_value, reason = "an alternative binds every item an action may read, of the grammar's types")]
-    fn rule_type_param_body_alternative_1(&mut self, _cut: &mut bool) -> Option<ast::TypeParam> {
+    fn rule_type_param_body_alternative_1(&mut self, cut: &mut bool) -> Option<ast::TypeParam> {
         let start = self.mark();
         let a = self.name_token()?;
         let b = self.helper_137();
         let c = self.helper_138();
         let _ = start;
+        *cut = true;
         let value = ast::TypeParam::TypeVar(Arc::new(ast::TypeParamTypeVar { name: identifier(a), bound: b.map(Box::new), default_value: c.map(Box::new), span: self.span_from(start) }));
         Some(value)
     }
@@ -167,12 +171,13 @@ impl Parser<'_, Memo> {
     }
 
     #[allow(unused_variables, clippy::let_unit_value, reason = "an alternative binds every item an action may read, of the grammar's types")]
-    fn rule_type_param_body_alternative_3(&mut self, _cut: &mut bool) -> Option<ast::TypeParam> {
+    fn rule_type_param_body_alternative_3(&mut self, cut: &mut bool) -> Option<ast::TypeParam> {
         let start = self.mark();
         let item_0 = self.literal("*")?;
         let a = self.name_token()?;
         let b = self.helper_139();
         let _ = start;
+        *cut = true;
         let value = ast::TypeParam::TypeVarTuple(Arc::new(ast::TypeParamTypeVarTuple { name: identifier(a), default_value: b.map(Box::new), span: self.span_from(start) }));
         Some(value)
     }
@@ -182,42 +187,46 @@ impl Parser<'_, Memo> {
     }
 
     #[allow(unused_variables, clippy::let_unit_value, reason = "an alternative binds every item an action may read, of the grammar's types")]
-    fn rule_type_param_body_alternative_4(&mut self, _cut: &mut bool) -> Option<ast::TypeParam> {
+    fn rule_type_param_body_alternative_4(&mut self, cut: &mut bool) -> Option<ast::TypeParam> {
         let start = self.mark();
         let item_0 = self.literal("**")?;
         let a = self.name_token()?;
         let b = self.helper_140();
         let _ = start;
+        *cut = true;
         let value = ast::TypeParam::ParamSpec(Arc::new(ast::TypeParamParamSpec { name: identifier(a), default_value: b.map(Box::new), span: self.span_from(start) }));
         Some(value)
     }
 
     #[allow(unused_variables, clippy::let_unit_value, reason = "an alternative binds every item an action may read, of the grammar's types")]
-    fn rule_type_param_bound_body_alternative_1(&mut self, _cut: &mut bool) -> Option<ast::Expr> {
+    fn rule_type_param_bound_body_alternative_1(&mut self, cut: &mut bool) -> Option<ast::Expr> {
         let start = self.mark();
         let item_0 = self.literal(":")?;
         let e = self.rule_expression()?;
         let _ = start;
+        *cut = true;
         let value = e;
         Some(value)
     }
 
     #[allow(unused_variables, clippy::let_unit_value, reason = "an alternative binds every item an action may read, of the grammar's types")]
-    fn rule_type_param_default_body_alternative_1(&mut self, _cut: &mut bool) -> Option<ast::Expr> {
+    fn rule_type_param_default_body_alternative_1(&mut self, cut: &mut bool) -> Option<ast::Expr> {
         let start = self.mark();
         let item_0 = self.literal("=")?;
         let e = self.rule_expression()?;
         let _ = start;
+        *cut = true;
         let value = e;
         Some(value)
     }
 
     #[allow(unused_variables, clippy::let_unit_value, reason = "an alternative binds every item an action may read, of the grammar's types")]
-    fn rule_type_param_starred_default_body_alternative_1(&mut self, _cut: &mut bool) -> Option<ast::Expr> {
+    fn rule_type_param_starred_default_body_alternative_1(&mut self, cut: &mut bool) -> Option<ast::Expr> {
         let start = self.mark();
         let item_0 = self.literal("=")?;
         let e = self.rule_star_expression()?;
         let _ = start;
+        *cut = true;
         let value = e;
         Some(value)
     }

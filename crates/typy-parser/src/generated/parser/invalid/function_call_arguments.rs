@@ -154,12 +154,13 @@ impl Parser<'_, Memo> {
     }
 
     #[allow(unused_variables, clippy::let_unit_value, reason = "an alternative binds every item an action may read, of the grammar's types")]
-    fn rule_invalid_arguments_body_alternative_1(&mut self, _cut: &mut bool) -> Option<()> {
+    fn rule_invalid_arguments_body_alternative_1(&mut self, cut: &mut bool) -> Option<()> {
         let start = self.mark();
         let item_0 = self.helper_251()?;
         let a = self.literal(",")?;
         let item_2 = self.helper_256()?;
         let _ = start;
+        *cut = true;
         let value = self.raise_starting_from(&a, "iterable argument unpacking follows keyword argument unpacking")?;
         Some(value)
     }
@@ -190,25 +191,27 @@ impl Parser<'_, Memo> {
     }
 
     #[allow(unused_variables, clippy::let_unit_value, reason = "an alternative binds every item an action may read, of the grammar's types")]
-    fn rule_invalid_arguments_body_alternative_2(&mut self, _cut: &mut bool) -> Option<()> {
+    fn rule_invalid_arguments_body_alternative_2(&mut self, cut: &mut bool) -> Option<()> {
         let start = self.mark();
         let a = self.rule_expression()?;
         let b = self.rule_for_if_clauses()?;
         let item_2 = self.literal(",")?;
         let item_3 = self.helper_258();
         let _ = start;
+        *cut = true;
         let value = self.raise_known_range(&a, &get_last_comprehension_item(b.last()?), "Generator expression must be parenthesized")?;
         Some(value)
     }
 
     #[allow(unused_variables, clippy::let_unit_value, reason = "an alternative binds every item an action may read, of the grammar's types")]
-    fn rule_invalid_arguments_body_alternative_3(&mut self, _cut: &mut bool) -> Option<()> {
+    fn rule_invalid_arguments_body_alternative_3(&mut self, cut: &mut bool) -> Option<()> {
         let start = self.mark();
         let a = self.name_token()?;
         let b = self.literal("=")?;
         let item_2 = self.rule_expression()?;
         let item_3 = self.rule_for_if_clauses()?;
         let _ = start;
+        *cut = true;
         let value = self.raise_known_range(&a, &b, "invalid syntax. Maybe you meant '==' or ':=' instead of '='?")?;
         Some(value)
     }
@@ -251,46 +254,50 @@ impl Parser<'_, Memo> {
     }
 
     #[allow(unused_variables, clippy::let_unit_value, reason = "an alternative binds every item an action may read, of the grammar's types")]
-    fn rule_invalid_arguments_body_alternative_4(&mut self, _cut: &mut bool) -> Option<()> {
+    fn rule_invalid_arguments_body_alternative_4(&mut self, cut: &mut bool) -> Option<()> {
         let start = self.mark();
         let item_0 = self.helper_260();
         let a = self.name_token()?;
         let b = self.literal("=")?;
         self.followed_by(|parser| parser.helper_262().is_some())?;
         let _ = start;
+        *cut = true;
         let value = self.raise_known_range(&a, &b, "expected argument value expression")?;
         Some(value)
     }
 
     #[allow(unused_variables, clippy::let_unit_value, reason = "an alternative binds every item an action may read, of the grammar's types")]
-    fn rule_invalid_arguments_body_alternative_5(&mut self, _cut: &mut bool) -> Option<()> {
+    fn rule_invalid_arguments_body_alternative_5(&mut self, cut: &mut bool) -> Option<()> {
         let start = self.mark();
         let a = self.rule_args()?;
         let b = self.rule_for_if_clauses()?;
         let _ = start;
+        *cut = true;
         let value = self.nonparen_genexp_in_call(&a, &b)?;
         Some(value)
     }
 
     #[allow(unused_variables, clippy::let_unit_value, reason = "an alternative binds every item an action may read, of the grammar's types")]
-    fn rule_invalid_arguments_body_alternative_6(&mut self, _cut: &mut bool) -> Option<()> {
+    fn rule_invalid_arguments_body_alternative_6(&mut self, cut: &mut bool) -> Option<()> {
         let start = self.mark();
         let item_0 = self.rule_args()?;
         let item_1 = self.literal(",")?;
         let a = self.rule_expression()?;
         let b = self.rule_for_if_clauses()?;
         let _ = start;
+        *cut = true;
         let value = self.raise_known_range(&a, &get_last_comprehension_item(b.last()?), "Generator expression must be parenthesized")?;
         Some(value)
     }
 
     #[allow(unused_variables, clippy::let_unit_value, reason = "an alternative binds every item an action may read, of the grammar's types")]
-    fn rule_invalid_arguments_body_alternative_7(&mut self, _cut: &mut bool) -> Option<()> {
+    fn rule_invalid_arguments_body_alternative_7(&mut self, cut: &mut bool) -> Option<()> {
         let start = self.mark();
         let a = self.rule_args()?;
         let item_1 = self.literal(",")?;
         let item_2 = self.rule_args()?;
         let _ = start;
+        *cut = true;
         let value = self.arguments_parsing_error(&a)?;
         Some(value)
     }
@@ -324,23 +331,25 @@ impl Parser<'_, Memo> {
     }
 
     #[allow(unused_variables, clippy::let_unit_value, reason = "an alternative binds every item an action may read, of the grammar's types")]
-    fn rule_invalid_kwarg_body_alternative_1(&mut self, _cut: &mut bool) -> Option<()> {
+    fn rule_invalid_kwarg_body_alternative_1(&mut self, cut: &mut bool) -> Option<()> {
         let start = self.mark();
         let a = self.helper_263()?;
         let b = self.literal("=")?;
         let _ = start;
+        *cut = true;
         let value = self.raise_known_range(&a, &b, format!("cannot assign to {}", self.text(a)))?;
         Some(value)
     }
 
     #[allow(unused_variables, clippy::let_unit_value, reason = "an alternative binds every item an action may read, of the grammar's types")]
-    fn rule_invalid_kwarg_body_alternative_2(&mut self, _cut: &mut bool) -> Option<()> {
+    fn rule_invalid_kwarg_body_alternative_2(&mut self, cut: &mut bool) -> Option<()> {
         let start = self.mark();
         let a = self.name_token()?;
         let b = self.literal("=")?;
         let item_2 = self.rule_expression()?;
         let item_3 = self.rule_for_if_clauses()?;
         let _ = start;
+        *cut = true;
         let value = self.raise_known_range(&a, &b, "invalid syntax. Maybe you meant '==' or ':=' instead of '='?")?;
         Some(value)
     }
@@ -359,55 +368,60 @@ impl Parser<'_, Memo> {
     }
 
     #[allow(unused_variables, clippy::let_unit_value, reason = "an alternative binds every item an action may read, of the grammar's types")]
-    fn rule_invalid_kwarg_body_alternative_3(&mut self, _cut: &mut bool) -> Option<()> {
+    fn rule_invalid_kwarg_body_alternative_3(&mut self, cut: &mut bool) -> Option<()> {
         let start = self.mark();
         self.not_followed_by(|parser| parser.helper_264().is_some())?;
         let a = self.rule_expression()?;
         let b = self.literal("=")?;
         let _ = start;
+        *cut = true;
         let value = self.raise_known_range(&a, &b, "expression cannot contain assignment, perhaps you meant \"==\"?")?;
         Some(value)
     }
 
     #[allow(unused_variables, clippy::let_unit_value, reason = "an alternative binds every item an action may read, of the grammar's types")]
-    fn rule_invalid_kwarg_body_alternative_4(&mut self, _cut: &mut bool) -> Option<()> {
+    fn rule_invalid_kwarg_body_alternative_4(&mut self, cut: &mut bool) -> Option<()> {
         let start = self.mark();
         let a = self.literal("**")?;
         let item_1 = self.rule_expression()?;
         let item_2 = self.literal("=")?;
         let b = self.rule_expression()?;
         let _ = start;
+        *cut = true;
         let value = self.raise_known_range(&a, &b, "cannot assign to keyword argument unpacking")?;
         Some(value)
     }
 
     #[allow(unused_variables, clippy::let_unit_value, reason = "an alternative binds every item an action may read, of the grammar's types")]
-    fn rule_invalid_starred_expression_unpacking_body_alternative_1(&mut self, _cut: &mut bool) -> Option<()> {
+    fn rule_invalid_starred_expression_unpacking_body_alternative_1(&mut self, cut: &mut bool) -> Option<()> {
         let start = self.mark();
         let a = self.literal("*")?;
         let b = self.rule_if_expression()?;
         let _ = start;
+        *cut = true;
         let value = self.raise_known_range(&a, &b, "invalid starred expression. Did you forget to wrap the conditional expression in parentheses?")?;
         Some(value)
     }
 
     #[allow(unused_variables, clippy::let_unit_value, reason = "an alternative binds every item an action may read, of the grammar's types")]
-    fn rule_invalid_starred_expression_unpacking_body_alternative_2(&mut self, _cut: &mut bool) -> Option<()> {
+    fn rule_invalid_starred_expression_unpacking_body_alternative_2(&mut self, cut: &mut bool) -> Option<()> {
         let start = self.mark();
         let a = self.literal("*")?;
         let item_1 = self.rule_expression()?;
         let item_2 = self.literal("=")?;
         let b = self.rule_expression()?;
         let _ = start;
+        *cut = true;
         let value = self.raise_known_range(&a, &b, "cannot assign to iterable argument unpacking")?;
         Some(value)
     }
 
     #[allow(unused_variables, clippy::let_unit_value, reason = "an alternative binds every item an action may read, of the grammar's types")]
-    fn rule_invalid_starred_expression_body_alternative_1(&mut self, _cut: &mut bool) -> Option<()> {
+    fn rule_invalid_starred_expression_body_alternative_1(&mut self, cut: &mut bool) -> Option<()> {
         let start = self.mark();
         let item_0 = self.literal("*")?;
         let _ = start;
+        *cut = true;
         let value = self.raise_syntax_error("Invalid star expression")?;
         Some(value)
     }

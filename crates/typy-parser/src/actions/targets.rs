@@ -1,60 +1,47 @@
-//! Targets of assignments and deletions, and the parts of comprehensions errors point at.
+//! Targets of assignments, deletions, loops and `with` items: the context an expression
+//! takes as one.
 
 use std::sync::Arc;
 
 use crate::ast;
 
-/// Returns `expression` as a target of `context`: a name, an attribute, a subscript, or a
-/// tuple, list or starred target whose elements take the context too. Another expression
-/// is returned as it is.
-pub(crate) fn set_expr_context(expression: ast::Expr, context: ast::ExprContext) -> ast::Expr {
+/// Returns `expression` as a target of `context`, as CPython's `_PyPegen_set_expr_context`:
+/// a name, an attribute or a subscript takes the context, and a tuple, a list or a starred
+/// expression gives it to its elements too. Another expression is returned as it is.
+pub(crate) fn set_expr_context(mut expression: ast::Expr, context: ast::ExprContext) -> ast::Expr {
+    set_context(&mut expression, context);
+    expression
+}
+
+/// Gives `expression` the context `context`. A node shared with another copy, such as the
+/// memo's, is copied first, so the other copy keeps its context.
+fn set_context(expression: &mut ast::Expr, context: ast::ExprContext) {
     use ast::Expr as E;
     match expression {
-        E::Name(mut name) => {
-            Arc::make_mut(&mut name).ctx = context;
-            E::Name(name)
+        E::Name(name) => Arc::make_mut(name).ctx = context,
+        E::Attribute(attribute) => Arc::make_mut(attribute).ctx = context,
+        E::Subscript(subscript) => Arc::make_mut(subscript).ctx = context,
+        E::Tuple(tuple) => {
+            let tuple = Arc::make_mut(tuple);
+            set_elements_context(&mut tuple.elts, context);
+            tuple.ctx = context;
         }
-        E::Tuple(mut tuple) => {
-            let tuple_mut = Arc::make_mut(&mut tuple);
-            tuple_mut.elts = set_seq_context(std::mem::take(&mut tuple_mut.elts), context);
-            tuple_mut.ctx = context;
-            E::Tuple(tuple)
+        E::List(list) => {
+            let list = Arc::make_mut(list);
+            set_elements_context(&mut list.elts, context);
+            list.ctx = context;
         }
-        E::List(mut list) => {
-            let list_mut = Arc::make_mut(&mut list);
-            list_mut.elts = set_seq_context(std::mem::take(&mut list_mut.elts), context);
-            list_mut.ctx = context;
-            E::List(list)
+        E::Starred(starred) => {
+            let starred = Arc::make_mut(starred);
+            set_context(&mut starred.value, context);
+            starred.ctx = context;
         }
-        E::Subscript(mut subscript) => {
-            Arc::make_mut(&mut subscript).ctx = context;
-            E::Subscript(subscript)
-        }
-        E::Attribute(mut attribute) => {
-            Arc::make_mut(&mut attribute).ctx = context;
-            E::Attribute(attribute)
-        }
-        E::Starred(mut starred) => {
-            let starred_mut = Arc::make_mut(&mut starred);
-            // A copy of an expression is a count, as its node is shared.
-            let value = (*starred_mut.value).clone();
-            *starred_mut.value = set_expr_context(value, context);
-            starred_mut.ctx = context;
-            E::Starred(starred)
-        }
-        other => other,
+        _ => {}
     }
 }
 
-fn set_seq_context(elements: Vec<ast::Expr>, context: ast::ExprContext) -> Vec<ast::Expr> {
-    elements
-        .into_iter()
-        .map(|element| set_expr_context(element, context))
-        .collect()
-}
-
-/// Returns the last part of a comprehension clause: its last `if` condition, or else what
-/// it iterates over.
-pub(crate) fn get_last_comprehension_item(comprehension: &ast::Comprehension) -> &ast::Expr {
-    comprehension.ifs.last().unwrap_or(&comprehension.iter)
+fn set_elements_context(elements: &mut [ast::Expr], context: ast::ExprContext) {
+    for element in elements {
+        set_context(element, context);
+    }
 }

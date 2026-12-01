@@ -5,7 +5,7 @@ mod tests;
 
 use std::fmt;
 
-use typy_lexer::Span;
+use typy_lexer::{DiagnosticClass, Span};
 
 /// The exception class CPython raises for an error.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
@@ -23,6 +23,10 @@ pub enum ErrorClass {
     /// format spec of an f-string or a t-string, where it does not make it a
     /// `SyntaxError` as it does elsewhere.
     UnicodeDecodeError,
+    /// `ValueError`, which CPython raises for a name that NFKC makes `None`, `True` or
+    /// `False`, such as `None` written with U+1D40D, a bold `N`, as no identifier may
+    /// hold a constant.
+    ValueError,
 }
 
 impl ErrorClass {
@@ -35,6 +39,17 @@ impl ErrorClass {
             Self::TabError => "TabError",
             Self::MemoryError => "MemoryError",
             Self::UnicodeDecodeError => "UnicodeDecodeError",
+            Self::ValueError => "ValueError",
+        }
+    }
+
+    /// Returns the class CPython raises for a lexical diagnostic of `class`. A warning
+    /// CPython raises, as it does when warnings are errors, is a `SyntaxError`.
+    pub(crate) const fn of_diagnostic(class: DiagnosticClass) -> Self {
+        match class {
+            DiagnosticClass::SyntaxError | DiagnosticClass::SyntaxWarning => Self::SyntaxError,
+            DiagnosticClass::IndentationError => Self::IndentationError,
+            DiagnosticClass::TabError => Self::TabError,
         }
     }
 }
@@ -69,7 +84,10 @@ impl SyntaxError {
     }
 
     /// Returns the bytes CPython places the error at: from its `lineno` and `offset` to its
-    /// `end_lineno` and `end_offset`, or an empty span where CPython gives no end.
+    /// `end_lineno` and `end_offset`, or an empty span where CPython gives no end. At the
+    /// end of a source without a final newline CPython reads a newline: an empty span
+    /// there is that newline, one column wide, and a span that ends there after a comment
+    /// ends after it.
     #[must_use]
     pub const fn span(&self) -> Span {
         self.span

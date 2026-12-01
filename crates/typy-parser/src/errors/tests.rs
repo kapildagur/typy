@@ -1,4 +1,4 @@
-use typy_lexer::Span;
+use typy_lexer::{DiagnosticClass, Span};
 
 use super::{ErrorClass, SyntaxError};
 
@@ -9,8 +9,29 @@ fn each_class_has_the_name_of_cpython_s_exception() {
         (ErrorClass::IndentationError, "IndentationError"),
         (ErrorClass::TabError, "TabError"),
         (ErrorClass::MemoryError, "MemoryError"),
+        (ErrorClass::UnicodeDecodeError, "UnicodeDecodeError"),
+        (ErrorClass::ValueError, "ValueError"),
     ] {
         assert_eq!(class.name(), name);
+    }
+}
+
+#[test]
+fn a_lexical_diagnostic_is_raised_as_the_class_cpython_raises() {
+    for (diagnostic, class) in [
+        (DiagnosticClass::SyntaxError, ErrorClass::SyntaxError),
+        (
+            DiagnosticClass::IndentationError,
+            ErrorClass::IndentationError,
+        ),
+        (DiagnosticClass::TabError, ErrorClass::TabError),
+        (DiagnosticClass::SyntaxWarning, ErrorClass::SyntaxError),
+    ] {
+        assert_eq!(
+            ErrorClass::of_diagnostic(diagnostic),
+            class,
+            "{diagnostic:?}"
+        );
     }
 }
 

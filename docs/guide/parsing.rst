@@ -51,15 +51,22 @@ Syntax errors
 A ``SyntaxError`` carries CPython's message, its class, ``SyntaxError``,
 ``IndentationError`` or ``TabError``, and its ``Span``. Where CPython raises
 another exception, the class says so: ``MemoryError`` for a source nested too
-deep, and ``UnicodeDecodeError`` for an escape such as ``\N{nope}`` in the format
-spec of an f-string, which CPython does not make a ``SyntaxError``. Its line and column are
-those of CPython's ``SyntaxError``: ``LineIndex`` gives the line and a column
-counted from 0, so CPython's ``offset`` is that column plus 1.
+deep, ``UnicodeDecodeError`` for an escape such as ``\N{nope}`` in the format
+spec of an f-string, which CPython does not make a ``SyntaxError``, and
+``ValueError`` for a name that NFKC makes ``None``, ``True`` or ``False``, such
+as ``None`` written with U+1D40D MATHEMATICAL BOLD CAPITAL N. The error's line
+and column are those of CPython's ``SyntaxError``: ``LineIndex`` gives the line
+and a column counted from 0, so CPython's ``offset`` is that column plus 1.
 
 Of several errors in one source, the parser reports the one CPython reports. A
 source nested deeper than CPython's parser goes, such as 5,968 unary minus signs
 in a row, is refused with ``MemoryError`` and CPython's message, "Parser stack
 overflowed - Python source too complex to parse".
+
+A module that parses is still refused when the future imports at its top name a
+feature CPython 3.15 does not know: ``from __future__ import braces`` gets "not a
+chance", and another unknown feature "future feature nope is not defined". For
+these two errors CPython counts the columns in bytes rather than characters.
 
 Type comments
 -------------

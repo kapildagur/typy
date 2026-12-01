@@ -219,11 +219,12 @@ impl Parser<'_, Memo> {
     }
 
     #[allow(unused_variables, clippy::let_unit_value, reason = "an alternative binds every item an action may read, of the grammar's types")]
-    fn helper_11_alternative_1(&mut self, _cut: &mut bool) -> Option<ast::Expr> {
+    fn helper_11_alternative_1(&mut self, cut: &mut bool) -> Option<ast::Expr> {
         let start = self.mark();
         let item_0 = self.literal("=")?;
         let d = self.rule_annotated_rhs()?;
         let _ = start;
+        *cut = true;
         let value = d;
         Some(value)
     }
@@ -237,24 +238,26 @@ impl Parser<'_, Memo> {
     }
 
     #[allow(unused_variables, clippy::let_unit_value, reason = "an alternative binds every item an action may read, of the grammar's types")]
-    fn rule_assignment_body_alternative_1(&mut self, _cut: &mut bool) -> Option<ast::Stmt> {
+    fn rule_assignment_body_alternative_1(&mut self, cut: &mut bool) -> Option<ast::Stmt> {
         let start = self.mark();
         let a = self.name_token()?;
         let item_1 = self.literal(":")?;
         let b = self.rule_expression()?;
         let c = self.helper_10();
         let _ = start;
+        *cut = true;
         let value = ast::Stmt::AnnAssign(Arc::new(ast::StmtAnnAssign { target: Box::new(set_expr_context(a, ast::ExprContext::Store)), annotation: Box::new(b), value: c.map(Box::new), simple: 1, span: self.span_from(start) }));
         Some(value)
     }
 
     #[allow(unused_variables, clippy::let_unit_value, reason = "an alternative binds every item an action may read, of the grammar's types")]
-    fn helper_12_alternative_1(&mut self, _cut: &mut bool) -> Option<ast::Expr> {
+    fn helper_12_alternative_1(&mut self, cut: &mut bool) -> Option<ast::Expr> {
         let start = self.mark();
         let item_0 = self.literal("(")?;
         let b = self.rule_single_target()?;
         let item_2 = self.literal(")")?;
         let _ = start;
+        *cut = true;
         let value = b;
         Some(value)
     }
@@ -272,11 +275,12 @@ impl Parser<'_, Memo> {
     }
 
     #[allow(unused_variables, clippy::let_unit_value, reason = "an alternative binds every item an action may read, of the grammar's types")]
-    fn helper_14_alternative_1(&mut self, _cut: &mut bool) -> Option<ast::Expr> {
+    fn helper_14_alternative_1(&mut self, cut: &mut bool) -> Option<ast::Expr> {
         let start = self.mark();
         let item_0 = self.literal("=")?;
         let d = self.rule_annotated_rhs()?;
         let _ = start;
+        *cut = true;
         let value = d;
         Some(value)
     }
@@ -290,23 +294,25 @@ impl Parser<'_, Memo> {
     }
 
     #[allow(unused_variables, clippy::let_unit_value, reason = "an alternative binds every item an action may read, of the grammar's types")]
-    fn rule_assignment_body_alternative_2(&mut self, _cut: &mut bool) -> Option<ast::Stmt> {
+    fn rule_assignment_body_alternative_2(&mut self, cut: &mut bool) -> Option<ast::Stmt> {
         let start = self.mark();
         let a = self.helper_12()?;
         let item_1 = self.literal(":")?;
         let b = self.rule_expression()?;
         let c = self.helper_13();
         let _ = start;
+        *cut = true;
         let value = ast::Stmt::AnnAssign(Arc::new(ast::StmtAnnAssign { target: Box::new(a), annotation: Box::new(b), value: c.map(Box::new), simple: 0, span: self.span_from(start) }));
         Some(value)
     }
 
     #[allow(unused_variables, clippy::let_unit_value, reason = "an alternative binds every item an action may read, of the grammar's types")]
-    fn helper_16_alternative_1(&mut self, _cut: &mut bool) -> Option<ast::Expr> {
+    fn helper_16_alternative_1(&mut self, cut: &mut bool) -> Option<ast::Expr> {
         let start = self.mark();
         let z = self.rule_star_targets()?;
         let item_1 = self.literal("=")?;
         let _ = start;
+        *cut = true;
         let value = z;
         Some(value)
     }
@@ -324,13 +330,14 @@ impl Parser<'_, Memo> {
     }
 
     #[allow(unused_variables, clippy::let_unit_value, reason = "an alternative binds every item an action may read, of the grammar's types")]
-    fn rule_assignment_body_alternative_3(&mut self, _cut: &mut bool) -> Option<ast::Stmt> {
+    fn rule_assignment_body_alternative_3(&mut self, cut: &mut bool) -> Option<ast::Stmt> {
         let start = self.mark();
         let a = self.helper_15()?;
         let b = self.rule_annotated_rhs()?;
         self.not_followed_by(|parser| parser.literal("=").is_some())?;
         let tc = self.helper_17();
         let _ = start;
+        *cut = true;
         let value = ast::Stmt::Assign(Arc::new(ast::StmtAssign { targets: a, value: Box::new(b), type_comment: self.new_type_comment(tc), span: self.span_from(start) }));
         Some(value)
     }
@@ -343,6 +350,7 @@ impl Parser<'_, Memo> {
         *cut = true;
         let c = self.rule_annotated_rhs()?;
         let _ = start;
+        *cut = true;
         let value = ast::Stmt::AugAssign(Arc::new(ast::StmtAugAssign { target: Box::new(a), op: b, value: Box::new(c), span: self.span_from(start) }));
         Some(value)
     }
@@ -371,118 +379,131 @@ impl Parser<'_, Memo> {
     }
 
     #[allow(unused_variables, clippy::let_unit_value, reason = "an alternative binds every item an action may read, of the grammar's types")]
-    fn rule_augassign_body_alternative_1(&mut self, _cut: &mut bool) -> Option<ast::Operator> {
+    fn rule_augassign_body_alternative_1(&mut self, cut: &mut bool) -> Option<ast::Operator> {
         let start = self.mark();
         let item_0 = self.literal("+=")?;
         let _ = start;
+        *cut = true;
         let value = ast::Operator::Add;
         Some(value)
     }
 
     #[allow(unused_variables, clippy::let_unit_value, reason = "an alternative binds every item an action may read, of the grammar's types")]
-    fn rule_augassign_body_alternative_2(&mut self, _cut: &mut bool) -> Option<ast::Operator> {
+    fn rule_augassign_body_alternative_2(&mut self, cut: &mut bool) -> Option<ast::Operator> {
         let start = self.mark();
         let item_0 = self.literal("-=")?;
         let _ = start;
+        *cut = true;
         let value = ast::Operator::Sub;
         Some(value)
     }
 
     #[allow(unused_variables, clippy::let_unit_value, reason = "an alternative binds every item an action may read, of the grammar's types")]
-    fn rule_augassign_body_alternative_3(&mut self, _cut: &mut bool) -> Option<ast::Operator> {
+    fn rule_augassign_body_alternative_3(&mut self, cut: &mut bool) -> Option<ast::Operator> {
         let start = self.mark();
         let item_0 = self.literal("*=")?;
         let _ = start;
+        *cut = true;
         let value = ast::Operator::Mult;
         Some(value)
     }
 
     #[allow(unused_variables, clippy::let_unit_value, reason = "an alternative binds every item an action may read, of the grammar's types")]
-    fn rule_augassign_body_alternative_4(&mut self, _cut: &mut bool) -> Option<ast::Operator> {
+    fn rule_augassign_body_alternative_4(&mut self, cut: &mut bool) -> Option<ast::Operator> {
         let start = self.mark();
         let item_0 = self.literal("@=")?;
         let _ = start;
+        *cut = true;
         let value = ast::Operator::MatMult;
         Some(value)
     }
 
     #[allow(unused_variables, clippy::let_unit_value, reason = "an alternative binds every item an action may read, of the grammar's types")]
-    fn rule_augassign_body_alternative_5(&mut self, _cut: &mut bool) -> Option<ast::Operator> {
+    fn rule_augassign_body_alternative_5(&mut self, cut: &mut bool) -> Option<ast::Operator> {
         let start = self.mark();
         let item_0 = self.literal("/=")?;
         let _ = start;
+        *cut = true;
         let value = ast::Operator::Div;
         Some(value)
     }
 
     #[allow(unused_variables, clippy::let_unit_value, reason = "an alternative binds every item an action may read, of the grammar's types")]
-    fn rule_augassign_body_alternative_6(&mut self, _cut: &mut bool) -> Option<ast::Operator> {
+    fn rule_augassign_body_alternative_6(&mut self, cut: &mut bool) -> Option<ast::Operator> {
         let start = self.mark();
         let item_0 = self.literal("%=")?;
         let _ = start;
+        *cut = true;
         let value = ast::Operator::Mod;
         Some(value)
     }
 
     #[allow(unused_variables, clippy::let_unit_value, reason = "an alternative binds every item an action may read, of the grammar's types")]
-    fn rule_augassign_body_alternative_7(&mut self, _cut: &mut bool) -> Option<ast::Operator> {
+    fn rule_augassign_body_alternative_7(&mut self, cut: &mut bool) -> Option<ast::Operator> {
         let start = self.mark();
         let item_0 = self.literal("&=")?;
         let _ = start;
+        *cut = true;
         let value = ast::Operator::BitAnd;
         Some(value)
     }
 
     #[allow(unused_variables, clippy::let_unit_value, reason = "an alternative binds every item an action may read, of the grammar's types")]
-    fn rule_augassign_body_alternative_8(&mut self, _cut: &mut bool) -> Option<ast::Operator> {
+    fn rule_augassign_body_alternative_8(&mut self, cut: &mut bool) -> Option<ast::Operator> {
         let start = self.mark();
         let item_0 = self.literal("|=")?;
         let _ = start;
+        *cut = true;
         let value = ast::Operator::BitOr;
         Some(value)
     }
 
     #[allow(unused_variables, clippy::let_unit_value, reason = "an alternative binds every item an action may read, of the grammar's types")]
-    fn rule_augassign_body_alternative_9(&mut self, _cut: &mut bool) -> Option<ast::Operator> {
+    fn rule_augassign_body_alternative_9(&mut self, cut: &mut bool) -> Option<ast::Operator> {
         let start = self.mark();
         let item_0 = self.literal("^=")?;
         let _ = start;
+        *cut = true;
         let value = ast::Operator::BitXor;
         Some(value)
     }
 
     #[allow(unused_variables, clippy::let_unit_value, reason = "an alternative binds every item an action may read, of the grammar's types")]
-    fn rule_augassign_body_alternative_10(&mut self, _cut: &mut bool) -> Option<ast::Operator> {
+    fn rule_augassign_body_alternative_10(&mut self, cut: &mut bool) -> Option<ast::Operator> {
         let start = self.mark();
         let item_0 = self.literal("<<=")?;
         let _ = start;
+        *cut = true;
         let value = ast::Operator::LShift;
         Some(value)
     }
 
     #[allow(unused_variables, clippy::let_unit_value, reason = "an alternative binds every item an action may read, of the grammar's types")]
-    fn rule_augassign_body_alternative_11(&mut self, _cut: &mut bool) -> Option<ast::Operator> {
+    fn rule_augassign_body_alternative_11(&mut self, cut: &mut bool) -> Option<ast::Operator> {
         let start = self.mark();
         let item_0 = self.literal(">>=")?;
         let _ = start;
+        *cut = true;
         let value = ast::Operator::RShift;
         Some(value)
     }
 
     #[allow(unused_variables, clippy::let_unit_value, reason = "an alternative binds every item an action may read, of the grammar's types")]
-    fn rule_augassign_body_alternative_12(&mut self, _cut: &mut bool) -> Option<ast::Operator> {
+    fn rule_augassign_body_alternative_12(&mut self, cut: &mut bool) -> Option<ast::Operator> {
         let start = self.mark();
         let item_0 = self.literal("**=")?;
         let _ = start;
+        *cut = true;
         let value = ast::Operator::Pow;
         Some(value)
     }
 
     #[allow(unused_variables, clippy::let_unit_value, reason = "an alternative binds every item an action may read, of the grammar's types")]
-    fn rule_augassign_body_alternative_13(&mut self, _cut: &mut bool) -> Option<ast::Operator> {
+    fn rule_augassign_body_alternative_13(&mut self, cut: &mut bool) -> Option<ast::Operator> {
         let start = self.mark();
         let item_0 = self.literal("//=")?;
         let _ = start;
+        *cut = true;
         let value = ast::Operator::FloorDiv;
         Some(value)
     }
@@ -492,23 +513,25 @@ impl Parser<'_, Memo> {
     }
 
     #[allow(unused_variables, clippy::let_unit_value, reason = "an alternative binds every item an action may read, of the grammar's types")]
-    fn rule_return_stmt_body_alternative_1(&mut self, _cut: &mut bool) -> Option<ast::Stmt> {
+    fn rule_return_stmt_body_alternative_1(&mut self, cut: &mut bool) -> Option<ast::Stmt> {
         let start = self.mark();
         let item_0 = self.literal("return")?;
         let a = self.helper_18();
         let _ = start;
+        *cut = true;
         let value = ast::Stmt::Return(Arc::new(ast::StmtReturn { value: a.map(Box::new), span: self.span_from(start) }));
         Some(value)
     }
 
     #[allow(unused_variables, clippy::let_unit_value, reason = "an alternative binds every item an action may read, of the grammar's types")]
-    fn rule_raise_stmt_body_alternative_1(&mut self, _cut: &mut bool) -> Option<ast::Stmt> {
+    fn rule_raise_stmt_body_alternative_1(&mut self, cut: &mut bool) -> Option<ast::Stmt> {
         let start = self.mark();
         let item_0 = self.literal("raise")?;
         let a = self.rule_expression()?;
         let item_2 = self.literal("from")?;
         let b = self.rule_expression()?;
         let _ = start;
+        *cut = true;
         let value = ast::Stmt::Raise(Arc::new(ast::StmtRaise { exc: Some(Box::new(a)), cause: Some(Box::new(b)), span: self.span_from(start) }));
         Some(value)
     }
@@ -521,47 +544,52 @@ impl Parser<'_, Memo> {
     }
 
     #[allow(unused_variables, clippy::let_unit_value, reason = "an alternative binds every item an action may read, of the grammar's types")]
-    fn rule_raise_stmt_body_alternative_3(&mut self, _cut: &mut bool) -> Option<ast::Stmt> {
+    fn rule_raise_stmt_body_alternative_3(&mut self, cut: &mut bool) -> Option<ast::Stmt> {
         let start = self.mark();
         let item_0 = self.literal("raise")?;
         let a = self.rule_expression()?;
         let _ = start;
+        *cut = true;
         let value = ast::Stmt::Raise(Arc::new(ast::StmtRaise { exc: Some(Box::new(a)), cause: None, span: self.span_from(start) }));
         Some(value)
     }
 
     #[allow(unused_variables, clippy::let_unit_value, reason = "an alternative binds every item an action may read, of the grammar's types")]
-    fn rule_raise_stmt_body_alternative_4(&mut self, _cut: &mut bool) -> Option<ast::Stmt> {
+    fn rule_raise_stmt_body_alternative_4(&mut self, cut: &mut bool) -> Option<ast::Stmt> {
         let start = self.mark();
         let item_0 = self.literal("raise")?;
         let _ = start;
+        *cut = true;
         let value = ast::Stmt::Raise(Arc::new(ast::StmtRaise { exc: None, cause: None, span: self.span_from(start) }));
         Some(value)
     }
 
     #[allow(unused_variables, clippy::let_unit_value, reason = "an alternative binds every item an action may read, of the grammar's types")]
-    fn rule_pass_stmt_body_alternative_1(&mut self, _cut: &mut bool) -> Option<ast::Stmt> {
+    fn rule_pass_stmt_body_alternative_1(&mut self, cut: &mut bool) -> Option<ast::Stmt> {
         let start = self.mark();
         let item_0 = self.literal("pass")?;
         let _ = start;
+        *cut = true;
         let value = ast::Stmt::Pass(Arc::new(ast::StmtPass { span: self.span_from(start) }));
         Some(value)
     }
 
     #[allow(unused_variables, clippy::let_unit_value, reason = "an alternative binds every item an action may read, of the grammar's types")]
-    fn rule_break_stmt_body_alternative_1(&mut self, _cut: &mut bool) -> Option<ast::Stmt> {
+    fn rule_break_stmt_body_alternative_1(&mut self, cut: &mut bool) -> Option<ast::Stmt> {
         let start = self.mark();
         let item_0 = self.literal("break")?;
         let _ = start;
+        *cut = true;
         let value = ast::Stmt::Break(Arc::new(ast::StmtBreak { span: self.span_from(start) }));
         Some(value)
     }
 
     #[allow(unused_variables, clippy::let_unit_value, reason = "an alternative binds every item an action may read, of the grammar's types")]
-    fn rule_continue_stmt_body_alternative_1(&mut self, _cut: &mut bool) -> Option<ast::Stmt> {
+    fn rule_continue_stmt_body_alternative_1(&mut self, cut: &mut bool) -> Option<ast::Stmt> {
         let start = self.mark();
         let item_0 = self.literal("continue")?;
         let _ = start;
+        *cut = true;
         let value = ast::Stmt::Continue(Arc::new(ast::StmtContinue { span: self.span_from(start) }));
         Some(value)
     }
@@ -571,11 +599,12 @@ impl Parser<'_, Memo> {
     }
 
     #[allow(unused_variables, clippy::let_unit_value, reason = "an alternative binds every item an action may read, of the grammar's types")]
-    fn rule_global_stmt_body_alternative_1(&mut self, _cut: &mut bool) -> Option<ast::Stmt> {
+    fn rule_global_stmt_body_alternative_1(&mut self, cut: &mut bool) -> Option<ast::Stmt> {
         let start = self.mark();
         let item_0 = self.literal("global")?;
         let a = self.helper_19()?;
         let _ = start;
+        *cut = true;
         let value = ast::Stmt::Global(Arc::new(ast::StmtGlobal { names: a.into_iter().map(identifier).collect(), span: self.span_from(start) }));
         Some(value)
     }
@@ -585,11 +614,12 @@ impl Parser<'_, Memo> {
     }
 
     #[allow(unused_variables, clippy::let_unit_value, reason = "an alternative binds every item an action may read, of the grammar's types")]
-    fn rule_nonlocal_stmt_body_alternative_1(&mut self, _cut: &mut bool) -> Option<ast::Stmt> {
+    fn rule_nonlocal_stmt_body_alternative_1(&mut self, cut: &mut bool) -> Option<ast::Stmt> {
         let start = self.mark();
         let item_0 = self.literal("nonlocal")?;
         let a = self.helper_20()?;
         let _ = start;
+        *cut = true;
         let value = ast::Stmt::Nonlocal(Arc::new(ast::StmtNonlocal { names: a.into_iter().map(identifier).collect(), span: self.span_from(start) }));
         Some(value)
     }
@@ -615,12 +645,13 @@ impl Parser<'_, Memo> {
     }
 
     #[allow(unused_variables, clippy::let_unit_value, reason = "an alternative binds every item an action may read, of the grammar's types")]
-    fn rule_del_stmt_body_alternative_1(&mut self, _cut: &mut bool) -> Option<ast::Stmt> {
+    fn rule_del_stmt_body_alternative_1(&mut self, cut: &mut bool) -> Option<ast::Stmt> {
         let start = self.mark();
         let item_0 = self.literal("del")?;
         let a = self.rule_del_targets()?;
         self.followed_by(|parser| parser.helper_21().is_some())?;
         let _ = start;
+        *cut = true;
         let value = ast::Stmt::Delete(Arc::new(ast::StmtDelete { targets: a, span: self.span_from(start) }));
         Some(value)
     }
@@ -633,10 +664,11 @@ impl Parser<'_, Memo> {
     }
 
     #[allow(unused_variables, clippy::let_unit_value, reason = "an alternative binds every item an action may read, of the grammar's types")]
-    fn rule_yield_stmt_body_alternative_1(&mut self, _cut: &mut bool) -> Option<ast::Stmt> {
+    fn rule_yield_stmt_body_alternative_1(&mut self, cut: &mut bool) -> Option<ast::Stmt> {
         let start = self.mark();
         let y = self.rule_yield_expr()?;
         let _ = start;
+        *cut = true;
         let value = ast::Stmt::Expr(Arc::new(ast::StmtExpr { value: Box::new(y), span: self.span_from(start) }));
         Some(value)
     }
@@ -649,11 +681,12 @@ impl Parser<'_, Memo> {
     }
 
     #[allow(unused_variables, clippy::let_unit_value, reason = "an alternative binds every item an action may read, of the grammar's types")]
-    fn helper_23_alternative_1(&mut self, _cut: &mut bool) -> Option<ast::Expr> {
+    fn helper_23_alternative_1(&mut self, cut: &mut bool) -> Option<ast::Expr> {
         let start = self.mark();
         let item_0 = self.literal(",")?;
         let z = self.rule_expression()?;
         let _ = start;
+        *cut = true;
         let value = z;
         Some(value)
     }
@@ -667,12 +700,13 @@ impl Parser<'_, Memo> {
     }
 
     #[allow(unused_variables, clippy::let_unit_value, reason = "an alternative binds every item an action may read, of the grammar's types")]
-    fn rule_assert_stmt_body_alternative_2(&mut self, _cut: &mut bool) -> Option<ast::Stmt> {
+    fn rule_assert_stmt_body_alternative_2(&mut self, cut: &mut bool) -> Option<ast::Stmt> {
         let start = self.mark();
         let item_0 = self.literal("assert")?;
         let a = self.rule_expression()?;
         let b = self.helper_22();
         let _ = start;
+        *cut = true;
         let value = ast::Stmt::Assert(Arc::new(ast::StmtAssert { test: Box::new(a), msg: b.map(Box::new), span: self.span_from(start) }));
         Some(value)
     }
@@ -705,12 +739,13 @@ impl Parser<'_, Memo> {
     }
 
     #[allow(unused_variables, clippy::let_unit_value, reason = "an alternative binds every item an action may read, of the grammar's types")]
-    fn rule_import_name_body_alternative_1(&mut self, _cut: &mut bool) -> Option<ast::Stmt> {
+    fn rule_import_name_body_alternative_1(&mut self, cut: &mut bool) -> Option<ast::Stmt> {
         let start = self.mark();
         let lazy = self.helper_24();
         let item_1 = self.literal("import")?;
         let a = self.rule_dotted_as_names()?;
         let _ = start;
+        *cut = true;
         let value = ast::Stmt::Import(Arc::new(ast::StmtImport { names: a, is_lazy: Some(i32::from(lazy.is_some())), span: self.span_from(start) }));
         Some(value)
     }
@@ -751,7 +786,7 @@ impl Parser<'_, Memo> {
     }
 
     #[allow(unused_variables, clippy::let_unit_value, reason = "an alternative binds every item an action may read, of the grammar's types")]
-    fn rule_import_from_body_alternative_2(&mut self, _cut: &mut bool) -> Option<ast::Stmt> {
+    fn rule_import_from_body_alternative_2(&mut self, cut: &mut bool) -> Option<ast::Stmt> {
         let start = self.mark();
         let lazy = self.helper_25();
         let item_1 = self.literal("from")?;
@@ -760,6 +795,7 @@ impl Parser<'_, Memo> {
         let item_4 = self.literal("import")?;
         let c = self.rule_import_from_targets()?;
         let _ = start;
+        *cut = true;
         let value = self.checked_from_import(&a, b, c, lazy, self.span_from(start))?;
         Some(value)
     }
@@ -793,7 +829,7 @@ impl Parser<'_, Memo> {
     }
 
     #[allow(unused_variables, clippy::let_unit_value, reason = "an alternative binds every item an action may read, of the grammar's types")]
-    fn rule_import_from_body_alternative_3(&mut self, _cut: &mut bool) -> Option<ast::Stmt> {
+    fn rule_import_from_body_alternative_3(&mut self, cut: &mut bool) -> Option<ast::Stmt> {
         let start = self.mark();
         let lazy = self.helper_28();
         let item_1 = self.literal("from")?;
@@ -801,6 +837,7 @@ impl Parser<'_, Memo> {
         let item_3 = self.literal("import")?;
         let b = self.rule_import_from_targets()?;
         let _ = start;
+        *cut = true;
         let value = ast::Stmt::ImportFrom(Arc::new(ast::StmtImportFrom { module: None, names: b, level: Some(seq_count_dots(&a)), is_lazy: Some(i32::from(lazy.is_some())), span: self.span_from(start) }));
         Some(value)
     }
@@ -810,13 +847,14 @@ impl Parser<'_, Memo> {
     }
 
     #[allow(unused_variables, clippy::let_unit_value, reason = "an alternative binds every item an action may read, of the grammar's types")]
-    fn rule_import_from_targets_body_alternative_1(&mut self, _cut: &mut bool) -> Option<Vec<ast::Alias>> {
+    fn rule_import_from_targets_body_alternative_1(&mut self, cut: &mut bool) -> Option<Vec<ast::Alias>> {
         let start = self.mark();
         let item_0 = self.literal("(")?;
         let a = self.rule_import_from_as_names()?;
         let item_2 = self.helper_31();
         let item_3 = self.literal(")")?;
         let _ = start;
+        *cut = true;
         let value = a;
         Some(value)
     }
@@ -831,10 +869,11 @@ impl Parser<'_, Memo> {
     }
 
     #[allow(unused_variables, clippy::let_unit_value, reason = "an alternative binds every item an action may read, of the grammar's types")]
-    fn rule_import_from_targets_body_alternative_3(&mut self, _cut: &mut bool) -> Option<Vec<ast::Alias>> {
+    fn rule_import_from_targets_body_alternative_3(&mut self, cut: &mut bool) -> Option<Vec<ast::Alias>> {
         let start = self.mark();
         let item_0 = self.literal("*")?;
         let _ = start;
+        *cut = true;
         let value = vec![alias_for_star(self.span_from(start))];
         Some(value)
     }
@@ -851,10 +890,11 @@ impl Parser<'_, Memo> {
     }
 
     #[allow(unused_variables, clippy::let_unit_value, reason = "an alternative binds every item an action may read, of the grammar's types")]
-    fn rule_import_from_as_names_body_alternative_1(&mut self, _cut: &mut bool) -> Option<Vec<ast::Alias>> {
+    fn rule_import_from_as_names_body_alternative_1(&mut self, cut: &mut bool) -> Option<Vec<ast::Alias>> {
         let start = self.mark();
         let a = self.helper_32()?;
         let _ = start;
+        *cut = true;
         let value = a;
         Some(value)
     }
@@ -867,11 +907,12 @@ impl Parser<'_, Memo> {
     }
 
     #[allow(unused_variables, clippy::let_unit_value, reason = "an alternative binds every item an action may read, of the grammar's types")]
-    fn helper_34_alternative_1(&mut self, _cut: &mut bool) -> Option<ast::Expr> {
+    fn helper_34_alternative_1(&mut self, cut: &mut bool) -> Option<ast::Expr> {
         let start = self.mark();
         let item_0 = self.literal("as")?;
         let z = self.name_token()?;
         let _ = start;
+        *cut = true;
         let value = z;
         Some(value)
     }
@@ -885,11 +926,12 @@ impl Parser<'_, Memo> {
     }
 
     #[allow(unused_variables, clippy::let_unit_value, reason = "an alternative binds every item an action may read, of the grammar's types")]
-    fn rule_import_from_as_name_body_alternative_2(&mut self, _cut: &mut bool) -> Option<ast::Alias> {
+    fn rule_import_from_as_name_body_alternative_2(&mut self, cut: &mut bool) -> Option<ast::Alias> {
         let start = self.mark();
         let a = self.name_token()?;
         let b = self.helper_33();
         let _ = start;
+        *cut = true;
         let value = ast::Alias { name: identifier(a), asname: b.map(identifier), span: self.span_from(start) };
         Some(value)
     }
@@ -899,10 +941,11 @@ impl Parser<'_, Memo> {
     }
 
     #[allow(unused_variables, clippy::let_unit_value, reason = "an alternative binds every item an action may read, of the grammar's types")]
-    fn rule_dotted_as_names_body_alternative_1(&mut self, _cut: &mut bool) -> Option<Vec<ast::Alias>> {
+    fn rule_dotted_as_names_body_alternative_1(&mut self, cut: &mut bool) -> Option<Vec<ast::Alias>> {
         let start = self.mark();
         let a = self.helper_35()?;
         let _ = start;
+        *cut = true;
         let value = a;
         Some(value)
     }
@@ -915,11 +958,12 @@ impl Parser<'_, Memo> {
     }
 
     #[allow(unused_variables, clippy::let_unit_value, reason = "an alternative binds every item an action may read, of the grammar's types")]
-    fn helper_37_alternative_1(&mut self, _cut: &mut bool) -> Option<ast::Expr> {
+    fn helper_37_alternative_1(&mut self, cut: &mut bool) -> Option<ast::Expr> {
         let start = self.mark();
         let item_0 = self.literal("as")?;
         let z = self.name_token()?;
         let _ = start;
+        *cut = true;
         let value = z;
         Some(value)
     }
@@ -933,22 +977,24 @@ impl Parser<'_, Memo> {
     }
 
     #[allow(unused_variables, clippy::let_unit_value, reason = "an alternative binds every item an action may read, of the grammar's types")]
-    fn rule_dotted_as_name_body_alternative_2(&mut self, _cut: &mut bool) -> Option<ast::Alias> {
+    fn rule_dotted_as_name_body_alternative_2(&mut self, cut: &mut bool) -> Option<ast::Alias> {
         let start = self.mark();
         let a = self.rule_dotted_name()?;
         let b = self.helper_36();
         let _ = start;
+        *cut = true;
         let value = ast::Alias { name: identifier(a), asname: b.map(identifier), span: self.span_from(start) };
         Some(value)
     }
 
     #[allow(unused_variables, clippy::let_unit_value, reason = "an alternative binds every item an action may read, of the grammar's types")]
-    fn rule_dotted_name_body_alternative_1(&mut self, _cut: &mut bool) -> Option<ast::Expr> {
+    fn rule_dotted_name_body_alternative_1(&mut self, cut: &mut bool) -> Option<ast::Expr> {
         let start = self.mark();
         let a = self.rule_dotted_name()?;
         let item_1 = self.literal(".")?;
         let b = self.name_token()?;
         let _ = start;
+        *cut = true;
         let value = join_names_with_dot(a, b);
         Some(value)
     }

@@ -58,7 +58,7 @@ impl Parser<'_, Memo> {
     }
 
     fn rule_factor_body(&mut self) -> Option<i64> {
-        self.first_of(&[Self::rule_factor_body_alternative_1, Self::rule_factor_body_alternative_2, Self::rule_factor_body_alternative_3, Self::rule_factor_body_alternative_4, Self::rule_factor_body_alternative_5, Self::rule_factor_body_alternative_6, Self::rule_factor_body_alternative_7])
+        self.first_of(&[Self::rule_factor_body_alternative_1, Self::rule_factor_body_alternative_2, Self::rule_factor_body_alternative_3, Self::rule_factor_body_alternative_4, Self::rule_factor_body_alternative_5, Self::rule_factor_body_alternative_6, Self::rule_factor_body_alternative_7, Self::rule_factor_body_alternative_8, Self::rule_factor_body_alternative_9])
     }
 
     /// `number` of the grammar.
@@ -84,12 +84,13 @@ impl Parser<'_, Memo> {
     }
 
     #[allow(unused_variables, clippy::let_unit_value, reason = "an alternative binds every item an action may read, of the grammar's types")]
-    fn rule_start_body_alternative_1(&mut self, _cut: &mut bool) -> Option<i64> {
+    fn rule_start_body_alternative_1(&mut self, cut: &mut bool) -> Option<i64> {
         let start = self.mark();
         let e = self.rule_expression()?;
         let item_1 = self.helper_1();
         let item_2 = self.kind(terminals::end_marker)?;
         let _ = start;
+        *cut = true;
         let value = e;
         Some(value)
     }
@@ -103,23 +104,25 @@ impl Parser<'_, Memo> {
     }
 
     #[allow(unused_variables, clippy::let_unit_value, reason = "an alternative binds every item an action may read, of the grammar's types")]
-    fn rule_sum_body_alternative_1(&mut self, _cut: &mut bool) -> Option<i64> {
+    fn rule_sum_body_alternative_1(&mut self, cut: &mut bool) -> Option<i64> {
         let start = self.mark();
         let a = self.rule_sum()?;
         let item_1 = self.literal("+")?;
         let b = self.rule_term()?;
         let _ = start;
+        *cut = true;
         let value = a + b;
         Some(value)
     }
 
     #[allow(unused_variables, clippy::let_unit_value, reason = "an alternative binds every item an action may read, of the grammar's types")]
-    fn rule_sum_body_alternative_2(&mut self, _cut: &mut bool) -> Option<i64> {
+    fn rule_sum_body_alternative_2(&mut self, cut: &mut bool) -> Option<i64> {
         let start = self.mark();
         let a = self.rule_sum()?;
         let item_1 = self.literal("-")?;
         let b = self.rule_term()?;
         let _ = start;
+        *cut = true;
         let value = a - b;
         Some(value)
     }
@@ -133,12 +136,13 @@ impl Parser<'_, Memo> {
     }
 
     #[allow(unused_variables, clippy::let_unit_value, reason = "an alternative binds every item an action may read, of the grammar's types")]
-    fn rule_term_body_alternative_1(&mut self, _cut: &mut bool) -> Option<i64> {
+    fn rule_term_body_alternative_1(&mut self, cut: &mut bool) -> Option<i64> {
         let start = self.mark();
         let a = self.rule_term()?;
         let item_1 = self.literal("*")?;
         let b = self.rule_factor()?;
         let _ = start;
+        *cut = true;
         let value = a * b;
         Some(value)
     }
@@ -152,11 +156,12 @@ impl Parser<'_, Memo> {
     }
 
     #[allow(unused_variables, clippy::let_unit_value, reason = "an alternative binds every item an action may read, of the grammar's types")]
-    fn rule_factor_body_alternative_1(&mut self, _cut: &mut bool) -> Option<i64> {
+    fn rule_factor_body_alternative_1(&mut self, cut: &mut bool) -> Option<i64> {
         let start = self.mark();
         let item_0 = self.literal("-")?;
         let a = self.rule_factor()?;
         let _ = start;
+        *cut = true;
         let value = -a;
         Some(value)
     }
@@ -169,6 +174,7 @@ impl Parser<'_, Memo> {
         let e = self.rule_expression()?;
         let item_2 = self.forced(|parser| parser.literal(")"), ")")?;
         let _ = start;
+        *cut = true;
         let value = e;
         Some(value)
     }
@@ -178,13 +184,14 @@ impl Parser<'_, Memo> {
     }
 
     #[allow(unused_variables, clippy::let_unit_value, reason = "an alternative binds every item an action may read, of the grammar's types")]
-    fn rule_factor_body_alternative_3(&mut self, _cut: &mut bool) -> Option<i64> {
+    fn rule_factor_body_alternative_3(&mut self, cut: &mut bool) -> Option<i64> {
         let start = self.mark();
         let item_0 = self.soft_keyword("largest")?;
         let item_1 = self.literal("(")?;
         let values = self.helper_2()?;
         let item_3 = self.literal(")")?;
         let _ = start;
+        *cut = true;
         let value = values.into_iter().max().unwrap_or_default();
         Some(value)
     }
@@ -194,18 +201,45 @@ impl Parser<'_, Memo> {
     }
 
     #[allow(unused_variables, clippy::let_unit_value, reason = "an alternative binds every item an action may read, of the grammar's types")]
-    fn rule_factor_body_alternative_4(&mut self, _cut: &mut bool) -> Option<i64> {
+    fn rule_factor_body_alternative_4(&mut self, cut: &mut bool) -> Option<i64> {
         let start = self.mark();
         let item_0 = self.literal("[")?;
         let values = self.helper_3();
         let item_2 = self.literal("]")?;
         let _ = start;
+        *cut = true;
         let value = values.into_iter().sum();
         Some(value)
     }
 
     #[allow(unused_variables, clippy::let_unit_value, reason = "an alternative binds every item an action may read, of the grammar's types")]
-    fn rule_factor_body_alternative_5(&mut self, _cut: &mut bool) -> Option<i64> {
+    fn rule_factor_body_alternative_5(&mut self, cut: &mut bool) -> Option<i64> {
+        let start = self.mark();
+        let item_0 = self.soft_keyword("even")?;
+        let item_1 = self.literal("(")?;
+        let e = self.rule_expression()?;
+        let item_3 = self.literal(")")?;
+        let _ = start;
+        *cut = true;
+        let value = (e % 2 == 0).then_some(e)?;
+        Some(value)
+    }
+
+    #[allow(unused_variables, clippy::let_unit_value, reason = "an alternative binds every item an action may read, of the grammar's types")]
+    fn rule_factor_body_alternative_6(&mut self, cut: &mut bool) -> Option<i64> {
+        let start = self.mark();
+        let item_0 = self.kind(terminals::name)?;
+        let item_1 = self.literal("(")?;
+        let e = self.rule_expression()?;
+        let item_3 = self.literal(")")?;
+        let _ = start;
+        *cut = true;
+        let value = -e;
+        Some(value)
+    }
+
+    #[allow(unused_variables, clippy::let_unit_value, reason = "an alternative binds every item an action may read, of the grammar's types")]
+    fn rule_factor_body_alternative_7(&mut self, _cut: &mut bool) -> Option<i64> {
         self.second_pass()?;
         let start = self.mark();
         let item_0 = self.rule_invalid_factor()?;
@@ -214,12 +248,13 @@ impl Parser<'_, Memo> {
     }
 
     #[allow(unused_variables, clippy::let_unit_value, reason = "an alternative binds every item an action may read, of the grammar's types")]
-    fn rule_factor_body_alternative_6(&mut self, _cut: &mut bool) -> Option<i64> {
+    fn rule_factor_body_alternative_8(&mut self, cut: &mut bool) -> Option<i64> {
         let start = self.mark();
         self.followed_by(|parser| parser.kind(terminals::number).is_some())?;
         let n = self.rule_number()?;
         self.not_followed_by(|parser| parser.literal(".").is_some())?;
         let _ = start;
+        *cut = true;
         let value = n;
         Some(value)
     }
@@ -229,29 +264,32 @@ impl Parser<'_, Memo> {
     }
 
     #[allow(unused_variables, clippy::let_unit_value, reason = "an alternative binds every item an action may read, of the grammar's types")]
-    fn rule_factor_body_alternative_7(&mut self, _cut: &mut bool) -> Option<i64> {
+    fn rule_factor_body_alternative_9(&mut self, cut: &mut bool) -> Option<i64> {
         let start = self.mark();
         let item_0 = self.helper_4();
         let n = self.rule_number()?;
         let _ = start;
+        *cut = true;
         let value = n;
         Some(value)
     }
 
     #[allow(unused_variables, clippy::let_unit_value, reason = "an alternative binds every item an action may read, of the grammar's types")]
-    fn rule_number_body_alternative_1(&mut self, _cut: &mut bool) -> Option<i64> {
+    fn rule_number_body_alternative_1(&mut self, cut: &mut bool) -> Option<i64> {
         let start = self.mark();
         let token = self.kind(terminals::number)?;
         let _ = start;
+        *cut = true;
         let value = self.text(token).parse().unwrap_or_default();
         Some(value)
     }
 
     #[allow(unused_variables, clippy::let_unit_value, reason = "an alternative binds every item an action may read, of the grammar's types")]
-    fn rule_invalid_factor_body_alternative_1(&mut self, _cut: &mut bool) -> Option<i64> {
+    fn rule_invalid_factor_body_alternative_1(&mut self, cut: &mut bool) -> Option<i64> {
         let start = self.mark();
         let a = self.literal("*")?;
         let _ = start;
+        *cut = true;
         let value = { self.raise("a factor cannot start with '*'", a.span()); 0 };
         Some(value)
     }

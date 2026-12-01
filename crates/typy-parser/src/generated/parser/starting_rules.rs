@@ -34,11 +34,12 @@ impl Parser<'_, Memo> {
     }
 
     #[allow(unused_variables, clippy::let_unit_value, reason = "an alternative binds every item an action may read, of the grammar's types")]
-    fn rule_file_body_alternative_1(&mut self, _cut: &mut bool) -> Option<ast::Mod> {
+    fn rule_file_body_alternative_1(&mut self, cut: &mut bool) -> Option<ast::Mod> {
         let start = self.mark();
         let a = self.helper_1();
         let item_1 = self.kind(terminals::end_marker)?;
         let _ = start;
+        *cut = true;
         let value = self.make_module(a.unwrap_or_default());
         Some(value)
     }

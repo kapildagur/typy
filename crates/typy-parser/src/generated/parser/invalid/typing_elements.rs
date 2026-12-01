@@ -30,7 +30,7 @@ impl Parser<'_, Memo> {
     }
 
     #[allow(unused_variables, clippy::let_unit_value, reason = "an alternative binds every item an action may read, of the grammar's types")]
-    fn rule_invalid_double_type_comments_body_alternative_1(&mut self, _cut: &mut bool) -> Option<()> {
+    fn rule_invalid_double_type_comments_body_alternative_1(&mut self, cut: &mut bool) -> Option<()> {
         let start = self.mark();
         let item_0 = self.kind(terminals::type_comment)?;
         let item_1 = self.kind(terminals::newline)?;
@@ -38,6 +38,7 @@ impl Parser<'_, Memo> {
         let item_3 = self.kind(terminals::newline)?;
         let item_4 = self.kind(terminals::indent)?;
         let _ = start;
+        *cut = true;
         let value = self.raise_syntax_error("Cannot have two type comments on def")?;
         Some(value)
     }

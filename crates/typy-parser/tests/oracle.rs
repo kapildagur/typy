@@ -6,6 +6,8 @@
 
 #[path = "support/error_cases.rs"]
 mod error_cases;
+#[path = "support/place.rs"]
+mod place;
 #[path = "support/tree.rs"]
 mod tree;
 
@@ -14,8 +16,8 @@ use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};
 
 use serde_json::Value;
-use typy_lexer::{Source, Span};
-use typy_parser::{ErrorClass, ParseOptions, SyntaxError, parse_module};
+use typy_lexer::Source;
+use typy_parser::{ParseOptions, SyntaxError, parse_module};
 
 /// The CPython the parser follows.
 fn python() -> String {
@@ -77,72 +79,14 @@ fn cpython_records(
     );
 }
 
-/// Returns CPython's place of an error at `span`: its line, offset, end line and end
-/// offset, columns counted in characters from 1 on the error's first line, as CPython
-/// counts even the end column.
-fn cpython_place(text: &str, start_of_text: u32, span: Span) -> [i64; 4] {
-    let bytes = text.as_bytes();
-    let mut line_starts = vec![start_of_text as usize];
-    for (index, &byte) in bytes.iter().enumerate() {
-        if byte == b'\n' || (byte == b'\r' && bytes.get(index + 1) != Some(&b'\n')) {
-            line_starts.push(index + 1);
-        }
-    }
-    let line_of = |offset: usize| line_starts.partition_point(|&start| start <= offset).max(1);
-    let start = span.start() as usize;
-    let end = span.end() as usize;
-    let line = line_of(start);
-    let line_start = line_starts[line - 1];
-    let line_end = line_starts.get(line).copied().unwrap_or(text.len());
-    let first_line = &text[line_start..line_end];
-    let column = |byte_column: usize| {
-        let mut boundary = byte_column.min(first_line.len());
-        while !first_line.is_char_boundary(boundary) {
-            boundary -= 1;
-        }
-        i64::try_from(first_line[..boundary].chars().count() + 1).expect("a column")
-    };
-    // An end just after a newline is at the end of that newline's line, as CPython ends a
-    // NEWLINE token.
-    let after_newline = end > start && matches!(bytes[end - 1], b'\n' | b'\r');
-    let end_line = line_of(if after_newline { end - 1 } else { end });
-    let as_i64 = |value: usize| i64::try_from(value).expect("a line");
-    [
-        as_i64(line),
-        column(start - line_start),
-        as_i64(end_line),
-        column(end - line_starts[end_line - 1]),
-    ]
-}
-
 /// Returns whether the parser's error is CPython's: class, message and place.
-fn same_error(text: &str, start_of_text: u32, error: &SyntaxError, expected: &Value) -> bool {
+fn same_error(source: &Source<'_>, error: &SyntaxError, expected: &Value) -> bool {
     let class = expected[0].as_str().unwrap_or_default();
     let message = expected[1].as_str().unwrap_or_default();
-    if error.class().name() != class || error.message() != message {
-        return false;
-    }
-    if matches!(
-        error.class(),
-        ErrorClass::MemoryError | ErrorClass::UnicodeDecodeError
-    ) {
-        return true;
-    }
-    let place = cpython_place(text, start_of_text, error.span());
-    let cpython: Vec<i64> = (2..6)
-        .map(|index| expected[index].as_i64().unwrap_or(-1))
-        .collect();
-    // An offset of 0 is CPython's way of giving a line and no column.
-    if cpython[1] <= 0 {
-        return cpython[0] == place[0];
-    }
-    // Where CPython gives no end after the start, the parser's error may span more, as a
-    // lexical error spans its character (DIA-13).
-    let no_end = cpython[3] <= 0 || (cpython[2], cpython[3]) <= (cpython[0], cpython[1]);
-    if no_end || error.span().is_empty() {
-        return cpython[..2] == place[..2] && no_end;
-    }
-    cpython == place
+    let place = [2, 3, 4, 5].map(|index| expected[index].as_i64().unwrap_or(-1));
+    error.class().name() == class
+        && error.message() == message
+        && place::same_place(source, error, place)
 }
 
 /// Returns what the parser gives for a file, in the oracle's terms: the dump of its tree
@@ -196,15 +140,14 @@ fn difference(path: &Path, record: &Value, options: ParseOptions) -> Option<Stri
         (Ok(_), Some(error)) => Some(format!("the parser accepts it; CPython raises {error}")),
         (Err(error), None) => Some(format!(
             "CPython parses it; the parser raises {error} at {:?}",
-            cpython_place(&text, source.start(), error.span())
+            place::cpython_place(&source, &error)
         )),
-        (Err(error), Some(expected)) => (!same_error(&text, source.start(), &error, expected))
-            .then(|| {
-                format!(
-                    "the parser raises {error} at {:?}; CPython raises {expected}",
-                    cpython_place(&text, source.start(), error.span())
-                )
-            }),
+        (Err(error), Some(expected)) => (!same_error(&source, &error, expected)).then(|| {
+            format!(
+                "the parser raises {error} at {:?}; CPython raises {expected}",
+                place::cpython_place(&source, &error)
+            )
+        }),
     }
 }
 
@@ -321,8 +264,11 @@ fn error_cases_are_what_cpython_reports() {
             let [line, offset, end_line, end_offset] = case.place;
             let expected =
                 serde_json::json!([case.class, case.message, line, offset, end_line, end_offset]);
-            // CPython's MemoryError and UnicodeDecodeError have no place.
-            let matches = if matches!(case.class, "MemoryError" | "UnicodeDecodeError") {
+            // CPython's MemoryError, UnicodeDecodeError and ValueError have no place.
+            let matches = if matches!(
+                case.class,
+                "MemoryError" | "UnicodeDecodeError" | "ValueError"
+            ) {
                 report[0] == expected[0] && report[1] == expected[1]
             } else {
                 report == &expected

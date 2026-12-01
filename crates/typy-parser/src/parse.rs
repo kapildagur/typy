@@ -1,17 +1,19 @@
-//! Parsing a module: CPython's two passes, and the error it chooses (SYN-04).
+//! Parsing a module: CPython's two passes, the error it chooses (SYN-04), and the check of
+//! the module's future imports.
 
 #[path = "generated/parser/mod.rs"]
 #[rustfmt::skip]
 mod grammar;
 
+mod choice;
+mod future;
 #[cfg(test)]
 mod tests;
+mod type_ignores;
 
 use std::sync::Arc;
 
-use typy_lexer::{
-    CommentKind, Diagnostic, DiagnosticKind, Severity, Source, Token, TokenKind, tokenize,
-};
+use typy_lexer::{Diagnostic, Source, Span, TokenKind, tokenize};
 
 use crate::ast;
 use crate::engine::{Mark, Parser, Raised};
@@ -79,9 +81,10 @@ impl Parsed {
 ///
 /// Returns the error CPython reports for a source it refuses: the lexer's first error,
 /// else the first error a pass of the parser raises, else `invalid syntax` at the furthest
-/// token the first pass read. A lexical error the parser does not reach yields to the
-/// parser's error where CPython's does: inside an f-string, and for a bracket left open
-/// on a line no earlier than the parser's error.
+/// token the first pass read. A lexical error after the parser's error replaces it where
+/// CPython's does: outside an f-string or a t-string, an error CPython's tokenizer raises
+/// itself, and a bracket left open on a line before the parser's furthest token. A module
+/// that parses can still import a future feature CPython does not know, which is an error.
 pub fn parse_module(source: &Source<'_>, options: ParseOptions) -> Result<Parsed, SyntaxError> {
     std::thread::scope(|scope| {
         let thread = std::thread::Builder::new()
@@ -103,49 +106,24 @@ pub fn parse_module(source: &Source<'_>, options: ParseOptions) -> Result<Parsed
 fn parse_here(source: &Source<'_>, options: ParseOptions) -> Result<Parsed, SyntaxError> {
     let text = source.text();
     let (tokens, diagnostics) = tokenize(source).into_parts();
-    let lexical = diagnostics.iter().find(|diagnostic| {
-        diagnostic.severity() == Severity::Error && !is_value_error(diagnostic.kind())
-            // CPython's tokenizer gives `$` as a token no rule reads, and raises nothing.
-            && diagnostic.kind() != DiagnosticKind::InvalidSyntax
-    });
+    let lexical = choice::first_lexical_error(&diagnostics);
     let mut grammar_tokens = grammar_tokens(text, &tokens, options.type_comments);
     // CPython's tokenizer stops at its first error, so the parser reads up to that token.
-    let stop = lexical.map(|error| {
-        let stop = failing_token(text, &grammar_tokens, error);
-        let span = grammar_tokens[stop].span();
-        grammar_tokens.truncate(stop);
-        grammar_tokens.push(Token::new(TokenKind::Unknown, span));
-        stop
-    });
+    let stop = lexical.map(|error| choice::stop_at_error(text, &mut grammar_tokens, error));
     let mut parser: Parser<'_, grammar::Memo> = Parser::new(text, grammar_tokens);
     if options.type_comments {
-        parser.type_ignores = type_ignores(text, &tokens);
+        parser.type_ignores = type_ignores::type_ignores(text, &tokens);
     }
-    let first_pass = parse_twice(&mut parser);
-    let (Some(stop), Some(lexical)) = (stop, lexical) else {
-        return match first_pass {
-            Ok(module) => Ok(Parsed {
-                module,
-                warnings: diagnostics,
-            }),
-            Err(error) => Err(error),
-        };
-    };
-    let parser_error = match first_pass {
-        Err(error) if parser.furthest() < stop => error,
-        _ => return Err(lexical_error(lexical)),
-    };
-    if matches!(
-        parser_error.class(),
-        ErrorClass::MemoryError | ErrorClass::UnicodeDecodeError
-    ) {
-        // CPython stops at an error that is no SyntaxError and reads no further tokens.
-        return Err(parser_error);
+    let parsed = parse_twice(&mut parser);
+    if let Some((lexical, stop)) = lexical.zip(stop) {
+        return Err(choice::choose_error(&parser, parsed, lexical, stop));
     }
-    if yields_to_parser(&parser, stop, lexical) {
-        return Err(parser_error);
-    }
-    Err(lexical_error(lexical))
+    let module = parsed?;
+    future::check_future_imports(&module)?;
+    Ok(Parsed {
+        module,
+        warnings: diagnostics,
+    })
 }
 
 /// Runs the first pass, and the second with the `invalid_` rules when the first fails
@@ -167,131 +145,42 @@ fn parse_twice(parser: &mut Parser<'_, grammar::Memo>) -> Result<ast::ModModule,
     Err(generic_error(parser, first_pass_end))
 }
 
-/// Returns whether CPython reports the parser's error rather than a lexical error after it:
-/// for a bracket left open, when the parser's error is on the bracket's line or before;
-/// for another error, when the tokenizer met it inside an f-string or a t-string.
-fn yields_to_parser<Memo>(parser: &Parser<'_, Memo>, stop: Mark, lexical: &Diagnostic) -> bool {
-    if matches!(lexical.kind(), DiagnosticKind::UnclosedBracket(_)) {
-        let parser_line = parser.line_number(parser.token_at(parser.furthest()).span().start());
-        return parser_line <= parser.line_number(lexical.span().start());
-    }
-    let depth: i32 = parser.tokens()[..stop]
-        .iter()
-        .map(|token| match token.kind() {
-            TokenKind::FStringStart(..) | TokenKind::TStringStart(..) => 1,
-            TokenKind::FStringEnd | TokenKind::TStringEnd => -1,
-            _ => 0,
-        })
-        .sum();
-    depth > 0
-}
-
-/// Returns the index of the token at which CPython's tokenizer raises `error`: the end of
-/// the input for an error it finds there, the end of an f-string or a t-string left
-/// unterminated, where it finds that, else the first token that ends after the error's
-/// start.
-fn failing_token(text: &str, tokens: &[Token], error: &Diagnostic) -> usize {
-    let at_end = matches!(
-        error.kind(),
-        DiagnosticKind::UnclosedBracket(_) | DiagnosticKind::UnexpectedEndOfFile
-    );
-    let offset = if at_end {
-        u32::try_from(text.len()).unwrap_or(u32::MAX)
-    } else if matches!(
-        error.kind(),
-        DiagnosticKind::UnterminatedInterpolatedString { .. }
-    ) {
-        error.span().end()
-    } else {
-        error.span().start()
-    };
-    let index = tokens.partition_point(|token| {
-        token.span().end() <= offset && token.kind() != TokenKind::EndOfFile
-    });
-    let index = if at_end {
-        tokens.partition_point(|token| token.span().start() < offset)
-    } else {
-        index
-    };
-    index.min(tokens.len() - 1)
-}
-
-/// Returns whether a lexical diagnostic is an error in a literal's value, which CPython's
-/// parser raises when it builds the value rather than its tokenizer (DIA-14).
-const fn is_value_error(kind: DiagnosticKind) -> bool {
-    matches!(
-        kind,
-        DiagnosticKind::IntegerTooLong { .. }
-            | DiagnosticKind::InvalidUnicodeEscape { .. }
-            | DiagnosticKind::InvalidBytesHexEscape { .. }
-            | DiagnosticKind::NonAsciiBytes
-    )
-}
-
 /// Returns CPython's error when neither pass raised one: by the kind of the furthest token
 /// the first pass read, an indentation error at the furthest token read, or `invalid
 /// syntax` at the furthest token of the first pass.
 fn generic_error<Memo>(parser: &Parser<'_, Memo>, first_pass_end: Mark) -> SyntaxError {
     let last = parser.token_at(first_pass_end);
-    let furthest = parser.error_span(parser.furthest());
-    match last.kind() {
-        TokenKind::Indent => SyntaxError::new(
-            ErrorClass::IndentationError,
-            "unexpected indent".to_owned(),
-            furthest,
-        ),
-        TokenKind::Dedent => SyntaxError::new(
-            ErrorClass::IndentationError,
-            "unexpected unindent".to_owned(),
-            furthest,
-        ),
-        _ => SyntaxError::new(
-            ErrorClass::SyntaxError,
-            "invalid syntax".to_owned(),
-            last.span(),
-        ),
-    }
+    let unexpected = |message: &str| {
+        let span = parser.error_span(parser.furthest());
+        SyntaxError::new(ErrorClass::IndentationError, message.to_owned(), span)
+    };
+    let span = match last.kind() {
+        TokenKind::Indent => return unexpected("unexpected indent"),
+        TokenKind::Dedent => return unexpected("unexpected unindent"),
+        // CPython's ENDMARKER has no column, so the error has its line, the last line read,
+        // and an offset of 0.
+        TokenKind::EndOfFile => Span::empty(last_line_start(parser.source())),
+        _ => last.span(),
+    };
+    SyntaxError::new(ErrorClass::SyntaxError, "invalid syntax".to_owned(), span)
+}
+
+/// Returns the start of the last line of `text`, which its final newline, if any, ends.
+fn last_line_start(text: &str) -> u32 {
+    let body = text
+        .strip_suffix("\r\n")
+        .or_else(|| text.strip_suffix(['\n', '\r']))
+        .unwrap_or(text);
+    u32::try_from(line_start(text, body.len())).unwrap_or(u32::MAX)
+}
+
+/// Returns the start of the line that holds the byte at `offset`.
+fn line_start(text: &str, offset: usize) -> usize {
+    text[..offset]
+        .rfind(['\n', '\r'])
+        .map_or(0, |index| index + 1)
 }
 
 fn syntax_error(raised: Raised) -> SyntaxError {
     SyntaxError::new(raised.class, raised.message, raised.span)
-}
-
-fn lexical_error(diagnostic: &Diagnostic) -> SyntaxError {
-    let class = match diagnostic.kind().class() {
-        typy_lexer::DiagnosticClass::IndentationError => ErrorClass::IndentationError,
-        typy_lexer::DiagnosticClass::TabError => ErrorClass::TabError,
-        typy_lexer::DiagnosticClass::SyntaxError | typy_lexer::DiagnosticClass::SyntaxWarning => {
-            ErrorClass::SyntaxError
-        }
-    };
-    SyntaxError::new(class, diagnostic.message(), diagnostic.span())
-}
-
-/// Returns the `type: ignore` comments of a source, with their lines and tags.
-fn type_ignores(text: &str, tokens: &[Token]) -> Vec<ast::TypeIgnore> {
-    let mut line = 1_usize;
-    let mut counted = 0_usize;
-    let mut ignores = Vec::new();
-    for token in tokens {
-        if token.kind() != TokenKind::Comment(CommentKind::TypeIgnore) {
-            continue;
-        }
-        let start = token.span().start() as usize;
-        let before = &text.as_bytes()[counted..start];
-        line += before
-            .iter()
-            .enumerate()
-            .filter(|&(index, &byte)| {
-                byte == b'\n' || (byte == b'\r' && before.get(index + 1) != Some(&b'\n'))
-            })
-            .count();
-        counted = start;
-        let (_, tag) = CommentKind::classify(&text[start..token.span().end() as usize]);
-        ignores.push(ast::TypeIgnore {
-            lineno: i32::try_from(line).unwrap_or(i32::MAX),
-            tag: tag.to_owned(),
-        });
-    }
-    ignores
 }

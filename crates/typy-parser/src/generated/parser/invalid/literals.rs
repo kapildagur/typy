@@ -111,25 +111,27 @@ impl Parser<'_, Memo> {
     }
 
     #[allow(unused_variables, clippy::let_unit_value, reason = "an alternative binds every item an action may read, of the grammar's types")]
-    fn rule_invalid_comprehension_body_alternative_1(&mut self, _cut: &mut bool) -> Option<()> {
+    fn rule_invalid_comprehension_body_alternative_1(&mut self, cut: &mut bool) -> Option<()> {
         let start = self.mark();
         let item_0 = self.literal("[")?;
         let a = self.literal("**")?;
         let b = self.rule_expression()?;
         let item_3 = self.rule_for_if_clauses()?;
         let _ = start;
+        *cut = true;
         let value = self.raise_known_range(&a, &b, "cannot use dict unpacking in list comprehension")?;
         Some(value)
     }
 
     #[allow(unused_variables, clippy::let_unit_value, reason = "an alternative binds every item an action may read, of the grammar's types")]
-    fn rule_invalid_comprehension_body_alternative_2(&mut self, _cut: &mut bool) -> Option<()> {
+    fn rule_invalid_comprehension_body_alternative_2(&mut self, cut: &mut bool) -> Option<()> {
         let start = self.mark();
         let item_0 = self.literal("(")?;
         let a = self.literal("**")?;
         let b = self.rule_expression()?;
         let item_3 = self.rule_for_if_clauses()?;
         let _ = start;
+        *cut = true;
         let value = self.raise_known_range(&a, &b, "cannot use dict unpacking in generator expression")?;
         Some(value)
     }
@@ -155,7 +157,7 @@ impl Parser<'_, Memo> {
     }
 
     #[allow(unused_variables, clippy::let_unit_value, reason = "an alternative binds every item an action may read, of the grammar's types")]
-    fn rule_invalid_comprehension_body_alternative_3(&mut self, _cut: &mut bool) -> Option<()> {
+    fn rule_invalid_comprehension_body_alternative_3(&mut self, cut: &mut bool) -> Option<()> {
         let start = self.mark();
         let item_0 = self.helper_280()?;
         let a = self.rule_star_named_expression()?;
@@ -163,6 +165,7 @@ impl Parser<'_, Memo> {
         let b = self.rule_star_named_expressions()?;
         let item_4 = self.rule_for_if_clauses()?;
         let _ = start;
+        *cut = true;
         let value = self.raise_known_range(&a, b.last()?, "did you forget parentheses around the comprehension target?")?;
         Some(value)
     }
@@ -188,13 +191,14 @@ impl Parser<'_, Memo> {
     }
 
     #[allow(unused_variables, clippy::let_unit_value, reason = "an alternative binds every item an action may read, of the grammar's types")]
-    fn rule_invalid_comprehension_body_alternative_4(&mut self, _cut: &mut bool) -> Option<()> {
+    fn rule_invalid_comprehension_body_alternative_4(&mut self, cut: &mut bool) -> Option<()> {
         let start = self.mark();
         let item_0 = self.helper_281()?;
         let a = self.rule_star_named_expression()?;
         let b = self.literal(",")?;
         let item_3 = self.rule_for_if_clauses()?;
         let _ = start;
+        *cut = true;
         let value = self.raise_known_range(&a, &b, "did you forget parentheses around the comprehension target?")?;
         Some(value)
     }
@@ -239,13 +243,14 @@ impl Parser<'_, Memo> {
     }
 
     #[allow(unused_variables, clippy::let_unit_value, reason = "an alternative binds every item an action may read, of the grammar's types")]
-    fn rule_invalid_for_if_clause_body_alternative_1(&mut self, _cut: &mut bool) -> Option<()> {
+    fn rule_invalid_for_if_clause_body_alternative_1(&mut self, cut: &mut bool) -> Option<()> {
         let start = self.mark();
         let item_0 = self.helper_324();
         let item_1 = self.literal("for")?;
         let item_2 = self.helper_325()?;
         self.not_followed_by(|parser| parser.literal("in").is_some())?;
         let _ = start;
+        *cut = true;
         let value = self.raise_syntax_error("'in' expected after for-loop variables")?;
         Some(value)
     }
@@ -320,104 +325,113 @@ impl Parser<'_, Memo> {
     }
 
     #[allow(unused_variables, clippy::let_unit_value, reason = "an alternative binds every item an action may read, of the grammar's types")]
-    fn rule_invalid_double_starred_kvpairs_body_alternative_3(&mut self, _cut: &mut bool) -> Option<()> {
+    fn rule_invalid_double_starred_kvpairs_body_alternative_3(&mut self, cut: &mut bool) -> Option<()> {
         let start = self.mark();
         let item_0 = self.rule_expression()?;
         let a = self.literal(":")?;
         self.followed_by(|parser| parser.helper_416().is_some())?;
         let _ = start;
+        *cut = true;
         let value = self.raise_known_location(&a, "expression expected after dictionary key and ':'")?;
         Some(value)
     }
 
     #[allow(unused_variables, clippy::let_unit_value, reason = "an alternative binds every item an action may read, of the grammar's types")]
-    fn rule_invalid_kvpair_unpacking_body_alternative_1(&mut self, _cut: &mut bool) -> Option<()> {
+    fn rule_invalid_kvpair_unpacking_body_alternative_1(&mut self, cut: &mut bool) -> Option<()> {
         let start = self.mark();
         let a = self.literal("**")?;
         let b = self.rule_if_expression()?;
         let _ = start;
+        *cut = true;
         let value = self.raise_known_range(&a, &b, "invalid double starred expression. Did you forget to wrap the conditional expression in parentheses?")?;
         Some(value)
     }
 
     #[allow(unused_variables, clippy::let_unit_value, reason = "an alternative binds every item an action may read, of the grammar's types")]
-    fn rule_invalid_kvpair_unpacking_body_alternative_2(&mut self, _cut: &mut bool) -> Option<()> {
+    fn rule_invalid_kvpair_unpacking_body_alternative_2(&mut self, cut: &mut bool) -> Option<()> {
         let start = self.mark();
         let a = self.literal("*")?;
         let b = self.rule_bitwise_or()?;
         let item_2 = self.literal(":")?;
         let item_3 = self.rule_expression()?;
         let _ = start;
+        *cut = true;
         let value = self.raise_known_range(&a, &b, "cannot use a starred expression in a dictionary key")?;
         Some(value)
     }
 
     #[allow(unused_variables, clippy::let_unit_value, reason = "an alternative binds every item an action may read, of the grammar's types")]
-    fn rule_invalid_kvpair_unpacking_body_alternative_3(&mut self, _cut: &mut bool) -> Option<()> {
+    fn rule_invalid_kvpair_unpacking_body_alternative_3(&mut self, cut: &mut bool) -> Option<()> {
         let start = self.mark();
         let a = self.literal("**")?;
         let b = self.rule_bitwise_or()?;
         let item_2 = self.literal(":")?;
         let item_3 = self.rule_expression()?;
         let _ = start;
+        *cut = true;
         let value = self.raise_known_range(&a, &b, "cannot use dict unpacking in a dictionary key")?;
         Some(value)
     }
 
     #[allow(unused_variables, clippy::let_unit_value, reason = "an alternative binds every item an action may read, of the grammar's types")]
-    fn rule_invalid_kvpair_unpacking_body_alternative_4(&mut self, _cut: &mut bool) -> Option<()> {
+    fn rule_invalid_kvpair_unpacking_body_alternative_4(&mut self, cut: &mut bool) -> Option<()> {
         let start = self.mark();
         let item_0 = self.rule_expression()?;
         let item_1 = self.literal(":")?;
         let a = self.literal("*")?;
         let b = self.rule_bitwise_or()?;
         let _ = start;
+        *cut = true;
         let value = self.raise_known_range(&a, &b, "cannot use a starred expression in a dictionary value")?;
         Some(value)
     }
 
     #[allow(unused_variables, clippy::let_unit_value, reason = "an alternative binds every item an action may read, of the grammar's types")]
-    fn rule_invalid_kvpair_unpacking_body_alternative_5(&mut self, _cut: &mut bool) -> Option<()> {
+    fn rule_invalid_kvpair_unpacking_body_alternative_5(&mut self, cut: &mut bool) -> Option<()> {
         let start = self.mark();
         let item_0 = self.rule_expression()?;
         let item_1 = self.literal(":")?;
         let a = self.literal("**")?;
         let b = self.rule_bitwise_or()?;
         let _ = start;
+        *cut = true;
         let value = self.raise_known_range(&a, &b, "cannot use dict unpacking in a dictionary value")?;
         Some(value)
     }
 
     #[allow(unused_variables, clippy::let_unit_value, reason = "an alternative binds every item an action may read, of the grammar's types")]
-    fn rule_invalid_kvpair_body_alternative_1(&mut self, _cut: &mut bool) -> Option<()> {
+    fn rule_invalid_kvpair_body_alternative_1(&mut self, cut: &mut bool) -> Option<()> {
         let start = self.mark();
         let a = self.rule_expression()?;
         self.not_followed_by(|parser| parser.literal(":").is_some())?;
         let _ = start;
+        *cut = true;
         let value = self.raise_at_last_character(&a, "':' expected after dictionary key")?;
         Some(value)
     }
 
     #[allow(unused_variables, clippy::let_unit_value, reason = "an alternative binds every item an action may read, of the grammar's types")]
-    fn rule_invalid_kvpair_body_alternative_2(&mut self, _cut: &mut bool) -> Option<()> {
+    fn rule_invalid_kvpair_body_alternative_2(&mut self, cut: &mut bool) -> Option<()> {
         let start = self.mark();
         let item_0 = self.rule_expression()?;
         let item_1 = self.literal(":")?;
         let a = self.literal("*")?;
         let item_3 = self.rule_bitwise_or()?;
         let _ = start;
+        *cut = true;
         let value = self.raise_starting_from(&a, "cannot use a starred expression in a dictionary value")?;
         Some(value)
     }
 
     #[allow(unused_variables, clippy::let_unit_value, reason = "an alternative binds every item an action may read, of the grammar's types")]
-    fn rule_invalid_kvpair_body_alternative_3(&mut self, _cut: &mut bool) -> Option<()> {
+    fn rule_invalid_kvpair_body_alternative_3(&mut self, cut: &mut bool) -> Option<()> {
         let start = self.mark();
         let item_0 = self.rule_expression()?;
         let item_1 = self.literal(":")?;
         let a = self.literal("**")?;
         let item_3 = self.rule_bitwise_or()?;
         let _ = start;
+        *cut = true;
         let value = self.raise_starting_from(&a, "cannot use dict unpacking in a dictionary value")?;
         Some(value)
     }
@@ -443,62 +457,68 @@ impl Parser<'_, Memo> {
     }
 
     #[allow(unused_variables, clippy::let_unit_value, reason = "an alternative binds every item an action may read, of the grammar's types")]
-    fn rule_invalid_kvpair_body_alternative_4(&mut self, _cut: &mut bool) -> Option<()> {
+    fn rule_invalid_kvpair_body_alternative_4(&mut self, cut: &mut bool) -> Option<()> {
         let start = self.mark();
         let item_0 = self.rule_expression()?;
         let a = self.literal(":")?;
         self.followed_by(|parser| parser.helper_417().is_some())?;
         let _ = start;
+        *cut = true;
         let value = self.raise_known_location(&a, "expression expected after dictionary key and ':'")?;
         Some(value)
     }
 
     #[allow(unused_variables, clippy::let_unit_value, reason = "an alternative binds every item an action may read, of the grammar's types")]
-    fn rule_invalid_fstring_replacement_field_body_alternative_1(&mut self, _cut: &mut bool) -> Option<()> {
+    fn rule_invalid_fstring_replacement_field_body_alternative_1(&mut self, cut: &mut bool) -> Option<()> {
         let start = self.mark();
         let item_0 = self.literal("{")?;
         let a = self.literal("=")?;
         let _ = start;
+        *cut = true;
         let value = self.raise_known_location(&a, "f-string: valid expression required before '='")?;
         Some(value)
     }
 
     #[allow(unused_variables, clippy::let_unit_value, reason = "an alternative binds every item an action may read, of the grammar's types")]
-    fn rule_invalid_fstring_replacement_field_body_alternative_2(&mut self, _cut: &mut bool) -> Option<()> {
+    fn rule_invalid_fstring_replacement_field_body_alternative_2(&mut self, cut: &mut bool) -> Option<()> {
         let start = self.mark();
         let item_0 = self.literal("{")?;
         let a = self.literal("!")?;
         let _ = start;
+        *cut = true;
         let value = self.raise_known_location(&a, "f-string: valid expression required before '!'")?;
         Some(value)
     }
 
     #[allow(unused_variables, clippy::let_unit_value, reason = "an alternative binds every item an action may read, of the grammar's types")]
-    fn rule_invalid_fstring_replacement_field_body_alternative_3(&mut self, _cut: &mut bool) -> Option<()> {
+    fn rule_invalid_fstring_replacement_field_body_alternative_3(&mut self, cut: &mut bool) -> Option<()> {
         let start = self.mark();
         let item_0 = self.literal("{")?;
         let a = self.literal(":")?;
         let _ = start;
+        *cut = true;
         let value = self.raise_known_location(&a, "f-string: valid expression required before ':'")?;
         Some(value)
     }
 
     #[allow(unused_variables, clippy::let_unit_value, reason = "an alternative binds every item an action may read, of the grammar's types")]
-    fn rule_invalid_fstring_replacement_field_body_alternative_4(&mut self, _cut: &mut bool) -> Option<()> {
+    fn rule_invalid_fstring_replacement_field_body_alternative_4(&mut self, cut: &mut bool) -> Option<()> {
         let start = self.mark();
         let item_0 = self.literal("{")?;
         let a = self.literal("}")?;
         let _ = start;
+        *cut = true;
         let value = self.raise_known_location(&a, "f-string: valid expression required before '}'")?;
         Some(value)
     }
 
     #[allow(unused_variables, clippy::let_unit_value, reason = "an alternative binds every item an action may read, of the grammar's types")]
-    fn rule_invalid_fstring_replacement_field_body_alternative_5(&mut self, _cut: &mut bool) -> Option<()> {
+    fn rule_invalid_fstring_replacement_field_body_alternative_5(&mut self, cut: &mut bool) -> Option<()> {
         let start = self.mark();
         let item_0 = self.literal("{")?;
         self.not_followed_by(|parser| parser.rule_annotated_rhs().is_some())?;
         let _ = start;
+        *cut = true;
         let value = self.raise_on_next_token("f-string: expecting a valid expression after '{'")?;
         Some(value)
     }
@@ -540,12 +560,13 @@ impl Parser<'_, Memo> {
     }
 
     #[allow(unused_variables, clippy::let_unit_value, reason = "an alternative binds every item an action may read, of the grammar's types")]
-    fn rule_invalid_fstring_replacement_field_body_alternative_6(&mut self, _cut: &mut bool) -> Option<()> {
+    fn rule_invalid_fstring_replacement_field_body_alternative_6(&mut self, cut: &mut bool) -> Option<()> {
         let start = self.mark();
         let item_0 = self.literal("{")?;
         let item_1 = self.rule_annotated_rhs()?;
         self.not_followed_by(|parser| parser.helper_418().is_some())?;
         let _ = start;
+        *cut = true;
         let value = self.raise_on_next_token("f-string: expecting '=', or '!', or ':', or '}'")?;
         Some(value)
     }
@@ -579,13 +600,14 @@ impl Parser<'_, Memo> {
     }
 
     #[allow(unused_variables, clippy::let_unit_value, reason = "an alternative binds every item an action may read, of the grammar's types")]
-    fn rule_invalid_fstring_replacement_field_body_alternative_7(&mut self, _cut: &mut bool) -> Option<()> {
+    fn rule_invalid_fstring_replacement_field_body_alternative_7(&mut self, cut: &mut bool) -> Option<()> {
         let start = self.mark();
         let item_0 = self.literal("{")?;
         let item_1 = self.rule_annotated_rhs()?;
         let item_2 = self.literal("=")?;
         self.not_followed_by(|parser| parser.helper_419().is_some())?;
         let _ = start;
+        *cut = true;
         let value = self.raise_on_next_token("f-string: expecting '!', or ':', or '}'")?;
         Some(value)
     }
@@ -647,7 +669,7 @@ impl Parser<'_, Memo> {
     }
 
     #[allow(unused_variables, clippy::let_unit_value, reason = "an alternative binds every item an action may read, of the grammar's types")]
-    fn rule_invalid_fstring_replacement_field_body_alternative_9(&mut self, _cut: &mut bool) -> Option<()> {
+    fn rule_invalid_fstring_replacement_field_body_alternative_9(&mut self, cut: &mut bool) -> Option<()> {
         let start = self.mark();
         let item_0 = self.literal("{")?;
         let item_1 = self.rule_annotated_rhs()?;
@@ -655,6 +677,7 @@ impl Parser<'_, Memo> {
         let item_3 = self.helper_422();
         self.not_followed_by(|parser| parser.helper_424().is_some())?;
         let _ = start;
+        *cut = true;
         let value = self.raise_on_next_token("f-string: expecting ':' or '}'")?;
         Some(value)
     }
@@ -685,7 +708,7 @@ impl Parser<'_, Memo> {
     }
 
     #[allow(unused_variables, clippy::let_unit_value, reason = "an alternative binds every item an action may read, of the grammar's types")]
-    fn rule_invalid_fstring_replacement_field_body_alternative_10(&mut self, _cut: &mut bool) -> Option<()> {
+    fn rule_invalid_fstring_replacement_field_body_alternative_10(&mut self, cut: &mut bool) -> Option<()> {
         let start = self.mark();
         let item_0 = self.literal("{")?;
         let item_1 = self.rule_annotated_rhs()?;
@@ -695,6 +718,7 @@ impl Parser<'_, Memo> {
         let item_5 = self.helper_428();
         self.not_followed_by(|parser| parser.literal("}").is_some())?;
         let _ = start;
+        *cut = true;
         let value = self.raise_on_next_token("f-string: expecting '}', or format specs")?;
         Some(value)
     }
@@ -721,7 +745,7 @@ impl Parser<'_, Memo> {
     }
 
     #[allow(unused_variables, clippy::let_unit_value, reason = "an alternative binds every item an action may read, of the grammar's types")]
-    fn rule_invalid_fstring_replacement_field_body_alternative_11(&mut self, _cut: &mut bool) -> Option<()> {
+    fn rule_invalid_fstring_replacement_field_body_alternative_11(&mut self, cut: &mut bool) -> Option<()> {
         let start = self.mark();
         let item_0 = self.literal("{")?;
         let item_1 = self.rule_annotated_rhs()?;
@@ -729,6 +753,7 @@ impl Parser<'_, Memo> {
         let item_3 = self.helper_430();
         self.not_followed_by(|parser| parser.literal("}").is_some())?;
         let _ = start;
+        *cut = true;
         let value = self.raise_on_next_token("f-string: expecting '}'")?;
         Some(value)
     }
@@ -754,71 +779,78 @@ impl Parser<'_, Memo> {
     }
 
     #[allow(unused_variables, clippy::let_unit_value, reason = "an alternative binds every item an action may read, of the grammar's types")]
-    fn rule_invalid_fstring_conversion_character_body_alternative_1(&mut self, _cut: &mut bool) -> Option<()> {
+    fn rule_invalid_fstring_conversion_character_body_alternative_1(&mut self, cut: &mut bool) -> Option<()> {
         let start = self.mark();
         let item_0 = self.literal("!")?;
         self.followed_by(|parser| parser.helper_432().is_some())?;
         let _ = start;
+        *cut = true;
         let value = self.raise_on_next_token("f-string: missing conversion character")?;
         Some(value)
     }
 
     #[allow(unused_variables, clippy::let_unit_value, reason = "an alternative binds every item an action may read, of the grammar's types")]
-    fn rule_invalid_fstring_conversion_character_body_alternative_2(&mut self, _cut: &mut bool) -> Option<()> {
+    fn rule_invalid_fstring_conversion_character_body_alternative_2(&mut self, cut: &mut bool) -> Option<()> {
         let start = self.mark();
         let item_0 = self.literal("!")?;
         self.not_followed_by(|parser| parser.name_token().is_some())?;
         let _ = start;
+        *cut = true;
         let value = self.raise_on_next_token("f-string: invalid conversion character")?;
         Some(value)
     }
 
     #[allow(unused_variables, clippy::let_unit_value, reason = "an alternative binds every item an action may read, of the grammar's types")]
-    fn rule_invalid_tstring_replacement_field_body_alternative_1(&mut self, _cut: &mut bool) -> Option<()> {
+    fn rule_invalid_tstring_replacement_field_body_alternative_1(&mut self, cut: &mut bool) -> Option<()> {
         let start = self.mark();
         let item_0 = self.literal("{")?;
         let a = self.literal("=")?;
         let _ = start;
+        *cut = true;
         let value = self.raise_known_location(&a, "t-string: valid expression required before '='")?;
         Some(value)
     }
 
     #[allow(unused_variables, clippy::let_unit_value, reason = "an alternative binds every item an action may read, of the grammar's types")]
-    fn rule_invalid_tstring_replacement_field_body_alternative_2(&mut self, _cut: &mut bool) -> Option<()> {
+    fn rule_invalid_tstring_replacement_field_body_alternative_2(&mut self, cut: &mut bool) -> Option<()> {
         let start = self.mark();
         let item_0 = self.literal("{")?;
         let a = self.literal("!")?;
         let _ = start;
+        *cut = true;
         let value = self.raise_known_location(&a, "t-string: valid expression required before '!'")?;
         Some(value)
     }
 
     #[allow(unused_variables, clippy::let_unit_value, reason = "an alternative binds every item an action may read, of the grammar's types")]
-    fn rule_invalid_tstring_replacement_field_body_alternative_3(&mut self, _cut: &mut bool) -> Option<()> {
+    fn rule_invalid_tstring_replacement_field_body_alternative_3(&mut self, cut: &mut bool) -> Option<()> {
         let start = self.mark();
         let item_0 = self.literal("{")?;
         let a = self.literal(":")?;
         let _ = start;
+        *cut = true;
         let value = self.raise_known_location(&a, "t-string: valid expression required before ':'")?;
         Some(value)
     }
 
     #[allow(unused_variables, clippy::let_unit_value, reason = "an alternative binds every item an action may read, of the grammar's types")]
-    fn rule_invalid_tstring_replacement_field_body_alternative_4(&mut self, _cut: &mut bool) -> Option<()> {
+    fn rule_invalid_tstring_replacement_field_body_alternative_4(&mut self, cut: &mut bool) -> Option<()> {
         let start = self.mark();
         let item_0 = self.literal("{")?;
         let a = self.literal("}")?;
         let _ = start;
+        *cut = true;
         let value = self.raise_known_location(&a, "t-string: valid expression required before '}'")?;
         Some(value)
     }
 
     #[allow(unused_variables, clippy::let_unit_value, reason = "an alternative binds every item an action may read, of the grammar's types")]
-    fn rule_invalid_tstring_replacement_field_body_alternative_5(&mut self, _cut: &mut bool) -> Option<()> {
+    fn rule_invalid_tstring_replacement_field_body_alternative_5(&mut self, cut: &mut bool) -> Option<()> {
         let start = self.mark();
         let item_0 = self.literal("{")?;
         self.not_followed_by(|parser| parser.rule_annotated_rhs().is_some())?;
         let _ = start;
+        *cut = true;
         let value = self.raise_on_next_token("t-string: expecting a valid expression after '{'")?;
         Some(value)
     }
@@ -860,12 +892,13 @@ impl Parser<'_, Memo> {
     }
 
     #[allow(unused_variables, clippy::let_unit_value, reason = "an alternative binds every item an action may read, of the grammar's types")]
-    fn rule_invalid_tstring_replacement_field_body_alternative_6(&mut self, _cut: &mut bool) -> Option<()> {
+    fn rule_invalid_tstring_replacement_field_body_alternative_6(&mut self, cut: &mut bool) -> Option<()> {
         let start = self.mark();
         let item_0 = self.literal("{")?;
         let item_1 = self.rule_annotated_rhs()?;
         self.not_followed_by(|parser| parser.helper_433().is_some())?;
         let _ = start;
+        *cut = true;
         let value = self.raise_on_next_token("t-string: expecting '=', or '!', or ':', or '}'")?;
         Some(value)
     }
@@ -899,13 +932,14 @@ impl Parser<'_, Memo> {
     }
 
     #[allow(unused_variables, clippy::let_unit_value, reason = "an alternative binds every item an action may read, of the grammar's types")]
-    fn rule_invalid_tstring_replacement_field_body_alternative_7(&mut self, _cut: &mut bool) -> Option<()> {
+    fn rule_invalid_tstring_replacement_field_body_alternative_7(&mut self, cut: &mut bool) -> Option<()> {
         let start = self.mark();
         let item_0 = self.literal("{")?;
         let item_1 = self.rule_annotated_rhs()?;
         let item_2 = self.literal("=")?;
         self.not_followed_by(|parser| parser.helper_434().is_some())?;
         let _ = start;
+        *cut = true;
         let value = self.raise_on_next_token("t-string: expecting '!', or ':', or '}'")?;
         Some(value)
     }
@@ -967,7 +1001,7 @@ impl Parser<'_, Memo> {
     }
 
     #[allow(unused_variables, clippy::let_unit_value, reason = "an alternative binds every item an action may read, of the grammar's types")]
-    fn rule_invalid_tstring_replacement_field_body_alternative_9(&mut self, _cut: &mut bool) -> Option<()> {
+    fn rule_invalid_tstring_replacement_field_body_alternative_9(&mut self, cut: &mut bool) -> Option<()> {
         let start = self.mark();
         let item_0 = self.literal("{")?;
         let item_1 = self.rule_annotated_rhs()?;
@@ -975,6 +1009,7 @@ impl Parser<'_, Memo> {
         let item_3 = self.helper_437();
         self.not_followed_by(|parser| parser.helper_439().is_some())?;
         let _ = start;
+        *cut = true;
         let value = self.raise_on_next_token("t-string: expecting ':' or '}'")?;
         Some(value)
     }
@@ -1005,7 +1040,7 @@ impl Parser<'_, Memo> {
     }
 
     #[allow(unused_variables, clippy::let_unit_value, reason = "an alternative binds every item an action may read, of the grammar's types")]
-    fn rule_invalid_tstring_replacement_field_body_alternative_10(&mut self, _cut: &mut bool) -> Option<()> {
+    fn rule_invalid_tstring_replacement_field_body_alternative_10(&mut self, cut: &mut bool) -> Option<()> {
         let start = self.mark();
         let item_0 = self.literal("{")?;
         let item_1 = self.rule_annotated_rhs()?;
@@ -1015,6 +1050,7 @@ impl Parser<'_, Memo> {
         let item_5 = self.helper_443();
         self.not_followed_by(|parser| parser.literal("}").is_some())?;
         let _ = start;
+        *cut = true;
         let value = self.raise_on_next_token("t-string: expecting '}', or format specs")?;
         Some(value)
     }
@@ -1041,7 +1077,7 @@ impl Parser<'_, Memo> {
     }
 
     #[allow(unused_variables, clippy::let_unit_value, reason = "an alternative binds every item an action may read, of the grammar's types")]
-    fn rule_invalid_tstring_replacement_field_body_alternative_11(&mut self, _cut: &mut bool) -> Option<()> {
+    fn rule_invalid_tstring_replacement_field_body_alternative_11(&mut self, cut: &mut bool) -> Option<()> {
         let start = self.mark();
         let item_0 = self.literal("{")?;
         let item_1 = self.rule_annotated_rhs()?;
@@ -1049,6 +1085,7 @@ impl Parser<'_, Memo> {
         let item_3 = self.helper_445();
         self.not_followed_by(|parser| parser.literal("}").is_some())?;
         let _ = start;
+        *cut = true;
         let value = self.raise_on_next_token("t-string: expecting '}'")?;
         Some(value)
     }
@@ -1074,21 +1111,23 @@ impl Parser<'_, Memo> {
     }
 
     #[allow(unused_variables, clippy::let_unit_value, reason = "an alternative binds every item an action may read, of the grammar's types")]
-    fn rule_invalid_tstring_conversion_character_body_alternative_1(&mut self, _cut: &mut bool) -> Option<()> {
+    fn rule_invalid_tstring_conversion_character_body_alternative_1(&mut self, cut: &mut bool) -> Option<()> {
         let start = self.mark();
         let item_0 = self.literal("!")?;
         self.followed_by(|parser| parser.helper_447().is_some())?;
         let _ = start;
+        *cut = true;
         let value = self.raise_on_next_token("t-string: missing conversion character")?;
         Some(value)
     }
 
     #[allow(unused_variables, clippy::let_unit_value, reason = "an alternative binds every item an action may read, of the grammar's types")]
-    fn rule_invalid_tstring_conversion_character_body_alternative_2(&mut self, _cut: &mut bool) -> Option<()> {
+    fn rule_invalid_tstring_conversion_character_body_alternative_2(&mut self, cut: &mut bool) -> Option<()> {
         let start = self.mark();
         let item_0 = self.literal("!")?;
         self.not_followed_by(|parser| parser.name_token().is_some())?;
         let _ = start;
+        *cut = true;
         let value = self.raise_on_next_token("t-string: invalid conversion character")?;
         Some(value)
     }
@@ -1118,11 +1157,12 @@ impl Parser<'_, Memo> {
     }
 
     #[allow(unused_variables, clippy::let_unit_value, reason = "an alternative binds every item an action may read, of the grammar's types")]
-    fn rule_invalid_string_tstring_concat_body_alternative_1(&mut self, _cut: &mut bool) -> Option<()> {
+    fn rule_invalid_string_tstring_concat_body_alternative_1(&mut self, cut: &mut bool) -> Option<()> {
         let start = self.mark();
         let a = self.helper_448()?;
         let b = self.rule_tstring()?;
         let _ = start;
+        *cut = true;
         let value = self.raise_known_range(a.last()?, &b, "cannot mix t-string literals with string or bytes literals")?;
         Some(value)
     }
@@ -1152,11 +1192,12 @@ impl Parser<'_, Memo> {
     }
 
     #[allow(unused_variables, clippy::let_unit_value, reason = "an alternative binds every item an action may read, of the grammar's types")]
-    fn rule_invalid_string_tstring_concat_body_alternative_2(&mut self, _cut: &mut bool) -> Option<()> {
+    fn rule_invalid_string_tstring_concat_body_alternative_2(&mut self, cut: &mut bool) -> Option<()> {
         let start = self.mark();
         let a = self.helper_450()?;
         let b = self.helper_451()?;
         let _ = start;
+        *cut = true;
         let value = self.raise_known_range(a.last()?, &b, "cannot mix t-string literals with string or bytes literals")?;
         Some(value)
     }

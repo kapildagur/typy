@@ -14,6 +14,8 @@ mod definitions;
 mod expressions;
 #[path = "error_cases/limits.rs"]
 mod limits;
+#[path = "error_cases/names.rs"]
+mod names;
 #[path = "error_cases/statements.rs"]
 mod statements;
 #[path = "error_cases/strings.rs"]
@@ -29,7 +31,8 @@ pub(crate) struct Case {
     pub(crate) message: &'static str,
     /// Where CPython reports it: the line, the offset, the end line and the end offset, as
     /// `SyntaxError` counts them from 1. An end offset of 0 or -1, or one not after the
-    /// offset, is CPython's way of giving no end.
+    /// offset, is CPython's way of giving no end. An error that is no `SyntaxError` has no
+    /// place, and its place is `[0, 0, 0, 0]`.
     pub(crate) place: [i32; 4],
 }
 
@@ -66,6 +69,7 @@ pub(crate) const INDENTATION: &str = "IndentationError";
 pub(crate) const TAB: &str = "TabError";
 pub(crate) const MEMORY: &str = "MemoryError";
 pub(crate) const UNICODE: &str = "UnicodeDecodeError";
+pub(crate) const VALUE: &str = "ValueError";
 pub(crate) const TOO_DEEP: &str = "Parser stack overflowed - Python source too complex to parse";
 
 /// Returns every case, grouped by the part of the grammar it reaches.
@@ -81,6 +85,10 @@ pub(crate) fn cases() -> Vec<Case> {
         calls::comprehensions_and_displays(),
         definitions::patterns(),
         strings::f_strings_and_t_strings(),
+        names::constant_names(),
+        names::future_imports(),
+        names::future_imports_in_context(),
+        names::barry_as_flufl(),
         limits::lexical_and_syntax_errors(),
         limits::type_comments(),
         limits::nesting(),

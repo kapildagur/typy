@@ -6,7 +6,8 @@
 # statement_newline, single_compound_stmt and type_expressions, are left out, as TyPy
 # parses modules. An action calls the helpers of src/actions, each named for the C
 # helper it ports; `self.span_from(start)` is CPython's EXTRA, the span of the
-# alternative, and `?` fails the alternative as an action's NULL does in C.
+# alternative, and `?` ends the alternative without a value, as a C action's NULL does;
+# scripts/peg/writer.py says what the rule does next.
 #
 # Each section, a title in capitals underlined, is one module of the generated parser,
 # and an invalid_ rule goes in a module beside the section that calls it first. TyPy

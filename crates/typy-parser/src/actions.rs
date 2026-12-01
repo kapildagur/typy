@@ -3,34 +3,42 @@
 //!
 //! Each helper keeps the name of the C function it ports, without `_PyPegen_`, so an
 //! action reads as CPython's. A helper that raises returns `None`, which fails the
-//! alternative as a C helper's `NULL` does.
+//! alternative as a C helper's `NULL` does. A value a rule returns that is no node of the
+//! tree, such as a parameter and its default, sits with the helpers that read it. This
+//! module holds the rest: the values no helper reads, the module node a parse ends with,
+//! and `seq_insert_in_front`, which the rules of every section call.
 
 mod arguments;
+mod definitions;
 mod errors;
 mod fields;
+mod imports;
 mod names;
+mod parameters;
+mod places;
 mod strings;
 mod targets;
 
 #[cfg(test)]
 mod tests;
 
+use std::sync::Arc;
+
 pub(crate) use arguments::{
-    KeywordOrStarred, NameDefaultPair, SlashWithDefault, StarEtc, call_arguments,
-    call_of_arguments, collect_call_seqs, empty_arguments, make_arguments,
+    KeywordOrStarred, call_arguments, call_of_arguments, collect_call_seqs,
     seq_delete_starred_exprs, seq_extract_starred_exprs,
 };
+pub(crate) use definitions::{class_def_decorators, function_def_decorators};
 pub(crate) use errors::{TargetsType, expression_name};
 pub(crate) use fields::ResultWithToken;
-pub(crate) use names::{
-    alias_for_star, check_legacy_stmt, class_def_decorators, function_def_decorators, identifier,
-    join_names_with_dot, seq_count_dots, tokens_are_adjacent,
+pub(crate) use imports::{alias_for_star, join_names_with_dot, seq_count_dots};
+pub(crate) use names::{check_legacy_stmt, identifier};
+pub(crate) use parameters::{
+    NameDefaultPair, SlashWithDefault, StarEtc, empty_arguments, make_arguments,
 };
-use std::sync::Arc;
+pub(crate) use places::{Located, get_last_comprehension_item, span_between, tokens_are_adjacent};
 pub(crate) use strings::concatenate_tstrings;
-pub(crate) use targets::{get_last_comprehension_item, set_expr_context};
-
-use typy_lexer::{Span, Token};
+pub(crate) use targets::set_expr_context;
 
 use crate::ast;
 use crate::engine::Parser;
@@ -65,56 +73,6 @@ pub(crate) struct KeyValuePair {
 pub(crate) struct KeyPatternPair {
     pub(crate) key: ast::Expr,
     pub(crate) pattern: ast::Pattern,
-}
-
-/// Something with a place in the source, which an error can be placed at.
-pub(crate) trait Located {
-    /// Returns the bytes it spans.
-    fn span(&self) -> Span;
-}
-
-impl Located for Token {
-    fn span(&self) -> Span {
-        Self::span(self)
-    }
-}
-
-impl Located for ast::Expr {
-    fn span(&self) -> Span {
-        Self::span(self)
-    }
-}
-
-impl Located for ast::Stmt {
-    fn span(&self) -> Span {
-        Self::span(self)
-    }
-}
-
-impl Located for ast::Pattern {
-    fn span(&self) -> Span {
-        Self::span(self)
-    }
-}
-
-impl Located for ast::Arg {
-    fn span(&self) -> Span {
-        self.span
-    }
-}
-
-/// Returns the span from the start of `first` to the end of `last`.
-pub(crate) fn span_between(first: &impl Located, last: &impl Located) -> Span {
-    Span::new(
-        first.span().start(),
-        last.span().end().max(first.span().start()),
-    )
-}
-
-impl<T: Located> Located for &T {
-    fn span(&self) -> Span {
-        (*self).span()
-    }
 }
 
 /// Returns `rest` with `first` in front, as CPython's `_PyPegen_seq_insert_in_front`.

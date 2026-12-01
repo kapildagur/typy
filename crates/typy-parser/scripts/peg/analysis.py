@@ -1,5 +1,5 @@
-"""Finds in a grammar what CPython's generator finds: the rules the start rule reaches, and
-the left-recursive rules and their leaders."""
+"""Finds in a grammar what CPython's generator, pegen, finds: the rules the start rule
+reaches, the left-recursive rules and their leaders, and the section each rule goes in."""
 
 from __future__ import annotations
 
@@ -9,24 +9,11 @@ __all__ = ["left_recursion", "reachable", "sections_of"]
 
 
 def reachable(rules: list[Rule]) -> set[str]:
-    """Returns the names of the rules the first rule reaches."""
+    """Returns the names of the rules the first rule reaches; a call of an unknown rule raises
+    `ValueError`."""
     by_name = {rule.name: rule for rule in rules}
     found: set[str] = set()
     pending = [rules[0].name]
-
-    def visit(item: Item | None) -> None:
-        if item is None:
-            return
-        if item.kind == "rule":
-            if item.value not in by_name:
-                raise ValueError(f"unknown rule {item.value}")
-            pending.append(item.value)
-        for alternative in item.children:
-            for child in alternative.items:
-                visit(child)
-        visit(item.inner)
-        visit(item.separator)
-
     while pending:
         name = pending.pop()
         if name in found:
@@ -34,77 +21,90 @@ def reachable(rules: list[Rule]) -> set[str]:
         found.add(name)
         for alternative in by_name[name].alternatives:
             for item in alternative.items:
-                visit(item)
+                for called in rule_names(item):
+                    if called not in by_name:
+                        raise ValueError(f"unknown rule {called}")
+                    pending.append(called)
     return found
 
 
-def nullable_rules(rules: dict[str, Rule]) -> set[str]:
-    """Returns the rules that can match without reading a token, as CPython's generator
-    finds them: a rule met again while it is visited counts as not nullable."""
+def nullable_items(rules: list[Rule]) -> set[int]:
+    """Returns, by `id`, the items of alternatives that pegen's `NullableVisitor` marks as
+    able to match without reading a token.
+
+    pegen visits the rules in order and keeps a verdict for each item of an alternative it
+    reaches, and its verdicts decide which calls are left calls, so they are reproduced as
+    pegen reaches them: a rule met again, while or after it is visited, is not nullable; a
+    lookahead is not nullable, as pegen's method for it is named `visit_LookAhead` and never
+    called, though what it looks at is visited; and the items inside an optional, a
+    repetition or a forced item are never visited, so they have no verdict.
+    """
+    by_name = {rule.name: rule for rule in rules}
     visited: set[str] = set()
-    nullable: set[str] = set()
+    nullable: set[int] = set()
 
     def rule_nullable(name: str) -> bool:
         if name in visited:
-            return name in nullable
+            return False
         visited.add(name)
-        if any(alternative_nullable(alternative) for alternative in rules[name].alternatives):
-            nullable.add(name)
-        return name in nullable
+        return any(alternative_nullable(alternative) for alternative in by_name[name].alternatives)
 
     def alternative_nullable(alternative: Alternative) -> bool:
         return all(item_nullable(item) for item in alternative.items)
 
     def item_nullable(item: Item) -> bool:
+        if matches_empty(item):
+            nullable.add(id(item))
+        return id(item) in nullable
+
+    def matches_empty(item: Item) -> bool:
         match item.kind:
-            case "forced" | "and" | "not" | "optional" | "repeat0":
+            case "forced" | "optional" | "repeat0":
                 return True
-            case "repeat1" | "gather" | "cut" | "terminal" | "literal" | "soft":
+            case "and" | "not":
+                matches_empty(item.inner)
                 return False
             case "group":
                 return any(alternative_nullable(alternative) for alternative in item.children)
-        return rule_nullable(item.value)
+            case "rule":
+                return rule_nullable(item.value)
+        return False
 
-    for name in rules:
-        rule_nullable(name)
+    for rule in rules:
+        rule_nullable(rule.name)
     return nullable
 
 
-def first_graph(rules: dict[str, Rule]) -> dict[str, set[str]]:
-    """Returns, for each rule, the names it may call before it reads a token."""
-    nullable = nullable_rules(rules)
-
-    def item_nullable(item: Item) -> bool:
-        match item.kind:
-            case "forced" | "and" | "not" | "optional" | "repeat0":
-                return True
-            case "group":
-                return any(all(item_nullable(child) for child in alternative.items) for alternative in item.children)
-            case "rule":
-                return item.value in nullable
-        return False
-
-    def initial_names(item: Item) -> set[str]:
-        match item.kind:
-            case "forced" | "and" | "not" | "cut" | "literal" | "soft":
-                return set()
-            case "rule" | "terminal":
-                return {item.value}
-            case "group":
-                return set().union(*(alternative_names(alternative) for alternative in item.children))
-            case "gather":
-                return initial_names(item.separator) | initial_names(item.inner)
-        return initial_names(item.inner)
+def first_graph(rules: list[Rule]) -> dict[str, set[str]]:
+    """Returns, for each rule, the rules and terminals it may call before it reads a token, as
+    pegen's `InitialNamesVisitor` finds them: the names of an alternative's items up to the
+    first item without a nullable verdict. A lookahead gives the names of what it looks at,
+    and a gather those of its element, its separator never, as pegen's visitor reaches them.
+    """
+    nullable = nullable_items(rules)
 
     def alternative_names(alternative: Alternative) -> set[str]:
         names: set[str] = set()
         for item in alternative.items:
             names |= initial_names(item)
-            if not item_nullable(item):
+            if id(item) not in nullable:
                 break
         return names
 
-    graph = {name: set().union(*(alternative_names(alternative) for alternative in rule.alternatives)) for name, rule in rules.items()}
+    def initial_names(item: Item) -> set[str]:
+        match item.kind:
+            case "forced" | "cut" | "literal" | "soft":
+                return set()
+            case "rule" | "terminal":
+                return {item.value}
+            case "group":
+                return set().union(*(alternative_names(alternative) for alternative in item.children))
+        return initial_names(item.inner)
+
+    graph = {
+        rule.name: set().union(*(alternative_names(alternative) for alternative in rule.alternatives))
+        for rule in rules
+    }
     for names in list(graph.values()):
         for name in names:
             graph.setdefault(name, set())
@@ -112,7 +112,8 @@ def first_graph(rules: dict[str, Rule]) -> dict[str, set[str]]:
 
 
 def strongly_connected_components(graph: dict[str, set[str]]) -> list[set[str]]:
-    """Returns the strongly connected components of a graph, Tarjan's way."""
+    """Returns the strongly connected components of a graph, as pegen's `sccutils` finds
+    them."""
     identified: set[str] = set()
     stack: list[str] = []
     index: dict[str, int] = {}
@@ -143,7 +144,8 @@ def strongly_connected_components(graph: dict[str, set[str]]) -> list[set[str]]:
 
 
 def cycles_from(graph: dict[str, set[str]], component: set[str], start: str) -> list[list[str]]:
-    """Returns each path from `start` within a component that comes back to a vertex on it."""
+    """Returns each path from `start` within a component that comes back to a vertex on it,
+    as pegen's `find_cycles_in_scc` does."""
     inside = {source: {target for target in targets if target in component} for source, targets in graph.items() if source in component}
     found: list[list[str]] = []
 
@@ -159,11 +161,11 @@ def cycles_from(graph: dict[str, set[str]], component: set[str], start: str) -> 
 
 
 def left_recursion(rules: list[Rule]) -> tuple[set[str], set[str]]:
-    """Returns the left-recursive rules and, of those, the leaders that grow a seed: one
-    rule in every cycle of each component, the first by name, as CPython's generator
-    picks it."""
-    by_name = {rule.name: rule for rule in rules}
-    graph = first_graph(by_name)
+    """Returns the left-recursive rules and, of those, the leaders that grow a seed: the rules
+    of each cycle of the first graph, and of each component of cycles the first by name of
+    the rules that are in every cycle, as pegen picks it. A component without such a rule
+    raises `ValueError`, as pegen does."""
+    graph = first_graph(rules)
     left_recursive: set[str] = set()
     leaders: set[str] = set()
     for component in strongly_connected_components(graph):

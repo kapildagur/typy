@@ -79,12 +79,13 @@ impl Parser<'_, Memo> {
     }
 
     #[allow(unused_variables, clippy::let_unit_value, reason = "an alternative binds every item an action may read, of the grammar's types")]
-    fn rule_arguments_body_alternative_1(&mut self, _cut: &mut bool) -> Option<ast::Expr> {
+    fn rule_arguments_body_alternative_1(&mut self, cut: &mut bool) -> Option<ast::Expr> {
         let start = self.mark();
         let a = self.rule_args()?;
         let item_1 = self.helper_224();
         self.followed_by(|parser| parser.literal(")").is_some())?;
         let _ = start;
+        *cut = true;
         let value = a;
         Some(value)
     }
@@ -143,11 +144,12 @@ impl Parser<'_, Memo> {
     }
 
     #[allow(unused_variables, clippy::let_unit_value, reason = "an alternative binds every item an action may read, of the grammar's types")]
-    fn helper_229_alternative_1(&mut self, _cut: &mut bool) -> Option<Vec<KeywordOrStarred>> {
+    fn helper_229_alternative_1(&mut self, cut: &mut bool) -> Option<Vec<KeywordOrStarred>> {
         let start = self.mark();
         let item_0 = self.literal(",")?;
         let k = self.rule_kwargs()?;
         let _ = start;
+        *cut = true;
         let value = k;
         Some(value)
     }
@@ -161,20 +163,22 @@ impl Parser<'_, Memo> {
     }
 
     #[allow(unused_variables, clippy::let_unit_value, reason = "an alternative binds every item an action may read, of the grammar's types")]
-    fn rule_args_body_alternative_1(&mut self, _cut: &mut bool) -> Option<ast::Expr> {
+    fn rule_args_body_alternative_1(&mut self, cut: &mut bool) -> Option<ast::Expr> {
         let start = self.mark();
         let a = self.helper_225()?;
         let b = self.helper_228();
         let _ = start;
+        *cut = true;
         let value = collect_call_seqs(a, b, self.span_from(start));
         Some(value)
     }
 
     #[allow(unused_variables, clippy::let_unit_value, reason = "an alternative binds every item an action may read, of the grammar's types")]
-    fn rule_args_body_alternative_2(&mut self, _cut: &mut bool) -> Option<ast::Expr> {
+    fn rule_args_body_alternative_2(&mut self, cut: &mut bool) -> Option<ast::Expr> {
         let start = self.mark();
         let a = self.rule_kwargs()?;
         let _ = start;
+        *cut = true;
         let value = call_of_arguments(
             seq_extract_starred_exprs(&a), seq_delete_starred_exprs(&a), self.span_from(start),
         );
@@ -190,12 +194,13 @@ impl Parser<'_, Memo> {
     }
 
     #[allow(unused_variables, clippy::let_unit_value, reason = "an alternative binds every item an action may read, of the grammar's types")]
-    fn rule_kwargs_body_alternative_1(&mut self, _cut: &mut bool) -> Option<Vec<KeywordOrStarred>> {
+    fn rule_kwargs_body_alternative_1(&mut self, cut: &mut bool) -> Option<Vec<KeywordOrStarred>> {
         let start = self.mark();
         let a = self.helper_230()?;
         let item_1 = self.literal(",")?;
         let b = self.helper_231()?;
         let _ = start;
+        *cut = true;
         let value = [a, b].concat();
         Some(value)
     }
@@ -232,11 +237,12 @@ impl Parser<'_, Memo> {
     }
 
     #[allow(unused_variables, clippy::let_unit_value, reason = "an alternative binds every item an action may read, of the grammar's types")]
-    fn rule_starred_expression_body_alternative_2(&mut self, _cut: &mut bool) -> Option<ast::Expr> {
+    fn rule_starred_expression_body_alternative_2(&mut self, cut: &mut bool) -> Option<ast::Expr> {
         let start = self.mark();
         let item_0 = self.literal("*")?;
         let a = self.rule_expression()?;
         let _ = start;
+        *cut = true;
         let value = ast::Expr::Starred(Arc::new(ast::ExprStarred { value: Box::new(a), ctx: ast::ExprContext::Load, span: self.span_from(start) }));
         Some(value)
     }
@@ -256,21 +262,23 @@ impl Parser<'_, Memo> {
     }
 
     #[allow(unused_variables, clippy::let_unit_value, reason = "an alternative binds every item an action may read, of the grammar's types")]
-    fn rule_kwarg_or_starred_body_alternative_2(&mut self, _cut: &mut bool) -> Option<KeywordOrStarred> {
+    fn rule_kwarg_or_starred_body_alternative_2(&mut self, cut: &mut bool) -> Option<KeywordOrStarred> {
         let start = self.mark();
         let a = self.name_token()?;
         let item_1 = self.literal("=")?;
         let b = self.rule_expression()?;
         let _ = start;
+        *cut = true;
         let value = KeywordOrStarred::Keyword(ast::Keyword { arg: Some(identifier(a)), value: Box::new(b), span: self.span_from(start) });
         Some(value)
     }
 
     #[allow(unused_variables, clippy::let_unit_value, reason = "an alternative binds every item an action may read, of the grammar's types")]
-    fn rule_kwarg_or_starred_body_alternative_3(&mut self, _cut: &mut bool) -> Option<KeywordOrStarred> {
+    fn rule_kwarg_or_starred_body_alternative_3(&mut self, cut: &mut bool) -> Option<KeywordOrStarred> {
         let start = self.mark();
         let a = self.rule_starred_expression()?;
         let _ = start;
+        *cut = true;
         let value = KeywordOrStarred::Starred(a);
         Some(value)
     }
@@ -283,22 +291,24 @@ impl Parser<'_, Memo> {
     }
 
     #[allow(unused_variables, clippy::let_unit_value, reason = "an alternative binds every item an action may read, of the grammar's types")]
-    fn rule_kwarg_or_double_starred_body_alternative_2(&mut self, _cut: &mut bool) -> Option<KeywordOrStarred> {
+    fn rule_kwarg_or_double_starred_body_alternative_2(&mut self, cut: &mut bool) -> Option<KeywordOrStarred> {
         let start = self.mark();
         let a = self.name_token()?;
         let item_1 = self.literal("=")?;
         let b = self.rule_expression()?;
         let _ = start;
+        *cut = true;
         let value = KeywordOrStarred::Keyword(ast::Keyword { arg: Some(identifier(a)), value: Box::new(b), span: self.span_from(start) });
         Some(value)
     }
 
     #[allow(unused_variables, clippy::let_unit_value, reason = "an alternative binds every item an action may read, of the grammar's types")]
-    fn rule_kwarg_or_double_starred_body_alternative_3(&mut self, _cut: &mut bool) -> Option<KeywordOrStarred> {
+    fn rule_kwarg_or_double_starred_body_alternative_3(&mut self, cut: &mut bool) -> Option<KeywordOrStarred> {
         let start = self.mark();
         let item_0 = self.literal("**")?;
         let a = self.rule_expression()?;
         let _ = start;
+        *cut = true;
         let value = KeywordOrStarred::Keyword(ast::Keyword { arg: None, value: Box::new(a), span: self.span_from(start) });
         Some(value)
     }
