@@ -54,6 +54,7 @@ jobs:
           path: |
             crates/typy-lexer/fuzz/corpus
             crates/typy-parser/fuzz/corpus
+            crates/typy-resolve/fuzz/corpus
           key: fuzz-corpus-${{ github.run_id }}
           restore-keys: fuzz-corpus-
       - run: make fuzz FUZZ_SECONDS=300

@@ -3,11 +3,17 @@
 Each is a module CPython 3.15 compiles, and each reaches a rule of the symbol table that
 CPython's `Lib` does not, or reaches rarely: annotation and type parameter scopes,
 inlined comprehensions, implicit names, mangling, and the order of a table's children.
+
+Run as a script, `scope_cases.py DIRECTORY` writes each case to `NAME.py` in DIRECTORY,
+which `make fuzz` gives the fuzz target as inputs to start from.
 """
 
 from __future__ import annotations
 
-__all__ = ["CASES"]
+import pathlib
+import sys
+
+__all__ = ["CASES", "main"]
 
 CASES: dict[str, str] = {
     'module-empty': '',
@@ -658,3 +664,16 @@ CASES: dict[str, str] = {
         '    lazy import a'
     ),
 }
+
+
+def main() -> int:
+    """Writes each case to a file of the directory named; returns the exit status."""
+    directory = pathlib.Path(sys.argv[1])
+    directory.mkdir(parents=True, exist_ok=True)
+    for name, source in CASES.items():
+        (directory / f"{name}.py").write_text(source, encoding="utf-8")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

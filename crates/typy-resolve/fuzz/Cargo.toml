@@ -1,0 +1,27 @@
+# The resolver's fuzz target, which `make fuzz` runs with cargo-fuzz and libFuzzer on the
+# pinned nightly (NFR-39). A workspace of its own, since libFuzzer needs a nightly
+# toolchain and sanitizer flags the rest of the workspace does not build with.
+[package]
+name = "typy-resolve-fuzz"
+version = "0.0.0"
+edition = "2024"
+publish = false
+
+[package.metadata]
+cargo-fuzz = true
+
+[dependencies]
+libfuzzer-sys = "0.4.13"
+typy-lexer = { path = "../../typy-lexer" }
+typy-parser = { path = "../../typy-parser" }
+typy-resolve = { path = ".." }
+
+[[bin]]
+name = "resolve"
+path = "fuzz_targets/resolve.rs"
+test = false
+doc = false
+bench = false
+
+[workspace]
+members = ["."]

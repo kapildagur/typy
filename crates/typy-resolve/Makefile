@@ -11,7 +11,10 @@ COVERAGE_FLOOR := 100
 CPYTHON_SOURCES := ../typy-lexer/.cache/cpython-3.15.2
 ORACLE := env TYPY_ORACLE_PYTHON=$(PYTHON) TYPY_ORACLE_CORPUS=$(HERE)/$(CPYTHON_SOURCES)
 
-.PHONY: test test-int coverage check clean
+# How long `make fuzz` runs the fuzz target, in seconds; the nightly gate runs it for 300.
+FUZZ_SECONDS ?= 60
+
+.PHONY: test test-int coverage fuzz check clean
 
 test: dev ## Run the unit and property tests, the error table and the doc tests
 	@$(EXEC) cargo test -p typy-resolve --locked --lib --test errors
@@ -29,6 +32,10 @@ coverage: dev ## Measure coverage of every test; fail under COVERAGE_FLOOR perce
 		--fail-under-regions $(COVERAGE_FLOOR)
 	@$(EXEC) sh -c 'cargo +$(NIGHTLY) llvm-cov report -p typy-resolve --branch --json --summary-only \
 		| $(PYTHON) ../../make/check-branch-coverage.py $(COVERAGE_FLOOR)'
+
+fuzz: dev ## Resolve inputs libFuzzer mutates from the scope cases and the parser's cases for FUZZ_SECONDS seconds (NFR-39)
+	@$(EXEC) sh -c '$(PYTHON) tests/oracle/scope_cases.py fuzz/corpus && cargo +$(NIGHTLY) fuzz run \
+		resolve fuzz/corpus ../typy-parser/tests/oracle/cases -- -max_total_time=$(FUZZ_SECONDS)'
 
 check: test ## Run the resolver's part of the commit gate
 

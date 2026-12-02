@@ -7,7 +7,7 @@ Detailed design of the resolver
    * - Document
      - Detailed design of the resolver
    * - Version
-     - 0.13
+     - 0.14
    * - Status
      - Draft
    * - Owner
@@ -19,8 +19,9 @@ Detailed design of the resolver
 --------------------
 
 This document describes how the crate ``typy-resolve`` meets the requirements of names
-and scopes, RES-01 to RES-06, in release 0.4, under :doc:`ADR-0030
-<../decisions/0030-port-cpythons-symbol-table-into-the-resolve-crate>`, :doc:`ADR-0031
+and scopes, RES-01 to RES-06, and the fuzzing of NFR-39, in release 0.4, under
+:doc:`ADR-0030 <../decisions/0030-port-cpythons-symbol-table-into-the-resolve-crate>`,
+:doc:`ADR-0031
 <../decisions/0031-check-the-code-generators-errors-in-the-resolve-crate>`,
 :doc:`ADR-0032 <../decisions/0032-read-a-load-of-debug-as-a-constant-before-the-symbol-table>`
 and :doc:`ADR-0033 <../decisions/0033-report-the-errors-after-parsing-as-the-parsers-syntax-error>`.
@@ -92,7 +93,7 @@ with modules and packages in 0.7 (MOD-01 onward); this crate reads one module.
    * - ``benches/throughput.rs``
      - The benchmark of the speed OI-18 settles
    * - ``fuzz/``
-     - A fuzz target: no parsed module makes the crate panic
+     - The fuzz target, a workspace of its own (NFR-39)
 
 ``typy-resolve`` depends on ``typy-lexer`` and ``typy-parser``. ``make/layout.toml``
 lists its layers, which ``make layout-check`` enforces:
@@ -512,7 +513,8 @@ crate accepts a chain that CPython, by its build, may refuse (section 5).
        reports
    * - Fuzz
      - ``fuzz/fuzz_targets/resolve.rs``
-     - No module the parser accepts makes the crate panic
+     - No module the parser accepts makes the crate panic, a module resolves to the
+       same tables or error each time, and every table and error lies inside the source
    * - Benchmark
      - ``benches/throughput.rs``
      - The speed OI-18 sets
@@ -636,6 +638,8 @@ CPython refuses 6 of the files and 695 of the snippets, 10 with the
    * - RES-06
      - The error table's cases of several errors, and the error oracle over the
        snippets
+   * - NFR-39
+     - The fuzz target, run by ``make fuzz`` and the nightly gate
 
 11. Risks
 ---------

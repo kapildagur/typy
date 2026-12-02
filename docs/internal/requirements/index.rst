@@ -7,13 +7,13 @@ Software requirements specification
    * - Document
      - Software requirements specification
    * - Version
-     - 0.14
+     - 0.15
    * - Status
      - Draft
    * - Owner
      - TyPy contributors
    * - Last updated
-     - 2026-12-01
+     - 2026-12-02
 
 
 1. Purpose and scope
@@ -407,6 +407,11 @@ Linux x86_64 and a warm file cache, unless a row says otherwise.
      - ``make layout-check``, in the commit gate and CI
      - M
      - 0.3
+   * - NFR-39
+     - A fuzz target shall run the resolver on the modules the parser builds from mutated inputs in CI, checking that no input makes it panic, that a module resolves to the same tables or error each time, and that every table and error it gives lies inside the source on character boundaries.
+     - ``make fuzz``, in the nightly gate for 300 seconds
+     - S
+     - 0.4
 
 
 6. Out of scope
@@ -532,7 +537,7 @@ benchmark suite, built for release, against the same programs written in C.
    * - 0.4
      - Names and scopes: the symbol table of ``symtable``, and the errors CPython's compiler finds once a module parses.
      - None.
-     - RES-01 to RES-06
+     - RES-01 to RES-06, NFR-39
    * - 0.5
      - The first programs: functions, ``int``, ``float``, ``bool``, ``str`` and ``None``, ``if``, ``while``, ``for`` over ``range``, the operators; ``typy build``, ``run`` and ``check``; the runtime; Linux x86_64.
      - None; the benchmark suite is measured.
