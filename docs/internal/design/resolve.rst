@@ -7,7 +7,7 @@ Detailed design of the resolver
    * - Document
      - Detailed design of the resolver
    * - Version
-     - 0.11
+     - 0.12
    * - Status
      - Draft
    * - Owner
@@ -83,8 +83,12 @@ with modules and packages in 0.7 (MOD-01 onward); this crate reads one module.
        CPython gives it, shared by the unit tests and the oracle tests
    * - ``tests/depth.rs``
      - The depth of expression a release build holds on the resolver's thread
-   * - ``tests/errors.rs``, ``tests/support/error_cases/``
-     - The table of errors after parsing, one case for each message and each place
+   * - ``tests/support/error_cases.rs``, ``tests/support/error_cases/``
+     - The error table: sources CPython refuses after parsing them, each with the error
+       its ``compile()`` raises, and sources it compiles, shared by the tests of each
+       pass, ``tests/errors.rs`` and the oracle tests
+   * - ``tests/errors.rs``
+     - ``resolve_module`` against every case of the error table
    * - ``benches/throughput.rs``
      - The benchmark of the speed OI-18 settles
    * - ``fuzz/``
@@ -489,7 +493,7 @@ crate accepts a chain that CPython, by its build, may refuse (section 5).
        analysis and inlining, the passes on their thread, the stack of blocks, the
        folding of constants
    * - Checks
-     - ``src/checks/tests/``
+     - ``src/checks/tests.rs``
      - Each error of the code generator, in CPython's order and at its place, and
        sources CPython compiles, which pass
    * - Depth
@@ -498,8 +502,8 @@ crate accepts a chain that CPython, by its build, may refuse (section 5).
        release build, and a deeper one is refused
    * - Error table
      - ``tests/errors.rs``, ``tests/support/error_cases/``
-     - Each of the 449 sources of the research gets CPython's class, message and place,
-       and the sources with several errors get CPython's first
+     - ``resolve_module`` refuses each of 538 sources with CPython's class, message and
+       place, the first of several errors, and accepts 267 sources CPython compiles
    * - Oracle
      - ``tests/oracle.rs``
      - The tables of every committed case and of every file of CPython's ``Lib`` dump
@@ -518,8 +522,7 @@ its blocks with CPython's tables less what the second pass adds: the scope of ea
 symbol, the flags ``DEF_FREE_CLASS`` and ``DEF_COMP_CELL``, and the symbols that carry
 no other flag. A list, set or dict comprehension is compared with the generator
 expression of the same clauses, as CPython's table shows it already inlined. The
-expected dumps and errors are CPython 3.15.2's, written into the tables of
-``src/visit/tests/``:
+expected dumps are CPython 3.15.2's, written into the tables of ``src/visit/tests/``:
 
 .. list-table::
    :header-rows: 1
@@ -531,33 +534,62 @@ expected dumps and errors are CPython 3.15.2's, written into the tables of
      - 44 sources, one or a few constructs each, with the dump CPython's tables give
    * - ``comprehensions.rs``
      - Comprehensions of each kind, each compared with its generator expression
-   * - ``declarations.rs``, ``placement.rs``
-     - The 164 sources of the research's error catalogue whose error is the first
-       pass's, with its message and place
-   * - ``propagation.rs``
-     - 63 sources, each with an error in a different part of a construct, so the walk
-       is seen to reach every part and to stop there
    * - ``depth.rs``
      - A chain CPython compiles passes, and one past ``MAX_DEPTH`` is refused, also as
        the value of a pattern
 
 The second pass is tested with the dumps of both passes, in the oracle's form, against
-CPython's, in ``src/analyze/tests/``: ``scopes.rs`` holds 65 sources, one rule of the
-analysis or a few each, and ``errors.rs`` the 13 sources of the research's catalogue
-whose error is the second pass's, with 7 where the order of names and blocks decides
-which error is first. Each rule was checked by breaking it on purpose: every break
-fails a test.
-
-The third pass is tested against CPython's ``compile()`` in ``src/checks/tests/``:
-``blocks.rs``, ``definitions.rs`` and ``expressions.rs`` hold 197 sources, the 70 of the
-research's catalogue whose error is the code generator's, outside patterns, and 127
-that put an error in each place the walk reaches and order each pair of places it
-walks; ``patterns.rs`` holds 109, the 48 of the catalogue whose error is a pattern's and
-61 for each rule of patterns and each kind of constant a repeated key is named by;
-``accepted.rs`` holds 139 sources CPython compiles, the tables of the first two passes
-among them. The folding of constants is also tested on trees the parser never makes,
-against CPython's rules. Each rule of the walk was checked by breaking it on purpose:
+CPython's: ``src/analyze/tests/scopes.rs`` holds 65 sources, one rule of the analysis or
+a few each. The third pass is tested against CPython's ``compile()``, and the folding of
+constants also on trees the parser never makes, against CPython's rules. Each rule of
+the analysis and of the walk of the third pass was checked by breaking it on purpose:
 every break fails a test.
+
+The errors of the three passes are one table, in ``tests/support/error_cases/``: each
+case is a name, a source, and the class, message and place CPython 3.15.2's
+``compile()`` gives, or none. Sources CPython compiles are cases too. The tests of each
+pass check it against the files of the table that are its own, ``tests/errors.rs``
+checks ``resolve_module`` against every case, and the oracle checks every case against
+CPython, so the table cannot drift from it. A test also checks that no two cases share
+a name or a source. The table holds every source of the research's catalogue that
+``ast.parse`` accepts, 425 of its 449; the parser refuses the other 24.
+
+.. list-table::
+   :header-rows: 1
+   :widths: 30 15 55
+
+   * - File
+     - Pass
+     - What it holds
+   * - ``declarations.rs``, ``placement.rs``
+     - First
+     - The 164 sources of the catalogue whose error is the first pass's
+   * - ``propagation.rs``
+     - First
+     - 63 sources, each with an error in a different part of a construct, so the walk
+       is seen to reach every part and to stop there
+   * - ``analysis.rs``
+     - Second
+     - The 13 sources of the catalogue whose error is the second pass's, and 7 where
+       the order of names and blocks decides which error is first
+   * - ``blocks.rs``, ``definitions.rs``, ``expressions.rs``
+     - Third
+     - 190 sources: the 70 of the catalogue whose error is the code generator's,
+       outside patterns, and 120 that put an error in each place the walk reaches and
+       order each pair of places it walks
+   * - ``patterns.rs``
+     - Third
+     - 101 sources: the 48 of the catalogue whose error is a pattern's, and 53 for each
+       rule of patterns and each kind of constant a repeated key is named by
+   * - ``accepted.rs``
+     - None
+     - 139 sources CPython compiles: unpacking where it is allowed, loops left through
+       ``finally``, generators, 21 open blocks, annotations CPython never compiles,
+       docstrings it encodes, and the sources of the first two passes' tables
+   * - ``boundaries.rs``
+     - None
+     - The 128 other sources of the catalogue CPython compiles, beside ones it refuses,
+       those it compiles with a warning among them
 
 The table oracle dumps one line for each table, its kind, name, line, whether it is
 nested and its parameters, and one for each symbol, its name, scope and flags, sorted

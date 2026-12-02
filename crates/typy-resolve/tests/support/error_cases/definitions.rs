@@ -3,10 +3,10 @@
 //! defaults, type parameters, annotations, bodies, class bases and keywords, and the
 //! annotations of a module or a class, deferred after its body.
 
-use super::{Case, differences};
+use super::Case;
 
 /// Each source with the error CPython's `compile()` raises for it.
-const CASES: [Case; 32] = [
+pub(crate) const CASES: [Case; 32] = [
     (
         "non-default-type-param",
         "def f[T = int, U]():\n    pass\n",
@@ -232,15 +232,3 @@ const CASES: [Case; 32] = [
         Some([1, 12, 1, 15]),
     ),
 ];
-
-#[test]
-fn each_source_is_refused_as_cpython_s_code_generator_refuses_it() {
-    let found = differences(&CASES);
-    assert!(
-        found.is_empty(),
-        "{} of {} differ:\n{}",
-        found.len(),
-        CASES.len(),
-        found.join("\n")
-    );
-}

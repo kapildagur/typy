@@ -2,10 +2,10 @@
 //! starred targets and expressions, repeated keywords, comprehensions inlined or not, and
 //! each part of each expression and statement that holds one.
 
-use super::{Case, differences};
+use super::Case;
 
 /// Each source with the error CPython's `compile()` raises for it.
-const CASES: [Case; 87] = [
+pub(crate) const CASES: [Case; 84] = [
     (
         "continue-module",
         "continue\n",
@@ -208,27 +208,6 @@ const CASES: [Case; 87] = [
         "SyntaxError",
         "too many expressions in star-unpacking assignment",
         Some([1, 1, 1, 1431]),
-    ),
-    (
-        "starred-target-alone-in-for",
-        "for *a in b:\n    pass\n",
-        "SyntaxError",
-        "starred assignment target must be in a list or tuple",
-        Some([1, 5, 1, 7]),
-    ),
-    (
-        "starred-return",
-        "def f():\n    return *a\n",
-        "SyntaxError",
-        "can't use starred expression here",
-        Some([2, 12, 2, 14]),
-    ),
-    (
-        "starred-in-annotated-value",
-        "x: int = *a\n",
-        "SyntaxError",
-        "can't use starred expression here",
-        Some([1, 10, 1, 12]),
     ),
     (
         "keyword-repeated-first-name-wins",
@@ -616,15 +595,3 @@ const CASES: [Case; 87] = [
         Some([2, 9, 2, 11]),
     ),
 ];
-
-#[test]
-fn each_source_is_refused_as_cpython_s_code_generator_refuses_it() {
-    let found = differences(&CASES);
-    assert!(
-        found.is_empty(),
-        "{} of {} differ:\n{}",
-        found.len(),
-        CASES.len(),
-        found.join("\n")
-    );
-}

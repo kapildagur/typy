@@ -13,8 +13,8 @@ ORACLE := env TYPY_ORACLE_PYTHON=$(PYTHON) TYPY_ORACLE_CORPUS=$(HERE)/$(CPYTHON_
 
 .PHONY: test test-int coverage check clean
 
-test: dev ## Run the unit and property tests and the doc tests
-	@$(EXEC) cargo test -p typy-resolve --locked --lib
+test: dev ## Run the unit and property tests, the error table and the doc tests
+	@$(EXEC) cargo test -p typy-resolve --locked --lib --test errors
 	@$(EXEC) cargo test -p typy-resolve --locked --doc
 
 test-int: dev ## Run the oracle tests against CPython 3.15, and the depth test, in a release build

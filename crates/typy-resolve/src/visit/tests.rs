@@ -7,7 +7,9 @@ use typy_parser::ast::ExprContext;
 
 use super::{FutureFeatures, Visitor};
 use crate::table::{Flags, TableKind};
-use crate::tests::place::place;
+use crate::tests::error_cases::{
+    assert_refused_as_cpython_refuses, declarations, placement, propagation,
+};
 
 const AT: Span = Span::new(3, 5);
 
@@ -357,10 +359,7 @@ fn a_parameter_or_type_parameter_of_a_name_seen_otherwise_joins_its_flags() {
 }
 
 mod comprehensions;
-mod declarations;
 mod depth;
-mod placement;
-mod propagation;
 mod walk;
 
 /// Returns the dump of the blocks the first pass records for `text`, as the oracle dumps
@@ -430,15 +429,6 @@ fn quoted(name: &str) -> String {
     format!("'{escaped}'")
 }
 
-/// Returns the message of the error the first pass raises for `text`, and its place as
-/// CPython gives an error after parsing: line, offset, end line and end offset, the
-/// offsets counted in bytes from 1.
-fn first_pass_error(text: &str) -> (String, [i64; 4]) {
-    let error = first_pass(text).expect_err("a refusal");
-    let span = error.place().expect("the first pass places each error");
-    (error.message().to_owned(), place(text, span))
-}
-
 #[test]
 fn a_name_expression_gives_its_identifier_and_another_expression_none() {
     use std::sync::Arc;
@@ -455,4 +445,19 @@ fn a_name_expression_gives_its_identifier_and_another_expression_none() {
     }));
     assert_eq!(super::name_of(&name), "x");
     assert_eq!(super::name_of(&constant), "");
+}
+
+#[test]
+fn each_name_or_declaration_is_refused_as_cpython_s_first_pass_refuses_it() {
+    assert_refused_as_cpython_refuses(&declarations::CASES, first_pass);
+}
+
+#[test]
+fn each_misplaced_expression_or_statement_is_refused_as_cpython_s_first_pass_refuses_it() {
+    assert_refused_as_cpython_refuses(&placement::CASES, first_pass);
+}
+
+#[test]
+fn an_error_in_any_part_of_a_construct_stops_the_walk_where_cpython_s_stops() {
+    assert_refused_as_cpython_refuses(&propagation::CASES, first_pass);
 }

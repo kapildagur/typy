@@ -1,19 +1,16 @@
-//! The third pass against CPython 3.15's `compile()`: each error of the code generator
-//! outside patterns, in the order and at the place CPython gives it, and sources CPython
-//! compiles, which the checks pass. The tables are CPython's, written into `tests/`.
-
-mod accepted;
-mod blocks;
-mod definitions;
-mod expressions;
-mod patterns;
+//! The third pass against CPython 3.15's `compile()`: each error of the code generator, in
+//! the order and at the place CPython gives it, and sources CPython compiles, which the
+//! checks pass. The tables are CPython's, in `tests/support/error_cases/`.
 
 use typy_lexer::Source;
-use typy_parser::{ErrorClass, ParseOptions, SyntaxError, parse_module};
+use typy_parser::{ParseOptions, SyntaxError, parse_module};
 
 use super::check_module;
 use crate::analyze::analyze;
-use crate::tests::place::place;
+use crate::tests::error_cases::{
+    ACCEPTED, assert_accepted, assert_refused_as_cpython_refuses, blocks, definitions, expressions,
+    patterns,
+};
 use crate::visit::visit_module;
 
 /// Returns the first error the three passes raise for `text`, if any.
@@ -29,46 +26,31 @@ fn checked(text: &str) -> Result<(), SyntaxError> {
     check_module(&module, &blocks, text, future_annotations)
 }
 
-/// The class, message and place of an error as CPython reports it: a place is a line, an
-/// offset, an end line and an end offset; a `SyntaxError` without one is at line -1 and
-/// offset 0, and an error of another class without one has none.
-type Outcome = (String, String, Option<[i64; 4]>);
-
-/// Returns the error the passes raise for `text`, as CPython reports it.
-fn refusal(text: &str) -> Outcome {
-    let error = checked(text).expect_err("a refusal");
-    let at = match (error.place(), error.class()) {
-        (Some(span), _) => Some(place(text, span)),
-        (None, ErrorClass::SyntaxError) => Some([-1, 0, -1, 0]),
-        (None, _) => None,
-    };
-    (
-        error.class().name().to_owned(),
-        error.message().to_owned(),
-        at,
-    )
+#[test]
+fn each_misplaced_block_statement_is_refused_as_cpython_s_code_generator_refuses_it() {
+    assert_refused_as_cpython_refuses(&blocks::CASES, checked);
 }
 
-/// A source with the error CPython's `compile()` raises for it: its name, the source, the
-/// error's class and message, and its place, offsets in bytes, or none.
-type Case = (
-    &'static str,
-    &'static str,
-    &'static str,
-    &'static str,
-    Option<[i64; 4]>,
-);
+#[test]
+fn each_definition_is_refused_as_cpython_s_code_generator_refuses_it() {
+    assert_refused_as_cpython_refuses(&definitions::CASES, checked);
+}
 
-/// Returns a line for each case whose error differs from CPython's.
-fn differences(cases: &[Case]) -> Vec<String> {
-    cases
-        .iter()
-        .filter_map(|&(name, source, class, message, at)| {
-            let expected = (class.to_owned(), message.to_owned(), at);
-            let actual = refusal(source);
-            (actual != expected).then(|| format!("{name}: CPython {expected:?}, checks {actual:?}"))
-        })
-        .collect()
+#[test]
+fn each_expression_or_statement_is_refused_as_cpython_s_code_generator_refuses_it() {
+    assert_refused_as_cpython_refuses(&expressions::CASES, checked);
+}
+
+#[test]
+fn each_pattern_is_refused_as_cpython_s_code_generator_refuses_it() {
+    assert_refused_as_cpython_refuses(&patterns::CASES, checked);
+}
+
+#[test]
+fn each_source_cpython_compiles_passes_the_checks() {
+    for cases in ACCEPTED {
+        assert_accepted(cases, checked);
+    }
 }
 
 #[test]

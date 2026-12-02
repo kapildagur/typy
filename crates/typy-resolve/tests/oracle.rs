@@ -1,4 +1,4 @@
-//! Compares the resolver with CPython 3.15 (RES-01, RES-02, RES-03).
+//! Compares the resolver with CPython 3.15 (RES-01 to RES-06).
 //!
 //! These tests run CPython: `TYPY_ORACLE_PYTHON` names it, `python3.15` by default, as the
 //! development container provides, and `TYPY_ORACLE_CORPUS` names the directory of
@@ -14,6 +14,12 @@ use typy_resolve::{Flags, Scope, SymbolTable, Table, TableKind, mangle, resolve_
 
 #[path = "support/dump.rs"]
 mod dump;
+#[path = "support/error_cases.rs"]
+#[expect(
+    dead_code,
+    reason = "the oracle checks the table and runs none of its assertions"
+)]
+mod error_cases;
 #[path = "support/place.rs"]
 mod place;
 
@@ -296,17 +302,20 @@ fn resolved(text: &str) -> Result<SymbolTable, typy_parser::SyntaxError> {
     resolve_module(&module, &source)
 }
 
+/// Returns a report as the oracles write an error: its class, message, line, offset, end
+/// line and end offset, the place four nulls when there is none.
+fn report_json((class, message, at): &error_cases::Report) -> serde_json::Value {
+    let place = at.map_or([None; 4], |place| place.map(Some));
+    serde_json::json!([class, message, place[0], place[1], place[2], place[3]])
+}
+
 /// Returns what the resolver gives for `text` in the form of the table oracle's record:
 /// the hash of the dump of its tables, or its error with its class, message and place.
 fn resolver_record(text: &str) -> serde_json::Value {
     match resolved(text) {
         Ok(tables) => serde_json::json!({ "hash": fnv1a(&dump::dump(&tables, text)) }),
         Err(error) => {
-            let span = error.place().expect("the passes place these errors");
-            let [line, offset, end_line, end_offset] = place::place(text, span);
-            serde_json::json!({
-                "error": [error.class().name(), error.message(), line, offset, end_line, end_offset]
-            })
+            serde_json::json!({ "error": report_json(&error_cases::report(text, &error)) })
         }
     }
 }
@@ -389,5 +398,32 @@ fn tables_are_cpython_s_for_the_cases_and_every_file_of_lib() {
         "{} sources differ:\n{}",
         found.len(),
         found.join("\n")
+    );
+}
+
+#[test]
+fn the_error_table_is_what_cpython_s_compiler_reports() {
+    let errors = error_cases::ERRORS.iter().copied().flatten();
+    let accepted = error_cases::ACCEPTED.iter().copied().flatten();
+    let mut cases: Vec<(&str, &str, serde_json::Value)> = errors
+        .map(|case| (case.0, case.1, report_json(&error_cases::expected(case))))
+        .collect();
+    cases.extend(accepted.map(|&(name, source)| (name, source, serde_json::Value::Null)));
+    let sources: Vec<&str> = cases.iter().map(|&(_, source, _)| source).collect();
+    let answers = ask_cpython("cpython_compile.py", &serde_json::json!(sources));
+    let answers = answers.as_array().expect("a JSON list");
+    assert_eq!(answers.len(), cases.len());
+    let mismatches: Vec<String> = cases
+        .iter()
+        .zip(answers)
+        .filter(|((_, _, table), cpython)| table != *cpython)
+        .map(|((name, _, table), cpython)| format!("{name}: table {table}, CPython {cpython}"))
+        .collect();
+    assert!(
+        mismatches.is_empty(),
+        "{} of {} cases differ from CPython:\n{}",
+        mismatches.len(),
+        cases.len(),
+        mismatches.join("\n")
     );
 }

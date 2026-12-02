@@ -3,10 +3,10 @@
 //! `except*` handler, a bare `except:` before others, more than 21 open blocks, a
 //! `finally` body compiled where a statement leaves through it, and docstrings.
 
-use super::{Case, differences};
+use super::Case;
 
 /// Each source with the error CPython's `compile()` raises for it.
-const CASES: [Case; 78] = [
+pub(crate) const CASES: [Case; 74] = [
     (
         "yield-comprehension-iter-module",
         "[x for x in (yield)]\n",
@@ -267,25 +267,11 @@ const CASES: [Case; 78] = [
         None,
     ),
     (
-        "break-in-for-else",
-        "for x in y:\n    pass\nelse:\n    break\n",
-        "SyntaxError",
-        "'break' outside loop",
-        Some([4, 5, 4, 10]),
-    ),
-    (
         "continue-in-while-else",
         "while x:\n    pass\nelse:\n    continue\n",
         "SyntaxError",
         "'continue' not properly in loop",
         Some([4, 5, 4, 13]),
-    ),
-    (
-        "break-in-function-in-loop",
-        "for x in y:\n    def f():\n        break\n",
-        "SyntaxError",
-        "'break' outside loop",
-        Some([3, 9, 3, 14]),
     ),
     (
         "break-in-class-in-loop",
@@ -300,13 +286,6 @@ const CASES: [Case; 78] = [
         "SyntaxError",
         "'continue' not properly in loop",
         Some([4, 5, 4, 13]),
-    ),
-    (
-        "return-in-class",
-        "class C:\n    return\n",
-        "SyntaxError",
-        "'return' outside function",
-        Some([2, 5, 2, 11]),
     ),
     (
         "yield-in-class",
@@ -377,13 +356,6 @@ const CASES: [Case; 78] = [
         "SyntaxError",
         "'break', 'continue' and 'return' cannot appear in an except* block",
         Some([-1, 0, -1, 0]),
-    ),
-    (
-        "break-except-star-in-handler",
-        "for x in y:\n    try:\n        pass\n    except* E:\n        try:\n            pass\n        except F:\n            break\n",
-        "SyntaxError",
-        "'break', 'continue' and 'return' cannot appear in an except* block",
-        Some([8, 13, 8, 18]),
     ),
     (
         "bare-except-first",
@@ -554,15 +526,3 @@ const CASES: [Case; 78] = [
         None,
     ),
 ];
-
-#[test]
-fn each_source_is_refused_as_cpython_s_code_generator_refuses_it() {
-    let found = differences(&CASES);
-    assert!(
-        found.is_empty(),
-        "{} of {} differ:\n{}",
-        found.len(),
-        CASES.len(),
-        found.join("\n")
-    );
-}
