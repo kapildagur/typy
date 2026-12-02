@@ -7,7 +7,7 @@ Detailed design of the resolver
    * - Document
      - Detailed design of the resolver
    * - Version
-     - 0.14
+     - 0.15
    * - Status
      - Draft
    * - Owner
@@ -19,7 +19,7 @@ Detailed design of the resolver
 --------------------
 
 This document describes how the crate ``typy-resolve`` meets the requirements of names
-and scopes, RES-01 to RES-06, and the fuzzing of NFR-39, in release 0.4, under
+and scopes, RES-01 to RES-06, with NFR-39 and NFR-40, in release 0.4, under
 :doc:`ADR-0030 <../decisions/0030-port-cpythons-symbol-table-into-the-resolve-crate>`,
 :doc:`ADR-0031
 <../decisions/0031-check-the-code-generators-errors-in-the-resolve-crate>`,
@@ -91,7 +91,7 @@ with modules and packages in 0.7 (MOD-01 onward); this crate reads one module.
    * - ``tests/errors.rs``
      - ``resolve_module`` against every case of the error table
    * - ``benches/throughput.rs``
-     - The benchmark of the speed OI-18 settles
+     - The benchmark of NFR-40's speed
    * - ``fuzz/``
      - The fuzz target, a workspace of its own (NFR-39)
 
@@ -517,7 +517,8 @@ crate accepts a chain that CPython, by its build, may refuse (section 5).
        same tables or error each time, and every table and error lies inside the source
    * - Benchmark
      - ``benches/throughput.rs``
-     - The speed OI-18 sets
+     - ``resolve_module`` reads CPython's ``Lib`` at 20 MiB a second or faster in a
+       release build, parsing not included; it first measured 26
 
 The first pass has no result of its own in the API, so its tests compare a dump of
 its blocks with CPython's tables less what the second pass adds: the scope of each
@@ -640,6 +641,8 @@ CPython refuses 6 of the files and 695 of the snippets, 10 with the
        snippets
    * - NFR-39
      - The fuzz target, run by ``make fuzz`` and the nightly gate
+   * - NFR-40
+     - The benchmark, run by ``make bench``
 
 11. Risks
 ---------

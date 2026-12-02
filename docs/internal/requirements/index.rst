@@ -7,7 +7,7 @@ Software requirements specification
    * - Document
      - Software requirements specification
    * - Version
-     - 0.15
+     - 0.16
    * - Status
      - Draft
    * - Owner
@@ -412,6 +412,11 @@ Linux x86_64 and a warm file cache, unless a row says otherwise.
      - ``make fuzz``, in the nightly gate for 300 seconds
      - S
      - 0.4
+   * - NFR-40
+     - Built in release mode, the resolver shall resolve at least 20 MiB of source a second, parsing not included, from the ``Lib`` directory of CPython 3.15.2's sources, each file a module of its own, on the development machine of NFR-01.
+     - ``make bench``
+     - S
+     - 0.4
 
 
 6. Out of scope
@@ -444,8 +449,6 @@ Linux x86_64 and a warm file cache, unless a row says otherwise.
 
    * - ID
      - Open issue
-   * - OI-18
-     - What throughput does the resolver hold, in MiB of source a second, as NFR-35 sets the parser's? It is settled once the crate's benchmark first measures it, as OI-17 was.
    * - OI-12
      - Which host serves https://typy-lang.org, https://docs.typy-lang.org and https://packages.typy-lang.org, given that GitHub Pages gives one custom domain to a repository, and how are the apt and dnf repositories signed when the project keeps no long-lived key (NFR-30)? It is settled before 1.0, as nothing is published earlier.
 
@@ -504,6 +507,9 @@ Linux x86_64 and a warm file cache, unless a row says otherwise.
    * - OI-17
      - What throughput does the parser hold, in MiB of source a second, as NFR-01 sets the lexer's?
      - 4 MiB a second on CPython's ``Lib``, lexing included, below the 5.2 MiB its build in release mode first measured (NFR-35).
+   * - OI-18
+     - What throughput does the resolver hold, in MiB of source a second, as NFR-35 sets the parser's?
+     - 20 MiB a second on CPython's ``Lib``, parsing not included, below the 26 MiB its build in release mode first measured (NFR-40).
 
 8. Release plan
 ---------------
@@ -536,8 +542,8 @@ benchmark suite, built for release, against the same programs written in C.
      - SYN-01 to SYN-04, SYN-06, STR-04, NFR-35 to NFR-38
    * - 0.4
      - Names and scopes: the symbol table of ``symtable``, and the errors CPython's compiler finds once a module parses.
-     - None.
-     - RES-01 to RES-06, NFR-39
+     - The resolver reads 20 MiB a second (NFR-40).
+     - RES-01 to RES-06, NFR-39 to NFR-40
    * - 0.5
      - The first programs: functions, ``int``, ``float``, ``bool``, ``str`` and ``None``, ``if``, ``while``, ``for`` over ``range``, the operators; ``typy build``, ``run`` and ``check``; the runtime; Linux x86_64.
      - None; the benchmark suite is measured.

@@ -14,7 +14,7 @@ ORACLE := env TYPY_ORACLE_PYTHON=$(PYTHON) TYPY_ORACLE_CORPUS=$(HERE)/$(CPYTHON_
 # How long `make fuzz` runs the fuzz target, in seconds; the nightly gate runs it for 300.
 FUZZ_SECONDS ?= 60
 
-.PHONY: test test-int coverage fuzz check clean
+.PHONY: test test-int bench coverage fuzz check clean
 
 test: dev ## Run the unit and property tests, the error table and the doc tests
 	@$(EXEC) cargo test -p typy-resolve --locked --lib --test errors
@@ -23,6 +23,10 @@ test: dev ## Run the unit and property tests, the error table and the doc tests
 test-int: dev ## Run the oracle tests against CPython 3.15, and the depth test, in a release build
 	@$(MAKE) -C ../typy-lexer cpython-sources
 	@$(EXEC) $(ORACLE) cargo test -p typy-resolve --locked --release --test oracle --test depth
+
+bench: dev ## Measure the resolver's throughput in release mode on CPython's Lib against the budget of NFR-40
+	@$(MAKE) -C ../typy-lexer cpython-sources
+	@$(EXEC) env TYPY_BENCH_CORPUS=$(HERE)/$(CPYTHON_SOURCES)/Lib cargo bench -p typy-resolve --locked --bench throughput
 
 coverage: dev ## Measure coverage of every test; fail under COVERAGE_FLOOR percent of lines, functions, regions or branches
 	@$(MAKE) -C ../typy-lexer cpython-sources
