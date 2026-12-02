@@ -139,6 +139,7 @@ impl Analyzer<'_> {
             let mut child_free = self.analyze_block(child, inner.clone(), child_class)?;
             if inline {
                 self.inline_comprehension(id, child, scopes, &mut child_free, &mut inlined_cells);
+                self.blocks[child].inlined = true;
                 // The comprehension's table leaves the tree, and its children take its place.
                 kept.extend(self.blocks[child].children.iter().copied());
             } else {

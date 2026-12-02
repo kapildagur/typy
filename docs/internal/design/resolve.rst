@@ -7,7 +7,7 @@ Detailed design of the resolver
    * - Document
      - Detailed design of the resolver
    * - Version
-     - 0.9
+     - 0.10
    * - Status
      - Draft
    * - Owner
@@ -58,8 +58,14 @@ with modules and packages in 0.7 (MOD-01 onward); this crate reads one module.
        ``inline_comprehension``, and ``cells`` for ``analyze_cells``,
        ``drop_class_free`` and ``update_symbols``
    * - ``src/checks.rs``, ``src/checks/``
-     - The third pass, the checks of the code generator: the stack of open blocks,
-       statements, expressions, patterns, and the folding of constants patterns need
+     - The third pass, the checks of the code generator: the code units in
+       ``checks.rs``, the stack of open blocks and its unwinding in ``frames``, then
+       ``statements``, ``handlers`` for ``try`` and ``with``, ``definitions``,
+       ``expressions``, ``comprehensions`` and ``docstrings``
+   * - ``src/tree.rs``
+     - The views of the tree the passes read alike: ``Function`` for a ``def`` and an
+       ``async def``, and ``Comprehended`` for the four kinds of comprehension, each
+       with the ``NodeKey`` of its node
    * - ``src/resolve.rs``
      - ``resolve_module``: the three passes and the error they give, on a thread of
        their own
@@ -94,12 +100,15 @@ lists its layers, which ``make layout-check`` enforces:
      - May use
    * - ``table``, ``mangle``
      - No other module of the crate
+   * - ``tree``
+     - ``table``: each view carries the ``NodeKey`` of its node
    * - ``visit``
-     - ``table`` and ``mangle``: the first pass records facts in the tables
+     - ``table``, ``mangle`` and ``tree``: the first pass records facts in the tables
    * - ``analyze``
      - ``table``: the second pass reads and completes them
    * - ``checks``
-     - ``table``: the third pass reads the scopes, as the code generator does
+     - ``table`` and ``tree``: the third pass reads the facts of the blocks, as the code
+       generator reads the symbol table
    * - ``resolve``
      - Every other module: it runs the passes in order
 
@@ -115,9 +124,10 @@ lists its layers, which ``make layout-check`` enforces:
    * - ``mangle(class_name, name)``
      - A private name as CPython reads it inside a class (RES-03), for the names the
        table holds and for the attributes the passes after it compile
-   * - ``resolve_module(module)``
-     - The ``SymbolTable`` of a ``ModModule``, or the first ``SyntaxError`` CPython's
-       compiler raises for it after parsing
+   * - ``resolve_module(module, source)``
+     - The ``SymbolTable`` of a ``ModModule`` parsed from ``source``, or the first
+       ``SyntaxError`` CPython's compiler raises for it after parsing; the source
+       places a few errors as CPython does, by their lines
    * - ``SymbolTable``
      - The tables of a module: ``module()`` gives the module's table, named ``top``,
        and ``tables()`` every table, each before the tables inside it
@@ -280,9 +290,9 @@ near the limit: the lexer allows 100 levels of indentation and 200 nested bracke
 and the parser 6,000 levels of other nesting. Only a left-recursive chain, such as
 ``a + a + ...`` or ``a.b.c``, grows deeper. The walk recurses once for each level, so
 ``resolve_module`` runs the passes on a thread of their own, as ``parse_module`` runs
-the parser. At ``MAX_DEPTH`` the walk takes between 4 and 8 MiB of stack in a release
-build, and between 384 and 448 MiB in a debug build, whose frames are larger; the
-thread's stack is 64 MiB in a release build and 1 GiB in a debug build. The stack is
+the parser. At ``MAX_DEPTH`` the deepest of the three passes takes between 8 and 16 MiB
+of stack in a release build, and at most 448 MiB in a debug build, whose frames are
+larger; the thread's stack is 64 MiB in a release build and 1 GiB in a debug build. The stack is
 address space, and only the pages a walk touches take memory. When the thread cannot
 be started, the passes run on the caller's thread.
 
@@ -326,7 +336,8 @@ into its parent, unless the parent can see a class: its table leaves the tree, i
 children take its place, and its names join the parent's, its iteration variables as
 ``DEF_LOCAL|DEF_COMP_ITER``, its cells as ``Cell`` with ``DEF_COMP_CELL``. Inlining one
 child before analysing the next is what CPython does, and a later child's scopes depend
-on it. A function-like block then turns each of its locals that a child reads into a
+on it; the comprehension's block records that it was inlined, as the checks read it. A
+function-like block then turns each of its locals that a child reads into a
 ``Cell``. A class drops ``__class__``, ``__classdict__`` and
 ``__conditional_annotations__`` from what it passes up; one of them free in a
 comprehension inlined into a class is a global of the class. A block that only passes
@@ -388,6 +399,37 @@ It raises, at CPython's default optimisation level:
 A mapping pattern's keys are compared after CPython's folding, so ``-0`` and ``0``,
 ``1`` and ``1.0``, and ``'ab'`` and ``'a' 'b'`` are the same key, by Python's equality.
 
+The walk keeps the code units CPython compiles: the module, a class body, a function,
+a lambda, a comprehension the second pass did not inline, and each annotation scope,
+type parameter scope and ``type`` value. An inlined comprehension is compiled in the
+unit around it, after its first iterable; any other, in a unit of its own and before
+its first iterable, which the unit around evaluates. The first pass binds the block of
+each ``def``, ``lambda`` and comprehension to its node, by its ``NodeKey``, as CPython
+finds an entry of its table by its node, so the walk reads whether a unit is a
+generator or a coroutine, and whether a comprehension was inlined.
+
+Each unit has its own stack of blocks, ``Frame``, with CPython's kinds and its limit of
+21. A generator or a coroutine opens one for its body, an asynchronous ``for`` clause
+of a comprehension one for itself, so their limits come sooner. ``return``, ``break``
+and ``continue`` unwind the stack as ``codegen_unwind_fblock_stack`` does: from the
+innermost block out, refusing at an ``except*`` handler, and walking a ``finally`` body
+they leave through. A ``finally`` body is walked twice besides: after the ``try`` body,
+and inside its own block, for an exception; with 20 blocks open, the second walk is the
+one that opens a 22nd.
+
+An error is placed at its node, with three rules of CPython's:
+
+- A ``return`` whose value is a constant on its own line is placed at the value.
+- Unwinding through a ``with`` or a ``finally`` clears the place, so an ``except*``
+  handler reached after one refuses with no place (ADR-0034).
+- A docstring is encoded after its tabs are expanded, so the positions in its message
+  count the spaces of each tab, and a run of surrogates is one error.
+
+Three checks of ``codegen.c`` are not ported, as no source reaches them: a lazy import
+outside the module and a lazy ``import *``, which the first pass refuses first; and
+8,388,607 targets after a star, which take 16,777,218 bytes at least, more than a
+``Source`` holds.
+
 9. Errors
 ---------
 
@@ -422,6 +464,10 @@ crate accepts a chain that CPython, by its build, may refuse (section 5).
      - Mangling, each rule and error of the first pass, each rule and error of the
        analysis and inlining, the passes on their thread, the stack of blocks, the
        folding of constants
+   * - Checks
+     - ``src/checks/tests/``
+     - Each error of the code generator but those of patterns, in CPython's order and
+       at its place, and sources CPython compiles, which pass
    * - Depth
      - ``tests/depth.rs``
      - An expression ``MAX_DEPTH`` levels deep resolves on the resolver's thread in a
@@ -477,6 +523,14 @@ analysis or a few each, and ``errors.rs`` the 13 sources of the research's catal
 whose error is the second pass's, with 7 where the order of names and blocks decides
 which error is first. Each rule was checked by breaking it on purpose: every break
 fails a test.
+
+The third pass is tested against CPython's ``compile()`` in ``src/checks/tests/``:
+``blocks.rs``, ``definitions.rs`` and ``expressions.rs`` hold 197 sources, the 70 of the
+research's catalogue whose error is the code generator's, outside patterns, and 127
+that put an error in each place the walk reaches and order each pair of places it
+walks; ``accepted.rs`` holds 132 sources CPython compiles, the tables of the first two
+passes among them. Each rule of the walk was checked by breaking it on purpose: every
+break fails a test.
 
 The table oracle dumps one line for each table, its kind, name, line, whether it is
 nested and its parameters, and one for each symbol, its name, scope and flags, sorted

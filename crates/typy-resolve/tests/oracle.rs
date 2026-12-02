@@ -293,7 +293,7 @@ fn fnv1a(text: &str) -> String {
 fn resolved(text: &str) -> Result<SymbolTable, typy_parser::SyntaxError> {
     let source = Source::new(text).expect("a source the oracle did not skip");
     let module = parse_module(&source, ParseOptions::default())?.into_module();
-    resolve_module(&module)
+    resolve_module(&module, &source)
 }
 
 /// Returns what the resolver gives for `text` in the form of the table oracle's record:

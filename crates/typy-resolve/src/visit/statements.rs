@@ -5,9 +5,9 @@ use typy_lexer::Span;
 use typy_parser::SyntaxError;
 use typy_parser::ast;
 
-use super::definitions::Function;
 use super::{Visitor, syntax_error};
 use crate::table::{Flags, TableKind};
+use crate::tree::Function;
 
 /// Whether a declaration is `global` or `nonlocal`, and the messages CPython refuses it
 /// with after the name's parameter, use, annotation or assignment.

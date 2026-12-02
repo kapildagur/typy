@@ -16,7 +16,7 @@ fn resolve_chain(terms: usize) -> Result<(), ErrorClass> {
     let module = parse_module(&source, ParseOptions::default())
         .expect("a module the parser accepts")
         .into_module();
-    resolve_module(&module)
+    resolve_module(&module, &source)
         .map(drop)
         .map_err(|error| error.class())
 }

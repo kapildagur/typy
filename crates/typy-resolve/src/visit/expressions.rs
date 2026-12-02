@@ -5,9 +5,9 @@ use typy_lexer::Span;
 use typy_parser::SyntaxError;
 use typy_parser::ast::{self, ExprContext};
 
-use super::comprehensions::Comprehended;
 use super::{Visitor, check_name, name_of, syntax_error};
-use crate::table::{Comprehension, Flags, TableKind};
+use crate::table::{Comprehension, Flags, NodeKey, TableKind};
+use crate::tree::Comprehended;
 
 /// Refuses the keyword `__debug__=` of a call or a class definition.
 pub(crate) fn check_keywords(keywords: &[ast::Keyword]) -> Result<(), SyntaxError> {
@@ -64,7 +64,8 @@ impl Visitor {
             ast::Expr::Lambda(lambda) => {
                 self.visit_exprs(&lambda.args.defaults)?;
                 self.visit_optional_exprs(&lambda.args.kw_defaults)?;
-                self.enter_block("<lambda>", TableKind::Function, span.start());
+                let block = self.enter_block("<lambda>", TableKind::Function, span.start());
+                self.blocks.bind(NodeKey::of(lambda.as_ref()), block);
                 self.visit_arguments(&lambda.args)?;
                 self.visit_expr(&lambda.body)?;
                 self.exit_block();

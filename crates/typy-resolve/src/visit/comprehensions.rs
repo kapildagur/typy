@@ -3,79 +3,10 @@
 
 use typy_lexer::Span;
 use typy_parser::SyntaxError;
-use typy_parser::ast;
 
 use super::{Visitor, syntax_error};
 use crate::table::{BlockId, Comprehension, Flags, TableKind};
-
-/// The parts of a comprehension or a generator expression the first pass walks.
-pub(crate) struct Comprehended<'tree> {
-    kind: Comprehension,
-    generators: &'tree [ast::Comprehension],
-    element: &'tree ast::Expr,
-    value: Option<&'tree ast::Expr>,
-    span: Span,
-}
-
-impl<'tree> Comprehended<'tree> {
-    pub(crate) fn generator(expression: &'tree ast::ExprGeneratorExp, span: Span) -> Self {
-        Self::of(
-            Comprehension::Generator,
-            &expression.generators,
-            &expression.elt,
-            None,
-            span,
-        )
-    }
-
-    pub(crate) fn list(expression: &'tree ast::ExprListComp, span: Span) -> Self {
-        Self::of(
-            Comprehension::List,
-            &expression.generators,
-            &expression.elt,
-            None,
-            span,
-        )
-    }
-
-    pub(crate) fn set(expression: &'tree ast::ExprSetComp, span: Span) -> Self {
-        Self::of(
-            Comprehension::Set,
-            &expression.generators,
-            &expression.elt,
-            None,
-            span,
-        )
-    }
-
-    /// A dict comprehension: its key is the element, walked after its value.
-    pub(crate) fn dict(expression: &'tree ast::ExprDictComp, span: Span) -> Self {
-        let value = expression.value.as_deref();
-        Self::of(
-            Comprehension::Dict,
-            &expression.generators,
-            &expression.key,
-            value,
-            span,
-        )
-    }
-
-    const fn of(
-        kind: Comprehension,
-        generators: &'tree [ast::Comprehension],
-        element: &'tree ast::Expr,
-        value: Option<&'tree ast::Expr>,
-        span: Span,
-    ) -> Self {
-        Self {
-            kind,
-            generators,
-            element,
-            value,
-            span,
-        }
-    }
-}
+use crate::tree::Comprehended;
 
 impl Visitor {
     /// Binds the target `name` of a walrus in a comprehension in the nearest block around
@@ -148,7 +79,8 @@ impl Visitor {
             Comprehension::Dict => "<dictcomp>",
             Comprehension::Generator => "<genexpr>",
         };
-        self.enter_block(name, TableKind::Function, comprehended.span.start());
+        let block = self.enter_block(name, TableKind::Function, comprehended.span.start());
+        self.blocks.bind(comprehended.key, block);
         let block = self.here();
         block.comprehension = Some(comprehended.kind);
         block.coroutine |= first.is_async != 0;

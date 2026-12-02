@@ -20,9 +20,11 @@
 //! and is marked deprecated with its replacement.
 
 mod analyze;
+mod checks;
 mod mangle;
 mod resolve;
 mod table;
+mod tree;
 mod visit;
 
 #[cfg(test)]

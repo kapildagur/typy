@@ -119,6 +119,12 @@ impl Visitor {
         self.module
     }
 
+    /// Returns whether the module opens with `from __future__ import annotations`, under
+    /// which CPython compiles no annotation.
+    pub(crate) const fn future_annotations(&self) -> bool {
+        self.future.annotations
+    }
+
     /// Returns the blocks the walk made and the module's among them, for the second pass.
     pub(crate) fn into_blocks(self) -> (Blocks, BlockId) {
         (self.blocks, self.module)

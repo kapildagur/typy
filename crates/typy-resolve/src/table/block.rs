@@ -20,6 +20,19 @@ pub(crate) enum Comprehension {
     Generator,
 }
 
+/// The identity of a node of the tree, its address, by which a pass after the first finds
+/// the block the first made for it, as CPython's `_PySymtable_Lookup` finds an entry by
+/// its node. The tree outlives the passes, so no address is reused while they run.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+pub(crate) struct NodeKey(usize);
+
+impl NodeKey {
+    /// Returns the identity of `node`.
+    pub(crate) fn of<T>(node: &T) -> Self {
+        Self(std::ptr::from_ref(node).addr())
+    }
+}
+
 /// The place of a block among the blocks of a module.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub(crate) struct BlockId(usize);
@@ -88,6 +101,9 @@ pub(crate) struct Block {
     pub(crate) scope_info: Option<&'static str>,
     /// The scope of each name, once the second pass has decided it.
     pub(crate) scopes: HashMap<String, Scope>,
+    /// Whether the second pass inlined the comprehension into the block around it,
+    /// CPython's `ste_comp_inlined`.
+    pub(crate) inlined: bool,
 }
 
 impl Block {
@@ -117,6 +133,7 @@ impl Block {
             annotation_scope: None,
             scope_info: None,
             scopes: HashMap::new(),
+            inlined: false,
         }
     }
 
@@ -152,15 +169,30 @@ impl Block {
     }
 }
 
-/// The blocks of a module, each reached by its `BlockId`.
+/// The blocks of a module, each reached by its `BlockId`, and the block of each function,
+/// lambda and comprehension, reached by its node.
 #[derive(Debug, Clone, Default)]
-pub(crate) struct Blocks(Vec<Block>);
+pub(crate) struct Blocks {
+    blocks: Vec<Block>,
+    nodes: HashMap<NodeKey, BlockId>,
+}
 
 impl Blocks {
     /// Adds a block and returns its place.
     pub(crate) fn push(&mut self, block: Block) -> BlockId {
-        self.0.push(block);
-        BlockId(self.0.len() - 1)
+        self.blocks.push(block);
+        BlockId(self.blocks.len() - 1)
+    }
+
+    /// Records that the block `id` is the block of the node `key`.
+    pub(crate) fn bind(&mut self, key: NodeKey, id: BlockId) {
+        self.nodes.insert(key, id);
+    }
+
+    /// Returns the block of the node `key`, which the first pass bound: a function, a
+    /// lambda or a comprehension.
+    pub(crate) fn of_node(&self, key: NodeKey) -> &Block {
+        &self[self.nodes[&key]]
     }
 }
 
@@ -168,12 +200,12 @@ impl Index<BlockId> for Blocks {
     type Output = Block;
 
     fn index(&self, id: BlockId) -> &Block {
-        &self.0[id.0]
+        &self.blocks[id.0]
     }
 }
 
 impl IndexMut<BlockId> for Blocks {
     fn index_mut(&mut self, id: BlockId) -> &mut Block {
-        &mut self.0[id.0]
+        &mut self.blocks[id.0]
     }
 }

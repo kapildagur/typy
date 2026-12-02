@@ -18,11 +18,12 @@ Added
   with CPython's names and bits, and ``Scope`` the five scopes a name resolves to.
 - ``SymbolTable``, ``Table``, ``TableKind`` and ``Symbol`` hold the tables of a
   module: each block's kind, name, parameters, names and inner blocks.
-- ``resolve_module`` gives the symbol table of a parsed module as CPython's
-  ``symtable`` module gives it: each name's flags and scope, the cells and free
-  names of nested functions, and list, set and dict comprehensions inlined into the
-  block around them. A module CPython's symbol table refuses gets its first error,
-  such as ``no binding for nonlocal 'x' found``, with CPython's message and place.
+- ``resolve_module(module, source)`` gives the symbol table of a parsed module as
+  CPython's ``symtable`` module gives it: each name's flags and scope, the cells and
+  free names of nested functions, and list, set and dict comprehensions inlined into
+  the block around them. A module CPython's compiler refuses after parsing gets its
+  first error, with CPython's message and place, such as ``no binding for nonlocal
+  'x' found``, ``'break' outside loop`` or ``keyword argument repeated: k``.
 - ``SyntaxError::new`` is public, so a pass after the parser reports its errors as
   the parser's, with CPython's message, class and place.
 - ``ErrorClass::RecursionError`` is the class of a source nested deeper than the

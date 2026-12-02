@@ -10,48 +10,7 @@ use typy_parser::ast;
 use super::expressions::check_keywords;
 use super::{Visitor, name_of, syntax_error};
 use crate::table::{Flags, TableKind};
-
-/// A `def` or an `async def`, read alike.
-pub(crate) struct Function<'tree> {
-    name: &'tree str,
-    args: &'tree ast::Arguments,
-    body: &'tree [ast::Stmt],
-    decorators: &'tree [ast::Expr],
-    returns: Option<&'tree ast::Expr>,
-    type_params: &'tree [ast::TypeParam],
-    span: Span,
-    is_async: bool,
-}
-
-impl<'tree> From<&'tree ast::StmtFunctionDef> for Function<'tree> {
-    fn from(function: &'tree ast::StmtFunctionDef) -> Self {
-        Self {
-            name: &function.name,
-            args: &function.args,
-            body: &function.body,
-            decorators: &function.decorator_list,
-            returns: function.returns.as_deref(),
-            type_params: &function.type_params,
-            span: function.span,
-            is_async: false,
-        }
-    }
-}
-
-impl<'tree> From<&'tree ast::StmtAsyncFunctionDef> for Function<'tree> {
-    fn from(function: &'tree ast::StmtAsyncFunctionDef) -> Self {
-        Self {
-            name: &function.name,
-            args: &function.args,
-            body: &function.body,
-            decorators: &function.decorator_list,
-            returns: function.returns.as_deref(),
-            type_params: &function.type_params,
-            span: function.span,
-            is_async: true,
-        }
-    }
-}
+use crate::tree::Function;
 
 /// What a type parameter scope is the scope of, which decides its implicit names.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -86,6 +45,7 @@ impl Visitor {
         // CPython makes the function's block before its annotation scope, and enters it
         // after.
         let block = self.new_block(function.name, TableKind::Function, function.span.start());
+        self.blocks.bind(function.key, block);
         self.visit_annotations(function)?;
         self.enter_existing_block(block, true);
         if function.is_async {
