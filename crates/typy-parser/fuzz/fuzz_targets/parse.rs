@@ -39,7 +39,7 @@ fuzz_target!(|data: &[u8]| {
                 }
             }
             Err(error) => {
-                inside(error.span());
+                inside(error.place().expect("the parser places each error"));
                 assert!(!error.message().is_empty(), "an error without a message");
             }
         }

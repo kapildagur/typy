@@ -34,7 +34,8 @@ fn analysed_dump(text: &str) -> String {
 /// CPython gives it.
 fn analysis_error(text: &str) -> (String, [i64; 4]) {
     let error = analysed(text).expect_err("a refusal");
-    (error.message().to_owned(), place(text, error.span()))
+    let span = error.place().expect("the passes place these errors");
+    (error.message().to_owned(), place(text, span))
 }
 
 /// Returns, for each case whose result differs from CPython's, a line that says how.

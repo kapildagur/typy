@@ -158,6 +158,10 @@ accepted record is not rewritten; a later record supersedes it.
      - Report the errors after parsing as the parser's SyntaxError
      - Accepted
      - 2026-12-01
+   * - :doc:`ADR-0034 <0034-let-an-error-after-parsing-have-no-place>`
+     - Let an error after parsing have no place
+     - Accepted
+     - 2026-12-02
 
 .. toctree::
    :hidden:

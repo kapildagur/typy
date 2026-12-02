@@ -19,7 +19,8 @@ fn names(visitor: &Visitor, id: crate::table::BlockId) -> Vec<(String, Flags)> {
 fn refusal(result: Result<(), typy_parser::SyntaxError>) -> (String, Span) {
     let error = result.expect_err("a refusal");
     assert_eq!(error.class(), ErrorClass::SyntaxError);
-    (error.message().to_owned(), error.span())
+    let span = error.place().expect("the first pass places each error");
+    (error.message().to_owned(), span)
 }
 
 #[test]
@@ -434,7 +435,8 @@ fn quoted(name: &str) -> String {
 /// offsets counted in bytes from 1.
 fn first_pass_error(text: &str) -> (String, [i64; 4]) {
     let error = first_pass(text).expect_err("a refusal");
-    (error.message().to_owned(), place(text, error.span()))
+    let span = error.place().expect("the first pass places each error");
+    (error.message().to_owned(), place(text, span))
 }
 
 #[test]

@@ -302,7 +302,8 @@ fn resolver_record(text: &str) -> serde_json::Value {
     match resolved(text) {
         Ok(tables) => serde_json::json!({ "hash": fnv1a(&dump::dump(&tables, text)) }),
         Err(error) => {
-            let [line, offset, end_line, end_offset] = place::place(text, error.span());
+            let span = error.place().expect("the passes place these errors");
+            let [line, offset, end_line, end_offset] = place::place(text, span);
             serde_json::json!({
                 "error": [error.class().name(), error.message(), line, offset, end_line, end_offset]
             })

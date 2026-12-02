@@ -49,7 +49,11 @@ Syntax errors
 -------------
 
 A ``SyntaxError`` carries CPython's message, its class, ``SyntaxError``,
-``IndentationError`` or ``TabError``, and its ``Span``. Where CPython raises
+``IndentationError`` or ``TabError``, and its place, which ``place()`` returns
+as a ``Span``. Every error of the parser has a place; ``place()`` returns
+``None`` only for the few errors after parsing that CPython places nowhere.
+``span()`` gives the same place, or an empty span at 0, and is deprecated: call
+``place()``, as ``span()`` is removed in 0.5. Where CPython raises
 another exception, the class says so: ``MemoryError`` for a source nested too
 deep, ``UnicodeDecodeError`` for an escape such as ``\N{nope}`` in the format
 spec of an f-string, which CPython does not make a ``SyntaxError``, and

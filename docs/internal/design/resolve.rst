@@ -7,13 +7,13 @@ Detailed design of the resolver
    * - Document
      - Detailed design of the resolver
    * - Version
-     - 0.8
+     - 0.9
    * - Status
      - Draft
    * - Owner
      - TyPy contributors
    * - Last updated
-     - 2026-12-01
+     - 2026-12-02
 
 1. Purpose and scope
 --------------------
@@ -149,8 +149,9 @@ inserts the names a block only passes through in the order of a hash set, which 
 from one run to the next, and its compiler sorts them too.
 
 An error is ``typy_parser::SyntaxError`` (ADR-0033), whose ``ErrorClass`` gains
-``UnicodeEncodeError`` for a docstring that holds a lone surrogate. Its span is the
-bytes of the node CPython places it at.
+``UnicodeEncodeError`` for a docstring that holds a lone surrogate. Its ``place()`` is
+the bytes of the node CPython places it at, or ``None`` for an error CPython places
+nowhere (ADR-0034).
 
 4. The symbol table
 -------------------

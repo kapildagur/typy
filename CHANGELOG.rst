@@ -28,6 +28,17 @@ Added
 - ``ErrorClass::RecursionError`` is the class of a source nested deeper than the
   compiler goes after parsing, which CPython reports as ``RecursionError: maximum
   recursion depth exceeded during compilation``.
+- ``SyntaxError::place`` returns the place of an error, or ``None`` for one CPython
+  places nowhere, which ``SyntaxError::without_place`` builds; and
+  ``ErrorClass::UnicodeEncodeError`` is the class of a docstring holding a lone
+  surrogate, an error without a place.
+
+Deprecated
+~~~~~~~~~~
+
+- ``SyntaxError::span`` is deprecated and is removed in 0.5.0: call
+  ``SyntaxError::place``, which is ``None`` for an error without a place, where
+  ``span`` gives an empty span at offset 0.
 
 0.3.0 - 2026-12-05
 ------------------

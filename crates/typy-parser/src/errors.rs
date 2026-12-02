@@ -33,6 +33,9 @@ pub enum ErrorClass {
     /// goes, a depth that depends on how CPython was built; the resolver refuses a tree
     /// deeper than any CPython compiles.
     RecursionError,
+    /// `UnicodeEncodeError`, which CPython raises for a docstring holding a lone
+    /// surrogate, as it encodes the docstring in UTF-8; the error has no place.
+    UnicodeEncodeError,
 }
 
 impl ErrorClass {
@@ -47,6 +50,7 @@ impl ErrorClass {
             Self::UnicodeDecodeError => "UnicodeDecodeError",
             Self::ValueError => "ValueError",
             Self::RecursionError => "RecursionError",
+            Self::UnicodeEncodeError => "UnicodeEncodeError",
         }
     }
 
@@ -67,7 +71,7 @@ impl ErrorClass {
 pub struct SyntaxError {
     class: ErrorClass,
     message: String,
-    span: Span,
+    place: Option<Span>,
 }
 
 impl SyntaxError {
@@ -78,7 +82,19 @@ impl SyntaxError {
         Self {
             class,
             message,
-            span,
+            place: Some(span),
+        }
+    }
+
+    /// Returns the error CPython reports with `message`, of `class`, and no place, as it
+    /// reports a few errors after parsing (ADR-0034): a docstring holding a lone
+    /// surrogate, or a `break` that leaves an `except*` handler through a `with`.
+    #[must_use]
+    pub const fn without_place(class: ErrorClass, message: String) -> Self {
+        Self {
+            class,
+            message,
+            place: None,
         }
     }
 
@@ -98,10 +114,22 @@ impl SyntaxError {
     /// `end_lineno` and `end_offset`, or an empty span where CPython gives no end. At the
     /// end of a source without a final newline CPython reads a newline: an empty span
     /// there is that newline, one column wide, and a span that ends there after a comment
-    /// ends after it.
+    /// ends after it. Every error of the parser has a place; a few errors after parsing
+    /// have none (ADR-0034).
     #[must_use]
-    pub const fn span(&self) -> Span {
-        self.span
+    pub const fn place(&self) -> Option<Span> {
+        self.place
+    }
+
+    /// Returns the place of the error, or an empty span at offset 0 for an error without
+    /// one.
+    #[deprecated(
+        since = "0.4.0",
+        note = "use `place`, which is `None` for an error without a place; `span` is removed in 0.5.0"
+    )]
+    #[must_use]
+    pub fn span(&self) -> Span {
+        self.place.unwrap_or(Span::new(0, 0))
     }
 }
 

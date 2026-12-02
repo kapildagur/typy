@@ -36,7 +36,9 @@ fn main() -> Result<(), SourceError> {
     let source = Source::new(text)?;
     let error = parse_module(&source, ParseOptions::default())
         .expect_err("invalid");
-    let start = LineIndex::new(text).position(text, error.span().start());
+    // Every error of the parser has a place.
+    let span = error.place().expect("a place");
+    let start = LineIndex::new(text).position(text, span.start());
     println!(
         "{}: {} (line {}, offset {})",
         error.class().name(),

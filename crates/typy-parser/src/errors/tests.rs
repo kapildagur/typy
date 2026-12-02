@@ -12,6 +12,7 @@ fn each_class_has_the_name_of_cpython_s_exception() {
         (ErrorClass::UnicodeDecodeError, "UnicodeDecodeError"),
         (ErrorClass::ValueError, "ValueError"),
         (ErrorClass::RecursionError, "RecursionError"),
+        (ErrorClass::UnicodeEncodeError, "UnicodeEncodeError"),
     ] {
         assert_eq!(class.name(), name);
     }
@@ -58,5 +59,27 @@ fn an_error_built_by_a_pass_after_the_parser_gives_back_its_parts() {
     );
     assert_eq!(error.class(), ErrorClass::SyntaxError);
     assert_eq!(error.message(), "'return' outside function");
-    assert_eq!(error.span(), Span::new(0, 6));
+    assert_eq!(error.place(), Some(Span::new(0, 6)));
+}
+
+#[test]
+fn an_error_without_a_place_gives_none() {
+    let message =
+        "'utf-8' codec can't encode character '\\ud800' in position 0: surrogates not allowed";
+    let error = SyntaxError::without_place(ErrorClass::UnicodeEncodeError, message.to_owned());
+    assert_eq!(error.class(), ErrorClass::UnicodeEncodeError);
+    assert_eq!(error.message(), message);
+    assert_eq!(error.place(), None);
+}
+
+#[test]
+#[expect(
+    deprecated,
+    reason = "span keeps working through 0.4, as ADR-0034 promises"
+)]
+fn the_deprecated_span_gives_the_place_or_an_empty_span_at_the_start() {
+    let placed = SyntaxError::new(ErrorClass::SyntaxError, "x".to_owned(), Span::new(3, 5));
+    assert_eq!(placed.span(), Span::new(3, 5));
+    let unplaced = SyntaxError::without_place(ErrorClass::SyntaxError, "x".to_owned());
+    assert_eq!(unplaced.span(), Span::new(0, 0));
 }

@@ -341,7 +341,7 @@ fn an_indentation_error_at_the_end_of_the_input_is_placed_as_cpython_places_it()
         let error = parse_error(text);
         assert_eq!(error.class(), ErrorClass::IndentationError, "{text:?}");
         assert_eq!(error.message(), message, "{text:?}");
-        assert_eq!(error.span(), place, "{text:?}");
+        assert_eq!(error.place(), Some(place), "{text:?}");
     }
 }
 
@@ -412,11 +412,15 @@ fn after_barry_as_flufl_a_diamond_is_no_less_than_and_raises_no_error_of_its_own
     let text = format!("{BARRY}1 <>\n");
     let error = parse_error(&text);
     assert_eq!(error.message(), "invalid syntax");
-    assert_eq!(error.span(), Span::new(42, 43), "the NEWLINE");
+    assert_eq!(error.place(), Some(Span::new(42, 43)), "the NEWLINE");
     let text = format!("{BARRY}a <>= b\n");
     let error = parse_error(&text);
     assert_eq!(error.message(), "invalid syntax");
-    assert_eq!(error.span(), Span::new(42, 43), "the `=` after the `<>`");
+    assert_eq!(
+        error.place(),
+        Some(Span::new(42, 43)),
+        "the `=` after the `<>`"
+    );
 }
 
 #[test]

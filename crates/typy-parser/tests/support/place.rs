@@ -12,7 +12,7 @@ use typy_parser::{ErrorClass, SyntaxError};
 /// Returns CPython's place of `error` in `source`: line, offset, end line and end offset.
 pub(crate) fn cpython_place(source: &Source<'_>, error: &SyntaxError) -> [i64; 4] {
     let lines = Lines::new(source);
-    let span = error.span();
+    let span = error.place().expect("the parser places each error");
     let (start, end) = (span.start() as usize, span.end() as usize);
     if is_future_feature_error(error) {
         let (line, end_line) = (lines.line_of(start), lines.line_of(end));
@@ -74,7 +74,7 @@ fn is_future_feature_error(error: &SyntaxError) -> bool {
 /// after a comment starts at the comment.
 fn reaches_added_newline(source: &Source<'_>, error: &SyntaxError) -> bool {
     let text = source.text();
-    let span = error.span();
+    let span = error.place().expect("the parser places each error");
     if span.end() as usize != text.len() || text.ends_with(['\n', '\r']) {
         return false;
     }

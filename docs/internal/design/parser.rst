@@ -7,7 +7,7 @@ Detailed design of the parser
    * - Document
      - Detailed design of the parser
    * - Version
-     - 0.9
+     - 0.10
    * - Status
      - Draft
    * - Owner
@@ -132,15 +132,20 @@ layers, which ``make layout-check`` enforces:
    * - ``Parsed``
      - The ``ModModule`` and the lexer's warnings, such as for an invalid escape
    * - ``SyntaxError``
-     - CPython's message, its ``ErrorClass`` and the ``Span`` it is placed at;
-       ``SyntaxError::new`` builds one, as the passes after the parser do (ADR-0033)
+     - CPython's message, its ``ErrorClass`` and its ``place()``, the ``Span`` it is
+       placed at, which every error of the parser has; ``SyntaxError::new`` builds
+       one, as the passes after the parser do (ADR-0033), and
+       ``SyntaxError::without_place`` one CPython places nowhere (ADR-0034).
+       ``span()`` is deprecated in 0.4.0 and removed in 0.5.0
    * - ``ErrorClass``
      - Non-exhaustive: ``SyntaxError``, ``IndentationError``, ``TabError``;
        ``MemoryError`` for a source nested deeper than CPython's parser goes; ``UnicodeDecodeError`` for an
        escape CPython's codec refuses in a format spec, which CPython raises there
        instead of a ``SyntaxError``; ``ValueError`` for a name NFKC makes ``None``,
        ``True`` or ``False``; ``RecursionError`` for a tree nested deeper than the
-       passes after the parser go, which they report with ``SyntaxError::new``
+       passes after the parser go, which they report with ``SyntaxError::new``;
+       ``UnicodeEncodeError`` for a docstring holding a lone surrogate, which has no
+       place
    * - ``ast``
      - The generated nodes: ``Mod``, ``Stmt``, ``Expr`` and the rest of
        ``Python.asdl``, each with its ``Span``
