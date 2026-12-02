@@ -7,7 +7,7 @@ Detailed design of the resolver
    * - Document
      - Detailed design of the resolver
    * - Version
-     - 0.12
+     - 0.13
    * - Status
      - Draft
    * - Owner
@@ -604,6 +604,14 @@ word agrees with each public predicate of the ``symtable`` module, over ``Lib`` 
 cases; its dump is the same under any hash seed; and it drops a ``__debug__`` that is
 only read but keeps one that is declared.
 
+The error oracle, ``cpython_compile.py``, gives the error CPython's ``compile()`` raises
+for a source, or none, with warnings ignored. Besides the error table, it compares
+``resolve_module`` with CPython over the 2,055 files of CPython's ``Lib`` and the 45,027
+snippets of those files that ``ast.parse`` accepts. The snippets are the parser
+oracle's: each ``str`` constant, its dedented form, and each doctest example in it.
+CPython refuses 6 of the files and 695 of the snippets, 10 with the
+``UnicodeEncodeError`` of a docstring, and ``resolve_module`` gives each the same error.
+
 .. list-table::
    :header-rows: 1
    :widths: 20 80
@@ -642,8 +650,8 @@ only read but keeps one that is declared.
      - The passes keep the C functions' names and order, so a new version is a
        difference of two C files; the oracles show what changed.
    * - The order of the checks departs from ``codegen.c`` in a case no test reaches
-     - The error oracle over the snippets of CPython's ``Lib``, 701 refusals, and the
-       449 sources of the research, many with several errors.
+     - The error oracle over the files and snippets of CPython's ``Lib``, 701
+       refusals, and the 805 cases of the error table, many with several errors.
    * - The oracle reads a private attribute of the ``symtable`` module
      - Its tests check the decoded flags against every public predicate, so a change
        of the attribute fails at once rather than silently.

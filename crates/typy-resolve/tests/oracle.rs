@@ -427,3 +427,62 @@ fn the_error_table_is_what_cpython_s_compiler_reports() {
         mismatches.join("\n")
     );
 }
+
+/// Compares `resolve_module` with each record the error oracle writes for `arguments`,
+/// which compares `minimum` sources or more and finds `refusals` or more refused, and
+/// returns a line for each source whose result differs.
+fn error_differences(arguments: &[&str], minimum: usize, refusals: usize) -> Vec<String> {
+    let records = cpython_lines("cpython_compile.py", arguments, &[], "");
+    let compared: Vec<&serde_json::Value> = records
+        .iter()
+        .filter(|record| record.get("error").is_some())
+        .collect();
+    let refused = compared
+        .iter()
+        .filter(|record| !record["error"].is_null())
+        .count();
+    assert!(
+        compared.len() >= minimum && refused >= refusals,
+        "{arguments:?}: {} sources compared and {refused} refused, expected {minimum} and \
+         {refusals} or more",
+        compared.len()
+    );
+    compared
+        .iter()
+        .filter_map(|record| {
+            let path = record["path"].as_str().expect("a path");
+            let text = record["source"]
+                .as_str()
+                .map_or_else(|| file_text(path), str::to_owned);
+            let ours = resolved(&text)
+                .err()
+                .map_or(serde_json::Value::Null, |error| {
+                    report_json(&error_cases::report(&text, &error))
+                });
+            let theirs = &record["error"];
+            (&ours != theirs).then(|| format!("{path}: CPython {theirs}, resolver {ours}"))
+        })
+        .collect()
+}
+
+#[test]
+fn each_file_of_lib_gets_the_error_cpython_s_compiler_raises_or_none() {
+    let found = error_differences(&[cpython_lib().as_str()], 2_000, 6);
+    assert!(
+        found.is_empty(),
+        "{} files differ:\n{}",
+        found.len(),
+        found.join("\n")
+    );
+}
+
+#[test]
+fn each_snippet_of_lib_gets_the_error_cpython_s_compiler_raises_or_none() {
+    let found = error_differences(&["--snippets", cpython_lib().as_str()], 40_000, 600);
+    assert!(
+        found.is_empty(),
+        "{} snippets differ:\n{}",
+        found.len(),
+        found.join("\n")
+    );
+}
