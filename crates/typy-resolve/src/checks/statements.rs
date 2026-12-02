@@ -203,14 +203,4 @@ impl<'tree> Checker<'tree> {
             other => self.visit_expr(other),
         }
     }
-
-    /// Walks a `match` statement: its subject, then each case's guard and body.
-    fn visit_match(&mut self, statement: &'tree ast::StmtMatch) -> Result<(), SyntaxError> {
-        self.visit_expr(&statement.subject)?;
-        for case in &statement.cases {
-            self.visit_optional(case.guard.as_deref())?;
-            self.visit_body(&case.body)?;
-        }
-        Ok(())
-    }
 }

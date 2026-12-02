@@ -7,13 +7,13 @@ Detailed design of the lexer
    * - Document
      - Detailed design of the lexer
    * - Version
-     - 0.10
+     - 0.11
    * - Status
      - Draft
    * - Owner
      - TyPy contributors
    * - Last updated
-     - 2026-12-01
+     - 2026-12-02
 
 1. Purpose and scope
 --------------------
@@ -457,8 +457,11 @@ never joined with its neighbour. ``Text::as_str`` gives a ``&str`` when it holds
 surrogate, ``Text::code_points`` its code points, and ``Text::len`` their number.
 ``Text::append`` joins two texts as Python joins two ``str``, which keeps a surrogate
 at the end of one and one at the start of the other as two code points; the parser
-joins adjacent string literals with it (STR-04). A bytes literal's value is a
-``Vec<u8>``.
+joins adjacent string literals with it (STR-04). ``Text::repr`` writes the text as
+Python's ``repr`` writes a ``str``: in single quotes, or double quotes when it holds a
+single quote and no double quote, with a code point that ``str.isprintable`` refuses
+written as an escape; it reads the table of printable characters the lexer's messages
+read, CPython's own. A bytes literal's value is a ``Vec<u8>``.
 
 Decoding follows CPython's ``unicode_escape`` and ``escape_decode`` codecs:
 

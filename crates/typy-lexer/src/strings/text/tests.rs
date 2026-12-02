@@ -60,3 +60,50 @@ fn appended_surrogates_stay_two_code_points() {
     );
     assert_eq!(text.as_str(), None);
 }
+
+/// Each text, by its code points, with the `repr` CPython 3.15 gives it.
+const REPRS: [(&[u32], &str); 20] = [
+    (&[], "''"),
+    (&[0x61], "'a'"),
+    (&[0x69, 0x74, 0x27, 0x73], "\"it's\""),
+    (
+        &[0x73, 0x61, 0x79, 0x20, 0x22, 0x68, 0x69, 0x22],
+        "'say \"hi\"'",
+    ),
+    (
+        &[
+            0x62, 0x6f, 0x74, 0x68, 0x20, 0x27, 0x20, 0x61, 0x6e, 0x64, 0x20, 0x22,
+        ],
+        "'both \\' and \"'",
+    ),
+    (
+        &[0x62, 0x61, 0x63, 0x6b, 0x5c, 0x73, 0x6c, 0x61, 0x73, 0x68],
+        "'back\\\\slash'",
+    ),
+    (
+        &[
+            0x74, 0x61, 0x62, 0x9, 0x6e, 0x65, 0x77, 0xa, 0x72, 0x65, 0x74, 0xd,
+        ],
+        "'tab\\tnew\\nret\\r'",
+    ),
+    (&[0x0, 0x1f, 0x7f], "'\\x00\\x1f\\x7f'"),
+    (&[0x80, 0xa0, 0xad, 0xff], "'\\x80\\xa0\\xad\u{ff}'"),
+    (&[0x63, 0x61, 0x66, 0xe9], "'caf\u{e9}'"),
+    (&[0x200b, 0x2028, 0x3000], "'\\u200b\\u2028\\u3000'"),
+    (&[0x4e2d, 0x6587], "'\u{4e2d}\u{6587}'"),
+    (&[0x1_f600], "'\u{1f600}'"),
+    (&[0xe_0001], "'\\U000e0001'"),
+    (&[0xd800], "'\\ud800'"),
+    (&[0x61, 0xdfff, 0x62], "'a\\udfffb'"),
+    (&[0xffff, 0x10_ffff], "'\\uffff\\U0010ffff'"),
+    (&[0x378], "'\\u0378'"),
+    (&[0xa0, 0x78], "'\\xa0x'"),
+    (&[0x27, 0x22, 0x27], "'\\'\"\\''"),
+];
+
+#[test]
+fn a_text_is_written_as_cpython_s_repr_writes_it() {
+    for (code_points, expected) in REPRS {
+        assert_eq!(text_of(code_points).repr(), expected, "{code_points:x?}");
+    }
+}

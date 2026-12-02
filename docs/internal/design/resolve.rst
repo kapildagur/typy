@@ -7,7 +7,7 @@ Detailed design of the resolver
    * - Document
      - Detailed design of the resolver
    * - Version
-     - 0.10
+     - 0.11
    * - Status
      - Draft
    * - Owner
@@ -61,7 +61,8 @@ with modules and packages in 0.7 (MOD-01 onward); this crate reads one module.
      - The third pass, the checks of the code generator: the code units in
        ``checks.rs``, the stack of open blocks and its unwinding in ``frames``, then
        ``statements``, ``handlers`` for ``try`` and ``with``, ``definitions``,
-       ``expressions``, ``comprehensions`` and ``docstrings``
+       ``expressions``, ``comprehensions``, ``docstrings``, ``patterns``, and
+       ``constants``, the folding, equality and ``repr`` of the constants of patterns
    * - ``src/tree.rs``
      - The views of the tree the passes read alike: ``Function`` for a ``def`` and an
        ``async def``, and ``Comprehended`` for the four kinds of comprehension, each
@@ -425,10 +426,33 @@ An error is placed at its node, with three rules of CPython's:
 - A docstring is encoded after its tabs are expanded, so the positions in its message
   count the spaces of each tab, and a run of surrogates is one error.
 
-Three checks of ``codegen.c`` are not ported, as no source reaches them: a lazy import
+A pattern is checked as ``codegen_pattern`` compiles it. Each case collects the names
+its pattern binds, and a pattern that always matches, a capture or ``_``, may stand
+only where nothing after it is unreachable: in a case with a guard or in the last case,
+in the last alternative of such a pattern, and inside another pattern. Each alternative
+of an or-pattern is checked first, then its names against the first's, then all
+against the names bound before. A mapping pattern's keys are checked before the
+patterns of its values, and a class pattern's keyword attributes before its arguments.
+
+The constants of patterns are folded first, as CPython's ``fold_const_match_patterns``
+folds them: a unary minus or plus of a number, and a sum or a difference of a real
+number and an imaginary one, which Python 3.15 computes as ``(r + 0.0, im)`` and
+``(r - 0.0, -im)``. An ``int`` too large for a ``float`` is not folded, and is refused
+as no literal. A key is compared by Python's equality, so ``1``, ``1.0``, ``True`` and
+``1+0j`` are one key, and a big integer is rounded to a ``float`` as Python rounds it.
+The repeated key is named by Python's ``repr``: a ``float`` by its shortest digits that
+read back the same, a ``complex`` without a ``.0`` in its parts, a ``str`` by
+``Text::repr``. An ``int`` of more than 4,300 digits cannot be written, and the error
+is then Python's ``ValueError`` with no place, as CPython's message fails to write it.
+
+Five checks of ``codegen.c`` are not ported, as no source reaches them: a lazy import
 outside the module and a lazy ``import *``, which the first pass refuses first; and
-8,388,607 targets after a star, which take 16,777,218 bytes at least, more than a
-``Source`` holds.
+8,388,607 targets or patterns after a star, which take 16,777,218 bytes at least, more
+than a ``Source`` holds. Four things CPython does when it compiles patterns are left
+out, as none can refuse a source: the pattern of a last case that is a bare ``_``, and
+each ``_`` and ``*_`` inside a sequence or class pattern, which it does not compile;
+and the values, keys and classes of patterns, constants, names and attributes, which it
+compiles.
 
 9. Errors
 ---------
@@ -466,8 +490,8 @@ crate accepts a chain that CPython, by its build, may refuse (section 5).
        folding of constants
    * - Checks
      - ``src/checks/tests/``
-     - Each error of the code generator but those of patterns, in CPython's order and
-       at its place, and sources CPython compiles, which pass
+     - Each error of the code generator, in CPython's order and at its place, and
+       sources CPython compiles, which pass
    * - Depth
      - ``tests/depth.rs``
      - An expression ``MAX_DEPTH`` levels deep resolves on the resolver's thread in a
@@ -528,9 +552,12 @@ The third pass is tested against CPython's ``compile()`` in ``src/checks/tests/`
 ``blocks.rs``, ``definitions.rs`` and ``expressions.rs`` hold 197 sources, the 70 of the
 research's catalogue whose error is the code generator's, outside patterns, and 127
 that put an error in each place the walk reaches and order each pair of places it
-walks; ``accepted.rs`` holds 132 sources CPython compiles, the tables of the first two
-passes among them. Each rule of the walk was checked by breaking it on purpose: every
-break fails a test.
+walks; ``patterns.rs`` holds 109, the 48 of the catalogue whose error is a pattern's and
+61 for each rule of patterns and each kind of constant a repeated key is named by;
+``accepted.rs`` holds 139 sources CPython compiles, the tables of the first two passes
+among them. The folding of constants is also tested on trees the parser never makes,
+against CPython's rules. Each rule of the walk was checked by breaking it on purpose:
+every break fails a test.
 
 The table oracle dumps one line for each table, its kind, name, line, whether it is
 nested and its parameters, and one for each symbol, its name, scope and flags, sorted

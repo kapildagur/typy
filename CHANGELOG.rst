@@ -23,7 +23,10 @@ Added
   free names of nested functions, and list, set and dict comprehensions inlined into
   the block around them. A module CPython's compiler refuses after parsing gets its
   first error, with CPython's message and place, such as ``no binding for nonlocal
-  'x' found``, ``'break' outside loop`` or ``keyword argument repeated: k``.
+  'x' found``, ``'break' outside loop``, ``keyword argument repeated: k`` or
+  ``mapping pattern checks duplicate key (1.0)``.
+- ``Text::repr`` writes a ``str`` value as Python's ``repr`` writes it, with
+  CPython's choice of quotes and its escapes of characters it does not print.
 - ``SyntaxError::new`` is public, so a pass after the parser reports its errors as
   the parser's, with CPython's message, class and place.
 - ``ErrorClass::RecursionError`` is the class of a source nested deeper than the

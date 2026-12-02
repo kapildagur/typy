@@ -30,7 +30,8 @@ operators = ["source"]
 layout = ["diagnostics", "source"]
 names = ["diagnostics", "source"]
 numbers = ["diagnostics", "source"]
-strings = ["diagnostics", "source"]
+# A text's `repr` reads the table of printable characters `names` holds.
+strings = ["diagnostics", "names", "source"]
 interpolation = ["diagnostics", "source", "strings"]
 token = ["comments", "names", "numbers", "operators", "source", "strings"]
 lexer = [

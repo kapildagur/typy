@@ -3,11 +3,13 @@
 //! stack of blocks each has open, and raises the code generator's errors.
 
 mod comprehensions;
+mod constants;
 mod definitions;
 mod docstrings;
 mod expressions;
 mod frames;
 mod handlers;
+mod patterns;
 mod statements;
 #[cfg(test)]
 mod tests;

@@ -5,6 +5,8 @@ mod tests;
 
 use std::fmt;
 
+use crate::names::is_printable;
+
 /// The code points of a Python `str`, held as generalized UTF-8: each code point as UTF-8
 /// writes it, and a surrogate, U+D800 to U+DFFF, as three bytes of its own, never joined
 /// with a neighbour, so `"\ud83d\ude00"` stays two code points, as in CPython.
@@ -41,6 +43,44 @@ impl Text {
                 (code_point << 6) | u32::from(byte & 0x3F)
             }))
         })
+    }
+
+    /// Returns the text as Python's `repr` writes a `str`: in single quotes, or in double
+    /// quotes when it holds a single quote and no double quote; a backslash and the quote
+    /// escaped, a tab, a newline and a carriage return as `\t`, `\n` and `\r`, and any
+    /// other code point that `str.isprintable` refuses, a surrogate among them, as `\xhh`,
+    /// `\uhhhh` or `\Uhhhhhhhh` by its size.
+    #[must_use]
+    pub fn repr(&self) -> String {
+        let quote = if self.0.contains(&b'\'') && !self.0.contains(&b'"') {
+            '"'
+        } else {
+            '\''
+        };
+        let mut out = String::with_capacity(self.0.len() + 2);
+        out.push(quote);
+        for code_point in self.code_points() {
+            match char::from_u32(code_point) {
+                Some(character) if character == quote || character == '\\' => {
+                    out.push('\\');
+                    out.push(character);
+                }
+                Some('\t') => out.push_str("\\t"),
+                Some('\n') => out.push_str("\\n"),
+                Some('\r') => out.push_str("\\r"),
+                Some(character) if is_printable(character) => out.push(character),
+                _ => {
+                    let escaped = match code_point {
+                        0..=0xFF => format!("\\x{code_point:02x}"),
+                        0x100..=0xFFFF => format!("\\u{code_point:04x}"),
+                        _ => format!("\\U{code_point:08x}"),
+                    };
+                    out.push_str(&escaped);
+                }
+            }
+        }
+        out.push(quote);
+        out
     }
 
     /// Returns the number of code points, as `len()` of the `str` counts them.

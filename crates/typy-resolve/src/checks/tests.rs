@@ -6,6 +6,7 @@ mod accepted;
 mod blocks;
 mod definitions;
 mod expressions;
+mod patterns;
 
 use typy_lexer::Source;
 use typy_parser::{ErrorClass, ParseOptions, SyntaxError, parse_module};
@@ -30,7 +31,7 @@ fn checked(text: &str) -> Result<(), SyntaxError> {
 
 /// The class, message and place of an error as CPython reports it: a place is a line, an
 /// offset, an end line and an end offset; a `SyntaxError` without one is at line -1 and
-/// offset 0, and a `UnicodeEncodeError` has none.
+/// offset 0, and an error of another class without one has none.
 type Outcome = (String, String, Option<[i64; 4]>);
 
 /// Returns the error the passes raise for `text`, as CPython reports it.
@@ -38,8 +39,8 @@ fn refusal(text: &str) -> Outcome {
     let error = checked(text).expect_err("a refusal");
     let at = match (error.place(), error.class()) {
         (Some(span), _) => Some(place(text, span)),
-        (None, ErrorClass::UnicodeEncodeError) => None,
-        (None, _) => Some([-1, 0, -1, 0]),
+        (None, ErrorClass::SyntaxError) => Some([-1, 0, -1, 0]),
+        (None, _) => None,
     };
     (
         error.class().name().to_owned(),
