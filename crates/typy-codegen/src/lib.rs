@@ -59,6 +59,9 @@ pub fn compile(module: &Module, mode: Mode, emit: Emit) -> Vec<u8> {
     let context = Context::create();
     let machine = target::machine(mode);
     let mut generator = Generator::new(&context, &machine, mode);
+    for global in module.globals() {
+        generator.add_global(global.name(), global.ty());
+    }
     for function in module.functions() {
         functions::define(&mut generator, function);
     }

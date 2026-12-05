@@ -8,11 +8,21 @@ use crate::instructions::{Instruction, Terminator};
 use crate::module::{Function, Module};
 
 impl Module {
-    /// Returns the module as text, its functions in order, a blank line between two.
+    /// Returns the module as text: a line for each global, then its functions in order,
+    /// a blank line between two parts.
     #[must_use]
     pub fn text(&self) -> String {
-        let functions: Vec<String> = self.functions.iter().map(function).collect();
-        functions.join("\n")
+        let mut parts: Vec<String> = Vec::new();
+        if !self.globals.is_empty() {
+            let globals: Vec<String> = self
+                .globals
+                .iter()
+                .map(|global| format!("global @{}: {}\n", global.name, global.ty))
+                .collect();
+            parts.push(globals.concat());
+        }
+        parts.extend(self.functions.iter().map(function));
+        parts.join("\n")
     }
 }
 
@@ -57,6 +67,10 @@ fn text(instruction: &Instruction) -> String {
                 arguments.join(", ")
             )
         }
+        Instruction::Retain { value } => format!("retain {value}"),
         Instruction::Release { value } => format!("release {value}"),
+        Instruction::GlobalLoad { result, global } => format!("{result} = global.load @{global}"),
+        Instruction::GlobalStore { global, value } => format!("global.store @{global}, {value}"),
+        Instruction::GlobalClear { global } => format!("global.clear @{global}"),
     }
 }

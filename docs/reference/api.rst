@@ -179,8 +179,9 @@ TyIR, the typed intermediate representation, planned for 0.5, has its first name
 
    * - Name
      - Use
-   * - ``Module``, ``Function``, ``Block``, ``Value``, ``Ty``
-     - A module of functions, each block's instructions, and the type of each value
+   * - ``Module``, ``Global``, ``Function``, ``Block``, ``Value``, ``Ty``
+     - A module of globals and functions, each block's instructions, and the type of
+       each value
    * - ``Instruction``, ``Terminator``, ``RuntimeFunction``
      - What a block does, what ends it, and the runtime's functions it calls
    * - ``FunctionBuilder``

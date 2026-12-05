@@ -11,7 +11,7 @@ use crate::verify::verify;
 const PUBLIC_NAMES: [&str; 5] = [
     "builder::FunctionBuilder",
     "instructions::{Instruction, RuntimeFunction, Terminator}",
-    "module::{Block, Function, Module}",
+    "module::{Block, Function, Global, Module}",
     "types::{Ty, Value}",
     "verify::verify",
 ];
@@ -167,5 +167,71 @@ fn a_return_of_another_type_or_of_no_value_is_reported() {
     assert_eq!(
         found(builder.finish(Terminator::Return(None))),
         ["function @g, block b0, terminator: return gives no value, and the function returns Int"]
+    );
+}
+
+#[test]
+fn a_module_with_globals_writes_them_before_its_functions() {
+    let mut builder = FunctionBuilder::new("__main__", Ty::None);
+    let one = builder.const_int(1.into());
+    builder.global_store("total", one);
+    let total = builder.global_load("total", Ty::Int);
+    builder.retain(total);
+    builder.release(total);
+    builder.global_clear("total");
+    let mut module = Module::new();
+    module.add_global("total", Ty::Int);
+    module.add_function(builder.finish(Terminator::Return(None)));
+    assert_eq!(verify(&module), Vec::<String>::new());
+    assert_eq!(
+        module
+            .global("total")
+            .map(|global| (global.name(), global.ty())),
+        Some(("total", &Ty::Int))
+    );
+    assert_eq!(module.globals().len(), 1);
+    assert_eq!(module.global("count"), None);
+    assert_eq!(
+        module.text(),
+        "global @total: Int\n\
+         \n\
+         function @__main__() -> None {\n\
+         b0:\n  \
+         %0 = const.int 1\n  \
+         global.store @total, %0\n  \
+         %1 = global.load @total\n  \
+         retain %1\n  \
+         release %1\n  \
+         global.clear @total\n  \
+         return\n\
+         }\n"
+    );
+}
+
+#[test]
+fn a_global_named_twice_or_of_none_and_a_use_of_another_type_or_no_global_are_reported() {
+    let mut builder = FunctionBuilder::new("f", Ty::None);
+    let text = builder.const_str("x");
+    builder.global_store("total", text);
+    builder.global_load("total", Ty::Str);
+    builder.global_store("count", text);
+    builder.global_load("count", Ty::Int);
+    builder.global_clear("count");
+    let mut module = Module::new();
+    module.add_global("total", Ty::Int);
+    module.add_global("total", Ty::Int);
+    module.add_global("nothing", Ty::None);
+    module.add_function(builder.finish(Terminator::Return(None)));
+    assert_eq!(
+        verify(&module),
+        [
+            "global @total: the module has another of its name",
+            "global @nothing: None takes no storage",
+            "function @f, block b0, instruction 1: global.store takes Int for %0, and %0 is Str",
+            "function @f, block b0, instruction 2: global.load gives Int for %1, and %1 is Str",
+            "function @f, block b0, instruction 3: @count is no global of the module",
+            "function @f, block b0, instruction 4: @count is no global of the module",
+            "function @f, block b0, instruction 5: @count is no global of the module",
+        ]
     );
 }

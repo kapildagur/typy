@@ -396,3 +396,112 @@ fn a_module_compiles_to_the_same_bytes_each_time() {
         }
     }
 }
+
+/// Returns `__main__` storing 7 and then a sum into `total`, retaining what it reads of
+/// it, and clearing it, with `name`, a `str` global.
+fn globals() -> Module {
+    let mut main = FunctionBuilder::new("__main__", Ty::None);
+    let seven = main.const_int(7_u64.into());
+    main.global_store("total", seven);
+    let total = main.global_load("total", Ty::Int);
+    main.retain(total);
+    let sum = main.int_add(total, seven);
+    main.release(total);
+    main.global_store("total", sum);
+    let text = main.const_str("a text longer than fifteen");
+    main.retain(text);
+    main.global_store("name", text);
+    main.global_clear("name");
+    main.global_clear("total");
+    let mut module = Module::new();
+    module.add_global("total", Ty::Int);
+    module.add_global("name", Ty::Str);
+    module.add_function(main.finish(Terminator::Return(None)));
+    module
+}
+
+#[test]
+fn a_global_is_its_value_and_whether_it_is_set_each_internal_and_zero() {
+    let ir = ir(&globals(), Mode::Debug);
+    for declaration in [
+        "@typy.global.total = internal global i64 0\n",
+        "@typy.global.total.set = internal global i1 false\n",
+        "@typy.global.name = internal global { i64, i64 } zeroinitializer\n",
+        "@typy.global.name.set = internal global i1 false\n",
+    ] {
+        assert!(ir.contains(declaration), "{declaration}{ir}");
+    }
+}
+
+#[test]
+fn a_store_releases_the_old_value_when_the_global_is_set_then_moves_the_new_one_in() {
+    let ir = ir(&globals(), Mode::Debug);
+    let body = definition(&ir, "typy.__main__");
+    assert!(
+        body.starts_with(
+            "define internal void @typy.__main__() section \".text.typy.__main__\" {\n\
+             entry:\n  \
+             %0 = load i1, ptr @typy.global.total.set, align 1\n  \
+             br i1 %0, label %global.release, label %global.done\n\
+             \n\
+             global.release:                                   ; preds = %entry\n  \
+             %1 = load i64, ptr @typy.global.total, align 8\n  \
+             %2 = and i64 %1, 1\n  \
+             %3 = icmp ne i64 %2, 0\n  \
+             br i1 %3, label %release.runtime, label %release.done\n"
+        ),
+        "{body}"
+    );
+    assert!(
+        body.contains(
+            "global.done:                                      ; preds = %release.done, %entry\n  \
+         store i64 14, ptr @typy.global.total, align 8\n  \
+         store i1 true, ptr @typy.global.total.set, align 1\n  \
+         %4 = load i64, ptr @typy.global.total, align 8\n"
+        ),
+        "{body}"
+    );
+}
+
+#[test]
+fn a_retain_calls_the_runtime_only_for_a_reference() {
+    let ir = ir(&globals(), Mode::Debug);
+    let body = definition(&ir, "typy.__main__");
+    // LLVM lays out blocks in the order they are made, so the call follows later.
+    assert!(
+        body.contains(
+            "  %5 = and i64 %4, 1\n  \
+             %6 = icmp ne i64 %5, 0\n  \
+             br i1 %6, label %retain.runtime, label %retain.done\n"
+        ),
+        "{body}"
+    );
+    assert!(
+        body.contains(
+            "retain.runtime:                                   ; preds = %global.done\n  \
+             call void @typy_int_retain(i64 %4)\n"
+        ),
+        "{body}"
+    );
+    assert!(
+        body.contains(
+            "call void @typy_str_retain(i64 ptrtoint (ptr @typy.object.0 to i64), i64 26)\n"
+        ),
+        "{body}"
+    );
+}
+
+#[test]
+fn a_clear_releases_the_value_when_the_global_is_set_and_unsets_it() {
+    let ir = ir(&globals(), Mode::Debug);
+    let body = definition(&ir, "typy.__main__");
+    assert!(body.contains("call void @typy_str_release(i64 %"), "{body}");
+    assert!(
+        body.contains("store i1 false, ptr @typy.global.name.set, align 1\n"),
+        "{body}"
+    );
+    assert!(
+        body.contains("  store i1 false, ptr @typy.global.total.set, align 1\n  ret void\n"),
+        "{body}"
+    );
+}

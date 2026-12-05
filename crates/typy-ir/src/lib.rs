@@ -43,6 +43,6 @@ mod tests;
 
 pub use builder::FunctionBuilder;
 pub use instructions::{Instruction, RuntimeFunction, Terminator};
-pub use module::{Block, Function, Module};
+pub use module::{Block, Function, Global, Module};
 pub use types::{Ty, Value};
 pub use verify::verify;

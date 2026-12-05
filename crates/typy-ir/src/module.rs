@@ -4,9 +4,10 @@
 use crate::instructions::{Instruction, Terminator};
 use crate::types::{Ty, Value};
 
-/// A module of TyIR.
+/// A module of TyIR: its globals and its functions.
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct Module {
+    pub(crate) globals: Vec<Global>,
     pub(crate) functions: Vec<Function>,
 }
 
@@ -26,6 +27,48 @@ impl Module {
     #[must_use]
     pub fn functions(&self) -> &[Function] {
         &self.functions
+    }
+
+    /// Adds the global `name`, a module variable that holds a value of type `ty`.
+    pub fn add_global(&mut self, name: impl Into<String>, ty: Ty) {
+        self.globals.push(Global {
+            name: name.into(),
+            ty,
+        });
+    }
+
+    /// Returns the module's globals, in the order they were added.
+    #[must_use]
+    pub fn globals(&self) -> &[Global] {
+        &self.globals
+    }
+
+    /// Returns the global `name`, if the module has it.
+    #[must_use]
+    pub fn global(&self, name: &str) -> Option<&Global> {
+        self.globals.iter().find(|global| global.name == name)
+    }
+}
+
+/// A global of a module: a module variable, which is set or not, and the type of the
+/// value it holds when set.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Global {
+    pub(crate) name: String,
+    pub(crate) ty: Ty,
+}
+
+impl Global {
+    /// Returns the global's name in the program, such as `total`.
+    #[must_use]
+    pub fn name(&self) -> &str {
+        &self.name
+    }
+
+    /// Returns the type of the value it holds.
+    #[must_use]
+    pub const fn ty(&self) -> &Ty {
+        &self.ty
     }
 }
 

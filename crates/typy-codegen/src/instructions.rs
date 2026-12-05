@@ -3,8 +3,9 @@
 
 mod calls;
 mod constants;
+mod globals;
 mod integers;
-mod ownership;
+pub(crate) mod ownership;
 mod strings;
 #[cfg(test)]
 mod tests;
@@ -12,6 +13,7 @@ mod tests;
 use typy_ir::{Function, Instruction, Terminator};
 
 use crate::generator::{BUILT, Generator};
+use crate::instructions::ownership::Change;
 
 /// Generates `instruction` of `function`.
 pub(crate) fn instruction(
@@ -34,9 +36,17 @@ pub(crate) fn instruction(
             function: called,
             arguments,
         } => calls::runtime(generator, *called, arguments),
-        Instruction::Release { value } => {
-            ownership::release(generator, *value, function.ty(*value));
+        Instruction::Retain { value } => {
+            let llvm = generator.value(*value);
+            ownership::counted(generator, llvm, function.ty(*value), Change::Retain);
         }
+        Instruction::Release { value } => {
+            let llvm = generator.value(*value);
+            ownership::counted(generator, llvm, function.ty(*value), Change::Release);
+        }
+        Instruction::GlobalLoad { result, global } => globals::load(generator, *result, global),
+        Instruction::GlobalStore { global, value } => globals::store(generator, global, *value),
+        Instruction::GlobalClear { global } => globals::clear(generator, global),
     }
 }
 

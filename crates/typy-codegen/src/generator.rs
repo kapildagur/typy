@@ -9,11 +9,11 @@ use inkwell::builder::Builder;
 use inkwell::context::Context;
 use inkwell::module::{Linkage, Module};
 use inkwell::targets::{TargetData, TargetMachine};
-use inkwell::types::FunctionType;
+use inkwell::types::{BasicTypeEnum, FunctionType};
 use inkwell::values::{
-    BasicMetadataValueEnum, BasicValueEnum, FunctionValue, IntValue, StructValue,
+    BasicMetadataValueEnum, BasicValueEnum, FunctionValue, GlobalValue, IntValue, StructValue,
 };
-use typy_ir::Value;
+use typy_ir::{Ty, Value};
 
 use crate::layout::{self, Types};
 use crate::options::Mode;
@@ -37,6 +37,17 @@ pub(crate) struct Generator<'ctx> {
     mode: Mode,
     constants: usize,
     values: HashMap<Value, BasicValueEnum<'ctx>>,
+    globals: HashMap<String, Storage<'ctx>>,
+}
+
+/// The storage of a module variable: two internal LLVM globals, its value and whether
+/// it is set, each zero until the program sets them.
+#[derive(Debug, Clone)]
+pub(crate) struct Storage<'ctx> {
+    pub(crate) value: GlobalValue<'ctx>,
+    pub(crate) value_type: BasicTypeEnum<'ctx>,
+    pub(crate) set: GlobalValue<'ctx>,
+    pub(crate) ty: Ty,
 }
 
 impl<'ctx> Generator<'ctx> {
@@ -55,7 +66,38 @@ impl<'ctx> Generator<'ctx> {
             mode,
             constants: 0,
             values: HashMap::new(),
+            globals: HashMap::new(),
         }
+    }
+
+    /// Adds the storage of the module variable `name`, of `ty`, a type that takes
+    /// storage, as TyIR's verifier checks.
+    pub(crate) fn add_global(&mut self, name: &str, ty: &Ty) {
+        let value_type = self.types.value(ty).expect("a global's type takes storage");
+        let value = self
+            .module
+            .add_global(value_type, None, &format!("typy.global.{name}"));
+        value.set_linkage(Linkage::Internal);
+        value.set_initializer(&value_type.const_zero());
+        let flag = self.types.flag;
+        let set = self
+            .module
+            .add_global(flag, None, &format!("typy.global.{name}.set"));
+        set.set_linkage(Linkage::Internal);
+        set.set_initializer(&flag.const_zero());
+        let storage = Storage {
+            value,
+            value_type,
+            set,
+            ty: ty.clone(),
+        };
+        self.globals.insert(name.to_owned(), storage);
+    }
+
+    /// Returns the storage of the module variable `name`, which TyIR's verifier checks
+    /// the module has.
+    pub(crate) fn storage(&self, name: &str) -> Storage<'ctx> {
+        self.globals[name].clone()
     }
 
     /// Adds the function `name` of type `ty`, in a section of its own so the linker drops
@@ -133,9 +175,10 @@ impl<'ctx> Generator<'ctx> {
             .basic()
     }
 
-    /// Returns the fields of `aggregate`, in order.
+    /// Returns the fields of `aggregate`, in order, as many as its type has: a value's own
+    /// count is that of the operands of the instruction that made it.
     pub(crate) fn fields(&self, aggregate: StructValue<'ctx>) -> Vec<BasicValueEnum<'ctx>> {
-        (0..aggregate.count_fields())
+        (0..aggregate.get_type().count_fields())
             .map(|index| {
                 self.builder
                     .build_extract_value(aggregate, index, "")

@@ -7,7 +7,7 @@ Detailed design of the back end
    * - Document
      - Detailed design of the back end
    * - Version
-     - 0.4
+     - 0.5
    * - Status
      - Draft
    * - Owner
@@ -119,6 +119,13 @@ as its two fields, one register each, as C's calling convention passes the runti
 16-byte structure. A function of the program is an internal LLVM function
 named ``typy.`` and its name; it returns its result and a flag of one bit that is set
 when it raised (ADR-0041), which LLVM returns in registers.
+
+A module variable is two internal LLVM globals, zero until the program sets them:
+``typy.global.NAME``, its value, and ``typy.global.NAME.set``, an ``i1`` that tells
+whether it is set. ``global.store`` loads the flag and, when it is set, releases the
+old value; it then stores the new value and sets the flag. ``global.clear`` releases
+the value the same way and clears the flag. ``retain`` calls ``typy_int_retain`` or
+``typy_str_retain`` only for a value that holds a reference, as ``release`` does.
 
 4.2 Instructions
 ~~~~~~~~~~~~~~~~
