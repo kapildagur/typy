@@ -439,6 +439,17 @@ dependencies = [
 ]
 
 [[package]]
+name = "typy-lower"
+version = "0.4.0"
+dependencies = [
+ "typy-check",
+ "typy-ir",
+ "typy-lexer",
+ "typy-parser",
+ "typy-types",
+]
+
+[[package]]
 name = "typy-parser"
 version = "0.4.0"
 dependencies = [

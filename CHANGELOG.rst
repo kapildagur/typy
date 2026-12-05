@@ -31,6 +31,9 @@ Added
 - ``typy-ir`` holds TyIR, the typed intermediate representation between the checker
   and code generation: a ``FunctionBuilder`` makes its functions, ``verify`` reports
   each rule a module breaks, and ``Module::text`` writes it as ``--emit=tyir`` will.
+- ``typy-lower`` lowers a checked module into TyIR with ``lower``: each value it makes
+  released once used, and ``print`` as the ``str`` of each value written with its
+  separator and end.
 
 0.4.0 - 2026-12-05
 ------------------

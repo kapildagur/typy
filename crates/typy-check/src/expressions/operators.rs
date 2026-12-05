@@ -4,7 +4,7 @@
 
 use typy_diagnostics::{Code, Diagnostic};
 use typy_parser::ast::{self, Operator};
-use typy_types::{ClassId, Type, TypeId};
+use typy_types::{ClassId, TypeId};
 
 use crate::program::Checker;
 use crate::typed::{Expr, ExprKind, MethodRef};
@@ -46,7 +46,7 @@ impl Checker<'_> {
             .expect("each binary operator is in the table");
         let span = operation.span;
         // An operand of a type that is no one class, a union, finds no method yet.
-        let classes = (self.class_of(left.ty), self.class_of(right.ty));
+        let classes = (self.types.class_of(left.ty), self.types.class_of(right.ty));
         let attempts = match classes {
             (Some(left_class), Some(right_class)) => {
                 self.attempts(left_class, right_class, method, reflected)
@@ -70,14 +70,6 @@ impl Checker<'_> {
         }
         let (left, right) = (self.types.display(left.ty), self.types.display(right.ty));
         self.refuse(unsupported(symbol, &left, &right, span))
-    }
-
-    /// Returns the class of a value of type `ty`, when it names one.
-    fn class_of(&self, ty: TypeId) -> Option<ClassId> {
-        match self.types.get(ty) {
-            &Type::Instance(class) => Some(class),
-            _ => None,
-        }
     }
 
     /// Returns the methods Python tries, in order: the right operand's reflected method

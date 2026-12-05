@@ -1,0 +1,21 @@
+[package]
+name = "typy-lower"
+description = "The lowering of TyPy: the checker's typed tree to TyIR, with each reference count explicit"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+authors.workspace = true
+publish.workspace = true
+
+[dependencies]
+typy-check = { path = "../typy-check" }
+typy-ir = { path = "../typy-ir" }
+typy-types = { path = "../typy-types" }
+
+[dev-dependencies]
+typy-lexer = { path = "../typy-lexer" }
+typy-parser = { path = "../typy-parser" }
+
+[lints]
+workspace = true

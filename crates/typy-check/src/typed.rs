@@ -11,6 +11,9 @@ use std::ops::Range;
 use typy_lexer::Integer;
 use typy_types::{ClassId, TypeId, TypeTable};
 
+// The enums of the typed tree are exhaustive, so a node a release adds fails to compile
+// wherever a later phase does not handle it yet.
+
 /// A checked module: its statements and the table of the types they use.
 #[derive(Debug, Clone)]
 pub struct TypedModule {
@@ -41,7 +44,6 @@ impl TypedModule {
 
 /// A statement.
 #[derive(Debug, Clone, PartialEq)]
-#[non_exhaustive]
 pub enum Stmt {
     /// An expression evaluated for its effect, such as a call of `print`.
     Expr(Expr),
@@ -77,7 +79,6 @@ impl Expr {
 
 /// What an expression does.
 #[derive(Debug, Clone, PartialEq)]
-#[non_exhaustive]
 pub enum ExprKind {
     /// A constant.
     Constant(Constant),
@@ -107,7 +108,6 @@ pub enum ExprKind {
 
 /// A constant of the program.
 #[derive(Debug, Clone, PartialEq)]
-#[non_exhaustive]
 pub enum Constant {
     /// An `int` of any size.
     Int(Integer),
@@ -127,7 +127,6 @@ pub struct MethodRef {
 
 /// A function a call calls.
 #[derive(Debug, Clone, PartialEq, Eq)]
-#[non_exhaustive]
 pub enum Callee {
     /// A built-in function by its name, with the index of the overload the call takes.
     Builtin {
@@ -140,7 +139,6 @@ pub enum Callee {
 
 /// What fills a parameter of a call.
 #[derive(Debug, Clone, PartialEq, Eq)]
-#[non_exhaustive]
 pub enum Fill {
     /// The argument of this index.
     Argument(usize),
@@ -148,4 +146,17 @@ pub enum Fill {
     Arguments(Vec<usize>),
     /// The parameter's default.
     Default,
+}
+
+impl Fill {
+    /// Returns the indexes of the arguments that fill the parameter: one, any number for
+    /// `*args`, or none for a default.
+    #[must_use]
+    pub fn indexes(&self) -> &[usize] {
+        match self {
+            Self::Argument(index) => std::slice::from_ref(index),
+            Self::Arguments(indexes) => indexes,
+            Self::Default => &[],
+        }
+    }
 }

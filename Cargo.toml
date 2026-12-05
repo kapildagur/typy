@@ -5,6 +5,7 @@ members = [
     "crates/typy-diagnostics",
     "crates/typy-ir",
     "crates/typy-lexer",
+    "crates/typy-lower",
     "crates/typy-parser",
     "crates/typy-resolve",
     "crates/typy-stdlib",

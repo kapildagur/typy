@@ -16,7 +16,6 @@ impl fmt::Display for Value {
 
 /// The type of a TyIR value, as the runtime lays it out.
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]
-#[non_exhaustive]
 pub enum Ty {
     /// A Python `int`: inline when it fits in 63 bits, else a reference to its limbs.
     Int,

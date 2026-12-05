@@ -47,6 +47,12 @@ lexer = [
     "source", "strings", "token",
 ]
 
+[layers."crates/typy-lower"]
+ownership = []
+lowerer = []
+builtins = ["lowerer", "ownership"]
+expressions = ["builtins", "lowerer", "ownership"]
+
 [layers."crates/typy-parser"]
 errors = []
 tokens = []
