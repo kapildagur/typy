@@ -7,7 +7,7 @@ Software requirements specification
    * - Document
      - Software requirements specification
    * - Version
-     - 0.20
+     - 0.21
    * - Status
      - Draft
    * - Owner
@@ -127,9 +127,10 @@ gives them.
    * - WebAssembly with WASI 0.2
      - Target only (CLI-19)
 
-Building needs a C linker driver for the target: ``cc`` for the host's own target,
-and for another target the cross toolchain a Linux distribution packages, such as
-Debian's ``gcc-aarch64-linux-gnu`` (A-04). On macOS, ``cc`` is the one of Xcode or
+Building needs a C linker driver for the target: musl's ``musl-gcc`` for a static
+Linux program (ADR-0042), ``cc`` for the host's own target otherwise, and for another
+target the cross toolchain a Linux distribution packages, such as Debian's
+``gcc-aarch64-linux-gnu`` (A-04). On macOS, ``cc`` is the one of Xcode or
 its Command Line Tools. A Linux host does not build for macOS, since linking for it
 needs Apple's SDK, whose licence keeps it to Apple hardware. Running the oracle needs
 CPython 3.15 or later (A-02).

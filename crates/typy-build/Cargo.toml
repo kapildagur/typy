@@ -1,0 +1,15 @@
+[package]
+name = "typy-build"
+description = "The linking of TyPy programs: the TyPy home, the runtime archive in it, and musl's linker driver"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+authors.workspace = true
+publish.workspace = true
+
+[dependencies]
+tempfile.workspace = true
+
+[lints]
+workspace = true
