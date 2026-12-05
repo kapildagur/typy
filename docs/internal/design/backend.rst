@@ -7,7 +7,7 @@ Detailed design of the back end
    * - Document
      - Detailed design of the back end
    * - Version
-     - 0.5
+     - 0.6
    * - Status
      - Draft
    * - Owner
@@ -117,8 +117,11 @@ Each TyIR type takes the runtime's layout: ``Int`` an ``i64``, ``Float`` a
 member, and ``None`` no value. A ``str`` or a ``complex`` passed to the runtime goes
 as its two fields, one register each, as C's calling convention passes the runtime's
 16-byte structure. A function of the program is an internal LLVM function
-named ``typy.`` and its name; it returns its result and a flag of one bit that is set
-when it raised (ADR-0041), which LLVM returns in registers.
+named ``typy.`` and its name, which takes each parameter whole, a ``str`` as one
+aggregate that LLVM passes in two registers; a function that can raise also returns a
+flag of one bit that is set when it raised (ADR-0041), which LLVM returns in registers.
+Every function is declared before any is defined, so a call may name a function the
+module defines after it, as Python allows.
 
 A module variable is two internal LLVM globals, zero until the program sets them:
 ``typy.global.NAME``, its value, and ``typy.global.NAME.set``, an ``i1`` that tells

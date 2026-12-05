@@ -41,6 +41,17 @@ pub enum Instruction {
         /// The `int`.
         value: Value,
     },
+    /// `call`: a call of a function of the module, which cannot raise, with its
+    /// arguments, which the callee borrows; its result, which the caller owns, is none for
+    /// a function that returns `None`.
+    Call {
+        /// The value defined, if the function returns one.
+        result: Option<Value>,
+        /// The function's name.
+        function: String,
+        /// The arguments, one for each parameter.
+        arguments: Vec<Value>,
+    },
     /// `call.runtime`: a call of a function of the runtime that cannot raise.
     CallRuntime {
         /// The function called.

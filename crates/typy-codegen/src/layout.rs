@@ -81,6 +81,25 @@ impl<'ctx> Types<'ctx> {
         }
     }
 
+    /// Returns the type of a function of the program that takes values of `parameters`
+    /// and returns `returns`, or no value: each value whole, as LLVM passes an aggregate
+    /// of two words in two registers.
+    pub(crate) fn values_function(
+        &self,
+        parameters: &[Ty],
+        returns: Option<BasicTypeEnum<'ctx>>,
+    ) -> FunctionType<'ctx> {
+        let parameters: Vec<BasicMetadataTypeEnum<'ctx>> = parameters
+            .iter()
+            .filter_map(|ty| self.value(ty))
+            .map(BasicMetadataTypeEnum::from)
+            .collect();
+        match returns {
+            Some(returns) => returns.fn_type(&parameters, false),
+            None => self.void.fn_type(&parameters, false),
+        }
+    }
+
     /// Returns the type of an object's header: its reference count and its kind.
     fn header(&self) -> [BasicTypeEnum<'ctx>; 2] {
         [self.half.into(), self.half.into()]

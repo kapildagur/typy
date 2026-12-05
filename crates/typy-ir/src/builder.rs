@@ -11,6 +11,7 @@ use crate::types::{Ty, Value};
 #[derive(Debug, Clone)]
 pub struct FunctionBuilder {
     name: String,
+    parameters: Vec<Value>,
     returns: Ty,
     values: Vec<Ty>,
     instructions: Vec<Instruction>,
@@ -22,6 +23,7 @@ impl FunctionBuilder {
     pub fn new(name: impl Into<String>, returns: Ty) -> Self {
         Self {
             name: name.into(),
+            parameters: Vec::new(),
             returns,
             values: Vec::new(),
             instructions: Vec::new(),
@@ -33,6 +35,30 @@ impl FunctionBuilder {
         let value = Value(u32::try_from(self.values.len()).expect("fewer than 2^32 values"));
         self.values.push(ty);
         value
+    }
+
+    /// Adds a parameter of type `ty` and returns its value, which the caller lends.
+    pub fn parameter(&mut self, ty: Ty) -> Value {
+        let value = self.define(ty);
+        self.parameters.push(value);
+        value
+    }
+
+    /// Adds `call @function(arguments)` of a function that returns `returns`, and returns
+    /// its result, or none when it returns `None`.
+    pub fn call(
+        &mut self,
+        function: impl Into<String>,
+        arguments: Vec<Value>,
+        returns: Ty,
+    ) -> Option<Value> {
+        let result = (returns != Ty::None).then(|| self.define(returns));
+        self.instructions.push(Instruction::Call {
+            result,
+            function: function.into(),
+            arguments,
+        });
+        result
     }
 
     /// Adds `const.int value` and returns its value.
@@ -120,6 +146,7 @@ impl FunctionBuilder {
     pub fn finish(self, terminator: Terminator) -> Function {
         Function {
             name: self.name,
+            parameters: self.parameters,
             returns: self.returns,
             values: self.values,
             blocks: vec![Block {

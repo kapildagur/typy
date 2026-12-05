@@ -40,7 +40,8 @@ Added
   and code generation: a ``FunctionBuilder`` makes its functions, ``verify`` reports
   each rule a module breaks, and ``Module::text`` writes it as ``--emit=tyir`` will.
   A module's ``Global``\ s hold its variables, which ``global.load``, ``global.store``
-  and ``global.clear`` read, set and free, and ``retain`` adds a reference.
+  and ``global.clear`` read, set and free, and ``retain`` adds a reference. A function
+  takes parameters, and ``call`` calls a function of the module with its arguments.
 - ``typy-lower`` lowers a checked module into TyIR with ``lower``: each value it makes
   released once used, and ``print`` as the ``str`` of each value written with its
   separator and end.
