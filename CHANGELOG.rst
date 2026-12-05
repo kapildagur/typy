@@ -53,6 +53,11 @@ Added
   from where ``typy`` is installed, and ``link`` writes the program to its path at
   once, so a failed link leaves the old file in place. The linker gets ``PATH`` alone
   from the environment, so the same object always links to the same program.
+- ``typy-driver`` runs the compiler for a ``Request``: it reads the source, runs the
+  phases up to the stage asked for, and writes the typed tree, TyIR, LLVM IR, the
+  assembly, the object file or the program, each file written whole at once. ``run``
+  returns every diagnostic and the exit status they make, and a panic in any phase is
+  reported as ``TY9000`` rather than ending the process.
 
 0.4.0 - 2026-12-05
 ------------------

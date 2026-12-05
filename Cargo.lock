@@ -544,6 +544,22 @@ name = "typy-diagnostics"
 version = "0.4.0"
 
 [[package]]
+name = "typy-driver"
+version = "0.4.0"
+dependencies = [
+ "tempfile",
+ "typy-build",
+ "typy-check",
+ "typy-codegen",
+ "typy-diagnostics",
+ "typy-ir",
+ "typy-lexer",
+ "typy-lower",
+ "typy-parser",
+ "typy-resolve",
+]
+
+[[package]]
 name = "typy-ir"
 version = "0.4.0"
 dependencies = [
