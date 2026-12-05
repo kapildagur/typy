@@ -23,3 +23,26 @@ Python 3.12 accepts code the lexer refuses, or the reverse
 
 The lexer reads Python 3.15. For example, ``t"..."`` is a t-string in 3.15 and a
 name followed by a string in 3.13.
+
+The offset of an error after parsing differs from CPython's
+-----------------------------------------------------------
+
+CPython counts the offset of an error after parsing in bytes of UTF-8, and
+``LineIndex`` counts columns in characters. They differ on a line that holds a
+character outside ASCII before the error: count the bytes from the start of the
+line to ``span.start()`` and add 1.
+
+A table holds a name the source never writes
+--------------------------------------------
+
+CPython adds names of its own, and so does the resolver: ``.0`` for the iterator
+of a comprehension or a generator expression, ``__class__`` in a class whose
+methods call ``super()``, and others for annotations and type parameters.
+Python's ``symtable`` module shows the same names for the same source.
+
+A list comprehension has no table
+---------------------------------
+
+CPython 3.12 and later compile a list, set or dict comprehension inside the block
+around it, so its names are in that block's table. A generator expression keeps
+a table of its own.

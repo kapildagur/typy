@@ -10,15 +10,22 @@ COVERAGE_FLOOR := 100
 # The CPython sources the lexer fetches, which the oracle tests also read.
 CPYTHON_SOURCES := ../typy-lexer/.cache/cpython-3.15.2
 ORACLE := env TYPY_ORACLE_PYTHON=$(PYTHON) TYPY_ORACLE_CORPUS=$(HERE)/$(CPYTHON_SOURCES)
+EXAMPLES := $(basename $(notdir $(wildcard examples/*.rs)))
 
 # How long `make fuzz` runs the fuzz target, in seconds; the nightly gate runs it for 300.
 FUZZ_SECONDS ?= 60
 
-.PHONY: test test-int bench coverage fuzz check clean
+.PHONY: test examples test-int bench coverage fuzz check clean
 
-test: dev ## Run the unit and property tests, the error table and the doc tests
+test: dev examples ## Run the unit and property tests, the error table, the doc tests and the examples
 	@$(EXEC) cargo test -p typy-resolve --locked --lib --test errors
 	@$(EXEC) cargo test -p typy-resolve --locked --doc
+
+examples: dev ## Fail when an example's output differs from examples/<name>.out, which the docs show
+	@for example in $(EXAMPLES); do \
+		$(EXEC) sh -c "cargo run -q --locked -p typy-resolve --example $$example | diff -u examples/$$example.out -" \
+			|| exit 1; \
+	done
 
 test-int: dev ## Run the oracle tests against CPython 3.15, and the depth test, in a release build
 	@$(MAKE) -C ../typy-lexer cpython-sources

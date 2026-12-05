@@ -5,14 +5,15 @@ Install
 -------
 
 TyPy needs Rust 1.99 or later. It is not published on crates.io yet, so depend
-on the lexer, and on the parser if you want the syntax tree, from a checkout of
-the repository, by path:
+on the lexer, on the parser if you want the syntax tree, and on the resolver if
+you want the names and scopes, from a checkout of the repository, by path:
 
 .. code-block:: toml
 
    [dependencies]
    typy-lexer = { path = "../typy/crates/typy-lexer" }
    typy-parser = { path = "../typy/crates/typy-parser" }
+   typy-resolve = { path = "../typy/crates/typy-resolve" }
 
 Read your first tokens
 ----------------------
@@ -47,10 +48,26 @@ Run it with ``cargo run --example parse``. It prints:
 .. literalinclude:: /../crates/typy-parser/examples/parse.out
    :language: text
 
+Resolve your first names
+------------------------
+
+``resolve_module`` gives the symbol table of a parsed module, each name with its
+scope, or the first error CPython's compiler raises after parsing:
+
+.. literalinclude:: /../crates/typy-resolve/examples/resolve.rs
+   :language: rust
+
+Run it with ``cargo run --example resolve``. It prints:
+
+.. literalinclude:: /../crates/typy-resolve/examples/resolve.out
+   :language: text
+
 Next steps
 ----------
 
 - :doc:`guide/tokens` describes every kind of token.
 - :doc:`guide/parsing` shows the syntax tree and its errors.
+- :doc:`guide/names` shows the tables, names and scopes, and the errors after
+  parsing.
 - :doc:`guide/diagnostics` shows how to report errors.
 - :doc:`reference/api` lists the public types.

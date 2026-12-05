@@ -4,6 +4,15 @@ Migration notes
 A release that changes the API in a way your code can notice is listed here, with
 what to change. The :doc:`changelog` lists every change.
 
+From 0.3 to 0.4
+---------------
+
+``SyntaxError::span`` is deprecated, and is removed in 0.5. Call
+``SyntaxError::place``, which returns an ``Option<Span>``: every error of the
+parser has a place, so ``error.place().expect("a place")`` gives what
+``span()`` gave. An error after parsing may have none, where CPython gives it
+none, and ``span()`` then returns an empty span at offset 0.
+
 From 0.2 to 0.3
 ---------------
 

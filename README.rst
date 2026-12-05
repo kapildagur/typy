@@ -2,8 +2,8 @@ TyPy
 ====
 
 TyPy reads typed Python and compiles it; so far it reads Python 3.15 source into
-the tokens and the syntax tree CPython 3.15 gives, with each error in CPython's
-words.
+the tokens, the syntax tree and the symbol table CPython 3.15 gives, with each
+error in CPython's words.
 
 Documentation: ``make docs`` builds it into ``build/docs/index.html``.
 
@@ -26,6 +26,12 @@ Features
   type comments parsed or not.
 - The first syntax error of a source has CPython's message, class and place, and
   is the one CPython picks among several.
+- The symbol table equals what Python's ``symtable`` module gives, table for
+  table and name for name, with each name's scope, across CPython's standard
+  library.
+- Errors CPython's compiler finds after parsing, such as ``'break' outside loop``,
+  have CPython's message, class and place, and are the one CPython picks among
+  several.
 
 Status
 ------

@@ -1,0 +1,10 @@
+MODULE top
+  counter LOCAL: assigned
+FUNCTION counter
+  add LOCAL: assigned, referenced
+  count CELL: assigned
+  start LOCAL: parameter, referenced
+FUNCTION add
+  count FREE: assigned, nonlocal, referenced
+  step LOCAL: parameter, referenced
+SyntaxError: 'break' outside loop (line 2, offset 5)
