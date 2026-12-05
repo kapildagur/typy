@@ -7,7 +7,7 @@ Detailed design of the type checker
    * - Document
      - Detailed design of the type checker
    * - Version
-     - 0.1
+     - 0.2
    * - Status
      - Draft
    * - Owner
@@ -28,9 +28,9 @@ the :doc:`resolver's design <resolve>`, whose tables it reads, and on the
 :doc:`diagnostics' design <diagnostics>`, whose codes it gives.
 
 Release 0.5 checks one module: module-level functions, ``int``, ``float``, ``bool``,
-``str`` and ``None``, the operators, ``if``, ``while`` and ``for`` over ``range``, and
+``str`` and ``None``, the ``complex`` values ``**`` gives (DAT-23), the operators, ``if``, ``while`` and ``for`` over ``range``, and
 the built-in functions of LIB-01. Its requirements are TYP-01 to TYP-06, TYP-11 to
-TYP-14, DAT-01 to DAT-05, EXP-01 to EXP-06, EXP-09 to EXP-11, EXP-16, EXP-30, SMT-01,
+TYP-14, DAT-01 to DAT-05, DAT-23, EXP-01 to EXP-06, EXP-09 to EXP-11, EXP-16, EXP-30, SMT-01,
 SMT-03, CST-01, CST-02, FUN-01, LIB-01, STD-08 and the diagnostics of DIA-04 to
 DIA-07 and DIA-12. A program that uses a feature a later release plans is refused
 with the one code of DIA-12 (section 10). The types are built so later releases add
@@ -164,8 +164,8 @@ number type when both are ``bool``, ``int`` or ``float``, as TYP-44 has it, so
 The built-ins are a stub in typed Python, ``crates/typy-stdlib/stubs/builtins.pyi``
 (ADR-0039), with the signatures typeshed gives CPython's built-ins, cut to what TyPy
 provides: the classes ``object``, ``int``, ``float``, ``bool``, ``str``, ``NoneType``
-and ``range``, each with its constructor and its special methods, ``complex`` as far as
-OI-19 settles, and the functions of LIB-01. For example:
+and ``range``, each with its constructor and its special methods, ``complex`` with the
+methods of DAT-23, and the functions of LIB-01. For example:
 
 .. code-block:: python
 
@@ -279,7 +279,7 @@ order of evaluation (EXP-01).
    * - ``a ** b`` on numbers
      - EXP-04: ``int`` when both are ``int`` and the exponent a non-negative integer
        literal, ``int | float`` for other ``int`` exponents; a ``float`` operand as
-       EXP-04 lists, whose ``float | complex`` OI-19 settles
+       EXP-04 lists, whose ``complex`` member DAT-23 holds
    * - ``a == b``, ``a != b``
      - ``bool`` for any two types, through ``__eq__`` and ``__ne__``, which
        ``object`` defines (EXP-06)
@@ -393,8 +393,8 @@ row for each:
        ``*args`` and ``**kwargs``, keyword-only parameters, generators and generator
        expressions, ``match``, ``:=``
      - 0.9
-   * - ``object`` in annotations, ``async`` and ``await``, and the rest of the
-       language
+   * - Arithmetic on ``complex`` and imaginary literals (DAT-22), ``object`` in
+       annotations, ``async`` and ``await``, and the rest of the language
      - The release of its requirement
 
 The table follows the release plan of the requirements; a test checks that each row's

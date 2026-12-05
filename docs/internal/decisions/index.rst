@@ -176,7 +176,7 @@ accepted record is not rewritten; a later record supersedes it.
      - 2026-12-05
    * - :doc:`ADR-0038 <0038-give-the-middle-phases-a-typed-tree-of-the-checkers-own>`
      - Give the middle phases a typed tree of the checker's own
-     - Proposed
+     - Accepted
      - 2026-12-05
    * - :doc:`ADR-0039 <0039-declare-the-built-ins-in-typed-python-stubs>`
      - Declare the built-ins in typed Python stubs
