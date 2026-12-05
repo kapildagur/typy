@@ -15,7 +15,10 @@ Added
   stable code, such as ``TY2003``, a sentence, the place it points at, labels on
   other places, and a help, which shows the corrected line when the fix is certain.
   ``render`` writes it as a terminal shows it, with the line and the column counted
-  in code points.
+  in code points. ``TY1002`` and ``TY1003`` report a source that cannot be read and an
+  output that cannot be written; the ``TY8`` family reports a broken installation,
+  such as a TyPy home without the runtime archive (``TY8001``) or a linker driver that
+  is not installed (``TY8002``).
 - ``typy-types`` holds the types of a program: every value has a class, and a type
   names the classes a value may have. A ``bool`` goes where an ``int`` is expected
   and an ``int`` where a ``float`` is, as the typing specification has it, and

@@ -7,7 +7,7 @@ Detailed design of the diagnostics
    * - Document
      - Detailed design of the diagnostics
    * - Version
-     - 0.2
+     - 0.3
    * - Status
      - Draft
    * - Owner
@@ -109,12 +109,17 @@ where the diagnostic comes from:
        ``IndentationError`` and ``TY0101`` for a ``SyntaxWarning``
    * - ``TY1``
      - TyPy's rules on files, names and modules, such as ``TY1001``, a source whose
-       name does not end with ``.py`` (SRC-05)
+       name does not end with ``.py`` (SRC-05), ``TY1002``, a source that cannot be
+       read (SRC-06), and ``TY1003``, an output that cannot be written (CLI-45)
    * - ``TY2``
      - TyPy's rules on types: one code for each rule the checker applies, such as
        ``TY2003``, a parameter without an annotation (TYP-03)
    * - ``TY7``
      - ``TY7000``, the one code of every feature a later release plans (DIA-12)
+   * - ``TY8``
+     - Problems of TyPy's installation, whose message says what to install or to set
+       (CLI-44, ADR-0045): ``TY8001``, a TyPy home that cannot be found or holds no
+       runtime archive, and ``TY8002``, a linker driver that does not start
    * - ``TY9``
      - ``TY9000``, an internal error of the compiler, whose message asks to report it
        (NFR-12)

@@ -10,7 +10,7 @@ pub(super) struct Entry {
 }
 
 /// The registry, in the order of the codes.
-pub(super) const REGISTRY: [Entry; 21] = [
+pub(super) const REGISTRY: [Entry; 25] = [
     Entry {
         code: Code::SYNTAX_ERROR,
         summary: "CPython's SyntaxError",
@@ -52,6 +52,14 @@ pub(super) const REGISTRY: [Entry; 21] = [
         summary: "a source whose name does not end with .py",
     },
     Entry {
+        code: Code::SOURCE_UNREADABLE,
+        summary: "a source file that cannot be read",
+    },
+    Entry {
+        code: Code::OUTPUT_UNWRITABLE,
+        summary: "an output file that cannot be written",
+    },
+    Entry {
         code: Code::NOT_ASSIGNABLE,
         summary: "a value goes where its type is not assignable",
     },
@@ -90,6 +98,14 @@ pub(super) const REGISTRY: [Entry; 21] = [
     Entry {
         code: Code::PLANNED,
         summary: "a feature a later release plans",
+    },
+    Entry {
+        code: Code::MISSING_RUNTIME,
+        summary: "a TyPy home that cannot be found or holds no runtime archive",
+    },
+    Entry {
+        code: Code::MISSING_LINKER,
+        summary: "a linker driver that does not start",
     },
     Entry {
         code: Code::INTERNAL,

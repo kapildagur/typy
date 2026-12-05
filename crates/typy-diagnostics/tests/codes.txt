@@ -8,6 +8,8 @@ TY0007 a UnicodeEncodeError CPython raises while compiling a source
 TY0008 CPython's RecursionError for a source nested deeper than its compiler goes
 TY0101 CPython's SyntaxWarning
 TY1001 a source whose name does not end with .py
+TY1002 a source file that cannot be read
+TY1003 an output file that cannot be written
 TY2001 a value goes where its type is not assignable
 TY2002 no method of either operand accepts the operation
 TY2003 a parameter or a return without an annotation
@@ -18,4 +20,6 @@ TY2007 a variable read where it may be unassigned
 TY2008 a function that must return a value can reach its end
 TY2009 an annotation that names no type TyPy knows
 TY7000 a feature a later release plans
+TY8001 a TyPy home that cannot be found or holds no runtime archive
+TY8002 a linker driver that does not start
 TY9000 an internal error of the compiler

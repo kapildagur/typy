@@ -25,6 +25,8 @@ pub enum Family {
     Types,
     /// `TY7`: a feature a later release plans.
     Planned,
+    /// `TY8`: a problem of TyPy's installation, such as a tool that is not installed.
+    Installation,
     /// `TY9`: an internal error of the compiler.
     Internal,
 }
@@ -51,6 +53,10 @@ impl Code {
     pub const SYNTAX_WARNING: Self = Self(101);
     /// `TY1001`: a source whose name does not end with `.py`.
     pub const SOURCE_NAME: Self = Self(1001);
+    /// `TY1002`: a source file that cannot be read.
+    pub const SOURCE_UNREADABLE: Self = Self(1002);
+    /// `TY1003`: an output file that cannot be written.
+    pub const OUTPUT_UNWRITABLE: Self = Self(1003);
     /// `TY2001`: a value goes where its type is not assignable.
     pub const NOT_ASSIGNABLE: Self = Self(2001);
     /// `TY2002`: no method of either operand accepts the operation.
@@ -71,6 +77,10 @@ impl Code {
     pub const UNKNOWN_TYPE: Self = Self(2009);
     /// `TY7000`: a feature a later release plans.
     pub const PLANNED: Self = Self(7000);
+    /// `TY8001`: a TyPy home that cannot be found or holds no runtime archive.
+    pub const MISSING_RUNTIME: Self = Self(8001);
+    /// `TY8002`: a linker driver that does not start.
+    pub const MISSING_LINKER: Self = Self(8002);
     /// `TY9000`: an internal error of the compiler.
     pub const INTERNAL: Self = Self(9000);
 
@@ -93,6 +103,7 @@ impl Code {
             1 => Family::Names,
             2 => Family::Types,
             7 => Family::Planned,
+            8 => Family::Installation,
             _ => Family::Internal,
         }
     }

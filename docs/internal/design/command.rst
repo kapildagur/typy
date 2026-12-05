@@ -7,7 +7,7 @@ Detailed design of the command and its driver
    * - Document
      - Detailed design of the command and its driver
    * - Version
-     - 0.1
+     - 0.2
    * - Status
      - Draft
    * - Owner
@@ -25,7 +25,8 @@ builds on the design of every phase before it, and follows
 :doc:`ADR-0040 <../decisions/0040-give-each-rule-one-diagnostic-code>` and
 :doc:`ADR-0044 <../decisions/0044-parse-the-command-line-with-clap>`.
 
-Its requirements are CLI-01 to CLI-06, CLI-11, SRC-05, STD-05 to STD-08, NFR-12,
+Its requirements are CLI-01 to CLI-06, CLI-11, CLI-44, CLI-45, SRC-05, SRC-06,
+STD-05 to STD-08, NFR-12,
 NFR-17, NFR-18 and NFR-22.
 
 2. Package layout
@@ -66,7 +67,17 @@ that reports an error, returning its diagnostics.
 
 - **Source.** A source is a file whose name ends with ``.py``, read as UTF-8 (SRC-05).
   Another name is refused with ``TY1001``, and bytes that are not UTF-8 with
-  ``TY0001`` and CPython's message for a source it cannot decode.
+  ``TY0001`` and CPython's message for a source it cannot decode. A source that cannot
+  be read is ``TY1002``, with its path and the system's reason (SRC-06).
+- **Outputs.** A file the run cannot write, an ``--emit`` form or a program, is
+  ``TY1003``, with its path and the system's reason, and a file already at that path
+  stays as it was (CLI-45).
+- **Installation.** The TyPy home is found when the run reaches linking, so ``check``
+  and the text stages need none. A home that cannot be found or holds no runtime
+  archive is ``TY8001``, and a linker driver that does not start ``TY8002``; each
+  message says what to install or to set (CLI-44, ADR-0045). A linker driver that
+  fails on the object file TyPy made is ``TY9000``, with the driver's standard
+  error.
 - **Diagnostics.** The lexer's and the parser's errors become ``Diagnostic``\ s with
   the code of their CPython class, ``TY0001`` for ``SyntaxError`` and so on; the
   lexer's warnings are reported and do not stop the run. The checker's diagnostics are
@@ -100,8 +111,8 @@ that reports an error, returning its diagnostics.
      - Every diagnostic, without generating code (CLI-03)
 
 Diagnostics go to standard error in the text form of the diagnostics' design. The exit
-status is 0 on success, 1 when the program has errors, 2 for a wrong use of the
-command, which clap reports, and 101 for an internal error (CLI-06). Colour is on
+status is 0 on success, 1 when the program has errors or cannot be built, 2 for a
+wrong use of the command, which clap reports, and 101 for an internal error (CLI-06). Colour is on
 when standard error is a terminal and ``NO_COLOR`` is unset; ``typy`` reads no other
 variable that changes its output, but ``TYPY_HOME`` (CLI-11).
 

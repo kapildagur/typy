@@ -15,8 +15,10 @@ fn the_first_digit_names_the_family() {
         (Code::RECURSION_ERROR, Family::CPython),
         (Code::SYNTAX_WARNING, Family::CPython),
         (Code::SOURCE_NAME, Family::Names),
+        (Code::OUTPUT_UNWRITABLE, Family::Names),
         (Code::UNKNOWN_TYPE, Family::Types),
         (Code::PLANNED, Family::Planned),
+        (Code::MISSING_LINKER, Family::Installation),
         (Code::INTERNAL, Family::Internal),
     ];
     for (code, family) in families {

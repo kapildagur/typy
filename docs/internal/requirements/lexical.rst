@@ -32,6 +32,10 @@
      - A source file shall have the ``.py`` extension and be read as UTF-8 (LR 2.1.4).
      - M
      - 0.5
+   * - SRC-06
+     - A source file that cannot be read shall be reported with ``TY1002``, naming its path and the system's reason.
+     - M
+     - 0.5
 
 4.3.2 Token stream
 ------------------

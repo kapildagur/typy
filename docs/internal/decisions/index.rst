@@ -202,6 +202,10 @@ accepted record is not rewritten; a later record supersedes it.
      - Parse the command line with clap
      - Accepted
      - 2026-12-05
+   * - :doc:`ADR-0045 <0045-report-a-broken-installation-with-ty8-codes-and-status-1>`
+     - Report a broken installation with TY8 codes and status 1
+     - Accepted
+     - 2026-12-05
 
 .. toctree::
    :hidden:
