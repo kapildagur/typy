@@ -98,8 +98,13 @@ none. ``typy-check`` depends on ``typy-lexer``, ``typy-parser``, ``typy-resolve`
    * - Name
      - What it is
    * - ``Builtins::load()``
-     - The built-ins, read from ``typy-stdlib``'s stubs once a process; an error in
-       the stubs is an internal error (``TY9000``)
+     - The built-ins, read from ``typy-stdlib``'s stubs, which the driver does once a
+       process; an error in the stubs is an internal error (``TY9000``) whose message
+       names the stub's line. ``types()`` gives their ``TypeTable``, ``class(name)``
+       a built-in class and ``function(name)`` a built-in function's overloads
+   * - ``typy_stdlib::BUILTINS``
+     - The text of ``builtins.pyi``, which holds exactly what TyPy implements end to
+       end: each release adds the methods and functions its runtime provides
    * - ``check_module(module, tables, source, builtins)``
      - The ``TypedModule`` of a module the resolver accepted, or every diagnostic the
        checker finds, sorted by place

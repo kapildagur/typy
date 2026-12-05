@@ -103,7 +103,8 @@ pub struct Diagnostic {
     span: Range<u32>,
     span_label: Option<String>,
     labels: Vec<Label>,
-    help: Option<Help>,
+    // Boxed, so a `Result` whose error is a diagnostic stays small.
+    help: Option<Box<Help>>,
 }
 
 impl Diagnostic {
@@ -151,7 +152,7 @@ impl Diagnostic {
     /// Returns the diagnostic with how to fix it.
     #[must_use]
     pub fn with_help(mut self, help: Help) -> Self {
-        self.help = Some(help);
+        self.help = Some(Box::new(help));
         self
     }
 
@@ -193,7 +194,7 @@ impl Diagnostic {
 
     /// Returns how to fix what the diagnostic reports, if a help is given.
     #[must_use]
-    pub const fn help(&self) -> Option<&Help> {
-        self.help.as_ref()
+    pub fn help(&self) -> Option<&Help> {
+        self.help.as_deref()
     }
 }

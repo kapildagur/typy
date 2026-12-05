@@ -409,6 +409,17 @@ dependencies = [
 ]
 
 [[package]]
+name = "typy-check"
+version = "0.4.0"
+dependencies = [
+ "typy-diagnostics",
+ "typy-lexer",
+ "typy-parser",
+ "typy-stdlib",
+ "typy-types",
+]
+
+[[package]]
 name = "typy-diagnostics"
 version = "0.4.0"
 
@@ -434,6 +445,14 @@ version = "0.4.0"
 dependencies = [
  "proptest",
  "serde_json",
+ "typy-lexer",
+ "typy-parser",
+]
+
+[[package]]
+name = "typy-stdlib"
+version = "0.4.0"
+dependencies = [
  "typy-lexer",
  "typy-parser",
 ]

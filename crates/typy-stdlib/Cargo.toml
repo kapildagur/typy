@@ -1,0 +1,18 @@
+[package]
+name = "typy-stdlib"
+description = "The standard library TyPy provides, as typed Python: the stubs the checker reads"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+authors.workspace = true
+publish.workspace = true
+
+[dependencies]
+
+[dev-dependencies]
+typy-lexer = { path = "../typy-lexer" }
+typy-parser = { path = "../typy-parser" }
+
+[lints]
+workspace = true
