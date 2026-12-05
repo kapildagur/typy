@@ -1,4 +1,5 @@
-//! The start and the finish of a program, which its `main` calls around `__main__`.
+//! The start and the finish of a program, which its `main` calls around `__main__`, and
+//! the figures the runtime built with `leak-check` reports when the program ends.
 
 #![allow(
     unsafe_code,
@@ -11,6 +12,15 @@ mod tests;
 use core::ffi::c_int;
 
 use crate::{alloc, io, libc};
+
+/// The longest text of the figures: three lines of a name, a space, at most 20 digits
+/// and a newline.
+#[cfg(any(test, feature = "leak-check"))]
+const FIGURES_LENGTH: usize = 128;
+
+/// The file descriptor the conformance suite opens to read the figures (NFR-42).
+#[cfg(feature = "leak-check")]
+const FIGURES: c_int = 3;
 
 /// Starts the program: standard output is flushed by line when it is a terminal.
 #[unsafe(no_mangle)]
@@ -26,6 +36,15 @@ pub(crate) extern "C" fn typy_start() {
 pub(crate) extern "C" fn typy_finish() -> c_int {
     io::flush();
     #[cfg(feature = "leak-check")]
+    {
+        let figures = Figures::of(alloc::counts(), peak_rss_kib());
+        let text = figures.text();
+        // SAFETY: the buffer is the figures' text, and its length is the text's. A
+        // program started without the descriptor open writes nothing, as the write
+        // fails.
+        unsafe { libc::write(FIGURES, text.as_ptr().cast(), text.len()) };
+    }
+    #[cfg(feature = "leak-check")]
     if alloc::live() != 0 {
         alloc::release_pages();
         let message = b"typy: memory leaked\n";
@@ -35,4 +54,82 @@ pub(crate) extern "C" fn typy_finish() -> c_int {
     }
     alloc::release_pages();
     0
+}
+
+/// Returns the peak resident memory of the program, in KiB: the line `VmHWM` of
+/// `/proc/self/status`, the peak of the program's own memory, which `exec` starts afresh.
+/// `getrusage` keeps the peak of what the process ran before `exec`, such as the shell
+/// that started it, so it does not serve. A status that cannot be read gives 0.
+#[cfg(any(test, feature = "leak-check"))]
+fn peak_rss_kib() -> usize {
+    let mut status = [0_u8; 4096];
+    // SAFETY: the path is a C string, and `read` writes at most the buffer's length; a
+    // failed `open` gives -1, which `read` and `close` refuse without harm.
+    let length = unsafe {
+        let file = libc::open(c"/proc/self/status".as_ptr(), libc::O_RDONLY);
+        let length = libc::read(file, status.as_mut_ptr().cast(), status.len());
+        libc::close(file);
+        length
+    };
+    peak_in(&status[..usize::try_from(length).unwrap_or(0)])
+}
+
+/// Returns the number of the line `VmHWM:` of the process status `status`, or 0 when it
+/// has none.
+#[cfg(any(test, feature = "leak-check"))]
+fn peak_in(status: &[u8]) -> usize {
+    status
+        .split(|&byte| byte == b'\n')
+        .find_map(|line| line.strip_prefix(b"VmHWM:"))
+        .map_or(0, |rest| {
+            rest.iter()
+                .filter(|byte| byte.is_ascii_digit())
+                .fold(0, |number, &digit| number * 10 + usize::from(digit - b'0'))
+        })
+}
+
+/// The figures of a program, as text: one line for each, its name and its value.
+#[cfg(any(test, feature = "leak-check"))]
+struct Figures {
+    bytes: [u8; FIGURES_LENGTH],
+    length: usize,
+}
+
+#[cfg(any(test, feature = "leak-check"))]
+impl Figures {
+    /// Returns the figures of `counts` and of the peak resident memory `rss_kib`.
+    fn of(counts: alloc::Counts, rss_kib: usize) -> Self {
+        let mut figures = Self {
+            bytes: [0; FIGURES_LENGTH],
+            length: 0,
+        };
+        figures.line(b"allocations", counts.allocations);
+        figures.line(b"peak-heap-bytes", counts.peak_heap_bytes);
+        figures.line(b"peak-rss-kib", rss_kib);
+        figures
+    }
+
+    /// Adds the line of the figure `name`, `value` in decimal.
+    fn line(&mut self, name: &[u8], value: usize) {
+        let mut digits = [0_u8; 20];
+        let mut start = digits.len();
+        let mut rest = value;
+        loop {
+            start -= 1;
+            digits[start] = b"0123456789"[rest % 10];
+            rest /= 10;
+            if rest == 0 {
+                break;
+            }
+        }
+        for part in [name, b" ", &digits[start..], b"\n"] {
+            self.bytes[self.length..self.length + part.len()].copy_from_slice(part);
+            self.length += part.len();
+        }
+    }
+
+    /// Returns the text.
+    fn text(&self) -> &[u8] {
+        &self.bytes[..self.length]
+    }
 }
