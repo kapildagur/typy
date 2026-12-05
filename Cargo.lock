@@ -424,6 +424,13 @@ name = "typy-diagnostics"
 version = "0.4.0"
 
 [[package]]
+name = "typy-ir"
+version = "0.4.0"
+dependencies = [
+ "typy-lexer",
+]
+
+[[package]]
 name = "typy-lexer"
 version = "0.4.0"
 dependencies = [

@@ -7,7 +7,7 @@ Detailed design of TyIR and its lowering
    * - Document
      - Detailed design of TyIR and its lowering
    * - Version
-     - 0.1
+     - 0.2
    * - Status
      - Draft
    * - Owner
@@ -66,8 +66,9 @@ the lowering's TyIR goes straight to the code generator.
    * - ``crates/typy-lower/src/ownership.rs``
      - The references a frame owns, and their release on each path out
 
-``typy-ir`` depends on no crate of TyPy. ``typy-lower`` depends on ``typy-ir``,
-``typy-types`` and ``typy-check``.
+``typy-ir`` depends on ``typy-lexer`` alone, whose ``Integer`` holds an ``int``
+constant as code generation emits it (ADR-0021). ``typy-lower`` depends on
+``typy-ir``, ``typy-types`` and ``typy-check``.
 
 3. Public API
 -------------
@@ -78,10 +79,13 @@ the lowering's TyIR goes straight to the code generator.
 
    * - Name
      - What it is
-   * - ``typy_ir::{Module, Function, Ty, Instruction, Terminator, FunctionBuilder}``
-     - The representation of sections 4 and 5
+   * - ``typy_ir::{Module, Function, Block, Value, Ty, Instruction, Terminator,
+       RuntimeFunction, FunctionBuilder}``
+     - The representation of sections 4 and 5; a ``FunctionBuilder`` adds each
+       instruction and numbers the value it defines, so each value is defined once
    * - ``typy_ir::verify(&Module)``
-     - Every rule of section 6 the module breaks, or none
+     - A line for every rule of section 6 the module breaks, naming the function,
+       the block and the instruction, or none
    * - ``Module::text()``
      - The text ``--emit=tyir`` writes (section 7)
    * - ``typy_lower::lower(&TypedModule)``

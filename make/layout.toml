@@ -22,6 +22,14 @@ folder-modules = 20
 # The layers of a crate: for each top-level module of its `src`, the modules it may use
 # through `crate::`. A crate listed names every module, the table forms no cycle, and a
 # test may use any module. Generated code is a module of its own, `generated`.
+[layers."crates/typy-ir"]
+types = []
+instructions = ["types"]
+module = ["instructions", "types"]
+builder = ["instructions", "module", "types"]
+verify = ["instructions", "module", "types"]
+text = ["instructions", "module"]
+
 [layers."crates/typy-lexer"]
 source = []
 diagnostics = ["source"]

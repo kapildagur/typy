@@ -1,0 +1,38 @@
+//! The values of TyIR and their types, each type a representation the runtime lays out
+//! (ADR-0036).
+
+use std::fmt;
+
+/// A value of a function, defined once, numbered in the order the builder adds it.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
+pub struct Value(pub(crate) u32);
+
+/// Writes the value as the text form names it, such as `%3`.
+impl fmt::Display for Value {
+    fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
+        write!(formatter, "%{}", self.0)
+    }
+}
+
+/// The type of a TyIR value, as the runtime lays it out.
+#[derive(Debug, Clone, PartialEq, Eq, Hash)]
+#[non_exhaustive]
+pub enum Ty {
+    /// A Python `int`: inline when it fits in 63 bits, else a reference to its limbs.
+    Int,
+    /// A `str` of 16 bytes: its text inline, or a reference to its text on the heap.
+    Str,
+    /// `None`, which takes no storage, the result of a function that returns no value.
+    None,
+}
+
+/// Writes the type as the text form names it, such as `Int`.
+impl fmt::Display for Ty {
+    fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
+        formatter.write_str(match self {
+            Self::Int => "Int",
+            Self::Str => "Str",
+            Self::None => "None",
+        })
+    }
+}
