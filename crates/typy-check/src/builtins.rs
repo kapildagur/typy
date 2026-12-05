@@ -24,6 +24,12 @@ impl Builtins {
         read::read(typy_stdlib::BUILTINS)
     }
 
+    /// Returns the built-ins a stub of the tests declares.
+    #[cfg(test)]
+    pub(crate) fn from_stub(text: &str) -> Result<Self, Diagnostic> {
+        read::read(text)
+    }
+
     /// Returns the table of the built-in classes and the types their signatures use.
     #[must_use]
     pub const fn types(&self) -> &TypeTable {

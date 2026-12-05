@@ -2,14 +2,7 @@ use typy_diagnostics::Code;
 
 use super::Builtins;
 use super::read::read;
-
-/// The classes every stub of these tests starts with.
-const ROOT: &str = "class object:\n    pass\n\nclass NoneType:\n    pass\n\n";
-
-/// Returns the built-ins of a stub of `ROOT` and `text`.
-fn stub(text: &str) -> Builtins {
-    read(&format!("{ROOT}{text}")).expect("a stub the reader reads")
-}
+use crate::tests::stub;
 
 /// Returns the message of the internal error the reader gives for `text`.
 fn refusal(text: &str) -> String {

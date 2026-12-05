@@ -23,6 +23,11 @@ Added
 - ``typy-stdlib`` holds the built-ins as typed Python, ``builtins.pyi``, and
   ``typy-check`` reads them with ``Builtins::load``: the built-in classes, with their
   methods, and the built-in functions, with their overloads.
+- ``check_module`` checks a module and gives its typed tree, or every diagnostic it
+  finds: an operator as the method Python calls, its reflected method included, and
+  a call's arguments matched to parameters with CPython's messages, such as
+  ``f() missing 1 required positional argument: 'x'``. A feature not yet supported
+  is refused with ``TY7000``, naming the release that plans it.
 
 0.4.0 - 2026-12-05
 ------------------
