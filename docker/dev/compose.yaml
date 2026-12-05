@@ -15,6 +15,7 @@ services:
         PYTHON_VERSION: ${PYTHON_VERSION:?run make}
         CARGO_LLVM_COV_VERSION: ${CARGO_LLVM_COV_VERSION:?run make}
         CARGO_FUZZ_VERSION: ${CARGO_FUZZ_VERSION:?run make}
+        LLVM_MAJOR: ${LLVM_MAJOR:?run make}
         USER_ID: ${USER_ID:-1000}
         GROUP_ID: ${GROUP_ID:-1000}
     init: true

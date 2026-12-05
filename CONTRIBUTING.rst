@@ -20,9 +20,10 @@ opens a shell in the container; an editor can attach to the running container,
 ``typy-dev-1``. Settings of your own, such as a ``.devcontainer`` folder, stay out of
 the repository: Git ignores it.
 
-To work without Docker, install those versions, with Rust from ``rust-toolchain.toml``
-and CPython as ``python3.15`` or named by ``PYTHON``, and add ``HOST=1`` to each
-command: ``make HOST=1 check``. CI works this way.
+To work without Docker, install those versions, with Rust from ``rust-toolchain.toml``,
+CPython as ``python3.15`` or named by ``PYTHON``, and the development libraries of
+the LLVM major version ``LLVM_MAJOR`` gives, and add ``HOST=1`` to each command:
+``make HOST=1 check``. CI works this way.
 
 Everyday commands
 -----------------

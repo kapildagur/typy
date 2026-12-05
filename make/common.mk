@@ -16,6 +16,9 @@ PYTHON_VERSION := 3.15.2
 UV_VERSION := 0.13.7
 CARGO_LLVM_COV_VERSION := 0.9.1
 CARGO_FUZZ_VERSION := 0.13.2
+# The major version of LLVM that typy-codegen generates code with (ADR-0011): Debian's,
+# the archive the base image comes from.
+LLVM_MAJOR := 19
 
 # The least share of lines, functions, regions and branches each crate's tests cover, in
 # percent (NFR-04).
@@ -25,10 +28,10 @@ COVERAGE_FLOOR := 95
 # builds a new one on the next task.
 DEV_IMAGE_TAG := $(shell cat $(ROOT)/docker/dev/Dockerfile $(ROOT)/rust-toolchain.toml | \
 	sha256sum | cut -c1-8)-$(shell printf '%s' '$(RUST_IMAGE) $(UV_IMAGE) $(NIGHTLY) \
-	$(PYTHON_VERSION) $(CARGO_LLVM_COV_VERSION) $(CARGO_FUZZ_VERSION)' | sha256sum | cut -c1-8)
+	$(PYTHON_VERSION) $(CARGO_LLVM_COV_VERSION) $(CARGO_FUZZ_VERSION) $(LLVM_MAJOR)' | sha256sum | cut -c1-8)
 USER_ID := $(shell id -u)
 GROUP_ID := $(shell id -g)
-export RUST_IMAGE UV_IMAGE NIGHTLY PYTHON_VERSION CARGO_LLVM_COV_VERSION CARGO_FUZZ_VERSION \
+export RUST_IMAGE UV_IMAGE NIGHTLY PYTHON_VERSION CARGO_LLVM_COV_VERSION CARGO_FUZZ_VERSION LLVM_MAJOR \
 	DEV_IMAGE_TAG \
 	USER_ID GROUP_ID
 
@@ -60,5 +63,6 @@ image: ## Build the development image again, also when nothing it is built from 
 	$(COMPOSE) build --pull dev
 
 versions: ## Print the pinned tool versions as NAME=value lines
-	@printf 'NIGHTLY=%s\nPYTHON_VERSION=%s\nUV_VERSION=%s\nCARGO_LLVM_COV_VERSION=%s\nCARGO_FUZZ_VERSION=%s\n' \
-		$(NIGHTLY) $(PYTHON_VERSION) $(UV_VERSION) $(CARGO_LLVM_COV_VERSION) $(CARGO_FUZZ_VERSION)
+	@printf 'NIGHTLY=%s\nPYTHON_VERSION=%s\nUV_VERSION=%s\nCARGO_LLVM_COV_VERSION=%s\nCARGO_FUZZ_VERSION=%s\nLLVM_MAJOR=%s\n' \
+		$(NIGHTLY) $(PYTHON_VERSION) $(UV_VERSION) $(CARGO_LLVM_COV_VERSION) $(CARGO_FUZZ_VERSION) \
+		$(LLVM_MAJOR)
