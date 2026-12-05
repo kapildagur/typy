@@ -7,7 +7,7 @@ Detailed design of the back end
    * - Document
      - Detailed design of the back end
    * - Version
-     - 0.3
+     - 0.4
    * - Status
      - Draft
    * - Owner
@@ -234,8 +234,12 @@ installation, and its message says what to install or to set.
      - ``typy-conformance``
      - Every accepted program built in each mode runs as CPython runs it (NFR-22)
    * - Determinism
-     - ``typy-conformance/tests/reproducible.rs``
+     - ``typy-conformance/tests/programs.rs``
      - Each program built twice gives the same bytes (NFR-11)
+   * - Cost
+     - ``typy-conformance/tests/programs.rs``
+     - Each program's instructions and size within 5 percent of the recorded
+       figures, and fewer instructions than CPython's (NFR-42, NFR-43)
    * - Size
      - ``typy-conformance/tests/size.rs``
      - A hello world built with ``--release-small`` is under 100 KB (NFR-13)

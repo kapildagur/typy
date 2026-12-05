@@ -7,7 +7,7 @@ Detailed design of the command and its driver
    * - Document
      - Detailed design of the command and its driver
    * - Version
-     - 0.4
+     - 0.5
    * - Status
      - Draft
    * - Owner
@@ -26,7 +26,7 @@ builds on the design of every phase before it, and follows
 :doc:`ADR-0044 <../decisions/0044-parse-the-command-line-with-clap>`.
 
 Its requirements are CLI-01 to CLI-06, CLI-11, CLI-44, CLI-45, SRC-05, SRC-06,
-STD-05 to STD-08, NFR-12,
+STD-05 to STD-08, NFR-11, NFR-12, NFR-13, NFR-14, NFR-42, NFR-43,
 NFR-17, NFR-18 and NFR-22.
 
 2. Package layout
@@ -155,28 +155,101 @@ variable that changes its output but ``TYPY_HOME``, ``NO_COLOR`` and
 5. Conformance
 --------------
 
-Each program of ``programs/`` is a Python file whose first lines say what it tests:
+5.1 Programs
+~~~~~~~~~~~~
+
+The suite holds the programs of each language object in a folder of its own, under
+the area of the requirements it belongs to: ``programs/library/print/``,
+``programs/values/int/``, ``programs/expressions/addition/``, and a folder for each
+function, class, data structure and type as the releases add them (ADR-0046). Each
+program is a Python file whose first lines say what it tests:
 
 .. code-block:: python
 
-   # requirement: EXP-03
+   # requirement: EXP-02
    # expect: runs
 
-The suite runs each program with CPython 3.15, then builds it with TyPy in the debug
-and release modes, with the runtime that counts leaks, and runs each build with the
-same input. It compares:
+A program marked ``# expect: refused CODE`` is one TyPy refuses: the suite checks
+that ``typy check`` reports that code with status 1. Each requirement of 0.5 has at
+least one program of each kind (NFR-18); the suite writes the requirements without
+one to ``build/conformance/requirements.txt``, which the release checklist reads.
 
-- standard output, byte for byte (STD-05);
-- the exit status;
-- standard error: for an uncaught exception, the ``Traceback`` line, each ``File``
-  line and the exception's line, leaving out the source lines and markers CPython adds
-  (STD-07, EXC-24); otherwise all of it;
-- no leak reported (NFR-17).
+5.2 What is checked
+~~~~~~~~~~~~~~~~~~~
 
-A program marked ``# expect: refused CODE`` is one TyPy refuses: the suite checks that
-``typy check`` reports that code, and these are the refused programs of the checker's
-table. Each requirement of 0.5 has at least one program of each kind (NFR-18); a test
-lists the requirements without one. ``make test-int`` runs the suite.
+The suite runs each program that runs with CPython 3.15, then builds it with TyPy in
+the modes ``Debug``, ``Release`` and ``ReleaseSmall``, twice with the TyPy home of
+``build/home``, and once with the home of ``build/conformance/home``, whose runtime is
+built with ``leak-check``. For each mode it checks:
+
+.. list-table::
+   :header-rows: 1
+   :widths: 25 50 25
+
+   * - Dimension
+     - Check
+     - Requirements
+   * - Behaviour
+     - Standard output byte for byte, the exit status, and standard error: for an
+       uncaught exception the ``Traceback`` line, each ``File`` line and the
+       exception's line, leaving out the source lines and markers CPython adds;
+       otherwise all of it
+     - STD-05, STD-07, EXC-24, NFR-22
+   * - Leaks
+     - The build with ``leak-check`` runs alike and does not end with status 3
+     - NFR-17
+   * - Memory
+     - Its allocations and peak heap bytes, equal in every mode and to the recorded
+       figures; its peak resident memory within 5 percent of the recorded figure
+     - NFR-42
+   * - Work
+     - The instructions cachegrind counts, within 5 percent of the recorded figure,
+       and for ``Release`` fewer than CPython's
+     - NFR-42, NFR-43
+   * - Size
+     - The program's size within 5 percent of the recorded figure
+     - NFR-42
+   * - Reproducibility
+     - The two builds are the same bytes
+     - NFR-11
+
+The runtime built with ``leak-check`` writes its figures to file descriptor 3 when the
+program ends (the runtime's design, section 5), and the suite starts each program
+through ``sh -c 'exec "$0" 3>"$1"'``, so it reads them without a byte of the
+program's own output changed. Cachegrind runs each normal build with
+``--cache-sim=no`` and its log in a file of its own, so the program's standard error
+is untouched.
+
+5.3 Recorded figures
+~~~~~~~~~~~~~~~~~~~~
+
+Beside each run program, ``NAME.figures`` holds its figures, one a line, a name and a
+number, with the mode first where it differs by mode:
+
+.. code-block:: text
+
+   allocations 0
+   peak-heap-bytes 0
+   cpython-instructions 64990972
+   debug instructions 2398
+   debug peak-rss-kib 32
+   debug size 680104
+
+``make -C crates/typy-conformance record`` builds and measures every program, runs
+CPython under cachegrind for its count, and writes each file again; the suite then
+checks against them. A figure that moves more than 5 percent either way fails with the
+figure and the recorded one, so the recorded figures follow each improvement and leave
+no room for a regression. A change of figures is reviewed as a change of these files.
+
+5.4 Size of a hello world
+~~~~~~~~~~~~~~~~~~~~~~~~~
+
+``tests/size.rs`` builds the hello world with ``--release-small`` and checks it is
+under 100 KB (NFR-13), and that it is less than 48 KB larger than an empty C program
+linked statically with musl and stripped, which bounds the runtime's code and data
+and the program's (NFR-14).
+
+``make test-int`` runs the suite, building the programs in parallel.
 
 6. Verification
 ---------------

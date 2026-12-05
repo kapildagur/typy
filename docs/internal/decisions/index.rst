@@ -206,6 +206,10 @@ accepted record is not rewritten; a later record supersedes it.
      - Report a broken installation with TY8 codes and status 1
      - Accepted
      - 2026-12-05
+   * - :doc:`ADR-0046 <0046-measure-each-conformance-program-s-memory-instructions-and-size>`
+     - Measure each conformance program's memory, instructions and size
+     - Accepted
+     - 2026-12-05
 
 .. toctree::
    :hidden:
