@@ -30,7 +30,7 @@
      - M
      - 0.5
    * - CLI-06
-     - The exit status of ``typy`` shall be 0 on success, 1 when the program has errors, 2 on wrong command usage, and 101 on an internal compiler error.
+     - The exit status of ``typy`` shall be 0 on success, 1 when the program has errors or cannot be built, 2 on wrong command usage, and 101 on an internal compiler error (ADR-0045).
      - M
      - 0.5
    * - CLI-07
@@ -181,6 +181,14 @@
      - A setting shall link a program dynamically against the host's C library instead (ADR-0042).
      - S
      - 0.10
+   * - CLI-44
+     - ``typy`` shall report a TyPy home it cannot find or that holds no runtime archive for the target, and a linker driver that does not start, each with a code of the ``TY8`` family whose message names the path or the tool and says what to install or to set (ADR-0045).
+     - M
+     - 0.5
+   * - CLI-45
+     - ``typy`` shall report an output file it cannot write with ``TY1003``, naming its path and the system's reason, and shall leave a file already at that path as it was.
+     - M
+     - 0.5
 
 TyPy has no formatter of its own: TyPy source is Python, so a standard Python formatter
 applies.
