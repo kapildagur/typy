@@ -44,6 +44,11 @@ Added
   ``Release`` and ``ReleaseSmall``. A sum of two ints that fit in 63 bits takes no call
   of the runtime, and a large ``int`` or long ``str`` constant is compiled into the
   program, never allocated.
+- ``typy-build`` links an object file with the runtime into a static program through
+  musl's ``musl-gcc``: ``Home::locate`` finds the TyPy home from ``TYPY_HOME`` or
+  from where ``typy`` is installed, and ``link`` writes the program to its path at
+  once, so a failed link leaves the old file in place. The linker gets ``PATH`` alone
+  from the environment, so the same object always links to the same program.
 
 0.4.0 - 2026-12-05
 ------------------

@@ -3,9 +3,9 @@ API reference
 
 The public API of ``typy-lexer``, ``typy-parser``, ``typy-resolve``,
 ``typy-diagnostics``, ``typy-types``, ``typy-stdlib``, ``typy-check``, ``typy-ir``,
-``typy-lower`` and ``typy-codegen`` is exactly the names each crate root exports;
-everything else is internal and may change in any release. Versions follow
-semantic versioning: before 1.0 a minor release may change the API, and the
+``typy-lower``, ``typy-codegen`` and ``typy-build`` is exactly the names each crate
+root exports; everything else is internal and may change in any release. Versions
+follow semantic versioning: before 1.0 a minor release may change the API, and the
 :doc:`changelog </changelog>` says what to use instead. A replaced name keeps
 working for one minor release, marked deprecated with its replacement. An enum a
 new version of CPython can add to, such as ``TokenKind`` or ``ErrorClass``, is
@@ -24,6 +24,7 @@ The reference for every type, method and constant is generated from the code:
 - `typy_ir API reference <../api/typy_ir/index.html>`_
 - `typy_lower API reference <../api/typy_lower/index.html>`_
 - `typy_codegen API reference <../api/typy_codegen/index.html>`_
+- `typy_build API reference <../api/typy_build/index.html>`_
 
 The lexer
 ---------
@@ -206,3 +207,25 @@ The code generator, planned for 0.5, has its first names:
      - ``Debug``, ``Release`` or ``ReleaseSmall``: how LLVM optimises the code
    * - ``Emit``
      - ``Object``, ``Assembly`` or ``LlvmIr``: what ``compile`` returns
+
+Linking
+-------
+
+The linking of programs, planned for 0.5, has its first names:
+
+.. list-table::
+   :header-rows: 1
+   :widths: 35 65
+
+   * - Name
+     - Use
+   * - ``typy_build::Home``
+     - The folder TyPy is installed in: ``Home::locate()`` finds it from
+       ``TYPY_HOME`` or from the running ``typy``, and ``Home::at`` takes a path
+   * - ``typy_build::link``
+     - Links an object file with the runtime into a program, written to its path at
+       once
+   * - ``Symbols``
+     - ``Keep`` or ``Strip``: whether the program keeps its symbols
+   * - ``BuildError``
+     - What stopped a link, naming the path or the tool

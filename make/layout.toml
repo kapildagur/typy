@@ -112,3 +112,8 @@ generator = ["layout", "options", "runtime"]
 instructions = ["generator", "layout", "runtime"]
 functions = ["generator", "instructions"]
 entry = ["generator", "runtime"]
+
+[layers."crates/typy-build"]
+error = []
+home = ["error"]
+link = ["error", "home"]

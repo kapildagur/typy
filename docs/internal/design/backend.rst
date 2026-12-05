@@ -7,7 +7,7 @@ Detailed design of the back end
    * - Document
      - Detailed design of the back end
    * - Version
-     - 0.2
+     - 0.3
    * - Status
      - Draft
    * - Owner
@@ -60,6 +60,8 @@ the modes of CLI-05, CLI-42, FUN-02, the sites of EXC-24, NFR-11, NFR-13 and NFR
      - The program's ``main``
    * - ``crates/typy-codegen/src/emit.rs``
      - LLVM's pipeline for the mode, and the object file, assembly or LLVM IR
+   * - ``crates/typy-build/src/error.rs``
+     - ``BuildError``, which names the path or the tool that stopped a build
    * - ``crates/typy-build/src/home.rs``
      - The TyPy home and the runtime archive of a target in it
    * - ``crates/typy-build/src/link.rs``
@@ -67,8 +69,9 @@ the modes of CLI-05, CLI-42, FUN-02, the sites of EXC-24, NFR-11, NFR-13 and NFR
 
 ``typy-codegen`` depends on ``typy-ir`` and on inkwell 0.11 with the feature
 ``llvm19-1-force-static``, LLVM 19 linked statically, so ``typy`` runs where LLVM is
-not installed. It is the only crate that depends on LLVM (architecture, section 4.3). ``typy-build`` depends
-on no crate of TyPy and runs the linker as a subprocess with an argument list.
+not installed. It is the only crate that depends on LLVM (architecture, section 4.3).
+``typy-build`` depends on no crate of TyPy, only on ``tempfile`` for the folder a link
+happens in, and runs the linker as a subprocess with an argument list.
 
 3. Public API
 -------------
@@ -88,10 +91,19 @@ on no crate of TyPy and runs the linker as a subprocess with an argument list.
    * - ``Emit``
      - ``Object``, ``Assembly`` or ``LlvmIr`` (CLI-04)
    * - ``typy_build::Home::locate()``
-     - The TyPy home: ``TYPY_HOME`` when set (CLI-11), else the folder above the one
-       that holds the running ``typy``
-   * - ``typy_build::link(&Home, object, output, Mode)``
-     - The program, linked and written to ``output`` atomically
+     - The TyPy home: ``TYPY_HOME`` when set and not empty (CLI-11), else the folder
+       above the one that holds the running ``typy``; ``Home::at(root)`` takes it from
+       a path. Either fails when the home holds no runtime archive, so a broken
+       installation stops the build before any code is generated
+   * - ``typy_build::link(&Home, object, output, Symbols)``
+     - The program of the object file's bytes, linked and written to ``output``
+       atomically, keeping its symbols or dropping them
+   * - ``Symbols``
+     - ``Keep`` or ``Strip``; the driver strips a ``ReleaseSmall`` build
+   * - ``BuildError``
+     - What stopped a build: the running executable's unknown path, a missing runtime
+       archive, a linker driver that did not start or failed, or a folder or file that
+       could not be written
 
 4. Code generation
 ------------------
@@ -171,17 +183,29 @@ The TyPy home holds, for each target, the runtime's archive:
 home in the build folder for the tests; an installed ``typy`` finds its home beside
 its ``bin`` folder.
 
-``link`` runs musl's linker driver:
+``link`` makes a new folder beside ``OUTPUT``, named ``.typy-`` and random letters,
+writes the object file into it, and runs musl's linker driver there:
 
 .. code-block:: sh
 
-   musl-gcc -static -o OUTPUT.partial OBJECT HOME/lib/typy/TARGET/libtypy_runtime.a \
-       -Wl,--gc-sections
+   musl-gcc -static -o FOLDER/program FOLDER/program.o \
+       HOME/lib/typy/TARGET/libtypy_runtime.a -Wl,--gc-sections
 
-adding ``-s`` for ``ReleaseSmall``, which drops the symbols so a hello world stays
-under 100 KB (NFR-13), then renames ``OUTPUT.partial`` to ``OUTPUT``, so a reader of
-``OUTPUT`` never sees half a program. When the linker fails, its standard error is
-the diagnostic ``TY9000``, as a failed link is an error of TyPy's, not the program's.
+adding ``-s`` after ``-static`` to strip the symbols, which keeps a hello world under
+100 KB (NFR-13). It then renames the program to ``OUTPUT``, which it replaces, and
+removes the folder. The folder is on the file system of ``OUTPUT``, so the rename is
+atomic: a reader of ``OUTPUT`` never sees half a program, and a failed link leaves
+``OUTPUT`` as it was. Two links into one folder never share a file.
+
+The linker driver gets ``PATH`` alone from the environment. Debian's ``musl-gcc`` runs
+the compiler ``REALGCC`` names, and GCC reads ``LIBRARY_PATH`` and others, so any
+other variable could change the program (CLI-11). A program linked twice from one
+object file has the same bytes.
+
+When the linker driver fails, ``BuildError::LinkerFailed`` carries its standard
+error, which the driver reports as ``TY9000``: a failed link is an error of TyPy's,
+not the program's. A missing linker driver or runtime archive is an error of the
+installation, and its message says what to install or to set.
 
 6. Verification
 ---------------
@@ -199,8 +223,13 @@ the diagnostic ``TY9000``, as a failed link is an error of TyPy's, not the progr
        each type against the runtime's sizes and offsets
    * - Unit
      - ``typy-build/src/**/tests.rs``
-     - The linker's arguments for each mode, the home found from ``TYPY_HOME`` and
-       from the executable's place, and the atomic write
+     - The linker's arguments with and without symbols, the home found from
+       ``TYPY_HOME`` and from the executable's place, the atomic write, the linker's
+       environment, and each error, against a home whose runtime archive is empty
+   * - Integration
+     - ``typy-build/tests/link.rs``
+     - A C program that calls the runtime links with the archive ``make`` lays out in
+       ``build/home``, writes through it, and links to the same bytes twice
    * - Conformance
      - ``typy-conformance``
      - Every accepted program built in each mode runs as CPython runs it (NFR-22)
