@@ -1,0 +1,283 @@
+Detailed design of the runtime
+==============================
+
+.. list-table::
+   :widths: 25 75
+
+   * - Document
+     - Detailed design of the runtime
+   * - Version
+     - 0.1
+   * - Status
+     - Draft
+   * - Owner
+     - TyPy contributors
+   * - Last updated
+     - 2026-12-05
+
+1. Purpose and scope
+--------------------
+
+This document describes the crate ``typy-runtime`` in release 0.5: the code linked
+into every compiled program, which lays out its values, allocates and frees memory,
+does the arithmetic and the text work that is too large to emit inline, writes output,
+and carries exceptions to the program's end. It follows
+:doc:`ADR-0036 <../decisions/0036-hold-scalars-short-strings-and-small-tuples-without-the-heap>`,
+:doc:`ADR-0037 <../decisions/0037-keep-each-small-object-within-one-cache-line>`,
+:doc:`ADR-0041 <../decisions/0041-carry-exceptions-by-error-return>`,
+:doc:`ADR-0042 <../decisions/0042-link-programs-statically-with-musl-by-default>` and
+:doc:`ADR-0043 <../decisions/0043-hold-a-strings-text-as-utf-8-with-an-ascii-flag>`,
+and builds on :doc:`TyIR's design <ir>`, whose types it lays out.
+
+Its requirements are DAT-01 to DAT-05 and DAT-23, the runtime's part of EXP-02,
+EXP-03, EXP-05, EXP-06 and EXP-30, the built-ins of LIB-01, MEM-01, FUN-02, STD-07,
+EXC-24, NFR-10, NFR-13, NFR-17, NFR-19 and NFR-41.
+
+2. Constraints
+--------------
+
+- **Rust without its standard library.** The crate is ``#![no_std]`` and depends on
+  nothing but ``core`` (architecture, section 4.3), so a program carries no
+  allocator, formatter or I/O it does not use. It calls the C library through a few
+  declarations of its own: ``write``, ``isatty``, ``aligned_alloc``, ``free``,
+  ``getrlimit`` and ``exit``.
+- **A static archive for each target.** The crate builds as a ``staticlib`` with
+  ``panic = "abort"``. Being free of the standard library, the archive built for
+  ``x86_64-unknown-linux-gnu`` links unchanged against musl, so no other Rust target
+  is installed.
+- **One thread.** Programs run on one thread until 1.0 (ADR-0014), so the runtime's
+  state is plain statics, without locks.
+- **The C ABI.** Every function the generated code calls is ``extern "C"`` and named
+  ``typy_``. A function that can raise returns ``true`` when it raised, and gives its
+  result through a pointer (ADR-0041).
+
+3. Package layout
+-----------------
+
+.. list-table::
+   :header-rows: 1
+   :widths: 30 70
+
+   * - Path
+     - Holds
+   * - ``src/libc.rs``
+     - The declarations of the C functions the runtime calls
+   * - ``src/alloc.rs``, ``src/alloc/``
+     - The slots of 16, 32 and 64 bytes and the larger allocations of ADR-0037
+   * - ``src/object.rs``
+     - The header of a heap object, its reference count, and immortal objects
+   * - ``src/int.rs``, ``src/int/``
+     - ``int``: the inline form, the limbs on the heap, and ``arith``, ``divide``,
+       ``power``, ``bits``, ``text`` and ``parse``
+   * - ``src/float.rs``, ``src/float/``
+     - ``float``: Python's division, modulo and power, its ``repr`` and its parsing
+   * - ``src/complex.rs``
+     - The ``complex`` values of DAT-23: equality, truth and ``repr``
+   * - ``src/str.rs``, ``src/str/``
+     - ``str``: the 16-byte value, the heap text, ``index``, ``concat``,
+       ``compare`` and ``from``, the text of each value
+   * - ``src/builtins.rs``
+     - ``len``, ``abs``, ``min``, ``max``, ``ord``, ``chr``, ``int()``, ``float()``,
+       ``str()``, ``bool()`` and ``repr()``
+   * - ``src/io.rs``
+     - Standard output's buffer, and writes to standard error
+   * - ``src/exception.rs``, ``src/exception/``
+     - The exception being raised, its traceback, and the report of an uncaught one
+   * - ``src/entry.rs``
+     - ``typy_start`` and ``typy_finish``, which a program's ``main`` calls
+   * - ``src/leaks.rs``
+     - The count of live allocations, built in by the feature ``leak-check``
+
+4. Values
+---------
+
+Each TyIR type has one layout, which the code generator and the runtime share:
+
+.. list-table::
+   :header-rows: 1
+   :widths: 20 80
+
+   * - Type
+     - Layout
+   * - ``Int``
+     - A 64-bit word. When its lowest bit is 0 it is the value shifted left by one, a
+       signed integer of 63 bits; when it is 1 it is the address of a big integer, with
+       that bit set. Big integers hold their sign, their length and their 64-bit limbs,
+       least significant first, with no high zero limb, as the lexer's ``Integer`` does
+       (ADR-0021), so each value has one form and two ints are equal when their words
+       are, or their limbs are
+   * - ``Float``
+     - An IEEE 754 double
+   * - ``Bool``
+     - One byte, 0 or 1
+   * - ``None``
+     - Nothing; a ``None`` result returns no value
+   * - ``Str``
+     - 16 bytes (section 4.1)
+   * - ``Complex``
+     - Two doubles, real then imaginary
+   * - ``Union``
+     - The member's tag in one byte, then the member's layout, aligned as the widest
+       member
+
+A heap object starts with an 8-byte header (NFR-19): a 32-bit reference count and a
+32-bit kind. An object compiled into the program, such as the text of a long ``str``
+constant, has an immortal count, which ``retain`` and ``release`` leave alone, so it
+is never freed.
+
+4.1 Strings
+~~~~~~~~~~~
+
+A ``str`` is UTF-8 that keeps lone surrogates, as the lexer keeps them (ADR-0022,
+ADR-0043). Its 16 bytes hold either:
+
+- **inline text**: up to 15 bytes of text, and in the last byte the length, a flag
+  that the text is inline and a flag that it is all ASCII; or
+- **a reference**: the address of a heap text, its length in bytes and its length in
+  code points.
+
+A heap text holds its header, its flags and its bytes, which start on a cache line
+when the object is larger than 64 bytes (ADR-0037). The length in code points is
+counted once, when the text is made, so ``len()`` is constant time. Indexing an ASCII
+text is constant time, and another walks it from the start; ``s[-1]`` walks from the
+end. Equality compares bytes, and ordering compares bytes too, which in UTF-8 orders
+code points, lone surrogates included. Output writes the bytes as they are, with a
+lone surrogate written as CPython's ``strict`` error handler refuses it:
+``UnicodeEncodeError``.
+
+5. Memory
+---------
+
+Allocation follows ADR-0037: an object of 64 bytes or less takes a slot of 16, 32 or
+64 bytes from a page of 4 KiB carved into slots of one size, aligned to the slot, and
+each size keeps a list of free slots; a larger one comes from ``aligned_alloc`` at a
+64-byte boundary. Pages are released when the program finishes. ``release`` frees an
+object when its count reaches zero, and releases what it holds first (MEM-01). A
+failed allocation writes ``MemoryError`` to standard error and exits with status 1
+(section 7 of TyIR's design).
+
+A program without cycles frees everything before it exits (NFR-17): ``typy_finish``
+releases the module's variables in the reverse order of their first binding, as
+CPython clears a module, then the pages. With the feature ``leak-check``, the runtime
+counts live allocations and reports any left at exit to standard error, with status
+3; the conformance suite runs every program with it.
+
+6. Numbers
+----------
+
+The code generator emits the fast paths inline: adding, subtracting, multiplying and
+comparing two inline ints, with an overflow test, and float arithmetic, which LLVM
+does. The runtime takes the rest:
+
+- big integers: the four operations, floor division and modulo with Python's rounding
+  toward negative infinity, power, shifts and the bitwise operations on the two's
+  complement of a negative number, with schoolbook and Karatsuba multiplication;
+- ``ZeroDivisionError`` with CPython 3.15's messages, ``division by zero`` and ``zero
+  to a negative power`` (EXP-03), and ``ValueError: negative shift count`` (EXP-05);
+- the text of an ``int`` in decimal, refused past 4,300 digits with CPython's
+  ``ValueError``, as ``sys.get_int_max_str_digits()`` limits it by default;
+- the ``repr`` of a ``float``, the shortest digits that read back the same, written as
+  Python writes them: ``1e+16``, ``1.5e-05``, ``inf``, ``nan`` and ``-0.0``
+  (DAT-02); and of a ``complex``, such as ``(1.2246467991473532e-16+2j)`` (DAT-23);
+- ``int()`` and ``float()`` of a ``str``, with CPython's messages, such as ``invalid
+  literal for int() with base 10: 'x'``.
+
+7. Output
+---------
+
+``print`` writes each value's ``str``, joined by ``sep`` and ended by ``end``
+(LIB-01). Standard output is buffered as CPython buffers it: by line when it is a
+terminal, by blocks of 8 KiB otherwise. Standard error is not buffered. ``typy_finish``
+flushes standard output after any traceback is written, so the order of the two
+streams on a pipe is CPython's.
+
+8. Exceptions
+-------------
+
+The runtime keeps the exception being raised: its built-in class, such as
+``ZeroDivisionError``, its message, and its traceback. A raising function sets it and
+returns ``true``. Each frame the exception leaves adds a line to its traceback before
+it returns, from constants the code generator gives each raising site: the source's
+path, the line and the function (EXC-24).
+
+An uncaught exception reaches the program's ``main``, which calls
+``typy_report_uncaught``. It writes, as CPython writes its traceback:
+
+.. code-block:: text
+
+   Traceback (most recent call last):
+     File "/home/ada/average.py", line 9, in <module>
+     File "/home/ada/average.py", line 4, in average
+   ZeroDivisionError: division by zero
+
+then flushes standard output and exits with status 1 (STD-07). The path is the
+source's absolute path, as CPython writes the path of the script it runs. The source
+line and the markers CPython adds under it are left out, as the program does not
+carry its source.
+
+**Recursion.** Each function's entry compares the stack pointer with a limit that
+``typy_start`` computes from the stack's size and start, less a margin of 64 KiB for
+the runtime's own frames, and raises ``RecursionError: maximum recursion depth
+exceeded`` when it is passed (FUN-02). The limit depends on the stack, not on a count
+of calls, so a program may recurse deeper than CPython's limit of 1,000 allows, which
+STD-06 leaves free.
+
+9. Entry and exit
+-----------------
+
+The code generator writes the program's ``main``: it calls ``typy_start(argc,
+argv)``, which records the arguments, the stack limit and whether standard output is a
+terminal; then ``__main__``; then ``typy_finish``, which releases the module and the
+pages, flushes the output, and returns 0, or 1 after an uncaught exception.
+
+10. Verification
+----------------
+
+.. list-table::
+   :header-rows: 1
+   :widths: 20 35 45
+
+   * - Level
+     - Where
+     - What it proves
+   * - Unit
+     - ``src/**/tests.rs``, built with the standard library for the tests
+     - The allocator's slots and alignment (NFR-41), each operation of big integers
+       against a reference written with ``u128`` and with property tests, the text of
+       every number against CPython's for a table of values, strings' layout,
+       indexing and comparison
+   * - Miri
+     - ``make miri``
+     - The unit tests under Miri, which finds undefined behaviour in the runtime's
+       unsafe code (NFR-10)
+   * - Oracle
+     - ``tests/oracle.rs``
+     - The ``repr`` of a million generated floats, and the text and arithmetic of
+       generated big integers, equal CPython's
+   * - Conformance
+     - ``typy-conformance``
+     - Every accepted program runs with output, error stream and status equal to
+       CPython's, without a leak (STD-05, STD-07, NFR-17), and a hello world built
+       with ``--release-small`` is under 100 KB (NFR-13)
+
+The crate is covered to 100 percent of its lines, functions, regions and branches, as
+the resolver is.
+
+11. Risks
+---------
+
+.. list-table::
+   :header-rows: 1
+   :widths: 40 60
+
+   * - Risk
+     - Answer
+   * - Big-integer arithmetic is slow or wrong
+     - Property tests against ``u128`` and the oracle against CPython; Karatsuba from
+       the size where it pays, as measured.
+   * - Unsafe code in the runtime breaks memory safety
+     - Miri runs the unit tests, the conformance suite checks for leaks, and every
+       line is covered.
+   * - Indexing a long non-ASCII string is slow
+     - It walks the text, as PyPy did before it kept an index; an index of every
+       64th code point is the remedy if a benchmark shows the need.

@@ -33,6 +33,10 @@ each of its requirements is tested, under the names used in its code.
      - Draft
      - ``typy-ir`` and ``typy-lower``: TyIR, its verifier and text form, and the
        lowering of the typed tree (release 0.5)
+   * - :doc:`runtime`
+     - Draft
+     - ``typy-runtime``: the layout of values, memory, numbers, strings, output and
+       exceptions of a compiled program (release 0.5)
 
 .. toctree::
    :hidden:
@@ -43,3 +47,4 @@ each of its requirements is tested, under the names used in its code.
    diagnostics
    check
    ir
+   runtime

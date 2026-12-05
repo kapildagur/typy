@@ -7,7 +7,7 @@ Software requirements specification
    * - Document
      - Software requirements specification
    * - Version
-     - 0.19
+     - 0.20
    * - Status
      - Draft
    * - Owner
@@ -555,7 +555,7 @@ benchmark suite, built for release, against the same programs written in C.
    * - 0.5
      - The first programs: functions, ``int``, ``float``, ``bool``, ``str`` and ``None``, ``if``, ``while``, ``for`` over ``range``, the operators; ``typy build``, ``run`` and ``check``; the runtime; Linux x86_64.
      - None; the benchmark suite is measured.
-     - STD-05 to STD-08, TYP-01 to TYP-06, TYP-11 to TYP-14, SRC-05, DAT-01 to DAT-05, DAT-23, EXP-01 to EXP-06, EXP-09 to EXP-11, EXP-16, EXP-30, SMT-01, SMT-03, CST-01 to CST-02, FUN-01 to FUN-02, LIB-01, LIB-09, MEM-01, CLI-01 to CLI-06, CLI-11, DIA-04 to DIA-07, DIA-09, DIA-12, NFR-10 to NFR-13, NFR-17 to NFR-18, NFR-22, NFR-41
+     - STD-05 to STD-08, TYP-01 to TYP-06, TYP-11 to TYP-14, SRC-05, DAT-01 to DAT-05, DAT-23, EXP-01 to EXP-06, EXP-09 to EXP-11, EXP-16, EXP-30, SMT-01, SMT-03, CST-01 to CST-02, FUN-01 to FUN-02, LIB-01, LIB-09, MEM-01, CLI-01 to CLI-06, CLI-11, CLI-42, DIA-04 to DIA-07, DIA-09, DIA-12, EXC-24, NFR-10 to NFR-13, NFR-17 to NFR-18, NFR-22, NFR-41
    * - 0.6
      - Containers and classes: lists, tuples, dicts, sets, bytes, slicing, comprehensions, f-strings, classes without inheritance; the user documentation.
      - None.
@@ -575,7 +575,7 @@ benchmark suite, built for release, against the same programs written in C.
    * - 0.10
      - C interoperability and more platforms: ``ctypes``, libraries with C headers, Linux AArch64, cross-compilation and macOS.
      - Within 5 times C.
-     - FFI-01 to FFI-16, CLI-08 to CLI-09, CLI-13 to CLI-16, EXC-05, EXC-19, MEM-03, MEM-08, LIB-22, NFR-23 to NFR-24
+     - FFI-01 to FFI-16, CLI-08 to CLI-09, CLI-13 to CLI-16, CLI-43, EXC-05, EXC-19, MEM-03, MEM-08, LIB-22, NFR-23 to NFR-24
    * - 0.11
      - The standard library and the rest of typing and classes: the typed standard library modules, ``Literal``, ``overload``, ``Self``, ``TypedDict``, enums, named tuples, the remaining special methods; the command-line options.
      - Within 3 times C; no program slower than CPython (NFR-08).
