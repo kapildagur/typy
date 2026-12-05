@@ -36,9 +36,10 @@ Features
 Status
 ------
 
-Version 0.3.0: the lexer and the parser are complete for Python 3.15, and the
-parser gives CPython's syntax tree and syntax errors. Names and scopes come next,
-in 0.4.
+Version 0.4.0: the lexer, the parser and the resolver are complete for Python
+3.15. The parser gives CPython's syntax tree and syntax errors, and the resolver
+CPython's symbol table and the errors its compiler finds after parsing. The first
+programs come next, in 0.5.
 
 Quick start
 -----------
