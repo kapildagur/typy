@@ -4,7 +4,7 @@
 use typy_diagnostics::{Code, Diagnostic};
 
 use typy_lexer::{Number, Span};
-use typy_parser::ast::{ConstantValue, Expr, Stmt};
+use typy_parser::ast::{ConstantValue, Expr, Operator, Stmt};
 
 /// Returns the refusal of the statement `statement`, whose kind the checker does not take
 /// yet: the checker takes expression statements itself.
@@ -76,6 +76,32 @@ pub(crate) fn expression(expression: &Expr) -> Diagnostic {
         _ => ("float, bool, str and None constants are", "0.5"),
     };
     planned(feature, release, expression.span())
+}
+
+/// The binary operators whose methods the built-ins do not declare yet, with the release
+/// that plans them. `+` is declared, and `@`, which no built-in class defines, is a type
+/// error, as in CPython, when its operands' classes do not define it.
+const OPERATORS: [(Operator, &str); 11] = [
+    (Operator::Sub, "0.5"),
+    (Operator::Mult, "0.5"),
+    (Operator::Div, "0.5"),
+    (Operator::Mod, "0.5"),
+    (Operator::Pow, "0.5"),
+    (Operator::LShift, "0.5"),
+    (Operator::RShift, "0.5"),
+    (Operator::BitOr, "0.5"),
+    (Operator::BitXor, "0.5"),
+    (Operator::BitAnd, "0.5"),
+    (Operator::FloorDiv, "0.5"),
+];
+
+/// Returns the refusal of the binary operator `operator`, written `symbol`, at `span`,
+/// when a later release plans the methods it calls, or `None` when none does.
+pub(crate) fn operator(operator: Operator, symbol: &str, span: Span) -> Option<Diagnostic> {
+    OPERATORS
+        .iter()
+        .find(|(planned, _)| *planned == operator)
+        .map(|&(_, release)| planned(&format!("the operator {symbol} is"), release, span))
 }
 
 /// Returns the refusal of a feature planned for `release`, at `span`.

@@ -7,7 +7,7 @@ Detailed design of the type checker
    * - Document
      - Detailed design of the type checker
    * - Version
-     - 0.5
+     - 0.6
    * - Status
      - Draft
    * - Owner
@@ -288,7 +288,10 @@ order of evaluation (EXP-01).
      - Python's rule: the reflected method of ``b`` first when ``b``'s class is a
        proper subclass of ``a``'s and overrides it, then ``a``'s method, then ``b``'s
        reflected one; the first that accepts the other operand gives the type, and
-       none is ``TY2002``. So ``1 + 2.0`` is ``float.__radd__``'s ``float``
+       none is ``TY2002``. So ``1 + 2.0`` is ``float.__radd__``'s ``float``. An
+       operator whose method neither operand's class declares, while the built-ins'
+       stub does not declare it yet, is ``TY7000`` with its release, "the operator -
+       is planned for TyPy 0.5", rather than a type error the program does not have
    * - ``-a``, ``+a``, ``~a``
      - The class's ``__neg__``, ``__pos__`` or ``__invert__``
    * - ``a ** b`` on numbers
