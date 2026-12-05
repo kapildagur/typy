@@ -6,6 +6,7 @@ use typy_diagnostics::{Code, Diagnostic};
 use typy_parser::ast::{self, Operator};
 use typy_types::{ClassId, TypeId};
 
+use crate::planned;
 use crate::program::Checker;
 use crate::typed::{Expr, ExprKind, MethodRef};
 
@@ -53,7 +54,7 @@ impl Checker<'_> {
             }
             _ => Vec::new(),
         };
-        for attempt in attempts {
+        for attempt in &attempts {
             let other = if attempt.reflected { left.ty } else { right.ty };
             if let Some((method, ty)) = self.method_taking(attempt.class, attempt.name, other) {
                 return Some(Expr {
@@ -68,8 +69,17 @@ impl Checker<'_> {
                 });
             }
         }
+        // No class of the operands declares the method: the built-ins do not have it
+        // yet, when a later release plans the operator, rather than refuse the operands.
+        let declared = attempts
+            .iter()
+            .any(|attempt| self.types.method(attempt.class, attempt.name).is_some());
         let (left, right) = (self.types.display(left.ty), self.types.display(right.ty));
-        self.refuse(unsupported(symbol, &left, &right, span))
+        let refusal = (!declared)
+            .then(|| planned::operator(operation.op, symbol, span))
+            .flatten()
+            .unwrap_or_else(|| unsupported(symbol, &left, &right, span));
+        self.refuse(refusal)
     }
 
     /// Returns the methods Python tries, in order: the right operand's reflected method

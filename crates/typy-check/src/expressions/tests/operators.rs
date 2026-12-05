@@ -76,6 +76,7 @@ fn a_subclass_that_defines_the_reflected_method_anew_is_tried_first() {
 #[test]
 fn operands_no_method_takes_are_refused_with_cpython_s_message() {
     let cases = [
+        // `int` declares `__sub__`, which takes no operand.
         (
             "one() - 1\n",
             "unsupported operand type(s) for -: 'int' and 'int'",
@@ -92,42 +93,6 @@ fn operands_no_method_takes_are_refused_with_cpython_s_message() {
             "1 @ 1\n",
             "unsupported operand type(s) for @: 'int' and 'int'",
         ),
-        (
-            "1 / 1\n",
-            "unsupported operand type(s) for /: 'int' and 'int'",
-        ),
-        (
-            "1 % 1\n",
-            "unsupported operand type(s) for %: 'int' and 'int'",
-        ),
-        (
-            "1 ** 1\n",
-            "unsupported operand type(s) for **: 'int' and 'int'",
-        ),
-        (
-            "1 << 1\n",
-            "unsupported operand type(s) for <<: 'int' and 'int'",
-        ),
-        (
-            "1 >> 1\n",
-            "unsupported operand type(s) for >>: 'int' and 'int'",
-        ),
-        (
-            "1 | 1\n",
-            "unsupported operand type(s) for |: 'int' and 'int'",
-        ),
-        (
-            "1 ^ 1\n",
-            "unsupported operand type(s) for ^: 'int' and 'int'",
-        ),
-        (
-            "1 & 1\n",
-            "unsupported operand type(s) for &: 'int' and 'int'",
-        ),
-        (
-            "1 // 1\n",
-            "unsupported operand type(s) for //: 'int' and 'int'",
-        ),
     ];
     for (text, message) in cases {
         assert_eq!(
@@ -139,9 +104,19 @@ fn operands_no_method_takes_are_refused_with_cpython_s_message() {
 }
 
 #[test]
-fn an_operand_refused_is_reported_once_and_both_operands_are_checked() {
-    let refusals = check("x + y\n", &numbers()).expect_err("refused");
-    let codes: Vec<&str> = refusals.iter().map(|(code, _, _)| code.as_str()).collect();
-    assert_eq!(codes, ["TY2004", "TY2004"]);
-    assert_eq!(refusal("1 + x\n", &numbers()).0, "TY2004");
+fn an_operator_whose_methods_no_operand_s_class_declares_yet_is_planned() {
+    for symbol in ["/", "%", "**", "<<", ">>", "|", "^", "&", "//", "*"] {
+        assert_eq!(
+            refusal(&format!("1 {symbol} 1\n"), &numbers()),
+            (
+                "TY7000".to_owned(),
+                format!("the operator {symbol} is planned for TyPy 0.5")
+            ),
+            "{symbol}"
+        );
+    }
+    assert_eq!(
+        refusal("maybe() - 1\n", &numbers()).1,
+        "the operator - is planned for TyPy 0.5"
+    );
 }
