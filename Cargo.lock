@@ -670,6 +670,15 @@ dependencies = [
 ]
 
 [[package]]
+name = "typy-conformance"
+version = "0.4.0"
+dependencies = [
+ "tempfile",
+ "typy-diagnostics",
+ "typy-driver",
+]
+
+[[package]]
 name = "typy-diagnostics"
 version = "0.4.0"
 

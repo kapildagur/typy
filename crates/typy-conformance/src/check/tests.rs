@@ -1,0 +1,49 @@
+use super::{differences, reproduced, same_in_every_mode};
+use crate::measure::Ran;
+
+#[test]
+fn a_run_differs_from_cpython_s_in_each_part_named() {
+    let cpython = Ran {
+        status: Some(0),
+        stdout: b"3\n".to_vec(),
+        stderr: Vec::new(),
+    };
+    assert_eq!(
+        differences("debug", &cpython, &cpython),
+        Vec::<String>::new()
+    );
+    let typy = Ran {
+        status: Some(3),
+        stdout: b"4\n".to_vec(),
+        stderr: b"typy: memory leaked\n".to_vec(),
+    };
+    assert_eq!(
+        differences("debug counting", &cpython, &typy),
+        [
+            "debug counting: its exit status is \"Some(3)\", and CPython's is \"Some(0)\"",
+            "debug counting: its standard output is \"4\\n\", and CPython's is \"3\\n\"",
+            "debug counting: its standard error is \"typy: memory leaked\\n\", and CPython's is \"\"",
+        ]
+    );
+}
+
+#[test]
+fn memory_that_differs_by_mode_is_reported() {
+    assert_eq!(same_in_every_mode(&[(1, 32), (1, 32), (1, 32)]), None);
+    assert_eq!(
+        same_in_every_mode(&[(1, 32), (2, 64), (1, 32)]),
+        Some(
+            "its allocations and peak heap bytes differ by mode: [(1, 32), (2, 64), (1, 32)]"
+                .to_owned()
+        )
+    );
+}
+
+#[test]
+fn two_builds_that_differ_are_reported() {
+    assert_eq!(reproduced("release", b"ELF", b"ELF"), None);
+    assert_eq!(
+        reproduced("release", b"ELF", b"ELG"),
+        Some("release: two builds differ".to_owned())
+    );
+}

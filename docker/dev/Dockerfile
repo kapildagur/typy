@@ -90,6 +90,13 @@ RUN --mount=type=cache,target=/var/cache/apt,sharing=locked \
     apt-get update \
     && apt-get install -y --no-install-recommends "libpolly-${LLVM_MAJOR}-dev"
 
+# Valgrind, whose cachegrind counts the instructions each conformance program executes,
+# the same on every run. A layer of its own, so the layers above stay cached.
+RUN --mount=type=cache,target=/var/cache/apt,sharing=locked \
+    --mount=type=cache,target=/var/lib/apt/lists,sharing=locked \
+    apt-get update \
+    && apt-get install -y --no-install-recommends valgrind
+
 # A user with the developer's ids, so files written to the mounted repository are
 # theirs. A group with the id may exist already.
 RUN getent group "${GROUP_ID}" > /dev/null || groupadd --gid "${GROUP_ID}" dev \
