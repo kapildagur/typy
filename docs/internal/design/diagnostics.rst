@@ -7,7 +7,7 @@ Detailed design of the diagnostics
    * - Document
      - Detailed design of the diagnostics
    * - Version
-     - 0.1
+     - 0.2
    * - Status
      - Draft
    * - Owner
@@ -41,8 +41,8 @@ crate may depend on it (architecture, section 4.3).
    * - Path
      - Holds
    * - ``src/code.rs``, ``src/code/``
-     - ``Code``, and ``registry``, the table of every code with its family, its
-       one-line summary and whether it is retired
+     - ``Code`` and ``Family``, and ``registry``, the table of every code with its
+       one-line summary
    * - ``src/diagnostic.rs``
      - ``Diagnostic``, ``Severity``, ``Label`` and ``Help``
    * - ``src/render.rs``, ``src/render/``
@@ -63,13 +63,18 @@ crate may depend on it (architecture, section 4.3).
    * - Name
      - What it is
    * - ``Code``
-     - A stable code, written ``TY`` and four digits, such as ``TY2003``; ``Code::
-       ALL`` lists every code of the registry
+     - A stable code, written ``TY`` and four digits, such as ``TY2003``, with its
+       ``family()`` and ``summary()``; ``Code::all()`` gives every code of the
+       registry
+   * - ``Family``
+     - What a code's first digit says: ``CPython``, ``Names``, ``Types``,
+       ``Planned`` or ``Internal``; non-exhaustive
    * - ``Severity``
      - ``Error`` or ``Warning``; non-exhaustive
    * - ``Diagnostic``
-     - A code, a severity, a message of one sentence, the ``Span`` it points at,
-       further ``Label`` values, and an optional ``Help``
+     - A code, a severity, a message of one sentence, the bytes of the source it
+       points at, what those bytes show, further ``Label`` values, and an optional
+       ``Help``
    * - ``Label``
      - Another span with a short message, such as the first assignment that fixed a
        variable's type
@@ -80,7 +85,9 @@ crate may depend on it (architecture, section 4.3).
      - The diagnostic as text, for the file at ``path`` whose source is ``text``
 
 A ``Diagnostic`` is built with ``Diagnostic::error(code, message, span)`` and the
-methods ``with_label`` and ``with_help``, so a phase writes one expression per error.
+methods ``with_span_label``, ``with_label`` and ``with_help``, so a phase writes one
+expression per error. A span is a ``Range<u32>`` of byte offsets, the form of the
+lexer's ``Span``, so this crate needs no other crate's type.
 Diagnostics are values: a phase returns them, sorted by their span's start, then their
 code, so the output of a run is the same on every machine (NFR-11).
 
@@ -116,10 +123,10 @@ A rule's code is the rule's ID (DIA-06): one code for each rule, so a reader who
 a code meets the rule, and the public reference lists each code with the rule it
 stands for. The requirement IDs behind the rules stay in the engineering documents.
 
-The registry holds each code once, in order, with its family and summary. A code
-that is no longer given stays in the registry, marked retired, so it is never given
-again (DIA-09). ``tests/codes.txt`` lists every code ever given: a test fails when
-the registry drops one or gives one a second meaning, as its summary then changes.
+The registry holds each code once, in order, with its summary. A code stays in the
+registry once given, also when no phase gives it any more, so it is never given a
+second meaning (DIA-09). ``tests/codes.txt`` lists every code ever given with its
+summary: a test fails when the registry drops one or changes what one stands for.
 
 5. Text form
 ------------
@@ -138,12 +145,15 @@ the registry drops one or gives one a second meaning, as its summary then change
      = help: TyPy fixes a variable's type at its first assignment
 
 The header is the severity, the code and the message. The location is the path, the
-line and the column, the column counted in code points from 1 (DIA-04), as Python's
-own tracebacks count it. Each line a span touches is shown once, numbered, with the
-primary span underlined by ``^`` and each label's by ``-``. A help with a replacement
+line and the column, the column counted in code points from 1 (DIA-04). Each line a
+span starts on is shown once, numbered, with the diagnostic's own span underlined by
+``^`` and each label's by ``-``, each with what it shows; a single line between two
+shown lines is shown too, and a longer gap is written ``...``. A span over several
+lines is underlined to the end of its first. A help with a replacement within one line
 shows the line as it reads once the fix is made, under ``help:`` (DIA-05). A tab in a
 shown line is written as four spaces, and the underline counts it so, which keeps the
-underline under its text.
+underline under its text. A span outside the source, or inside a character, is moved
+to the nearest character before it, so a phase's mistake is shown rather than lost.
 
 6. One error for one cause
 --------------------------

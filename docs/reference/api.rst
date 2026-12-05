@@ -1,8 +1,8 @@
 API reference
 =============
 
-The public API of ``typy-lexer``, ``typy-parser`` and ``typy-resolve`` is exactly the
-names each crate root exports; everything else is internal and may change in any release. Versions follow
+The public API of ``typy-lexer``, ``typy-parser``, ``typy-resolve`` and
+``typy-diagnostics`` is exactly the names each crate root exports; everything else is internal and may change in any release. Versions follow
 semantic versioning: before 1.0 a minor release may change the API, and the
 :doc:`changelog </changelog>` says what to use instead. A replaced name keeps
 working for one minor release, marked deprecated with its replacement. An enum a
@@ -15,6 +15,7 @@ The reference for every type, method and constant is generated from the code:
 - `typy_lexer API reference <../api/typy_lexer/index.html>`_
 - `typy_parser API reference <../api/typy_parser/index.html>`_
 - `typy_resolve API reference <../api/typy_resolve/index.html>`_
+- `typy_diagnostics API reference <../api/typy_diagnostics/index.html>`_
 
 The lexer
 ---------
@@ -75,7 +76,7 @@ The parser
 The resolver
 ------------
 
-The resolver, planned for 0.4, has its first names:
+The resolver gives the names and scopes of a parsed module:
 
 .. list-table::
    :header-rows: 1
@@ -94,3 +95,23 @@ The resolver, planned for 0.4, has its first names:
    * - ``Symbol``, ``Scope``
      - A name a table holds, what its block does with it, such as
        ``is_parameter()`` or ``is_assigned()``, and the scope it resolves to
+
+The diagnostics
+---------------
+
+The diagnostics, which every phase of the compiler reports with, are planned for
+0.5 and have their first names:
+
+.. list-table::
+   :header-rows: 1
+   :widths: 35 65
+
+   * - Name
+     - Use
+   * - ``Code``, ``Family``
+     - A stable code, such as ``TY2003``, and what its first digit says of where it
+       comes from
+   * - ``Diagnostic``, ``Severity``, ``Label``, ``Help``
+     - What is wrong with a program, where, what other spans show, and how to fix it
+   * - ``render``
+     - A diagnostic as the text a terminal shows

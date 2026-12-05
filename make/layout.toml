@@ -48,6 +48,11 @@ actions = ["ast", "engine", "errors"]
 generated = ["actions", "ast", "engine"]
 parse = ["ast", "engine", "errors", "tokens"]
 
+[layers."crates/typy-diagnostics"]
+code = []
+diagnostic = ["code"]
+render = ["diagnostic"]
+
 [layers."crates/typy-resolve"]
 mangle = []
 table = []
