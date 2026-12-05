@@ -162,8 +162,11 @@ lone surrogate written as CPython's ``strict`` error handler refuses it:
 Allocation follows ADR-0037: an object of 64 bytes or less takes a slot of 16, 32 or
 64 bytes from a page of 4 KiB carved into slots of one size, aligned to the slot, and
 each size keeps a list of free slots; a larger one comes from ``aligned_alloc`` at a
-64-byte boundary. Pages are released when the program finishes. ``release`` frees an
-object when its count reaches zero, and releases what it holds first (MEM-01). A
+64-byte boundary. Pages are released when the program finishes. ``retain`` adds a
+reference, and a count that reaches the immortal one stays there, so an object with more
+than four billion references is never freed rather than freed while in use.
+``release`` frees an object when its count reaches zero, and releases what it holds
+first (MEM-01). A
 failed allocation writes ``MemoryError`` to standard error and exits with status 1
 (section 7 of TyIR's design).
 

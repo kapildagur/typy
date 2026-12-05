@@ -127,6 +127,18 @@ pub(crate) extern "C" fn typy_int_release(word: u64) {
     }
 }
 
+/// Adds a reference to the `int` `word`, which counts only for a big integer.
+#[unsafe(no_mangle)]
+pub(crate) extern "C" fn typy_int_retain(word: u64) {
+    if word & 1 == 0 {
+        return;
+    }
+    let big = (word & !1) as *mut BigInt;
+    // SAFETY: the word is the address of a live big integer the caller holds a reference
+    // to.
+    unsafe { (*big).header.retain() };
+}
+
 /// Returns the sum of two `int` words, which the code generator calls when either is a
 /// big integer or their inline sum overflows.
 #[unsafe(no_mangle)]

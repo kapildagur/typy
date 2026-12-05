@@ -109,6 +109,17 @@ impl Str {
     }
 }
 
+/// Adds a reference to the `str` `text`, which counts only for a text on the heap.
+#[unsafe(no_mangle)]
+pub(crate) extern "C" fn typy_str_retain(text: Str) {
+    if text.is_inline() {
+        return;
+    }
+    let pointer = text.words[0] as *mut Text;
+    // SAFETY: a `str` not inline refers to a live text the caller holds a reference to.
+    unsafe { (*pointer).header.retain() };
+}
+
 /// Ends a reference to the `str` `text`, freeing a text on the heap at its last.
 #[unsafe(no_mangle)]
 pub(crate) extern "C" fn typy_str_release(text: Str) {
