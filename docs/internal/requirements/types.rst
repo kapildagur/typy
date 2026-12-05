@@ -58,7 +58,7 @@
      - M
      - 0.5
    * - TYP-13
-     - The type of an expression shall be fixed when the program is compiled, and a value shall carry no type information of its own beyond the type object a heap object refers to.
+     - The type of an expression shall be fixed when the program is compiled, and a value shall carry no type information of its own beyond the type object a heap object refers to and the class a value held in a place of a union, or of type ``object``, keeps beside it (ADR-0015, ADR-0036).
      - M
      - 0.5
    * - TYP-14

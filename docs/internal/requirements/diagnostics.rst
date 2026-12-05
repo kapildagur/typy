@@ -21,7 +21,7 @@ requirements below hold for every phase.
      - S
      - 0.5
    * - DIA-06
-     - A diagnostic that refuses valid Python shall name the TyPy rule, by ID, that the program falls outside.
+     - A diagnostic that refuses valid Python shall carry the code of the TyPy rule the program falls outside, one code for each rule (ADR-0040).
      - M
      - 0.5
    * - DIA-07
@@ -45,9 +45,9 @@ requirements below hold for every phase.
      - S
      - 0.7
    * - DIA-12
-     - A program shall be refused for a feature that a later release plans with one diagnostic code, the same for every such feature, whose message names the requirement and the release that plans it.
+     - A program shall be refused for a feature that a later release plans with one diagnostic code, the same for every such feature, whose message names the feature and the release that plans it.
      - M
-     - 0.7
+     - 0.5
 
 Diagnostic codes are grouped by area: ``E01xx`` lexical, ``E02xx`` declarations,
 ``E03xx`` expressions and statements, ``E04xx`` types, ``E05xx`` exceptions and control

@@ -1,0 +1,195 @@
+Detailed design of the diagnostics
+==================================
+
+.. list-table::
+   :widths: 25 75
+
+   * - Document
+     - Detailed design of the diagnostics
+   * - Version
+     - 0.1
+   * - Status
+     - Draft
+   * - Owner
+     - TyPy contributors
+   * - Last updated
+     - 2026-12-05
+
+1. Purpose and scope
+--------------------
+
+This document describes the crate ``typy-diagnostics``, which every phase of the
+compiler uses to report what is wrong with a program, in release 0.5: the codes of
+DIA-04, DIA-06, DIA-07, DIA-09 and DIA-12, the help of DIA-05, and the text form a
+terminal shows, under :doc:`ADR-0040 <../decisions/0040-give-each-rule-one-diagnostic-code>`.
+The JSON form of DIA-08, warnings that a flag allows or denies (DIA-10) and
+``typy explain`` (CLI-10) are planned for 0.7, and colour (CLI-26) for 0.11; the
+types here leave room for them.
+
+The lexer, the parser and the resolver keep their own error types, which follow
+CPython's (ADR-0033). The driver turns each into a ``Diagnostic`` with the code of its
+CPython class, so ``typy-diagnostics`` depends on no other crate of TyPy and every
+crate may depend on it (architecture, section 4.3).
+
+2. Package layout
+-----------------
+
+.. list-table::
+   :header-rows: 1
+   :widths: 30 70
+
+   * - Path
+     - Holds
+   * - ``src/code.rs``, ``src/code/``
+     - ``Code``, and ``registry``, the table of every code with its family, its
+       one-line summary and whether it is retired
+   * - ``src/diagnostic.rs``
+     - ``Diagnostic``, ``Severity``, ``Label`` and ``Help``
+   * - ``src/render.rs``, ``src/render/``
+     - The text form: the header, the location, the source lines with their
+       underlines, and the help
+   * - ``src/lib.rs``
+     - The public API of section 3
+   * - ``tests/codes.txt``
+     - Every code ever given, one a line, which the registry must keep (DIA-09)
+
+3. Public API
+-------------
+
+.. list-table::
+   :header-rows: 1
+   :widths: 30 70
+
+   * - Name
+     - What it is
+   * - ``Code``
+     - A stable code, written ``TY`` and four digits, such as ``TY2003``; ``Code::
+       ALL`` lists every code of the registry
+   * - ``Severity``
+     - ``Error`` or ``Warning``; non-exhaustive
+   * - ``Diagnostic``
+     - A code, a severity, a message of one sentence, the ``Span`` it points at,
+       further ``Label`` values, and an optional ``Help``
+   * - ``Label``
+     - Another span with a short message, such as the first assignment that fixed a
+       variable's type
+   * - ``Help``
+     - A sentence, and, when the fix is certain, the span to replace and its
+       replacement, from which the corrected line is written (DIA-05)
+   * - ``render(diagnostic, path, text)``
+     - The diagnostic as text, for the file at ``path`` whose source is ``text``
+
+A ``Diagnostic`` is built with ``Diagnostic::error(code, message, span)`` and the
+methods ``with_label`` and ``with_help``, so a phase writes one expression per error.
+Diagnostics are values: a phase returns them, sorted by their span's start, then their
+code, so the output of a run is the same on every machine (NFR-11).
+
+4. Codes
+--------
+
+A code is ``TY`` and four digits. The first digit is the family, which tells a reader
+where the diagnostic comes from:
+
+.. list-table::
+   :header-rows: 1
+   :widths: 15 85
+
+   * - Family
+     - Diagnostics
+   * - ``TY0``
+     - CPython's errors and warnings, with CPython's class and message: one code for
+       each class, such as ``TY0001`` for a ``SyntaxError``, ``TY0002`` for an
+       ``IndentationError`` and ``TY0101`` for a ``SyntaxWarning``
+   * - ``TY1``
+     - TyPy's rules on names and modules (0.7)
+   * - ``TY2``
+     - TyPy's rules on types: one code for each rule the checker applies, such as
+       ``TY2003``, a parameter without an annotation (TYP-03)
+   * - ``TY7``
+     - ``TY7000``, the one code of every feature a later release plans (DIA-12)
+   * - ``TY9``
+     - ``TY9000``, an internal error of the compiler, whose message asks to report it
+       (NFR-12)
+
+A rule's code is the rule's ID (DIA-06): one code for each rule, so a reader who meets
+a code meets the rule, and the public reference lists each code with the rule it
+stands for. The requirement IDs behind the rules stay in the engineering documents.
+
+The registry holds each code once, in order, with its family and summary. A code
+that is no longer given stays in the registry, marked retired, so it is never given
+again (DIA-09). ``tests/codes.txt`` lists every code ever given: a test fails when
+the registry drops one or gives one a second meaning, as its summary then changes.
+
+5. Text form
+------------
+
+.. code-block:: text
+
+   error[TY2005]: 'total' is an int here, and is assigned a str
+    --> sum.py:4:17
+     |
+   2 |     total = 0
+     |     ----- its type is fixed here
+   3 |     for index in range(count):
+   4 |         total = "none"
+     |                 ^^^^^^ a str
+     |
+     = help: TyPy fixes a variable's type at its first assignment
+
+The header is the severity, the code and the message. The location is the path, the
+line and the column, the column counted in code points from 1 (DIA-04), as Python's
+own tracebacks count it. Each line a span touches is shown once, numbered, with the
+primary span underlined by ``^`` and each label's by ``-``. A help with a replacement
+shows the line as it reads once the fix is made, under ``help:`` (DIA-05). A tab in a
+shown line is written as four spaces, and the underline counts it so, which keeps the
+underline under its text.
+
+6. One error for one cause
+--------------------------
+
+A phase reports the cause, not what follows from it (DIA-07). The checker gives an
+expression whose type it could not find the type ``Error``, and reports nothing about
+an expression one of whose parts has that type; a variable whose assignment was
+refused keeps the type of its first assignment, so later uses are checked against it
+and not reported again. A read of a variable that may be unassigned is reported once
+for each variable in each function. Each of these is a rule of the phase's design;
+this crate gives the codes and the form.
+
+7. Verification
+---------------
+
+.. list-table::
+   :header-rows: 1
+   :widths: 20 35 45
+
+   * - Level
+     - Where
+     - What it proves
+   * - Unit
+     - ``src/**/tests.rs``
+     - Each code's text form and family; the rendering of one span, of labels on
+       other lines, of a span over several lines, of tabs and of characters outside
+       ASCII, whose columns count code points; the corrected line of a help
+   * - Registry
+     - ``tests/codes.rs``
+     - Every code of ``tests/codes.txt`` is in the registry with the same summary, no
+       code is given twice, and a retired code is never given (DIA-09)
+
+The crate is covered to 100 percent of its lines, functions, regions and branches, as
+the lexer and the resolver are.
+
+8. Risks
+--------
+
+.. list-table::
+   :header-rows: 1
+   :widths: 40 60
+
+   * - Risk
+     - Answer
+   * - A code is reused for a new meaning
+     - The registry test against ``tests/codes.txt`` fails, so a code's meaning is
+       changed only by retiring it and giving a new one.
+   * - A message of CPython's errors changes in a new CPython
+     - The code stands for CPython's class, not its words, so the code stays and the
+       oracle tests show the new message.
