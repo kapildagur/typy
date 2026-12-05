@@ -4,7 +4,7 @@ ADR-0038: Give the middle phases a typed tree of the checker's own
 Status
 ------
 
-Proposed
+Accepted
 
 Date
 ----

@@ -97,3 +97,7 @@
      - An imaginary literal shall be a ``complex`` value, and ``complex`` shall be accepted with CPython's arithmetic, comparisons, ``abs``, ``repr``, ``complex()`` and the ``cmath`` module (LR 2.6.3, 3.2.4).
      - M
      - 0.11
+   * - DAT-23
+     - A ``complex`` value that ``**`` gives (EXP-04) shall be held, written by ``str()``, ``repr()`` and ``print`` as CPython writes it, compared by ``==`` and ``!=``, and tested for its truth; its arithmetic and the rest of DAT-22 are planned for 0.11.
+     - M
+     - 0.5

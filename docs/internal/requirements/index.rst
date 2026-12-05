@@ -7,7 +7,7 @@ Software requirements specification
    * - Document
      - Software requirements specification
    * - Version
-     - 0.18
+     - 0.19
    * - Status
      - Draft
    * - Owner
@@ -454,8 +454,6 @@ Linux x86_64 and a warm file cache, unless a row says otherwise.
 
    * - ID
      - Open issue
-   * - OI-19
-     - How far does 0.5 hold ``complex`` values? EXP-04, in 0.5, gives ``x ** 0.5`` of a ``float`` the type ``float | complex``, as CPython returns a ``complex`` for a negative base, while DAT-22 plans ``complex`` for 0.11. It is settled before the checker types ``**``: by printing and comparing a ``complex`` in 0.5 and refusing its arithmetic as planned, by moving DAT-22 to 0.5, or by typing ``**`` differently until 0.11.
    * - OI-12
      - Which host serves https://typy-lang.org, https://docs.typy-lang.org and https://packages.typy-lang.org, given that GitHub Pages gives one custom domain to a repository, and how are the apt and dnf repositories signed when the project keeps no long-lived key (NFR-30)? It is settled before 1.0, as nothing is published earlier.
 
@@ -517,6 +515,9 @@ Linux x86_64 and a warm file cache, unless a row says otherwise.
    * - OI-18
      - What throughput does the resolver hold, in MiB of source a second, as NFR-35 sets the parser's?
      - 20 MiB a second on CPython's ``Lib``, parsing not included, below the 26 MiB its build in release mode first measured (NFR-40).
+   * - OI-19
+     - How far does 0.5 hold ``complex`` values, which EXP-04 gives ``x ** 0.5`` of a ``float`` in 0.5, while DAT-22 plans ``complex`` for 0.11?
+     - It holds, prints, compares by equality and tests the truth of a ``complex`` value in 0.5 (DAT-23), and refuses its arithmetic as planned for 0.11, so ``print(x ** 0.5)`` runs as in CPython.
 
 8. Release plan
 ---------------
@@ -554,7 +555,7 @@ benchmark suite, built for release, against the same programs written in C.
    * - 0.5
      - The first programs: functions, ``int``, ``float``, ``bool``, ``str`` and ``None``, ``if``, ``while``, ``for`` over ``range``, the operators; ``typy build``, ``run`` and ``check``; the runtime; Linux x86_64.
      - None; the benchmark suite is measured.
-     - STD-05 to STD-08, TYP-01 to TYP-06, TYP-11 to TYP-14, SRC-05, DAT-01 to DAT-05, EXP-01 to EXP-06, EXP-09 to EXP-11, EXP-16, EXP-30, SMT-01, SMT-03, CST-01 to CST-02, FUN-01 to FUN-02, LIB-01, LIB-09, MEM-01, CLI-01 to CLI-06, CLI-11, DIA-04 to DIA-07, DIA-09, DIA-12, NFR-10 to NFR-13, NFR-17 to NFR-18, NFR-22, NFR-41
+     - STD-05 to STD-08, TYP-01 to TYP-06, TYP-11 to TYP-14, SRC-05, DAT-01 to DAT-05, DAT-23, EXP-01 to EXP-06, EXP-09 to EXP-11, EXP-16, EXP-30, SMT-01, SMT-03, CST-01 to CST-02, FUN-01 to FUN-02, LIB-01, LIB-09, MEM-01, CLI-01 to CLI-06, CLI-11, DIA-04 to DIA-07, DIA-09, DIA-12, NFR-10 to NFR-13, NFR-17 to NFR-18, NFR-22, NFR-41
    * - 0.6
      - Containers and classes: lists, tuples, dicts, sets, bytes, slicing, comprehensions, f-strings, classes without inheritance; the user documentation.
      - None.
