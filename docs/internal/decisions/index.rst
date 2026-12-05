@@ -190,6 +190,14 @@ accepted record is not rewritten; a later record supersedes it.
      - Carry exceptions by error return
      - Accepted
      - 2026-12-05
+   * - :doc:`ADR-0042 <0042-link-programs-statically-with-musl-by-default>`
+     - Link programs statically with musl by default
+     - Accepted
+     - 2026-12-05
+   * - :doc:`ADR-0043 <0043-hold-a-strings-text-as-utf-8-with-an-ascii-flag>`
+     - Hold a string's text as UTF-8 with an ASCII flag
+     - Accepted
+     - 2026-12-05
 
 .. toctree::
    :hidden:

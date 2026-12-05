@@ -173,6 +173,14 @@
      - https://packages.typy-lang.org shall serve ``install.sh`` (CLI-40), each release archive with its checksum, signature and bill of materials, and signed apt and dnf repositories, and https://typy-lang.org/install.sh shall redirect to its ``install.sh``.
      - S
      - 1.0
+   * - CLI-42
+     - On Linux, ``typy build`` shall link a program statically against musl by default, so it runs on any Linux of its architecture (ADR-0042).
+     - M
+     - 0.5
+   * - CLI-43
+     - A setting shall link a program dynamically against the host's C library instead (ADR-0042).
+     - S
+     - 0.10
 
 TyPy has no formatter of its own: TyPy source is Python, so a standard Python formatter
 applies.

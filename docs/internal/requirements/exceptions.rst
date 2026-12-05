@@ -97,3 +97,7 @@
      - An exception shall have ``args``, ``with_traceback``, ``add_note`` and ``__notes__``; ``StopIteration`` its ``value``, ``SystemExit`` its ``code``, ``ImportError`` its ``msg``, ``name``, ``path`` and ``name_from``, ``AttributeError`` its ``name`` and ``obj``, ``NameError`` its ``name``, and ``SyntaxError`` its ``msg``, ``filename``, ``lineno``, ``offset``, ``text``, ``end_lineno`` and ``end_offset``; each given by the positional or keyword arguments CPython takes (LR 4.3).
      - M
      - 0.11
+   * - EXC-24
+     - An uncaught exception shall be written to standard error as CPython writes its traceback: ``Traceback (most recent call last):``, then for each frame from the outermost its line ``File "PATH", line N, in NAME``, then the exception's line (STD-07); the source line and its markers are left out (ADR-0041).
+     - M
+     - 0.5
