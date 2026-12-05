@@ -7,7 +7,7 @@ Detailed design of the type checker
    * - Document
      - Detailed design of the type checker
    * - Version
-     - 0.3
+     - 0.4
    * - Status
      - Draft
    * - Owner
@@ -105,9 +105,10 @@ none. ``typy-check`` depends on ``typy-lexer``, ``typy-parser``, ``typy-resolve`
    * - ``typy_stdlib::BUILTINS``
      - The text of ``builtins.pyi``, which holds exactly what TyPy implements end to
        end: each release adds the methods and functions its runtime provides
-   * - ``check_module(module, tables, source, builtins)``
+   * - ``check_module(module, builtins)``
      - The ``TypedModule`` of a module the resolver accepted, or every diagnostic the
-       checker finds, sorted by place
+       checker finds, sorted by place; the resolver's tables join its parameters when
+       the checker reads functions and module variables
    * - ``TypedModule``
      - The typed tree of section 9, with its ``TypeTable``; ``dump()`` gives the text
        ``typy build --emit=typed-ast`` writes (CLI-04)
@@ -367,15 +368,18 @@ arguments matched to parameters, and each place a value changes class marked:
      - ``for`` over ``range``: its target, its start, stop and step, its body and its
        ``else``
 
-The text form writes one node a line, indented two spaces a level: its kind, its type
-after ``:``, then its fields, so ``x: float = 1`` is written:
+The text form writes one node a line, indented two spaces a level: its kind and its
+fields, then its type after ``:``, and a call's line of what fills each parameter, so
+``print(1 + 2)`` is written:
 
 .. code-block:: text
 
-   Assign
-     target: Global 0 'x' : float
-     value: Widen : float
-       Constant 1 : int
+   Expr
+     Call builtins.print overload 0 : None
+       BinaryOp builtins.int.__add__ overload 0 : int
+         Constant 1 : int
+         Constant 2 : int
+       fills [0], default, default
 
 The form names functions, variables and methods, never addresses or hash orders, so
 it is the same on every run (NFR-11).
@@ -412,7 +416,8 @@ row for each:
      - The release of its requirement
 
 The table follows the release plan of the requirements; a test checks that each row's
-release is the one the plan gives its requirement.
+release is the one the plan gives its requirement. While 0.5 is built, a feature of
+0.5 the checker does not take yet is refused in the same way, naming 0.5.
 
 11. Diagnostics
 ---------------

@@ -21,8 +21,14 @@
 
 mod annotations;
 mod builtins;
+mod expressions;
+mod planned;
+mod program;
+mod typed;
 
 #[cfg(test)]
 mod tests;
 
 pub use builtins::Builtins;
+pub use program::check_module;
+pub use typed::{Callee, Constant, Expr, ExprKind, Fill, MethodRef, Stmt, TypedModule};
