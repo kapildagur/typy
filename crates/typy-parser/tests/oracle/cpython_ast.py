@@ -176,10 +176,14 @@ def record(path: pathlib.Path, type_comments: bool, full: bool) -> dict[str, obj
 
 def snippets(path: pathlib.Path) -> Iterator[tuple[str, str]]:
     """Returns each snippet of a file that CPython parses, with where it is."""
-    try:
-        tree = ast.parse(path.read_bytes().decode("utf-8-sig"))
-    except (SyntaxError, UnicodeDecodeError, ValueError, MemoryError, RecursionError):
-        return
+    # Only the file's strings matter here, so the warnings of its source, such as those
+    # `Lib/test/test_import/data/syntax_warnings.py` holds on purpose, are not printed.
+    with warnings.catch_warnings():
+        warnings.simplefilter("ignore")
+        try:
+            tree = ast.parse(path.read_bytes().decode("utf-8-sig"))
+        except (SyntaxError, UnicodeDecodeError, ValueError, MemoryError, RecursionError):
+            return
     examples = doctest.DocTestParser()
     for node in ast.walk(tree):
         if not (isinstance(node, ast.Constant) and isinstance(node.value, str)):

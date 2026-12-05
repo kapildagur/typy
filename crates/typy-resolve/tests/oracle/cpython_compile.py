@@ -93,8 +93,6 @@ def main() -> int:
     parser.add_argument("paths", nargs="*")
     arguments = parser.parse_args()
     sys.setrecursionlimit(100_000)
-    # Reading the snippets of a file parses it, which may warn.
-    warnings.simplefilter("ignore")
     if not arguments.paths:
         sources = json.load(sys.stdin)
         json.dump([first_error(source) for source in sources], sys.stdout)
