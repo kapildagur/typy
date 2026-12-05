@@ -70,9 +70,10 @@ every crate. A crate's own tasks are in its ``Makefile``: run
    * - ``make shell``
      - A shell in the development container
    * - ``make -C crates/typy-conformance record``
-     - Measures every conformance program and writes the figures beside it again,
-       after a change that moves them on purpose; review the change of the figures
-       files as part of yours
+     - Measures every conformance program and writes its figures again, after a
+       change that moves them on purpose: the memory figures beside each program,
+       which you commit and review as part of your change, and this machine's figures
+       in ``build/conformance/figures``
    * - ``make -C crates/typy-cli home``
      - ``typy`` in release mode, with the runtime, in the TyPy home ``build/home``;
        run it in the container as ``build/home/bin/typy``

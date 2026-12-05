@@ -4,7 +4,7 @@ ADR-0046: Measure each conformance program's memory, instructions and size
 Status
 ------
 
-Accepted
+Superseded by ADR-0048
 
 Date
 ----
