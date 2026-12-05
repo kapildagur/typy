@@ -7,7 +7,7 @@ Software architecture
    * - Document
      - Software architecture
    * - Version
-     - 0.3
+     - 0.4
    * - Status
      - Draft
    * - Owner
@@ -154,13 +154,13 @@ learns.
      - Built
    * - ``typy-parser``
      - Tokens to the syntax tree of the whole grammar, with CPython's syntax errors
-     - Planned
+     - Built
    * - ``typy-source``
      - Projects, ``typy.toml``, finding and reading modules, the import graph
      - Planned
    * - ``typy-resolve``
-     - Scopes and the symbol table: closures, ``global``, ``nonlocal``, class and annotation scopes
-     - Planned
+     - Scopes and the symbol table: closures, ``global``, ``nonlocal``, class and annotation scopes, and the errors CPython's compiler finds after parsing
+     - Built
    * - ``typy-types``
      - The type system: types, subtyping, generics, protocols, variance
      - Planned
