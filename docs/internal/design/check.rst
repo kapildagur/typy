@@ -7,7 +7,7 @@ Detailed design of the type checker
    * - Document
      - Detailed design of the type checker
    * - Version
-     - 0.6
+     - 0.7
    * - Status
      - Draft
    * - Owner
@@ -105,10 +105,10 @@ none. ``typy-check`` depends on ``typy-lexer``, ``typy-parser``, ``typy-resolve`
    * - ``typy_stdlib::BUILTINS``
      - The text of ``builtins.pyi``, which holds exactly what TyPy implements end to
        end: each release adds the methods and functions its runtime provides
-   * - ``check_module(module, builtins)``
-     - The ``TypedModule`` of a module the resolver accepted, or every diagnostic the
-       checker finds, sorted by place; the resolver's tables join its parameters when
-       the checker reads functions and module variables
+   * - ``check_module(module, table, builtins)``
+     - The ``TypedModule`` of a module the resolver accepted, whose ``SymbolTable`` is
+       ``table``, or every diagnostic the checker finds, sorted by place. The module's
+       table says which names a statement of the module binds
    * - ``TypedModule``
      - The typed tree of section 9, with its ``TypeTable``; ``dump()`` gives the text
        ``typy build --emit=typed-ast`` writes (CLI-04)
@@ -222,6 +222,12 @@ CPython's message, "name 'x' is not defined" (``TY2004``).
 Closures, ``global`` and ``nonlocal`` are planned (section 10), so in 0.5 a scope of
 ``Free``, ``Cell`` or ``GlobalExplicit`` is refused with ``TY7000``.
 
+A name the module binds anywhere is the module variable everywhere in the module, as
+the resolver's table says, also in a call: after ``print = 1``, ``print(2)`` calls the
+``int``, which is ``TY2002``, "'int' object is not callable", as CPython raises. A
+read of a module variable before the module assigns it is ``TY2007`` with CPython's
+message for the ``NameError`` it would raise, "name 'total' is not defined".
+
 7. Statements
 -------------
 
@@ -241,6 +247,14 @@ first assignment, or an assignment of a value not assignable to that type, is re
 with ``TY2005`` (TYP-05), with a label at the binding that fixed it. A value of a
 narrower type keeps its own class: ``x: float = 1`` holds an ``int`` (TYP-11), which
 the typed tree marks with a ``Widen`` node (section 9).
+
+In 0.5 a variable holds an ``int``, a ``str`` or ``None``, the types TyIR lays out so
+far; a variable of another type, such as ``object`` (TYP-25) or a union, is refused as
+planned with its release. An annotation that names a class of Python's built-ins the
+stub does not declare yet, such as ``float`` or ``list[int]``, is refused as planned
+too, and one that names nothing is ``TY2009``, "name 'amount' is not defined". A
+binding the checker refuses gives its variable the type ``Error``, so its reads are not
+reported again (DIA-07).
 
 ``a += b`` is ``a = a + b`` with ``__iadd__`` tried first, as Python does; the built-in
 classes have no ``__iadd__``, so it is the binary operator. ``return value`` is

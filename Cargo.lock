@@ -646,6 +646,7 @@ dependencies = [
  "typy-diagnostics",
  "typy-lexer",
  "typy-parser",
+ "typy-resolve",
  "typy-stdlib",
  "typy-types",
 ]
@@ -721,6 +722,7 @@ dependencies = [
  "typy-ir",
  "typy-lexer",
  "typy-parser",
+ "typy-resolve",
  "typy-types",
 ]
 

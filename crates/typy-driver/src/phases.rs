@@ -67,9 +67,9 @@ fn phases(
     let parsed =
         parse_module(&source, ParseOptions::default()).map_err(|error| vec![syntax(&error)])?;
     found.extend(parsed.warnings().iter().map(warning));
-    resolve_module(parsed.module(), &source).map_err(|error| vec![syntax(&error)])?;
+    let names = resolve_module(parsed.module(), &source).map_err(|error| vec![syntax(&error)])?;
     let builtins = Builtins::load().expect("the built-ins' stub, which typy-check tests, is valid");
-    let typed = check_module(parsed.module(), &builtins)?;
+    let typed = check_module(parsed.module(), &names, &builtins)?;
     let mode = request.mode();
     match request.stage() {
         Stage::Check => Ok(()),

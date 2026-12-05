@@ -7,7 +7,7 @@ Detailed design of TyIR and its lowering
    * - Document
      - Detailed design of TyIR and its lowering
    * - Version
-     - 0.4
+     - 0.5
    * - Status
      - Draft
    * - Owner
@@ -313,6 +313,10 @@ place changes; each of them is ``Union(Int, Float)``. ``x: float = 1`` then hold
   block reached when no ``break`` left the loop.
 - ``print`` lowers to the ``str`` of each value and the runtime's write of each piece
   with ``sep`` and ``end``.
+- An assignment ``a = b = value`` stores the value into each target in order: a value
+  the frame owns moves into the last target and is retained for each other one, and a
+  value it borrows, such as a constant or another variable's, is retained for every
+  target. A read of a variable borrows its value.
 
 8.3 Exceptions
 ~~~~~~~~~~~~~~

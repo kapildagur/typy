@@ -22,15 +22,12 @@ fn the_program_of_the_first_slice_checks_to_its_typed_tree() {
 }
 
 /// Each statement the checker does not take yet, and the start of its refusal.
-const PLANNED_STATEMENTS: [(&str, &str); 23] = [
+const PLANNED_STATEMENTS: [(&str, &str); 20] = [
     (
         "def f(): pass\n",
         "function definitions are planned for TyPy 0.5",
     ),
     ("return\n", "return statements are planned for TyPy 0.5"),
-    ("x = 1\n", "assignments are planned for TyPy 0.5"),
-    ("x += 1\n", "assignments are planned for TyPy 0.5"),
-    ("x: int\n", "assignments are planned for TyPy 0.5"),
     ("for x in y: pass\n", "for loops are planned for TyPy 0.5"),
     ("while x: pass\n", "while loops are planned for TyPy 0.5"),
     ("if x: pass\n", "if statements are planned for TyPy 0.5"),

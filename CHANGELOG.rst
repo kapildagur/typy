@@ -31,7 +31,11 @@ Added
   finds: an operator as the method Python calls, its reflected method included, and
   a call's arguments matched to parameters with CPython's messages, such as
   ``f() missing 1 required positional argument: 'x'``. A feature not yet supported
-  is refused with ``TY7000``, naming the release that plans it.
+  is refused with ``TY7000``, naming the release that plans it. Module variables are
+  bound by assignment, annotated assignment and augmented assignment, each one's type
+  fixed at its first binding: another type is ``TY2005``, and a read before the module
+  assigns it ``TY2007``. ``check_module`` takes the module's symbol table from
+  ``typy-resolve``.
 - ``typy-ir`` holds TyIR, the typed intermediate representation between the checker
   and code generation: a ``FunctionBuilder`` makes its functions, ``verify`` reports
   each rule a module breaks, and ``Module::text`` writes it as ``--emit=tyir`` will.

@@ -161,12 +161,12 @@ The type checker, planned for 0.5, has its first names:
      - The built-in classes and functions, read from ``typy-stdlib``'s
        ``BUILTINS``, the built-ins as typed Python
    * - ``check_module``
-     - The typed tree of a parsed module, or every diagnostic of the programs it
-       refuses
-   * - ``TypedModule``, ``Stmt``, ``Expr``, ``ExprKind``, ``Constant``,
-       ``MethodRef``, ``Callee``, ``Fill``
-     - The typed tree: each expression with its type, each operator as the method it
-       calls, each call with what fills each parameter
+     - The typed tree of a parsed module, given the symbol table ``typy-resolve``
+       gives it, or every diagnostic of the programs it refuses
+   * - ``TypedModule``, ``Variable``, ``Stmt``, ``Expr``, ``ExprKind``,
+       ``Constant``, ``MethodRef``, ``Callee``, ``Fill``
+     - The typed tree: the module's variables, each expression with its type, each
+       operator as the method it calls, each call with what fills each parameter
 
 TyIR
 ----

@@ -7,12 +7,11 @@ use typy_lexer::{Number, Span};
 use typy_parser::ast::{ConstantValue, Expr, Operator, Stmt};
 
 /// Returns the refusal of the statement `statement`, whose kind the checker does not take
-/// yet: the checker takes expression statements itself.
+/// yet: the checker takes expression statements and assignments itself.
 pub(crate) fn statement(statement: &Stmt) -> Diagnostic {
     let (feature, release) = match statement {
         Stmt::FunctionDef(_) => ("function definitions are", "0.5"),
         Stmt::Return(_) => ("return statements are", "0.5"),
-        Stmt::Assign(_) | Stmt::AugAssign(_) | Stmt::AnnAssign(_) => ("assignments are", "0.5"),
         Stmt::For(_) => ("for loops are", "0.5"),
         Stmt::While(_) => ("while loops are", "0.5"),
         Stmt::If(_) => ("if statements are", "0.5"),
@@ -30,7 +29,7 @@ pub(crate) fn statement(statement: &Stmt) -> Diagnostic {
         Stmt::TypeAlias(_) => ("type statements are", "0.8"),
         Stmt::Match(_) => ("match statements are", "0.9"),
         Stmt::Nonlocal(_) => ("nonlocal declarations are", "0.9"),
-        // Expression statements, which the checker takes, never come here.
+        // Expression statements and assignments, which the checker takes, never come here.
         _ => ("async functions, loops and with statements are", "0.12"),
     };
     planned(feature, release, statement.span())
@@ -102,6 +101,47 @@ pub(crate) fn operator(operator: Operator, symbol: &str, span: Span) -> Option<D
         .iter()
         .find(|(planned, _)| *planned == operator)
         .map(|&(_, release)| planned(&format!("the operator {symbol} is"), release, span))
+}
+
+/// The classes of Python's built-ins that the built-ins' stub does not declare yet, with
+/// the release that plans them.
+const CLASSES: [(&str, &str); 10] = [
+    ("float", "0.5"),
+    ("bool", "0.5"),
+    ("complex", "0.5"),
+    ("bytes", "0.6"),
+    ("bytearray", "0.6"),
+    ("list", "0.6"),
+    ("tuple", "0.6"),
+    ("dict", "0.6"),
+    ("set", "0.6"),
+    ("frozenset", "0.6"),
+];
+
+/// Returns the refusal of `part`, the part of an annotation that names no type TyPy
+/// knows: a class of Python's built-ins a later release plans, alone or with type
+/// arguments, is planned, and any other name is undefined (`TY2009`).
+pub(crate) fn annotation(part: &Expr) -> Diagnostic {
+    let name = match part {
+        Expr::Subscript(subscript) => subscript.value.as_ref(),
+        other => other,
+    };
+    let span = part.span();
+    let Expr::Name(name) = name else {
+        return Diagnostic::error(
+            Code::UNKNOWN_TYPE,
+            "this annotation names no type",
+            span.start()..span.end(),
+        );
+    };
+    match CLASSES.iter().find(|(class, _)| *class == name.id) {
+        Some(&(class, release)) => planned(&format!("values of type '{class}' are"), release, span),
+        None => Diagnostic::error(
+            Code::UNKNOWN_TYPE,
+            format!("name '{}' is not defined", name.id),
+            span.start()..span.end(),
+        ),
+    }
 }
 
 /// Returns the refusal of a feature planned for `release`, at `span`.

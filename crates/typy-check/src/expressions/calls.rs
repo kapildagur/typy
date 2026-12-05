@@ -16,14 +16,18 @@ impl Checker<'_> {
     /// then keyword, checked in order, then matched to the first overload that takes them.
     pub(super) fn call(&mut self, call: &ast::ExprCall) -> Option<Expr> {
         let span = call.span;
-        let ast::Expr::Name(name) = call.func.as_ref() else {
-            let callee = self.expression(&call.func)?;
-            let message = format!("'{}' object is not callable", self.types.display(callee.ty));
-            return self.refuse(Diagnostic::error(
-                Code::UNSUPPORTED_OPERATION,
-                message,
-                span.start()..span.end(),
-            ));
+        // A name the module binds is the module variable, never the built-in it hides.
+        let name = match call.func.as_ref() {
+            ast::Expr::Name(name) if !self.binds(&name.id) => name,
+            callee => {
+                let callee = self.expression(callee)?;
+                let message = format!("'{}' object is not callable", self.types.display(callee.ty));
+                return self.refuse(Diagnostic::error(
+                    Code::UNSUPPORTED_OPERATION,
+                    message,
+                    span.start()..span.end(),
+                ));
+            }
         };
         let builtins = self.builtins;
         let Some(overloads) = builtins.function(&name.id) else {

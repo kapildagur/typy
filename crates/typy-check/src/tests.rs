@@ -6,6 +6,8 @@ use std::ops::Range;
 use typy_lexer::Source;
 use typy_parser::{ParseOptions, parse_module};
 
+use typy_resolve::resolve_module;
+
 use crate::builtins::Builtins;
 use crate::program::check_module;
 
@@ -14,7 +16,7 @@ use crate::program::check_module;
 const PUBLIC_NAMES: [&str; 3] = [
     "builtins::Builtins",
     "program::check_module",
-    "typed::{Callee, Constant, Expr, ExprKind, Fill, MethodRef, Stmt, TypedModule}",
+    "typed::{Callee, Constant, Expr, ExprKind, Fill, MethodRef, Stmt, TypedModule, Variable}",
 ];
 
 /// The classes every stub of the tests starts with.
@@ -33,7 +35,15 @@ pub(crate) type Refusal = (String, String, Range<u32>);
 pub(crate) fn check(text: &str, builtins: &Builtins) -> Result<String, Vec<Refusal>> {
     let source = Source::new(text).expect("a source");
     let parsed = parse_module(&source, ParseOptions::default()).expect("valid Python");
-    check_module(parsed.module(), builtins)
+    // A snippet may test a rule of the checker on what the resolver refuses before the
+    // checker sees it, such as `return` at module level; it is checked against the names
+    // of a module that binds none.
+    let table = resolve_module(parsed.module(), &source).unwrap_or_else(|_| {
+        let empty = Source::new("").expect("a source");
+        let module = parse_module(&empty, ParseOptions::default()).expect("valid Python");
+        resolve_module(module.module(), &empty).expect("an empty module resolves")
+    });
+    check_module(parsed.module(), &table, builtins)
         .map(|module| module.dump())
         .map_err(|diagnostics| {
             diagnostics
