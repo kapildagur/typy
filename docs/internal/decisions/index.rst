@@ -7,7 +7,7 @@ Architecture decision records
    * - Document
      - Architecture decision records
    * - Version
-     - 0.11
+     - 0.12
    * - Status
      - Draft
    * - Owner
@@ -172,6 +172,18 @@ accepted record is not rewritten; a later record supersedes it.
      - 2026-12-05
    * - :doc:`ADR-0037 <0037-keep-each-small-object-within-one-cache-line>`
      - Keep each small object within one cache line
+     - Accepted
+     - 2026-12-05
+   * - :doc:`ADR-0038 <0038-give-the-middle-phases-a-typed-tree-of-the-checkers-own>`
+     - Give the middle phases a typed tree of the checker's own
+     - Proposed
+     - 2026-12-05
+   * - :doc:`ADR-0039 <0039-declare-the-built-ins-in-typed-python-stubs>`
+     - Declare the built-ins in typed Python stubs
+     - Accepted
+     - 2026-12-05
+   * - :doc:`ADR-0040 <0040-give-each-rule-one-diagnostic-code>`
+     - Give each rule one diagnostic code
      - Accepted
      - 2026-12-05
 
