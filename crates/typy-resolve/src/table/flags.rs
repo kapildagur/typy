@@ -1,4 +1,5 @@
-//! What the first pass records of a name: CPython's `DEF_` flags and `USE`.
+//! What the first pass records of a name: CPython's `DEF_` flags and `USE`, which the
+//! passes keep inside the crate; a `Symbol` answers for them (ADR-0035).
 
 #[cfg(test)]
 mod tests;
@@ -9,35 +10,36 @@ use std::ops::{BitOr, BitOrAssign};
 /// The facts a table records of a name, CPython's flags with CPython's names and values:
 /// how the name is bound, declared or used in its block.
 #[derive(Clone, Copy, PartialEq, Eq, Hash, Default)]
-pub struct Flags(u32);
+pub(crate) struct Flags(u32);
 
 impl Flags {
     /// `global x` in the block.
-    pub const DEF_GLOBAL: Self = Self(1);
+    pub(crate) const DEF_GLOBAL: Self = Self(1);
     /// A store or a deletion of the name, a `def` or a `class` of it, and the other
     /// bindings of the block.
-    pub const DEF_LOCAL: Self = Self(1 << 1);
+    pub(crate) const DEF_LOCAL: Self = Self(1 << 1);
     /// A parameter of the block.
-    pub const DEF_PARAM: Self = Self(1 << 2);
+    pub(crate) const DEF_PARAM: Self = Self(1 << 2);
     /// `nonlocal x` in the block.
-    pub const DEF_NONLOCAL: Self = Self(1 << 3);
+    pub(crate) const DEF_NONLOCAL: Self = Self(1 << 3);
     /// A load of the name.
-    pub const USE: Self = Self(1 << 4);
+    pub(crate) const USE: Self = Self(1 << 4);
     /// A name of a class, or of a block that can see one, that a block inside it reads as a
     /// free variable.
-    pub const DEF_FREE_CLASS: Self = Self(1 << 6);
+    pub(crate) const DEF_FREE_CLASS: Self = Self(1 << 6);
     /// A binding by an import.
-    pub const DEF_IMPORT: Self = Self(1 << 7);
+    pub(crate) const DEF_IMPORT: Self = Self(1 << 7);
     /// An annotation of the name, `x: int`.
-    pub const DEF_ANNOT: Self = Self(1 << 8);
+    pub(crate) const DEF_ANNOT: Self = Self(1 << 8);
     /// An iteration variable of a comprehension.
-    pub const DEF_COMP_ITER: Self = Self(1 << 9);
+    pub(crate) const DEF_COMP_ITER: Self = Self(1 << 9);
     /// A type parameter.
-    pub const DEF_TYPE_PARAM: Self = Self(1 << 10);
+    pub(crate) const DEF_TYPE_PARAM: Self = Self(1 << 10);
     /// A cell of a comprehension inlined into the block.
-    pub const DEF_COMP_CELL: Self = Self(1 << 11);
+    pub(crate) const DEF_COMP_CELL: Self = Self(1 << 11);
     /// Any binding: `DEF_LOCAL`, `DEF_PARAM` or `DEF_IMPORT`.
-    pub const DEF_BOUND: Self = Self(Self::DEF_LOCAL.0 | Self::DEF_PARAM.0 | Self::DEF_IMPORT.0);
+    pub(crate) const DEF_BOUND: Self =
+        Self(Self::DEF_LOCAL.0 | Self::DEF_PARAM.0 | Self::DEF_IMPORT.0);
 
     /// Each flag with its name, in the order of its bit.
     const NAMES: [(Self, &'static str); 11] = [
@@ -56,42 +58,36 @@ impl Flags {
 
     /// Returns no flag at all.
     #[must_use]
-    pub const fn empty() -> Self {
+    pub(crate) const fn empty() -> Self {
         Self(0)
-    }
-
-    /// Returns the flags as the bits of CPython's flag word.
-    #[must_use]
-    pub const fn bits(self) -> u32 {
-        self.0
     }
 
     /// Returns whether no flag is set.
     #[must_use]
-    pub const fn is_empty(self) -> bool {
+    pub(crate) const fn is_empty(self) -> bool {
         self.0 == 0
     }
 
     /// Returns whether every flag of `flags` is set.
     #[must_use]
-    pub const fn contains(self, flags: Self) -> bool {
+    pub(crate) const fn contains(self, flags: Self) -> bool {
         self.0 & flags.0 == flags.0
     }
 
     /// Returns whether any flag of `flags` is set, as CPython tests `flags & DEF_BOUND`.
     #[must_use]
-    pub const fn intersects(self, flags: Self) -> bool {
+    pub(crate) const fn intersects(self, flags: Self) -> bool {
         self.0 & flags.0 != 0
     }
 
     /// Returns the flags of both.
     #[must_use]
-    pub const fn union(self, flags: Self) -> Self {
+    pub(crate) const fn union(self, flags: Self) -> Self {
         Self(self.0 | flags.0)
     }
 
     /// Returns the names of the flags set, CPython's, in the order of their bits.
-    pub fn names(self) -> impl Iterator<Item = &'static str> {
+    pub(crate) fn names(self) -> impl Iterator<Item = &'static str> {
         Self::NAMES
             .into_iter()
             .filter(move |&(flag, _)| self.contains(flag))

@@ -11,7 +11,7 @@ pub(crate) mod place;
 
 use std::collections::HashSet;
 
-use crate::table::{SymbolTable, Table};
+use crate::table::{Symbol, SymbolTable, Table};
 
 /// Runs `walk` on a thread with a stack of 1 GiB, which holds the deepest tree the first
 /// pass walks in a debug build, for the tests that run it without `resolve_module`.
@@ -28,7 +28,7 @@ pub(crate) fn with_large_stack<T: Send + 'static>(walk: impl FnOnce() -> T + Sen
 const PUBLIC_NAMES: [&str; 3] = [
     "mangle::mangle",
     "resolve::resolve_module",
-    "table::{Flags, Scope, Symbol, SymbolTable, Table, TableKind}",
+    "table::{Scope, Symbol, SymbolTable, Table, TableKind}",
 ];
 
 /// Returns the names `lib.rs` makes public.

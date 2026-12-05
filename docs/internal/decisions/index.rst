@@ -7,13 +7,13 @@ Architecture decision records
    * - Document
      - Architecture decision records
    * - Version
-     - 0.9
+     - 0.10
    * - Status
      - Draft
    * - Owner
      - TyPy contributors
    * - Last updated
-     - 2026-12-01
+     - 2026-12-05
 
 Each record states one decision, the options weighed, and why one was chosen. An
 accepted record is not rewritten; a later record supersedes it.
@@ -162,6 +162,10 @@ accepted record is not rewritten; a later record supersedes it.
      - Let an error after parsing have no place
      - Accepted
      - 2026-12-02
+   * - :doc:`ADR-0035 <0035-answer-what-a-name-is-with-questions-its-symbol-answers>`
+     - Answer what a name is with questions its symbol answers
+     - Accepted
+     - 2026-12-05
 
 .. toctree::
    :hidden:

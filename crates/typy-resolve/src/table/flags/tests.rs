@@ -20,7 +20,7 @@ const CPYTHON: [(Flags, u32); 11] = [
 #[test]
 fn each_flag_has_cpython_s_bit() {
     for (flag, bits) in CPYTHON {
-        assert_eq!(flag.bits(), bits, "{flag}");
+        assert_eq!(flag.0, bits, "{flag}");
     }
 }
 
@@ -30,7 +30,7 @@ fn a_binding_is_a_local_a_parameter_or_an_import() {
         Flags::DEF_BOUND,
         Flags::DEF_LOCAL | Flags::DEF_PARAM | Flags::DEF_IMPORT
     );
-    assert_eq!(Flags::DEF_BOUND.bits(), 134);
+    assert_eq!(Flags::DEF_BOUND.0, 134);
 }
 
 #[test]
@@ -50,7 +50,7 @@ fn no_flag_is_the_empty_set_and_the_default() {
     assert!(Flags::empty().is_empty());
     assert_eq!(Flags::default(), Flags::empty());
     assert!(!Flags::USE.is_empty());
-    assert_eq!(Flags::empty().bits(), 0);
+    assert_eq!(Flags::empty().0, 0);
 }
 
 #[test]
@@ -58,7 +58,7 @@ fn flags_join_with_or_and_or_assign() {
     let mut flags = Flags::DEF_PARAM;
     flags |= Flags::USE;
     assert_eq!(flags, Flags::DEF_PARAM | Flags::USE);
-    assert_eq!(flags.bits(), 20);
+    assert_eq!(flags.0, 20);
     assert_eq!(Flags::USE.union(Flags::DEF_PARAM), flags);
 }
 
@@ -112,7 +112,7 @@ proptest! {
     fn a_union_holds_both_and_its_bits_are_theirs(left in flags(), right in flags()) {
         let both = left | right;
         prop_assert!(both.contains(left) && both.contains(right));
-        prop_assert_eq!(both.bits(), left.bits() | right.bits());
+        prop_assert_eq!(both.0, left.0 | right.0);
     }
 
     #[test]

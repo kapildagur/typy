@@ -14,10 +14,15 @@ Added
 - The resolver, ``typy-resolve``, starts with ``mangle``, which gives a private
   name used in a class as CPython reads it: ``__balance`` in ``class Account`` is
   ``_Account__balance``, and a name that ends with ``__`` or holds a dot is kept.
-- ``Flags`` holds what CPython's symbol table records of a name, its eleven flags
-  with CPython's names and bits, and ``Scope`` the five scopes a name resolves to.
 - ``SymbolTable``, ``Table``, ``TableKind`` and ``Symbol`` hold the tables of a
-  module: each block's kind, name, parameters, names and inner blocks.
+  module: each block's kind, name, parameters, names and inner blocks. ``Scope`` is
+  one of the five scopes a name resolves to.
+- ``Symbol`` answers what its block does with the name, as the ``Symbol`` of
+  Python's ``symtable`` module does: ``is_parameter()``, ``is_assigned()``,
+  ``is_referenced()``, ``is_imported()``, ``is_annotated()``,
+  ``is_declared_global()``, ``is_nonlocal()``, ``is_type_parameter()``,
+  ``is_comprehension_variable()``, ``is_comprehension_cell()`` and
+  ``is_free_in_class()``.
 - ``resolve_module(module, source)`` gives the symbol table of a parsed module as
   CPython's ``symtable`` module gives it: each name's flags and scope, the cells and
   free names of nested functions, and list, set and dict comprehensions inlined into

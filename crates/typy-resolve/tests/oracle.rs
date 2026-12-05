@@ -10,7 +10,7 @@ use std::process::{Command, Stdio};
 
 use typy_lexer::Source;
 use typy_parser::{ParseOptions, parse_module};
-use typy_resolve::{Flags, Scope, SymbolTable, Table, TableKind, mangle, resolve_module};
+use typy_resolve::{Scope, Symbol, SymbolTable, Table, TableKind, mangle, resolve_module};
 
 #[path = "support/dump.rs"]
 mod dump;
@@ -163,30 +163,15 @@ fn names_are_mangled_as_cpython_mangles_them() {
 }
 
 #[test]
-fn flags_and_scopes_are_cpython_s() {
+fn each_flag_cpython_s_symbol_table_records_is_a_question_a_symbol_answers() {
     let constants = ask_cpython("cpython_constants.py", &serde_json::json!(null));
-    let ours = [
-        Flags::DEF_GLOBAL,
-        Flags::DEF_LOCAL,
-        Flags::DEF_PARAM,
-        Flags::DEF_NONLOCAL,
-        Flags::USE,
-        Flags::DEF_FREE_CLASS,
-        Flags::DEF_IMPORT,
-        Flags::DEF_ANNOT,
-        Flags::DEF_COMP_ITER,
-        Flags::DEF_TYPE_PARAM,
-        Flags::DEF_COMP_CELL,
-    ];
-    let ours: serde_json::Map<String, serde_json::Value> = ours
-        .iter()
-        .map(|flag| (flag.to_string(), serde_json::json!(flag.bits())))
-        .collect();
-    assert_eq!(serde_json::Value::Object(ours), constants["flags"]);
-    assert_eq!(
-        serde_json::json!(Flags::DEF_BOUND.bits()),
-        constants["def_bound"]
-    );
+    let ours: Vec<&str> = dump::FLAGS.iter().map(|&(name, _)| name).collect();
+    assert_eq!(serde_json::json!(ours), constants["flags"]);
+}
+
+#[test]
+fn scopes_are_cpython_s() {
+    let constants = ask_cpython("cpython_constants.py", &serde_json::json!(null));
     let scopes = [
         Scope::Local,
         Scope::GlobalExplicit,

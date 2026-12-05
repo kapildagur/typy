@@ -1,10 +1,11 @@
 """Writes the constants of CPython's symbol table, as JSON, for the resolver's tests.
 
-Writes an object with `flags`, each `DEF_` flag and `USE` with its bit, `DEF_BOUND`
-left out as it combines three of them; `def_bound`; `scopes`, the names of the scopes in
-the order of their values: every other integer constant, but the table types (`TYPE_`)
-and the place of the scope in a flag word (`SCOPE_`), so a scope CPython adds shows; and
-`kinds`, the names of the table types without `TYPE_`, in the order of their values.
+Writes an object with `flags`, the names of the `DEF_` flags and `USE` in the order of
+their bits, `DEF_BOUND` left out as it combines three of them, so a flag CPython adds
+shows; `scopes`, the names of the scopes in the order of their values: every other
+integer constant, but the table types (`TYPE_`) and the place of the scope in a flag
+word (`SCOPE_`), so a scope CPython adds shows; and `kinds`, the names of the table
+types without `TYPE_`, in the order of their values.
 """
 
 from __future__ import annotations
@@ -32,7 +33,7 @@ def main() -> int:
     scopes = sorted(others, key=constants.__getitem__)
     types = sorted((name for name in constants if name.startswith("TYPE_")), key=constants.__getitem__)
     kinds = [name.removeprefix("TYPE_") for name in types]
-    answer = {"flags": flags, "scopes": scopes, "kinds": kinds, "def_bound": constants["DEF_BOUND"]}
+    answer = {"flags": sorted(flags, key=flags.__getitem__), "scopes": scopes, "kinds": kinds}
     json.dump(answer, sys.stdout)
     return 0
 

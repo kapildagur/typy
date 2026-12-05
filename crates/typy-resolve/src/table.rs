@@ -9,7 +9,7 @@ mod symbol;
 mod symbol_table;
 
 pub(crate) use block::{Block, BlockId, Blocks, Comprehension, Directive, NodeKey};
-pub use flags::Flags;
+pub(crate) use flags::Flags;
 pub use kind::TableKind;
 pub use scope::Scope;
 pub use symbol::Symbol;

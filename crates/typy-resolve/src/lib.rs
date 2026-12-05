@@ -32,4 +32,4 @@ mod tests;
 
 pub use mangle::mangle;
 pub use resolve::resolve_module;
-pub use table::{Flags, Scope, Symbol, SymbolTable, Table, TableKind};
+pub use table::{Scope, Symbol, SymbolTable, Table, TableKind};

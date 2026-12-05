@@ -1,12 +1,31 @@
 //! A dump of a module's symbol tables in the form `tests/oracle/cpython_symtable.py` writes,
 //! so the resolver's tables compare with CPython's as text. The module that includes this
-//! file imports `SymbolTable` and `Table`.
+//! file imports `Symbol`, `SymbolTable` and `Table`.
 
 use std::fmt::Write as _;
 
 use typy_lexer::LineIndex;
 
-use super::{SymbolTable, Table};
+use super::{Symbol, SymbolTable, Table};
+
+/// A question a symbol answers, such as `Symbol::is_parameter`.
+pub(crate) type Question = fn(&Symbol) -> bool;
+
+/// Each question a symbol answers, with the name of the flag of CPython's it answers for,
+/// in the order of the flag's bit, as the oracle writes the flags of a symbol.
+pub(crate) const FLAGS: [(&str, Question); 11] = [
+    ("DEF_GLOBAL", Symbol::is_declared_global),
+    ("DEF_LOCAL", Symbol::is_assigned),
+    ("DEF_PARAM", Symbol::is_parameter),
+    ("DEF_NONLOCAL", Symbol::is_nonlocal),
+    ("USE", Symbol::is_referenced),
+    ("DEF_FREE_CLASS", Symbol::is_free_in_class),
+    ("DEF_IMPORT", Symbol::is_imported),
+    ("DEF_ANNOT", Symbol::is_annotated),
+    ("DEF_COMP_ITER", Symbol::is_comprehension_variable),
+    ("DEF_TYPE_PARAM", Symbol::is_type_parameter),
+    ("DEF_COMP_CELL", Symbol::is_comprehension_cell),
+];
 
 /// Returns the dump of `tables`, the tables of the source `text`: a line for each table,
 /// its kind, name, line, whether it is nested and its parameters, then a line for each of
@@ -46,12 +65,26 @@ fn dump_table(table: &Table, text: &str, lines: &LineIndex, depth: usize, out: &
             "{indent}  {} {} {}",
             quoted(symbol.name()),
             symbol.scope().name(),
-            symbol.flags()
+            flag_names(symbol)
         )
         .expect("a string takes any text");
     }
     for child in table.children() {
         dump_table(child, text, lines, depth + 1, out);
+    }
+}
+
+/// Returns the names of the flags of `symbol`, joined by `|`, or `-` for none.
+fn flag_names(symbol: &Symbol) -> String {
+    let names: Vec<&str> = FLAGS
+        .iter()
+        .filter(|(_, answers)| answers(symbol))
+        .map(|&(name, _)| name)
+        .collect();
+    if names.is_empty() {
+        "-".to_owned()
+    } else {
+        names.join("|")
     }
 }
 

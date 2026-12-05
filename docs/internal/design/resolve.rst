@@ -7,13 +7,13 @@ Detailed design of the resolver
    * - Document
      - Detailed design of the resolver
    * - Version
-     - 0.15
+     - 0.16
    * - Status
      - Draft
    * - Owner
      - TyPy contributors
    * - Last updated
-     - 2026-12-02
+     - 2026-12-05
 
 1. Purpose and scope
 --------------------
@@ -147,14 +147,12 @@ lists its layers, which ``make layout-check`` enforces:
        ``TypeParameters`` or ``TypeVariable``, with ``name()``, CPython's name of
        it, and ``is_function_like()``; non-exhaustive
    * - ``Symbol``
-     - A name as the table holds it, mangled, with its ``flags()`` and its ``scope()``
-   * - ``Flags``
-     - The facts of a name: ``DEF_GLOBAL``, ``DEF_LOCAL``, ``DEF_PARAM``,
-       ``DEF_NONLOCAL``, ``USE``, ``DEF_FREE_CLASS``, ``DEF_IMPORT``, ``DEF_ANNOT``,
-       ``DEF_COMP_ITER``, ``DEF_TYPE_PARAM`` and ``DEF_COMP_CELL``, CPython's names
-       and bits, and ``DEF_BOUND`` for any binding; a set, joined with ``|`` and asked
-       with ``contains`` and ``intersects``, and written as its names, ``DEF_LOCAL|USE``,
-       or ``-`` for none
+     - A name as the table holds it, mangled, with its ``scope()`` and the answers to
+       eleven questions, one for each of CPython's flags (ADR-0035):
+       ``is_declared_global()``, ``is_assigned()``, ``is_parameter()``,
+       ``is_nonlocal()``, ``is_referenced()``, ``is_free_in_class()``,
+       ``is_imported()``, ``is_annotated()``, ``is_comprehension_variable()``,
+       ``is_type_parameter()`` and ``is_comprehension_cell()``
    * - ``Scope``
      - ``Local``, ``GlobalExplicit``, ``GlobalImplicit``, ``Free`` or ``Cell``, with
        ``name()``, CPython's name of it, such as ``GLOBAL_IMPLICIT``; non-exhaustive
@@ -208,7 +206,9 @@ defaults before its decorators, a dict display's keys before its values, a dict
 comprehension's value before its key, ``a if t else b`` as ``t``, ``a``, ``b``.
 
 Each symbol carries ``Flags``, the facts the first pass records, and a ``Scope``, which
-the second pass decides. There is no class scope: a name bound in a class body is
+the second pass decides. ``Flags`` keeps CPython's names and bits, ``DEF_BOUND`` among
+them, inside the crate, so the passes read as ``symtable.c`` does; a caller asks the
+symbol's questions instead (ADR-0035). There is no class scope: a name bound in a class body is
 ``Local`` in the class's table, and what a class lets its methods see is the
 analysis's. The table also holds the names CPython adds:
 
@@ -623,8 +623,9 @@ CPython refuses 6 of the files and 695 of the snippets, 10 with the
      - Tests
    * - RES-01
      - The dumps of the first and second passes against CPython's; the table oracle
-       over ``Lib`` and the committed cases; the oracle of constants, which fails when
-       CPython's flags, scopes or table kinds differ from the crate's
+       over ``Lib`` and the committed cases, which writes each symbol's flags from its
+       answers; the oracle of constants, which fails when CPython's flags are not those
+       the questions answer for, or its scopes or table kinds differ from the crate's
    * - RES-02
      - The errors of both passes against CPython's; the error table's binding cases,
        and the error oracle
