@@ -2,7 +2,8 @@ API reference
 =============
 
 The public API of ``typy-lexer``, ``typy-parser``, ``typy-resolve``,
-``typy-diagnostics`` and ``typy-types`` is exactly the names each crate root exports; everything else is internal and may change in any release. Versions follow
+``typy-diagnostics``, ``typy-types``, ``typy-stdlib`` and ``typy-check`` is exactly the
+names each crate root exports; everything else is internal and may change in any release. Versions follow
 semantic versioning: before 1.0 a minor release may change the API, and the
 :doc:`changelog </changelog>` says what to use instead. A replaced name keeps
 working for one minor release, marked deprecated with its replacement. An enum a
@@ -17,6 +18,8 @@ The reference for every type, method and constant is generated from the code:
 - `typy_resolve API reference <../api/typy_resolve/index.html>`_
 - `typy_diagnostics API reference <../api/typy_diagnostics/index.html>`_
 - `typy_types API reference <../api/typy_types/index.html>`_
+- `typy_stdlib API reference <../api/typy_stdlib/index.html>`_
+- `typy_check API reference <../api/typy_check/index.html>`_
 
 The lexer
 ---------
@@ -136,3 +139,18 @@ The types of a program, planned for 0.5, have their first names:
      - A class, the class it derives from, and its methods
    * - ``Signature``, ``Parameter``, ``ParameterKind``
      - The parameters and the result of a function
+
+The checker
+-----------
+
+The type checker, planned for 0.5, has its first names:
+
+.. list-table::
+   :header-rows: 1
+   :widths: 35 65
+
+   * - Name
+     - Use
+   * - ``Builtins``
+     - The built-in classes and functions, read from ``typy-stdlib``'s
+       ``BUILTINS``, the built-ins as typed Python

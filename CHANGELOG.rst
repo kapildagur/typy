@@ -20,6 +20,9 @@ Added
   names the classes a value may have. A ``bool`` goes where an ``int`` is expected
   and an ``int`` where a ``float`` is, as the typing specification has it, and
   ``display`` writes a type as Python writes it, such as ``int | None``.
+- ``typy-stdlib`` holds the built-ins as typed Python, ``builtins.pyi``, and
+  ``typy-check`` reads them with ``Builtins::load``: the built-in classes, with their
+  methods, and the built-in functions, with their overloads.
 
 0.4.0 - 2026-12-05
 ------------------

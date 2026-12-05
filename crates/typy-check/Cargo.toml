@@ -1,0 +1,19 @@
+[package]
+name = "typy-check"
+description = "The type checker of TyPy: the type of each expression of a module, and the programs it refuses"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+authors.workspace = true
+publish.workspace = true
+
+[dependencies]
+typy-diagnostics = { path = "../typy-diagnostics" }
+typy-lexer = { path = "../typy-lexer" }
+typy-parser = { path = "../typy-parser" }
+typy-stdlib = { path = "../typy-stdlib" }
+typy-types = { path = "../typy-types" }
+
+[lints]
+workspace = true
