@@ -1,0 +1,33 @@
+[package]
+name = "typy-runtime"
+description = "The runtime of TyPy: the code linked into every compiled program, which lays out its values, holds its memory and writes its output"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+authors.workspace = true
+publish.workspace = true
+
+[dependencies]
+
+[features]
+# Builds the static archive programs link: the runtime's panic handler, as it has no
+# standard library to provide one. `make archive` turns it on.
+archive = []
+# Counts live allocations and reports any left when the program finishes (NFR-17); the
+# conformance suite links an archive built with it.
+leak-check = []
+
+# The runtime is the one crate that handles memory itself (architecture, section 8), so
+# it denies unsafe code and allows each unsafe block where it stands, with its reason,
+# rather than forbid it as the workspace does; otherwise its lints are the workspace's.
+[lints.rust]
+missing_docs = "warn"
+unreachable_pub = "warn"
+unsafe_code = "deny"
+unsafe_op_in_unsafe_fn = "deny"
+
+[lints.clippy]
+pedantic = { level = "warn", priority = -1 }
+missing_errors_doc = "allow"
+undocumented_unsafe_blocks = "warn"
