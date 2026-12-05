@@ -34,6 +34,11 @@ Added
 - ``typy-lower`` lowers a checked module into TyIR with ``lower``: each value it makes
   released once used, and ``print`` as the ``str`` of each value written with its
   separator and end.
+- ``typy-runtime`` is the code linked into every compiled program, built with
+  ``make archive`` into a static archive: an ``int`` of any size, inline when it fits
+  in 63 bits; a ``str`` of 16 bytes, inline up to 15 bytes; standard output buffered
+  as CPython buffers it; and an allocator that keeps each small object within one cache
+  line.
 
 0.4.0 - 2026-12-05
 ------------------

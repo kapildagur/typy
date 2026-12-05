@@ -7,7 +7,7 @@ Detailed design of the runtime
    * - Document
      - Detailed design of the runtime
    * - Version
-     - 0.1
+     - 0.2
    * - Status
      - Draft
    * - Owner
@@ -40,7 +40,11 @@ EXC-24, NFR-10, NFR-13, NFR-17, NFR-19 and NFR-41.
   nothing but ``core`` (architecture, section 4.3), so a program carries no
   allocator, formatter or I/O it does not use. It calls the C library through a few
   declarations of its own: ``write``, ``isatty``, ``aligned_alloc``, ``free``,
-  ``getrlimit`` and ``exit``.
+  ``getrlimit`` and ``exit``. Its tests build with the standard library.
+- **Unsafe code where it stands.** The workspace forbids unsafe code; the runtime, the
+  one crate that handles memory itself, lists its own lints, which deny it, and each
+  module that needs it allows it with its reason, each unsafe block with a ``SAFETY``
+  comment.
 - **A static archive for each target.** The crate builds as a ``staticlib`` with
   ``panic = "abort"``. Being free of the standard library, the archive built for
   ``x86_64-unknown-linux-gnu`` links unchanged against musl, so no other Rust target
@@ -62,6 +66,8 @@ EXC-24, NFR-10, NFR-13, NFR-17, NFR-19 and NFR-41.
      - Holds
    * - ``src/libc.rs``
      - The declarations of the C functions the runtime calls
+   * - ``src/state.rs``
+     - ``Global``, a static of the runtime's state, which one thread reaches
    * - ``src/alloc.rs``, ``src/alloc/``
      - The slots of 16, 32 and 64 bytes and the larger allocations of ADR-0037
    * - ``src/object.rs``
@@ -85,8 +91,10 @@ EXC-24, NFR-10, NFR-13, NFR-17, NFR-19 and NFR-41.
      - The exception being raised, its traceback, and the report of an uncaught one
    * - ``src/entry.rs``
      - ``typy_start`` and ``typy_finish``, which a program's ``main`` calls
-   * - ``src/leaks.rs``
-     - The count of live allocations, built in by the feature ``leak-check``
+   * - ``Makefile``, ``make archive``
+     - The static archive, built with ``cargo rustc --crate-type staticlib``, the
+       features ``archive``, which adds the panic handler, and ``leak-check`` when
+       asked, and ``-C panic=abort``, into ``build/home/lib/typy/<target>/``
 
 4. Values
 ---------
@@ -121,7 +129,10 @@ Each TyIR type has one layout, which the code generator and the runtime share:
        member
 
 A heap object starts with an 8-byte header (NFR-19): a 32-bit reference count and a
-32-bit kind. An object compiled into the program, such as the text of a long ``str``
+32-bit kind. A big integer follows it with its length in limbs, negative for a negative
+number, as a signed 32-bit number, and the limbs it has room for as an unsigned one,
+then its limbs; a text with its length in bytes, its length in code points and whether
+it is all ASCII, each a machine word, then its bytes. An object compiled into the program, such as the text of a long ``str``
 constant, has an immortal count, which ``retain`` and ``release`` leave alone, so it
 is never freed.
 
@@ -158,9 +169,10 @@ failed allocation writes ``MemoryError`` to standard error and exits with status
 
 A program without cycles frees everything before it exits (NFR-17): ``typy_finish``
 releases the module's variables in the reverse order of their first binding, as
-CPython clears a module, then the pages. With the feature ``leak-check``, the runtime
-counts live allocations and reports any left at exit to standard error, with status
-3; the conformance suite runs every program with it.
+CPython clears a module, then the pages. The allocator counts the allocations not yet
+freed; with the feature ``leak-check``, ``typy_finish`` reports any left to standard
+error, with status 3, and the conformance suite runs every program with it. The unit
+tests check the count after each operation, so a leak fails the test that makes it.
 
 6. Numbers
 ----------

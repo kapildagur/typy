@@ -468,6 +468,10 @@ dependencies = [
 ]
 
 [[package]]
+name = "typy-runtime"
+version = "0.4.0"
+
+[[package]]
 name = "typy-stdlib"
 version = "0.4.0"
 dependencies = [
