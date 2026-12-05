@@ -68,3 +68,26 @@ fn memory_that_is_out_ends_the_program_with_memory_error() {
     let _heap = serial();
     let _ = allocate(usize::MAX / 4);
 }
+
+#[test]
+fn each_allocation_is_counted_at_the_memory_it_takes_and_the_peak_is_kept() {
+    let _heap = serial();
+    let before = super::counts();
+    let small = allocate(20);
+    let large = allocate(65);
+    let held = super::counts();
+    // 20 bytes take a slot of 32, and 65 bytes two lines of 64.
+    assert_eq!(held.allocations - before.allocations, 2);
+    assert_eq!(held.heap_bytes - before.heap_bytes, 32 + 128);
+    assert!(held.peak_heap_bytes >= held.heap_bytes);
+    // SAFETY: each pointer is what `allocate` gave for its size.
+    unsafe {
+        deallocate(small, 20);
+        deallocate(large, 65);
+    }
+    let after = super::counts();
+    assert_eq!(
+        (after.live, after.heap_bytes, after.peak_heap_bytes),
+        (before.live, before.heap_bytes, held.peak_heap_bytes)
+    );
+}

@@ -177,8 +177,8 @@ tests check the count after each operation, so a leak fails the test that makes 
 With ``leak-check`` the allocator also counts every allocation the program makes and
 the most bytes it holds at once, each allocation counted at the size of its slot or
 its run of cache lines, the memory it takes. When the program ends, ``typy_finish``
-writes them, with the peak resident memory ``getrusage`` gives, to file descriptor 3,
-when it is open:
+writes them, with the peak resident memory, the line ``VmHWM`` of
+``/proc/self/status``, to file descriptor 3, when it is open:
 
 .. code-block:: text
 
@@ -187,7 +187,10 @@ when it is open:
    peak-rss-kib 36
 
 The conformance suite opens it to read them (ADR-0046, NFR-42); a program started
-without it writes nothing, as the write fails. Without ``leak-check`` the runtime
+without it writes nothing, as the write fails. ``VmHWM`` is the peak of the
+program's own memory, which ``exec`` starts afresh; ``getrusage`` keeps the peak of
+what the process ran before ``exec``, such as the shell that started the program, so
+it does not serve. Without ``leak-check`` the runtime
 counts nothing, so a program pays nothing for the figures.
 
 6. Numbers

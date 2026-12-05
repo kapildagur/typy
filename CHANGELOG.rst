@@ -42,7 +42,9 @@ Added
   ``make archive`` into a static archive: an ``int`` of any size, inline when it fits
   in 63 bits; a ``str`` of 16 bytes, inline up to 15 bytes; standard output buffered
   as CPython buffers it; and an allocator that keeps each small object within one cache
-  line.
+  line. Built with ``leak-check``, the runtime reports the allocations a program made,
+  the most heap bytes it held and its peak resident memory, and counts nothing
+  otherwise.
 - ``typy-codegen`` compiles a TyIR module with LLVM 19 for x86-64 Linux with
   ``compile``: the object file, the assembly or the LLVM IR, in the modes ``Debug``,
   ``Release`` and ``ReleaseSmall``. A sum of two ints that fit in 63 bits takes no call

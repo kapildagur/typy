@@ -1,9 +1,10 @@
 //! The memory of the runtime (ADR-0037): an object of 64 bytes or less takes a slot of
 //! 16, 32 or 64 bytes from a page of 4 KiB carved into slots of one size, aligned to the
 //! slot, so it lies within one cache line; a larger one comes from `aligned_alloc` at a
-//! line's boundary. Each size keeps a list of its free slots, the pages are freed when the
-//! program finishes, and the count of allocations not yet freed is kept for the check of
-//! leaks (NFR-17).
+//! line's boundary. Each size keeps a list of its free slots, and the pages are freed when
+//! the program finishes. Built with `leak-check`, and in the tests, the allocator counts
+//! what it hands out, for the check of leaks (NFR-17) and the figures of the conformance
+//! suite (NFR-42).
 
 #![allow(
     unsafe_code,
@@ -35,19 +36,55 @@ const PAGE: usize = 4096;
 const LINE: usize = 64;
 
 /// The state of the heap: the first free slot of each size, the last page made, which
-/// links to the one made before it through its first slot, and the count of allocations
-/// not yet freed.
+/// links to the one made before it through its first slot, and what the allocator
+/// counts.
 struct Heap {
     free: [*mut u8; 3],
     pages: *mut u8,
-    live: usize,
+    #[cfg(any(test, feature = "leak-check"))]
+    counts: Counts,
+}
+
+/// What the allocator counts when it is built with `leak-check`: the allocations not yet
+/// freed, every allocation made, and the bytes taken now and at most. An allocation
+/// takes its slot, or its run of cache lines, so the bytes are the memory used.
+#[cfg(any(test, feature = "leak-check"))]
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) struct Counts {
+    pub(crate) live: usize,
+    pub(crate) allocations: usize,
+    pub(crate) heap_bytes: usize,
+    pub(crate) peak_heap_bytes: usize,
+}
+
+#[cfg(any(test, feature = "leak-check"))]
+impl Counts {
+    /// Counts an allocation that takes `taken` bytes.
+    fn allocated(&mut self, taken: usize) {
+        self.live += 1;
+        self.allocations += 1;
+        self.heap_bytes += taken;
+        self.peak_heap_bytes = self.peak_heap_bytes.max(self.heap_bytes);
+    }
+
+    /// Counts the freeing of an allocation that took `taken` bytes.
+    fn freed(&mut self, taken: usize) {
+        self.live -= 1;
+        self.heap_bytes -= taken;
+    }
 }
 
 /// The heap of the program.
 static HEAP: Global<Heap> = Global(UnsafeCell::new(Heap {
     free: [ptr::null_mut(); 3],
     pages: ptr::null_mut(),
-    live: 0,
+    #[cfg(any(test, feature = "leak-check"))]
+    counts: Counts {
+        live: 0,
+        allocations: 0,
+        heap_bytes: 0,
+        peak_heap_bytes: 0,
+    },
 }));
 
 /// Returns the heap.
@@ -81,10 +118,14 @@ pub(crate) fn allocate(size: usize) -> *mut u64 {
 /// Returns `size` bytes, aligned as ADR-0037 asks.
 fn allocate_bytes(size: usize) -> *mut u8 {
     let heap = heap();
-    heap.live += 1;
     let Some(index) = slot_size(size) else {
-        return obtain(LINE, size.div_ceil(LINE) * LINE);
+        let taken = size.div_ceil(LINE) * LINE;
+        #[cfg(any(test, feature = "leak-check"))]
+        heap.counts.allocated(taken);
+        return obtain(LINE, taken);
     };
+    #[cfg(any(test, feature = "leak-check"))]
+    heap.counts.allocated(SLOTS[index]);
     if heap.free[index].is_null() {
         carve(heap, index);
     }
@@ -121,16 +162,18 @@ fn carve(heap: &mut Heap, index: usize) {
 pub(crate) unsafe fn deallocate(pointer: *mut u64, size: usize) {
     let pointer = pointer.cast::<u8>();
     let heap = heap();
-    heap.live -= 1;
-    match slot_size(size) {
-        Some(index) => {
-            // SAFETY: the slot is the caller's to give back, and holds a pointer.
-            unsafe { pointer.cast::<*mut u8>().write(heap.free[index]) };
-            heap.free[index] = pointer;
-        }
+    let Some(index) = slot_size(size) else {
+        #[cfg(any(test, feature = "leak-check"))]
+        heap.counts.freed(size.div_ceil(LINE) * LINE);
         // SAFETY: a larger allocation came from `aligned_alloc`.
-        None => unsafe { libc::free(pointer.cast::<c_void>()) },
-    }
+        unsafe { libc::free(pointer.cast::<c_void>()) };
+        return;
+    };
+    #[cfg(any(test, feature = "leak-check"))]
+    heap.counts.freed(SLOTS[index]);
+    // SAFETY: the slot is the caller's to give back, and holds a pointer.
+    unsafe { pointer.cast::<*mut u8>().write(heap.free[index]) };
+    heap.free[index] = pointer;
 }
 
 /// Frees every page when the program finishes, and forgets the free slots.
@@ -153,7 +196,13 @@ pub(crate) fn release_pages() {
 /// Returns how many allocations are not yet freed.
 #[cfg(any(test, feature = "leak-check"))]
 pub(crate) fn live() -> usize {
-    heap().live
+    heap().counts.live
+}
+
+/// Returns what the allocator has counted since the program started.
+#[cfg(any(test, feature = "leak-check"))]
+pub(crate) fn counts() -> Counts {
+    heap().counts
 }
 
 /// Ends the program with CPython's last line for memory that is out, as no handler can
