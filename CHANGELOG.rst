@@ -8,6 +8,15 @@ All notable changes to TyPy are recorded here. The format follows
 Unreleased
 ----------
 
+Added
+~~~~~
+
+- ``typy-diagnostics`` reports what is wrong with a program: each diagnostic has a
+  stable code, such as ``TY2003``, a sentence, the place it points at, labels on
+  other places, and a help, which shows the corrected line when the fix is certain.
+  ``render`` writes it as a terminal shows it, with the line and the column counted
+  in code points.
+
 0.4.0 - 2026-12-05
 ------------------
 
