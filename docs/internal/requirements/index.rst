@@ -7,7 +7,7 @@ Software requirements specification
    * - Document
      - Software requirements specification
    * - Version
-     - 0.25
+     - 0.26
    * - Status
      - Draft
    * - Owner
@@ -424,12 +424,12 @@ Linux x86_64 and a warm file cache, unless a row says otherwise.
      - M
      - 0.5
    * - NFR-42
-     - Each run test of the conformance suite shall, in each mode, make the allocations and reach the peak heap bytes recorded beside it exactly, and execute the instructions and build to the program size recorded beside it within 5 percent either way, and reach the peak resident memory recorded beside it within 5 percent or 8 KiB, whichever is more (ADR-0046, ADR-0047).
+     - Each run test of the conformance suite shall, in each mode, make the allocations and reach the peak heap bytes committed beside it exactly, and execute the instructions and build to the program size of the machine's last recording within 5 percent either way, and reach its peak resident memory within 5 percent or 8 KiB, whichever is more (ADR-0047, ADR-0048).
      - The conformance suite in CI, with Valgrind's cachegrind
      - M
      - 0.5
    * - NFR-43
-     - Each run test of the conformance suite, built for release, shall execute fewer instructions than CPython executes to run it (ADR-0046).
+     - Each run test of the conformance suite, built for release, shall execute fewer instructions than CPython executes to run it, both counted on every run (ADR-0048).
      - The conformance suite in CI, with Valgrind's cachegrind
      - M
      - 0.5

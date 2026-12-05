@@ -208,10 +208,14 @@ accepted record is not rewritten; a later record supersedes it.
      - 2026-12-05
    * - :doc:`ADR-0046 <0046-measure-each-conformance-program-s-memory-instructions-and-size>`
      - Measure each conformance program's memory, instructions and size
-     - Accepted
+     - Superseded by ADR-0048
      - 2026-12-05
    * - :doc:`ADR-0047 <0047-hold-peak-resident-memory-within-5-percent-or-8-kib>`
      - Hold peak resident memory within 5 percent or 8 KiB
+     - Accepted
+     - 2026-12-05
+   * - :doc:`ADR-0048 <0048-commit-each-program-s-memory-figures-and-keep-its-machine-figures-in-the-build>`
+     - Commit each program's memory figures and keep its machine figures in the build
      - Accepted
      - 2026-12-05
 

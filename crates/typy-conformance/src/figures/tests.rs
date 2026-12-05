@@ -74,3 +74,21 @@ fn the_peak_resident_memory_may_move_two_pages_and_a_figure_never_recorded_is_re
         ]
     );
 }
+
+#[test]
+fn the_memory_figures_are_split_from_the_machine_s() {
+    let measured = figures(&[
+        ("allocations", 1),
+        ("peak-heap-bytes", 32),
+        ("release instructions", 1000),
+        ("debug size", 2000),
+    ]);
+    assert_eq!(
+        measured.memory(),
+        figures(&[("allocations", 1), ("peak-heap-bytes", 32)])
+    );
+    assert_eq!(
+        measured.machine(),
+        figures(&[("release instructions", 1000), ("debug size", 2000)])
+    );
+}

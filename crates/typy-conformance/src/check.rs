@@ -32,8 +32,29 @@ pub struct Settings {
     pub home: PathBuf,
     /// The TyPy home whose runtime, built with `leak-check`, counts and reports.
     pub measured_home: PathBuf,
-    /// Whether the figures beside each program are written rather than checked.
+    /// The folder of the programs.
+    pub programs: PathBuf,
+    /// The folder of this machine's figures, one file for each program at the program's
+    /// place under `programs` (ADR-0048).
+    pub machine: PathBuf,
+    /// Whether the figures are written rather than checked.
     pub record: bool,
+}
+
+impl Settings {
+    /// Returns the path of this machine's figures of `program`.
+    ///
+    /// # Panics
+    ///
+    /// Panics when the program lies outside the folder of the programs.
+    #[must_use]
+    pub fn machine_figures(&self, program: &Program) -> PathBuf {
+        let place = program
+            .path
+            .strip_prefix(&self.programs)
+            .expect("a program lies in the folder of the programs");
+        self.machine.join(place).with_extension("figures")
+    }
 }
 
 /// Returns a line for each way `program` fails what its first lines expect.
@@ -91,31 +112,50 @@ fn runs(program: &Program, settings: &Settings) -> Vec<String> {
     problems.extend(same_in_every_mode(&memory));
     figures.insert("allocations", memory[0].0);
     figures.insert("peak-heap-bytes", memory[0].1);
-    let cpython = if settings.record {
-        let source = program.path.as_os_str();
-        let count = measure::instructions(&[&settings.python, OsStr::new("-I"), source]);
-        figures.insert("cpython-instructions", count);
-        fs::write(program.figures_path(), figures.text()).expect("the figures are written");
-        count
-    } else {
-        match recorded(program) {
-            Ok(recorded) => {
-                problems.extend(figures.compare(&recorded));
-                recorded.get("cpython-instructions").unwrap_or(0)
-            }
-            Err(problem) => {
-                problems.push(problem);
-                return problems;
-            }
-        }
-    };
+    let source = program.path.as_os_str();
+    let cpython = measure::instructions(&[&settings.python, OsStr::new("-I"), source]);
+    figures.insert("cpython-instructions", cpython);
     let release = figures.get("release instructions").unwrap_or(0);
-    if release >= cpython {
-        problems.push(format!(
-            "built for release, it executes {release} instructions, and CPython {cpython}"
-        ));
+    problems.extend(faster_than_cpython(release, cpython));
+    let machine = settings.machine_figures(program);
+    if settings.record {
+        write(&program.figures_path(), &figures.memory());
+        write(&machine, &figures.machine());
+        return problems;
     }
+    match recorded(&program.figures_path()) {
+        Ok(recorded) => problems.extend(figures.memory().compare(&recorded)),
+        Err(problem) => problems.push(problem),
+    }
+    problems.extend(baseline(&machine, &figures.machine()));
     problems
+}
+
+/// Returns a line when a program built for release executes `release` instructions, not
+/// fewer than CPython's `cpython` (NFR-43).
+fn faster_than_cpython(release: u64, cpython: u64) -> Option<String> {
+    (release >= cpython).then(|| {
+        format!("built for release, it executes {release} instructions, and CPython {cpython}")
+    })
+}
+
+/// Returns a line for each figure of `measured` the machine's baseline at `path` does not
+/// match, or writes the baseline when this machine has none yet, as on its first run.
+fn baseline(path: &Path, measured: &Figures) -> Vec<String> {
+    let Ok(text) = fs::read_to_string(path) else {
+        write(path, measured);
+        return Vec::new();
+    };
+    match Figures::parse(&text) {
+        Ok(recorded) => measured.compare(&recorded),
+        Err(problem) => vec![format!("{}: {problem}", path.display())],
+    }
+}
+
+/// Writes `figures` to the file `path`, making its folder.
+fn write(path: &Path, figures: &Figures) {
+    fs::create_dir_all(path.parent().expect("a file's folder")).expect("the folder of the figures");
+    fs::write(path, figures.text()).expect("the figures are written");
 }
 
 /// Builds and runs the program in one mode, adding its figures to `figures` and what
@@ -217,10 +257,10 @@ fn same_in_every_mode(memory: &[(u64, u64)]) -> Option<String> {
         .then(|| format!("its allocations and peak heap bytes differ by mode: {memory:?}"))
 }
 
-/// Returns the figures recorded beside `program`, or what is wrong with them.
-fn recorded(program: &Program) -> Result<Figures, String> {
-    let path = program.figures_path();
-    let text = fs::read_to_string(&path).map_err(|_| {
+/// Returns the memory figures committed at `path`, beside a program, or what is wrong
+/// with them.
+fn recorded(path: &Path) -> Result<Figures, String> {
+    let text = fs::read_to_string(path).map_err(|_| {
         "has no recorded figures; run `make -C crates/typy-conformance record`".to_owned()
     })?;
     Figures::parse(&text).map_err(|problem| format!("{}: {problem}", path.display()))

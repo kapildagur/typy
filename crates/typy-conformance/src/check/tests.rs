@@ -1,4 +1,4 @@
-use super::{differences, reproduced, same_in_every_mode};
+use super::{differences, faster_than_cpython, reproduced, same_in_every_mode};
 use crate::measure::Ran;
 
 #[test]
@@ -45,5 +45,14 @@ fn two_builds_that_differ_are_reported() {
     assert_eq!(
         reproduced("release", b"ELF", b"ELG"),
         Some("release: two builds differ".to_owned())
+    );
+}
+
+#[test]
+fn a_release_build_no_faster_than_cpython_is_reported() {
+    assert_eq!(faster_than_cpython(1256, 65_000_000), None);
+    assert_eq!(
+        faster_than_cpython(70, 70),
+        Some("built for release, it executes 70 instructions, and CPython 70".to_owned())
     );
 }

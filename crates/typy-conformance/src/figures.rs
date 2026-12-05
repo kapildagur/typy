@@ -1,5 +1,6 @@
-//! The figures of a program: what it costs, measured, and the figures recorded beside it,
-//! which a measurement must match (ADR-0046, NFR-42).
+//! The figures of a program: what it costs, measured, and the figures recorded before,
+//! which a measurement must match (ADR-0048, NFR-42): its memory figures, committed
+//! beside it, and the figures of the machine, kept in the build folder.
 
 #[cfg(test)]
 mod tests;
@@ -7,8 +8,9 @@ mod tests;
 use std::collections::BTreeMap;
 use std::fmt::Write as _;
 
-/// The figures held exactly: the runtime counts them, the same on every run.
-const EXACT: [&str; 2] = ["allocations", "peak-heap-bytes"];
+/// The memory figures, held exactly: the runtime counts them, the same on every run and
+/// every machine, so they are committed beside each program.
+const MEMORY: [&str; 2] = ["allocations", "peak-heap-bytes"];
 
 /// How far a figure not held exactly may move either way, in percent.
 const TOLERANCE_PERCENT: u64 = 5;
@@ -45,6 +47,30 @@ impl Figures {
     /// Records `value` as the figure `name`.
     pub fn insert(&mut self, name: &str, value: u64) {
         self.0.insert(name.to_owned(), value);
+    }
+
+    /// Returns the memory figures of `self`.
+    #[must_use]
+    pub fn memory(&self) -> Self {
+        self.part(true)
+    }
+
+    /// Returns the figures of `self` that depend on the machine: instructions, sizes and
+    /// resident memory.
+    #[must_use]
+    pub fn machine(&self) -> Self {
+        self.part(false)
+    }
+
+    /// Returns the memory figures of `self`, or the others.
+    fn part(&self, memory: bool) -> Self {
+        let figures = self
+            .0
+            .iter()
+            .filter(|(name, _)| MEMORY.contains(&name.as_str()) == memory)
+            .map(|(name, &value)| (name.clone(), value))
+            .collect();
+        Self(figures)
     }
 
     /// Returns the figure `name`, if there is one.
@@ -84,7 +110,7 @@ impl Figures {
 
 /// Returns whether the figure `name`, `measured`, matches the figure recorded, `was`.
 fn within(name: &str, measured: u64, was: u64) -> bool {
-    if EXACT.contains(&name) {
+    if MEMORY.contains(&name) {
         return measured == was;
     }
     let mut allowed = was * TOLERANCE_PERCENT / 100;

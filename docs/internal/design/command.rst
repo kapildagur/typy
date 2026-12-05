@@ -7,7 +7,7 @@ Detailed design of the command and its driver
    * - Document
      - Detailed design of the command and its driver
    * - Version
-     - 0.6
+     - 0.7
    * - Status
      - Draft
    * - Owner
@@ -224,24 +224,29 @@ is untouched.
 5.3 Recorded figures
 ~~~~~~~~~~~~~~~~~~~~
 
-Beside each run program, ``NAME.figures`` holds its figures, one a line, a name and a
-number, with the mode first where it differs by mode:
+Each run program has two files of figures, one a line, a name and a number, with the
+mode first where it differs by mode (ADR-0048):
 
-.. code-block:: text
+- ``NAME.figures``, committed beside the program, holds its memory figures, which the
+  runtime counts the same on every machine:
 
-   allocations 0
-   peak-heap-bytes 0
-   cpython-instructions 64990972
-   debug instructions 2398
-   debug peak-rss-kib 32
-   debug size 680104
+  .. code-block:: text
 
-``make -C crates/typy-conformance record`` builds and measures every program, runs
-CPython under cachegrind for its count, and writes each file again; the suite then
-checks against them. A figure that moves more than 5 percent either way, or the peak
-resident memory more than 8 KiB when that is more (ADR-0047), fails with the figure
-and the recorded one, so the recorded figures follow each improvement and leave
-no room for a regression. A change of figures is reviewed as a change of these files.
+     allocations 4
+     peak-heap-bytes 640
+
+- ``build/conformance/figures/AREA/OBJECT/NAME.figures`` holds the figures of this
+  machine: the instructions, the size and the peak resident memory in each mode, and
+  CPython's instructions. A run that finds none writes them, as a machine's first run
+  or CI's does; a later run checks against them.
+
+``make -C crates/typy-conformance record`` builds and measures every program and
+writes both files again; a change of the committed files is reviewed as part of the
+change that makes it. A figure that moves more than 5 percent either way, or the peak
+resident memory more than 8 KiB when that is more (ADR-0047), fails with the figure and
+the recorded one, so the figures follow each improvement and leave no room for a
+regression. CPython's instructions are counted on every run, so every machine, CI's
+included, holds the release build below them (NFR-43).
 
 5.4 Size of a hello world
 ~~~~~~~~~~~~~~~~~~~~~~~~~
@@ -290,8 +295,7 @@ and the program's (NFR-14).
    * - The suite grows slow as programs are added
      - It builds programs in parallel, and the slow ones run in the nightly gate
        (NFR-37).
-   * - The figures, recorded in the development image, differ on CI's Ubuntu runner,
-       whose musl, GCC and Valgrind are other versions
-     - Most of a small program's instructions are the runtime's and TyPy's, which
-       are the same; if CI's figures move past their tolerance, the suite's job runs
-       in the development image, as the figures' one environment.
+   * - The figures of instructions and size differ between the development image and
+       CI's Ubuntu runner, whose musl, GCC and Valgrind are other versions
+     - Only the memory figures, which do not depend on the toolchain, are committed;
+       each machine keeps its own baseline of the rest (ADR-0048).

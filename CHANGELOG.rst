@@ -70,10 +70,11 @@ Added
   internal error. ``make -C crates/typy-cli home`` builds it into ``build/home``.
 - The conformance suite builds each program in every mode and checks it against
   CPython 3.15: its output, its errors and its exit status, that it frees what it
-  allocates, and that two builds are the same bytes. It also holds each program to the
-  figures recorded beside it: its allocations and peak heap bytes exactly, and the
-  instructions Valgrind counts, its size and its peak memory within 5 percent, and a
-  release build to fewer instructions than CPython executes.
+  allocates, and that two builds are the same bytes. It also holds each program to its
+  recorded figures: its allocations and peak heap bytes exactly, committed beside it,
+  and the instructions Valgrind counts, its size and its peak memory within 5 percent of
+  the machine's last recording, and a release build to fewer instructions than CPython
+  executes.
 
 0.4.0 - 2026-12-05
 ------------------
