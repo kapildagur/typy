@@ -5,29 +5,28 @@
 #[cfg(test)]
 mod tests;
 
-use typy_lexer::Span;
 use typy_parser::ast::{ConstantValue, Expr, Operator};
 use typy_types::{ClassId, TypeId, TypeTable};
 
 /// Returns the type `annotation` names, finding a class by its name with `class`, or the
-/// span of the part that names no type TyPy knows.
-pub(crate) fn read(
-    annotation: &Expr,
+/// part of it that names no type TyPy knows.
+pub(crate) fn read<'annotation>(
+    annotation: &'annotation Expr,
     table: &mut TypeTable,
     class: &dyn Fn(&str) -> Option<ClassId>,
-) -> Result<TypeId, Span> {
+) -> Result<TypeId, &'annotation Expr> {
     match annotation {
         Expr::Name(name) => class(&name.id)
             .map(|class| table.instance(class))
-            .ok_or(name.span),
+            .ok_or(annotation),
         Expr::Constant(constant) if constant.value == ConstantValue::None => class("NoneType")
             .map(|class| table.instance(class))
-            .ok_or(constant.span),
+            .ok_or(annotation),
         Expr::BinOp(union) if union.op == Operator::BitOr => {
             let left = read(&union.left, table, class)?;
             let right = read(&union.right, table, class)?;
             Ok(table.union(&[left, right]))
         }
-        other => Err(other.span()),
+        other => Err(other),
     }
 }

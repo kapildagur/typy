@@ -1,6 +1,8 @@
 use typy_lexer::Source;
 use typy_parser::{ParseOptions, parse_module};
 
+use typy_resolve::resolve_module;
+
 use crate::builtins::Builtins;
 use crate::program::check_module;
 use crate::typed::{Callee, Constant, ExprKind, Fill, Stmt};
@@ -11,7 +13,8 @@ fn a_typed_module_gives_its_statements_their_types_and_places() {
     let source = Source::new(text).expect("a source");
     let parsed = parse_module(&source, ParseOptions::default()).expect("valid Python");
     let builtins = Builtins::load().expect("the shipped stub");
-    let module = check_module(parsed.module(), &builtins).expect("accepted");
+    let table = resolve_module(parsed.module(), &source).expect("names CPython resolves");
+    let module = check_module(parsed.module(), &table, &builtins).expect("accepted");
     let [Stmt::Expr(call)] = module.body() else {
         panic!("one expression statement");
     };
@@ -41,4 +44,23 @@ fn a_typed_module_gives_its_statements_their_types_and_places() {
         &ExprKind::Constant(Constant::Int(7.into()))
     );
     assert_eq!(arguments[0].span(), 6..7);
+}
+
+#[test]
+fn a_typed_module_names_its_variables_in_the_order_of_their_first_binding() {
+    let text = "total = 1\nnothing = print()\n";
+    let source = Source::new(text).expect("a source");
+    let parsed = parse_module(&source, ParseOptions::default()).expect("valid Python");
+    let builtins = Builtins::load().expect("the shipped stub");
+    let table = resolve_module(parsed.module(), &source).expect("names CPython resolves");
+    let module = check_module(parsed.module(), &table, &builtins).expect("accepted");
+    let variables: Vec<(&str, String)> = module
+        .variables()
+        .iter()
+        .map(|variable| (variable.name(), module.types().display(variable.ty())))
+        .collect();
+    assert_eq!(
+        variables,
+        [("total", "int".to_owned()), ("nothing", "None".to_owned())]
+    );
 }

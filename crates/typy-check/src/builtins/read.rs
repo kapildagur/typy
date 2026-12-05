@@ -273,8 +273,13 @@ fn read_annotation(
             .find(|(class, _)| class == name)
             .map(|&(_, id)| id)
     };
-    annotations::read(annotation, types, &class)
-        .map_err(|span| fail(text, span, "an annotation that names no class of the stub"))
+    annotations::read(annotation, types, &class).map_err(|part| {
+        fail(
+            text,
+            part.span(),
+            "an annotation that names no class of the stub",
+        )
+    })
 }
 
 /// Returns whether `expression` is a string or `...`, which a stub may hold as a

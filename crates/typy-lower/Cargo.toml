@@ -16,6 +16,7 @@ typy-types = { path = "../typy-types" }
 [dev-dependencies]
 typy-lexer = { path = "../typy-lexer" }
 typy-parser = { path = "../typy-parser" }
+typy-resolve = { path = "../typy-resolve" }
 
 [lints]
 workspace = true

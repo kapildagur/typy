@@ -14,10 +14,11 @@ use typy_types::{ClassId, TypeId, TypeTable};
 // The enums of the typed tree are exhaustive, so a node a release adds fails to compile
 // wherever a later phase does not handle it yet.
 
-/// A checked module: its statements and the table of the types they use.
+/// A checked module: its variables, its statements and the table of the types they use.
 #[derive(Debug, Clone)]
 pub struct TypedModule {
     pub(crate) types: TypeTable,
+    pub(crate) variables: Vec<Variable>,
     pub(crate) body: Vec<Stmt>,
 }
 
@@ -26,6 +27,13 @@ impl TypedModule {
     #[must_use]
     pub const fn types(&self) -> &TypeTable {
         &self.types
+    }
+
+    /// Returns the module's variables, in the order of their first binding, which a
+    /// `Global` names by its index.
+    #[must_use]
+    pub fn variables(&self) -> &[Variable] {
+        &self.variables
     }
 
     /// Returns the module's statements, in order.
@@ -42,11 +50,41 @@ impl TypedModule {
     }
 }
 
+/// A module variable: its name and the type its first binding fixed.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Variable {
+    pub(crate) name: String,
+    pub(crate) ty: TypeId,
+}
+
+impl Variable {
+    /// Returns the variable's name.
+    #[must_use]
+    pub fn name(&self) -> &str {
+        &self.name
+    }
+
+    /// Returns the variable's type.
+    #[must_use]
+    pub const fn ty(&self) -> TypeId {
+        self.ty
+    }
+}
+
 /// A statement.
 #[derive(Debug, Clone, PartialEq)]
 pub enum Stmt {
     /// An expression evaluated for its effect, such as a call of `print`.
     Expr(Expr),
+    /// An assignment: the value evaluated, then bound to each target in order, as
+    /// `a = b = value` binds `a`, then `b`. An augmented assignment, such as `a += 1`, is
+    /// the assignment of `a + 1`, as the built-in classes define no `__iadd__`.
+    Assign {
+        /// The module variables bound, by their index.
+        targets: Vec<usize>,
+        /// The value.
+        value: Expr,
+    },
 }
 
 /// An expression, with its type and the bytes of the source it was written in.
@@ -82,6 +120,8 @@ impl Expr {
 pub enum ExprKind {
     /// A constant.
     Constant(Constant),
+    /// A read of a module variable, by its index, which the module has assigned.
+    Global(usize),
     /// A binary operator, as the method it calls: the left operand is evaluated first,
     /// then the right, then the method is called on the left with the right, or, when
     /// `reflected`, on the right with the left.

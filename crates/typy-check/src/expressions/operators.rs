@@ -37,7 +37,7 @@ struct Attempt<'name> {
 impl Checker<'_> {
     /// Returns the typed form of `left OP right`: both operands checked first, in order,
     /// then the method Python calls.
-    pub(super) fn binary(&mut self, operation: &ast::ExprBinOp) -> Option<Expr> {
+    pub(crate) fn binary(&mut self, operation: &ast::ExprBinOp) -> Option<Expr> {
         let left = self.expression(&operation.left);
         let right = self.expression(&operation.right);
         let (left, right) = (left?, right?);

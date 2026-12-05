@@ -24,11 +24,13 @@ mod builtins;
 mod expressions;
 mod planned;
 mod program;
+mod statements;
 mod typed;
+mod variables;
 
 #[cfg(test)]
 mod tests;
 
 pub use builtins::Builtins;
 pub use program::check_module;
-pub use typed::{Callee, Constant, Expr, ExprKind, Fill, MethodRef, Stmt, TypedModule};
+pub use typed::{Callee, Constant, Expr, ExprKind, Fill, MethodRef, Stmt, TypedModule, Variable};

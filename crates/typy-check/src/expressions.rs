@@ -10,6 +10,7 @@ mod tests;
 use typy_diagnostics::{Code, Diagnostic};
 use typy_lexer::Number;
 use typy_parser::ast::{self, ConstantValue};
+use typy_types::Type;
 
 use crate::planned;
 use crate::program::Checker;
@@ -36,10 +37,29 @@ impl Checker<'_> {
         }
     }
 
-    /// Refuses a name read as a value: a built-in function or class, which are values
-    /// from later releases, or a name nothing binds.
+    /// Returns a read of the module variable `name`, which the module has assigned, or
+    /// refuses it: read before the module assigns it, a built-in function or class, which
+    /// are values of later releases, or a name nothing binds. A variable whose binding
+    /// was refused is not reported again (DIA-07).
     fn name(&mut self, name: &ast::ExprName) -> Option<Expr> {
         let span = name.span;
+        if let Some(index) = self.variable(&name.id) {
+            let bound = &self.variables[index];
+            if self.types.get(bound.ty) == &Type::Error {
+                return None;
+            }
+            if bound.assigned {
+                return Some(Expr {
+                    kind: ExprKind::Global(index),
+                    ty: bound.ty,
+                    span: span.start()..span.end(),
+                });
+            }
+            return self.refuse(unassigned(&name.id, span));
+        }
+        if self.binds(&name.id) {
+            return self.refuse(unassigned(&name.id, span));
+        }
         if self.builtins.function(&name.id).is_some() {
             return self.refuse(planned::planned("functions as values are", "0.9", span));
         }
@@ -48,6 +68,17 @@ impl Checker<'_> {
         }
         self.refuse(undefined(&name.id, span))
     }
+}
+
+/// Returns the refusal of a module variable read before the module assigns it, with
+/// CPython's message for the `NameError` it would raise (`TY2007`).
+fn unassigned(name: &str, span: typy_lexer::Span) -> Diagnostic {
+    Diagnostic::error(
+        Code::POSSIBLY_UNASSIGNED,
+        format!("name '{name}' is not defined"),
+        span.start()..span.end(),
+    )
+    .with_span_label("read before the module assigns it")
 }
 
 /// Returns CPython's error for a name nothing binds (`TY2004`).

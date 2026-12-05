@@ -15,6 +15,10 @@ impl Lowerer<'_> {
                 let lowered = self.expr(expression);
                 lowered.release(&mut self.builder);
             }
+            Stmt::Assign { targets, value } => {
+                let value = self.expr(value);
+                self.assign(targets, value);
+            }
         }
     }
 
@@ -24,6 +28,7 @@ impl Lowerer<'_> {
             ExprKind::Constant(Constant::Int(value)) => {
                 Lowered::borrowed(self.builder.const_int(value.clone()))
             }
+            ExprKind::Global(index) => self.read(*index),
             ExprKind::BinaryOp {
                 method,
                 reflected,

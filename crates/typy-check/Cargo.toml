@@ -12,6 +12,7 @@ publish.workspace = true
 typy-diagnostics = { path = "../typy-diagnostics" }
 typy-lexer = { path = "../typy-lexer" }
 typy-parser = { path = "../typy-parser" }
+typy-resolve = { path = "../typy-resolve" }
 typy-stdlib = { path = "../typy-stdlib" }
 typy-types = { path = "../typy-types" }
 
