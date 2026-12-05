@@ -82,6 +82,14 @@ RUN --mount=type=cache,target=/var/cache/apt,sharing=locked \
     apt-get update \
     && apt-get install -y --no-install-recommends musl-tools musl-dev
 
+# Polly's static libraries, which Debian's `llvm-config --libs` lists among LLVM's, so
+# a static link of LLVM needs them. A layer of its own, so the layers above stay
+# cached.
+RUN --mount=type=cache,target=/var/cache/apt,sharing=locked \
+    --mount=type=cache,target=/var/lib/apt/lists,sharing=locked \
+    apt-get update \
+    && apt-get install -y --no-install-recommends "libpolly-${LLVM_MAJOR}-dev"
+
 # A user with the developer's ids, so files written to the mounted repository are
 # theirs. A group with the id may exist already.
 RUN getent group "${GROUP_ID}" > /dev/null || groupadd --gid "${GROUP_ID}" dev \

@@ -1,0 +1,165 @@
+//! The state of a compilation: LLVM's module and builder, the types, and the LLVM value
+//! of each TyIR value of the function being generated.
+
+use std::collections::HashMap;
+
+use inkwell::attributes::{Attribute, AttributeLoc};
+use inkwell::basic_block::BasicBlock;
+use inkwell::builder::Builder;
+use inkwell::context::Context;
+use inkwell::module::{Linkage, Module};
+use inkwell::targets::{TargetData, TargetMachine};
+use inkwell::types::FunctionType;
+use inkwell::values::{
+    BasicMetadataValueEnum, BasicValueEnum, FunctionValue, IntValue, StructValue,
+};
+use typy_ir::Value;
+
+use crate::layout::{self, Types};
+use crate::options::Mode;
+use crate::runtime::{self, Signature};
+
+/// What an instruction's `expect` says: the generator places the builder in a block
+/// before it builds, with operands of the types the instruction takes, so LLVM's builder
+/// refuses nothing.
+pub(crate) const BUILT: &str = "the builder is in a block and the operands are well typed";
+
+/// The name of LLVM's module, which its text and the object file's symbols show.
+const MODULE: &str = "__main__";
+
+/// A compilation of one TyIR module.
+pub(crate) struct Generator<'ctx> {
+    pub(crate) context: &'ctx Context,
+    pub(crate) module: Module<'ctx>,
+    pub(crate) builder: Builder<'ctx>,
+    pub(crate) types: Types<'ctx>,
+    data: TargetData,
+    mode: Mode,
+    constants: usize,
+    values: HashMap<Value, BasicValueEnum<'ctx>>,
+}
+
+impl<'ctx> Generator<'ctx> {
+    /// Returns a compilation in `context` for `machine` in `mode`.
+    pub(crate) fn new(context: &'ctx Context, machine: &TargetMachine, mode: Mode) -> Self {
+        let module = context.create_module(MODULE);
+        let data = machine.get_target_data();
+        module.set_triple(&machine.get_triple());
+        module.set_data_layout(&data.get_data_layout());
+        Self {
+            context,
+            module,
+            builder: context.create_builder(),
+            types: Types::new(context),
+            data,
+            mode,
+            constants: 0,
+            values: HashMap::new(),
+        }
+    }
+
+    /// Adds the function `name` of type `ty`, in a section of its own so the linker drops
+    /// it when no one calls it, and marked for size in `ReleaseSmall`, as `-Oz` asks.
+    pub(crate) fn add_function(
+        &self,
+        name: &str,
+        ty: FunctionType<'ctx>,
+        linkage: Option<Linkage>,
+    ) -> FunctionValue<'ctx> {
+        let function = self.module.add_function(name, ty, linkage);
+        function.set_section(Some(&format!(".text.{name}")));
+        if self.mode == Mode::ReleaseSmall {
+            for attribute in ["optsize", "minsize"] {
+                let kind = Attribute::get_named_enum_kind_id(attribute);
+                let attribute = self.context.create_enum_attribute(kind, 0);
+                function.add_attribute(AttributeLoc::Function, attribute);
+            }
+        }
+        function
+    }
+
+    /// Starts the body of `function`: its entry block, and no TyIR value yet.
+    pub(crate) fn start(&mut self, function: FunctionValue<'ctx>) {
+        self.values.clear();
+        let entry = self.context.append_basic_block(function, "entry");
+        self.builder.position_at_end(entry);
+    }
+
+    /// Returns a new block named `name` at the end of the function being generated.
+    pub(crate) fn block(&self, name: &str) -> BasicBlock<'ctx> {
+        let function = self
+            .builder
+            .get_insert_block()
+            .and_then(BasicBlock::get_parent)
+            .expect(BUILT);
+        self.context.append_basic_block(function, name)
+    }
+
+    /// Returns the LLVM value of `value`, which TyIR defines before it uses it.
+    pub(crate) fn value(&self, value: Value) -> BasicValueEnum<'ctx> {
+        self.values[&value]
+    }
+
+    /// Records `llvm` as the LLVM value of `value`.
+    pub(crate) fn define(&mut self, value: Value, llvm: BasicValueEnum<'ctx>) {
+        self.values.insert(value, llvm);
+    }
+
+    /// Calls the runtime's function `signature` with `arguments`, each aggregate passed as
+    /// its fields, and returns its result, if it returns one.
+    pub(crate) fn call(
+        &self,
+        signature: &Signature,
+        arguments: &[BasicValueEnum<'ctx>],
+    ) -> Option<BasicValueEnum<'ctx>> {
+        let function = runtime::declare(&self.module, &self.types, signature);
+        let mut fields: Vec<BasicMetadataValueEnum<'ctx>> = Vec::new();
+        for &argument in arguments {
+            match argument {
+                BasicValueEnum::StructValue(aggregate) => {
+                    fields.extend(
+                        self.fields(aggregate)
+                            .into_iter()
+                            .map(BasicMetadataValueEnum::from),
+                    );
+                }
+                other => fields.push(other.into()),
+            }
+        }
+        self.builder
+            .build_call(function, &fields, "")
+            .expect(BUILT)
+            .try_as_basic_value()
+            .basic()
+    }
+
+    /// Returns the fields of `aggregate`, in order.
+    pub(crate) fn fields(&self, aggregate: StructValue<'ctx>) -> Vec<BasicValueEnum<'ctx>> {
+        (0..aggregate.count_fields())
+            .map(|index| {
+                self.builder
+                    .build_extract_value(aggregate, index, "")
+                    .expect(BUILT)
+            })
+            .collect()
+    }
+
+    /// Returns the word of `object`, a new immortal object compiled into the program and
+    /// never written: its address, plus `tag`. The object is aligned as the runtime's
+    /// allocator aligns one of its size, 16 bytes or more, so the tag is the address's
+    /// lowest bits.
+    pub(crate) fn object(&mut self, object: StructValue<'ctx>, tag: u64) -> IntValue<'ctx> {
+        let name = format!("typy.object.{}", self.constants);
+        self.constants += 1;
+        let ty = object.get_type();
+        let global = self.module.add_global(ty, None, &name);
+        global.set_initializer(&object);
+        global.set_constant(true);
+        global.set_linkage(Linkage::Private);
+        global.set_unnamed_addr(true);
+        global.set_alignment(layout::alignment(self.data.get_abi_size(&ty)));
+        // LLVM 19 has no constant `or`, so the tag is added to the aligned address.
+        let address = global.as_pointer_value().const_to_int(self.types.word);
+        address.const_add(self.types.word.const_int(tag, false))
+    }
+}

@@ -1,0 +1,97 @@
+//! The functions of the runtime that generated code calls, declared as the runtime
+//! defines them, in C's calling convention (the runtime's design, section 3).
+
+use inkwell::module::Module;
+use inkwell::values::FunctionValue;
+use typy_ir::{RuntimeFunction, Ty};
+
+use crate::layout::Types;
+
+/// What a function of the runtime returns.
+pub(crate) enum Returns {
+    /// No value.
+    Nothing,
+    /// C's `int`: the exit status of the program.
+    Status,
+    /// A value of the type.
+    Value(Ty),
+}
+
+/// A function of the runtime: its C name, the types of its parameters and what it
+/// returns.
+pub(crate) struct Signature {
+    pub(crate) name: &'static str,
+    pub(crate) parameters: &'static [Ty],
+    pub(crate) returns: Returns,
+}
+
+/// `typy_start`, which `main` calls first.
+pub(crate) const START: Signature = Signature {
+    name: "typy_start",
+    parameters: &[],
+    returns: Returns::Nothing,
+};
+
+/// `typy_finish`, which `main` calls last, for the exit status.
+pub(crate) const FINISH: Signature = Signature {
+    name: "typy_finish",
+    parameters: &[],
+    returns: Returns::Status,
+};
+
+/// `typy_int_add`, the sum of two `int` words that are not both inline or whose sum
+/// overflows.
+pub(crate) const INT_ADD: Signature = Signature {
+    name: "typy_int_add",
+    parameters: &[Ty::Int, Ty::Int],
+    returns: Returns::Value(Ty::Int),
+};
+
+/// `typy_int_release`, the end of a reference to a big integer.
+pub(crate) const INT_RELEASE: Signature = Signature {
+    name: "typy_int_release",
+    parameters: &[Ty::Int],
+    returns: Returns::Nothing,
+};
+
+/// `typy_str_from_int`, the `str` of an `int`.
+pub(crate) const STR_FROM_INT: Signature = Signature {
+    name: "typy_str_from_int",
+    parameters: &[Ty::Int],
+    returns: Returns::Value(Ty::Str),
+};
+
+/// `typy_str_release`, the end of a reference to a text on the heap.
+pub(crate) const STR_RELEASE: Signature = Signature {
+    name: "typy_str_release",
+    parameters: &[Ty::Str],
+    returns: Returns::Nothing,
+};
+
+/// Returns the signature of `function`, which a `call.runtime` calls for its effect.
+pub(crate) fn called(function: RuntimeFunction) -> Signature {
+    Signature {
+        name: function.name(),
+        parameters: function.parameters(),
+        returns: Returns::Nothing,
+    }
+}
+
+/// Returns the declaration of `signature` in `module`, adding it at its first call, so
+/// the module declares only what it calls.
+pub(crate) fn declare<'ctx>(
+    module: &Module<'ctx>,
+    types: &Types<'ctx>,
+    signature: &Signature,
+) -> FunctionValue<'ctx> {
+    if let Some(declared) = module.get_function(signature.name) {
+        return declared;
+    }
+    let returns = match &signature.returns {
+        Returns::Nothing => None,
+        Returns::Status => Some(types.half.into()),
+        Returns::Value(ty) => types.value(ty),
+    };
+    let ty = types.function(signature.parameters, returns);
+    module.add_function(signature.name, ty, None)
+}

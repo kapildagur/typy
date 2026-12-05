@@ -2,8 +2,9 @@ API reference
 =============
 
 The public API of ``typy-lexer``, ``typy-parser``, ``typy-resolve``,
-``typy-diagnostics``, ``typy-types``, ``typy-stdlib``, ``typy-check``, ``typy-ir`` and
-``typy-lower`` is exactly the names each crate root exports; everything else is internal and may change in any release. Versions follow
+``typy-diagnostics``, ``typy-types``, ``typy-stdlib``, ``typy-check``, ``typy-ir``,
+``typy-lower`` and ``typy-codegen`` is exactly the names each crate root exports;
+everything else is internal and may change in any release. Versions follow
 semantic versioning: before 1.0 a minor release may change the API, and the
 :doc:`changelog </changelog>` says what to use instead. A replaced name keeps
 working for one minor release, marked deprecated with its replacement. An enum a
@@ -22,6 +23,7 @@ The reference for every type, method and constant is generated from the code:
 - `typy_check API reference <../api/typy_check/index.html>`_
 - `typy_ir API reference <../api/typy_ir/index.html>`_
 - `typy_lower API reference <../api/typy_lower/index.html>`_
+- `typy_codegen API reference <../api/typy_codegen/index.html>`_
 
 The lexer
 ---------
@@ -185,3 +187,22 @@ TyIR, the typed intermediate representation, planned for 0.5, has its first name
      - Each rule a module breaks, which code generation never takes
    * - ``typy_lower::lower``
      - The TyIR of a checked module: its statements as the function ``__main__``
+
+Code generation
+---------------
+
+The code generator, planned for 0.5, has its first names:
+
+.. list-table::
+   :header-rows: 1
+   :widths: 35 65
+
+   * - Name
+     - Use
+   * - ``typy_codegen::compile``
+     - The object file of a TyIR module for x86-64 Linux, or its assembly or LLVM IR
+       as text
+   * - ``Mode``
+     - ``Debug``, ``Release`` or ``ReleaseSmall``: how LLVM optimises the code
+   * - ``Emit``
+     - ``Object``, ``Assembly`` or ``LlvmIr``: what ``compile`` returns

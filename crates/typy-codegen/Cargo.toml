@@ -1,0 +1,19 @@
+[package]
+name = "typy-codegen"
+description = "The code generator of TyPy: TyIR to LLVM IR and object code for the host, through inkwell"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+authors.workspace = true
+publish.workspace = true
+
+[dependencies]
+# LLVM, linked statically so `typy` runs without LLVM installed (ADR-0011); its major
+# version is the one LLVM_MAJOR pins in make/common.mk.
+inkwell = { version = "0.11", default-features = false, features = ["llvm19-1-force-static", "target-x86"] }
+typy-ir = { path = "../typy-ir" }
+typy-lexer = { path = "../typy-lexer" }
+
+[lints]
+workspace = true
