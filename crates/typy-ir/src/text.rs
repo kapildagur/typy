@@ -28,7 +28,17 @@ impl Module {
 
 /// Returns `function` as text.
 fn function(function: &Function) -> String {
-    let mut out = format!("function @{}() -> {} {{\n", function.name, function.returns);
+    let parameters: Vec<String> = function
+        .parameters
+        .iter()
+        .map(|&parameter| format!("{parameter}: {}", function.ty(parameter)))
+        .collect();
+    let mut out = format!(
+        "function @{}({}) -> {} {{\n",
+        function.name,
+        parameters.join(", "),
+        function.returns
+    );
     for (index, block) in function.blocks.iter().enumerate() {
         let _ = writeln!(out, "b{index}:");
         for instruction in &block.instructions {
@@ -56,6 +66,18 @@ fn text(instruction: &Instruction) -> String {
             right,
         } => format!("{result} = int.add {left}, {right}"),
         Instruction::StrFromInt { result, value } => format!("{result} = str.from_int {value}"),
+        Instruction::Call {
+            result,
+            function,
+            arguments,
+        } => {
+            let arguments: Vec<String> = arguments.iter().map(ToString::to_string).collect();
+            let call = format!("call @{function}({})", arguments.join(", "));
+            match result {
+                Some(result) => format!("{result} = {call}"),
+                None => call,
+            }
+        }
         Instruction::CallRuntime {
             function,
             arguments,

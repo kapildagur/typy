@@ -32,6 +32,11 @@ pub(crate) fn instruction(
         Instruction::StrFromInt { result, value } => {
             strings::from_int(generator, *result, *value);
         }
+        Instruction::Call {
+            result,
+            function: called,
+            arguments,
+        } => calls::function(generator, *result, called, arguments),
         Instruction::CallRuntime {
             function: called,
             arguments,

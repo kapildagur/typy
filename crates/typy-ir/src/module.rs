@@ -43,6 +43,12 @@ impl Module {
         &self.globals
     }
 
+    /// Returns the function `name`, if the module has it.
+    #[must_use]
+    pub fn function(&self, name: &str) -> Option<&Function> {
+        self.functions.iter().find(|function| function.name == name)
+    }
+
     /// Returns the global `name`, if the module has it.
     #[must_use]
     pub fn global(&self, name: &str) -> Option<&Global> {
@@ -76,6 +82,7 @@ impl Global {
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Function {
     pub(crate) name: String,
+    pub(crate) parameters: Vec<Value>,
     pub(crate) returns: Ty,
     pub(crate) values: Vec<Ty>,
     pub(crate) blocks: Vec<Block>,
@@ -86,6 +93,12 @@ impl Function {
     #[must_use]
     pub fn name(&self) -> &str {
         &self.name
+    }
+
+    /// Returns the function's parameters, values defined when it is called.
+    #[must_use]
+    pub fn parameters(&self) -> &[Value] {
+        &self.parameters
     }
 
     /// Returns the type the function returns.

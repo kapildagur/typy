@@ -63,6 +63,9 @@ pub fn compile(module: &Module, mode: Mode, emit: Emit) -> Vec<u8> {
         generator.add_global(global.name(), global.ty());
     }
     for function in module.functions() {
+        functions::declare(&generator, function);
+    }
+    for function in module.functions() {
         functions::define(&mut generator, function);
     }
     if let Some(program) = generator.module.get_function("typy.__main__") {

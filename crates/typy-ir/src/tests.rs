@@ -235,3 +235,86 @@ fn a_global_named_twice_or_of_none_and_a_use_of_another_type_or_no_global_are_re
         ]
     );
 }
+
+#[test]
+fn a_function_takes_parameters_and_a_call_passes_arguments_and_keeps_the_result() {
+    let mut add = FunctionBuilder::new("add", Ty::Int);
+    let left = add.parameter(Ty::Int);
+    let right = add.parameter(Ty::Int);
+    let sum = add.int_add(left, right);
+    let add = add.finish(Terminator::Return(Some(sum)));
+    assert_eq!(add.parameters(), [left, right]);
+    let mut show = FunctionBuilder::new("show", Ty::None);
+    let text = show.parameter(Ty::Str);
+    show.call_runtime(RuntimeFunction::WriteStdout, vec![text]);
+    let show = show.finish(Terminator::Return(None));
+    let mut main = FunctionBuilder::new("__main__", Ty::None);
+    let one = main.const_int(1.into());
+    let three = main.call("add", vec![one, one], Ty::Int).expect("a result");
+    let text = main.str_from_int(three);
+    assert_eq!(main.call("show", vec![text], Ty::None), None);
+    let mut module = Module::new();
+    for function in [add, show, main.finish(Terminator::Return(None))] {
+        module.add_function(function);
+    }
+    assert_eq!(verify(&module), Vec::<String>::new());
+    assert_eq!(
+        module.function("add").map(crate::module::Function::name),
+        Some("add")
+    );
+    assert_eq!(module.function("missing"), None);
+    assert_eq!(
+        module.text(),
+        "function @add(%0: Int, %1: Int) -> Int {\n\
+         b0:\n  \
+         %2 = int.add %0, %1\n  \
+         return %2\n\
+         }\n\
+         \n\
+         function @show(%0: Str) -> None {\n\
+         b0:\n  \
+         call.runtime @typy_write_stdout(%0)\n  \
+         return\n\
+         }\n\
+         \n\
+         function @__main__() -> None {\n\
+         b0:\n  \
+         %0 = const.int 1\n  \
+         %1 = call @add(%0, %0)\n  \
+         %2 = str.from_int %1\n  \
+         call @show(%2)\n  \
+         return\n\
+         }\n"
+    );
+}
+
+#[test]
+fn a_call_or_a_function_that_breaks_a_rule_is_reported() {
+    let mut twice = FunctionBuilder::new("twice", Ty::Int);
+    twice.parameter(Ty::None);
+    let other = FunctionBuilder::new("twice", Ty::None).finish(Terminator::Return(None));
+    let zero = twice.const_int(0.into());
+    let twice = twice.finish(Terminator::Return(Some(zero)));
+    let mut main = FunctionBuilder::new("__main__", Ty::None);
+    let text = main.const_str("x");
+    main.call("twice", vec![text, text], Ty::Str);
+    main.call("twice", Vec::new(), Ty::None);
+    main.call("missing", Vec::new(), Ty::None);
+    let mut module = Module::new();
+    for function in [twice, other, main.finish(Terminator::Return(None))] {
+        module.add_function(function);
+    }
+    assert_eq!(
+        verify(&module),
+        [
+            "function @twice: parameter %0 is None, which takes no storage",
+            "function @twice: the module has another of its name",
+            "function @__main__, block b0, instruction 1: @twice takes 1 arguments, and is given 2",
+            "function @__main__, block b0, instruction 1: twice takes None for %0, and %0 is Str",
+            "function @__main__, block b0, instruction 1: twice gives Int for %1, and %1 is Str",
+            "function @__main__, block b0, instruction 2: @twice takes 1 arguments, and is given 0",
+            "function @__main__, block b0, instruction 2: @twice returns Int, and the call keeps no result",
+            "function @__main__, block b0, instruction 3: @missing is no function of the module",
+        ]
+    );
+}

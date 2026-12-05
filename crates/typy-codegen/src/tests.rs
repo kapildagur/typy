@@ -17,11 +17,19 @@ fn ir(module: &Module, mode: Mode) -> String {
     String::from_utf8(compile(module, mode, Emit::LlvmIr)).expect("LLVM IR is text")
 }
 
-/// Returns the definition of the function `name` in `ir`, from `define` to its `}`.
+/// Returns the definition of the function `name` in `ir`, from `define` to its `}`: the
+/// line that starts with `define` and names it, as a call names it too.
 fn definition<'ir>(ir: &'ir str, name: &str) -> &'ir str {
+    let named = format!(" @{name}(");
     let start = ir
-        .find(&format!(" @{name}("))
-        .and_then(|at| ir[..at].rfind("define "))
+        .match_indices("define ")
+        .map(|(at, _)| at)
+        .find(|&at| {
+            ir[at..]
+                .lines()
+                .next()
+                .is_some_and(|line| line.contains(&named))
+        })
         .expect("the function is defined");
     let end = start + ir[start..].find("\n}\n").expect("the definition ends") + 3;
     &ir[start..end]
@@ -504,4 +512,61 @@ fn a_clear_releases_the_value_when_the_global_is_set_and_unsets_it() {
         body.contains("  store i1 false, ptr @typy.global.total.set, align 1\n  ret void\n"),
         "{body}"
     );
+}
+
+/// Returns `__main__` calling `add` and `show`, which come after it in the module.
+fn functions() -> Module {
+    let mut main = FunctionBuilder::new("__main__", Ty::None);
+    let one = main.const_int(1_u64.into());
+    let two = main.call("add", vec![one, one], Ty::Int).expect("a result");
+    let text = main.str_from_int(two);
+    main.call("show", vec![text], Ty::None);
+    main.release(text);
+    let mut add = FunctionBuilder::new("add", Ty::Int);
+    let left = add.parameter(Ty::Int);
+    let right = add.parameter(Ty::Int);
+    let sum = add.int_add(left, right);
+    let mut show = FunctionBuilder::new("show", Ty::None);
+    let shown = show.parameter(Ty::Str);
+    show.call_runtime(RuntimeFunction::WriteStdout, vec![shown]);
+    module(vec![
+        main.finish(Terminator::Return(None)),
+        add.finish(Terminator::Return(Some(sum))),
+        show.finish(Terminator::Return(None)),
+    ])
+}
+
+#[test]
+fn a_function_takes_its_parameters_as_values_and_a_call_may_precede_its_definition() {
+    let ir = ir(&functions(), Mode::Debug);
+    assert!(
+        definition(&ir, "typy.add").starts_with(
+            "define internal i64 @typy.add(i64 %0, i64 %1) section \".text.typy.add\" {\n"
+        ),
+        "{ir}"
+    );
+    assert!(
+        definition(&ir, "typy.show").contains(
+            "  %1 = extractvalue { i64, i64 } %0, 0\n  \
+             %2 = extractvalue { i64, i64 } %0, 1\n  \
+             call void @typy_write_stdout(i64 %1, i64 %2)\n"
+        ),
+        "{ir}"
+    );
+    let main = definition(&ir, "typy.__main__");
+    assert!(
+        main.contains("  %0 = call i64 @typy.add(i64 2, i64 2)\n"),
+        "{main}"
+    );
+    assert!(
+        main.contains("  call void @typy.show({ i64, i64 } %1)\n"),
+        "{main}"
+    );
+}
+
+#[test]
+fn release_mode_inlines_a_small_function_and_adds_its_constants() {
+    let ir = ir(&functions(), Mode::Release);
+    assert!(!ir.contains("@typy.add"), "{ir}");
+    assert!(ir.contains("@typy_str_from_int(i64 4)"), "{ir}");
 }

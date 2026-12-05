@@ -7,7 +7,7 @@ Detailed design of TyIR and its lowering
    * - Document
      - Detailed design of TyIR and its lowering
    * - Version
-     - 0.5
+     - 0.6
    * - Status
      - Draft
    * - Owner
@@ -209,8 +209,12 @@ operations that may allocate are plain instructions.
    * - ``unreachable``
      - A path the checker proved never taken
 
-A call of a function TyPy proves cannot raise may take one successor; in 0.5 every
-call names both, as every function can raise ``RecursionError``.
+A call of a function TyPy proves cannot raise is the instruction ``call``, with no
+error successor: its arguments, which the callee borrows, and its result, which the
+caller owns, or none for a function that returns ``None``. A call of a function that
+can raise is the terminator ``call``. Once FUN-02's check of the stack is in, every
+function can raise ``RecursionError``, and every call is the terminator; before it,
+recursion deeper than the stack ends the program with a segmentation fault.
 
 5.3 Functions and globals
 ~~~~~~~~~~~~~~~~~~~~~~~~~

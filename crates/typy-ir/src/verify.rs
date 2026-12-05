@@ -27,12 +27,35 @@ pub fn verify(module: &Module) -> Vec<String> {
             found.push(format!("global @{}: None takes no storage", global.name));
         }
     }
+    for (index, function) in module.functions.iter().enumerate() {
+        if module.functions[..index]
+            .iter()
+            .any(|earlier| earlier.name == function.name)
+        {
+            found.push(format!(
+                "function @{}: the module has another of its name",
+                function.name
+            ));
+        }
+        for &parameter in &function.parameters {
+            if *function.ty(parameter) == Ty::None {
+                found.push(format!(
+                    "function @{}: parameter {parameter} is None, which takes no storage",
+                    function.name
+                ));
+            }
+        }
+    }
     for function in &module.functions {
         for (index, block) in function.blocks.iter().enumerate() {
+            let mut defined = vec![false; function.values.len()];
+            for &parameter in &function.parameters {
+                defined[parameter.0 as usize] = true;
+            }
             let mut checker = Checker {
                 module,
                 function,
-                defined: vec![false; function.values.len()],
+                defined,
                 found: &mut found,
                 place: String::new(),
             };
@@ -78,6 +101,11 @@ impl<'walk> Checker<'walk> {
                 self.operand("str.from_int", *value, &Ty::Int);
                 self.define(*result);
             }
+            Instruction::Call {
+                result,
+                function,
+                arguments,
+            } => self.call(*result, function, arguments),
             Instruction::CallRuntime {
                 function,
                 arguments,
@@ -133,6 +161,39 @@ impl<'walk> Checker<'walk> {
     /// Marks `value` defined.
     fn define(&mut self, value: Value) {
         self.defined[value.0 as usize] = true;
+    }
+
+    /// Checks a call of the function `name` of the module: one argument of each
+    /// parameter's type, and a result exactly when the function returns a value, of its
+    /// type.
+    fn call(&mut self, result: Option<Value>, name: &str, arguments: &[Value]) {
+        let Some(callee) = self.module.function(name) else {
+            self.report(format!("@{name} is no function of the module"));
+            return;
+        };
+        if arguments.len() != callee.parameters.len() {
+            self.report(format!(
+                "@{name} takes {} arguments, and is given {}",
+                callee.parameters.len(),
+                arguments.len()
+            ));
+        }
+        for (&argument, &parameter) in arguments.iter().zip(&callee.parameters) {
+            self.operand(name, argument, callee.ty(parameter));
+        }
+        match result {
+            Some(result) => {
+                self.typed(name, result, &callee.returns);
+                self.define(result);
+            }
+            None if callee.returns != Ty::None => {
+                let returns = callee.returns.clone();
+                self.report(format!(
+                    "@{name} returns {returns}, and the call keeps no result"
+                ));
+            }
+            None => {}
+        }
     }
 
     /// Returns the type of the global `name`, or reports that the module has no such
