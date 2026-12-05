@@ -1,0 +1,131 @@
+//! The LLVM type of each TyIR type and of each object compiled into a program, as the
+//! runtime lays them out (the runtime's design, section 4).
+
+#[cfg(test)]
+mod tests;
+
+use inkwell::context::Context;
+use inkwell::types::{
+    BasicMetadataTypeEnum, BasicType, BasicTypeEnum, FunctionType, IntType, StructType, VoidType,
+};
+use typy_ir::Ty;
+
+/// The count of an object compiled into a program, which the runtime never changes, so
+/// the object is never freed.
+pub(crate) const IMMORTAL: u32 = u32::MAX;
+
+/// The kind of a big integer's header.
+pub(crate) const BIG_INT_KIND: u32 = 1;
+
+/// The kind of a text's header.
+pub(crate) const TEXT_KIND: u32 = 2;
+
+/// The LLVM types generated code uses.
+pub(crate) struct Types<'ctx> {
+    context: &'ctx Context,
+    /// A 64-bit word: an `int`, half a `str`, a limb or a length.
+    pub(crate) word: IntType<'ctx>,
+    /// A 32-bit integer: a field of a header, the length and the capacity of a big
+    /// integer, and C's `int`, the exit status.
+    pub(crate) half: IntType<'ctx>,
+    /// A byte of a text.
+    pub(crate) byte: IntType<'ctx>,
+    /// A `str`: two words.
+    pub(crate) str: StructType<'ctx>,
+    /// No value, the result of a function that returns `None`.
+    pub(crate) void: VoidType<'ctx>,
+}
+
+impl<'ctx> Types<'ctx> {
+    /// Returns the types of `context`.
+    pub(crate) fn new(context: &'ctx Context) -> Self {
+        let word = context.i64_type();
+        Self {
+            context,
+            word,
+            half: context.i32_type(),
+            byte: context.i8_type(),
+            str: context.struct_type(&[word.into(), word.into()], false),
+            void: context.void_type(),
+        }
+    }
+
+    /// Returns the type of a value of `ty`, or `None` for a type that takes no storage.
+    pub(crate) fn value(&self, ty: &Ty) -> Option<BasicTypeEnum<'ctx>> {
+        match ty {
+            Ty::Int => Some(self.word.into()),
+            Ty::Str => Some(self.str.into()),
+            Ty::None => None,
+        }
+    }
+
+    /// Returns the type of a function that takes `parameters` in C's calling convention,
+    /// each aggregate as its fields, and returns `returns`, or no value.
+    pub(crate) fn function(
+        &self,
+        parameters: &[Ty],
+        returns: Option<BasicTypeEnum<'ctx>>,
+    ) -> FunctionType<'ctx> {
+        let fields: Vec<BasicMetadataTypeEnum<'ctx>> = parameters
+            .iter()
+            .filter_map(|ty| self.value(ty))
+            .flat_map(fields)
+            .map(BasicMetadataTypeEnum::from)
+            .collect();
+        match returns {
+            Some(returns) => returns.fn_type(&fields, false),
+            None => self.void.fn_type(&fields, false),
+        }
+    }
+
+    /// Returns the type of an object's header: its reference count and its kind.
+    fn header(&self) -> [BasicTypeEnum<'ctx>; 2] {
+        [self.half.into(), self.half.into()]
+    }
+
+    /// Returns the type of a big integer of `limbs` limbs: its header, its signed length,
+    /// its capacity, then its limbs.
+    pub(crate) fn big_int(&self, limbs: u32) -> StructType<'ctx> {
+        let [count, kind] = self.header();
+        let fields = [
+            count,
+            kind,
+            self.half.into(),
+            self.half.into(),
+            self.word.array_type(limbs).into(),
+        ];
+        self.context.struct_type(&fields, false)
+    }
+
+    /// Returns the type of a text of `bytes` bytes: its header, its length in bytes and in
+    /// code points, whether it is all ASCII, then its bytes.
+    pub(crate) fn text(&self, bytes: u32) -> StructType<'ctx> {
+        let [count, kind] = self.header();
+        let fields = [
+            count,
+            kind,
+            self.word.into(),
+            self.word.into(),
+            self.word.into(),
+            self.byte.array_type(bytes).into(),
+        ];
+        self.context.struct_type(&fields, false)
+    }
+}
+
+/// Returns the fields of `ty`, which C's calling convention passes one by one: an
+/// aggregate's, or `ty` itself. A `str` goes in two registers, as the runtime takes it.
+fn fields(ty: BasicTypeEnum<'_>) -> Vec<BasicTypeEnum<'_>> {
+    match ty {
+        BasicTypeEnum::StructType(aggregate) => aggregate.get_field_types(),
+        other => vec![other],
+    }
+}
+
+/// Returns the alignment of an object of `size` bytes compiled into a program, as the
+/// runtime's allocator aligns one (ADR-0037): to its slot of 16, 32 or 64 bytes, so it
+/// lies within one cache line, and a larger one to a line.
+pub(crate) fn alignment(size: u64) -> u32 {
+    let slot = size.next_power_of_two().clamp(16, 64);
+    u32::try_from(slot).expect("64 or less")
+}

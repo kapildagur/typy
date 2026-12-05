@@ -15,6 +15,13 @@ runs:
     - name: Read the pinned versions
       shell: bash
       run: make -s versions >> "$GITHUB_ENV"
+    - name: Install LLVM with Polly, which the code generator links statically, and musl
+      shell: bash
+      run: |
+        sudo apt-get update
+        sudo apt-get install -y --no-install-recommends \
+          "llvm-${LLVM_MAJOR}-dev" "libpolly-${LLVM_MAJOR}-dev" libzstd-dev zlib1g-dev \
+          musl-tools musl-dev
     - name: Install the Rust toolchain of rust-toolchain.toml
       shell: bash
       run: rustup toolchain install

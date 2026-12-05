@@ -7,7 +7,7 @@ Detailed design of the runtime
    * - Document
      - Detailed design of the runtime
    * - Version
-     - 0.2
+     - 0.3
    * - Status
      - Draft
    * - Owner
@@ -144,8 +144,8 @@ ADR-0043). Its 16 bytes hold either:
 
 - **inline text**: up to 15 bytes of text, and in the last byte the length, a flag
   that the text is inline and a flag that it is all ASCII; or
-- **a reference**: the address of a heap text, its length in bytes and its length in
-  code points.
+- **a reference**: the address of a heap text, then its length in bytes, whose last
+  byte is below ``0x80``, so the inline flag is clear.
 
 A heap text holds its header, its flags and its bytes, which start on a cache line
 when the object is larger than 64 bytes (ADR-0037). The length in code points is

@@ -7,7 +7,7 @@ Detailed design of the back end
    * - Document
      - Detailed design of the back end
    * - Version
-     - 0.1
+     - 0.2
    * - Status
      - Draft
    * - Owner
@@ -38,15 +38,22 @@ the modes of CLI-05, CLI-42, FUN-02, the sites of EXC-24, NFR-11, NFR-13 and NFR
 
    * - Path
      - Holds
+   * - ``crates/typy-codegen/src/options.rs``
+     - ``Mode`` and ``Emit``, what a compilation is asked for
    * - ``crates/typy-codegen/src/target.rs``
      - The host's triple, its baseline processor and LLVM's target machine
    * - ``crates/typy-codegen/src/layout.rs``
-     - The LLVM type of each TyIR type, as the runtime lays it out
+     - The LLVM type of each TyIR type and of each object compiled into a program, as
+       the runtime lays it out, and the alignment of such an object
    * - ``crates/typy-codegen/src/runtime.rs``
-     - The declarations of the runtime's ``typy_`` functions
+     - The signatures of the runtime's ``typy_`` functions, each declared at its first
+       call
+   * - ``crates/typy-codegen/src/generator.rs``
+     - The state of a compilation: LLVM's module and builder, the LLVM value of each
+       TyIR value, and the objects compiled into the program
    * - ``crates/typy-codegen/src/functions.rs``, ``src/instructions/``
      - Each function, and each TyIR instruction and terminator, one module for each
-       family
+       family: ``constants``, ``integers``, ``strings``, ``calls`` and ``ownership``
    * - ``crates/typy-codegen/src/sites.rs``
      - The constants of each raising site: path, line and function (EXC-24)
    * - ``crates/typy-codegen/src/entry.rs``
@@ -59,8 +66,8 @@ the modes of CLI-05, CLI-42, FUN-02, the sites of EXC-24, NFR-11, NFR-13 and NFR
      - The linker driver's arguments, and the atomic write of the program
 
 ``typy-codegen`` depends on ``typy-ir`` and on inkwell 0.11 with the feature
-``llvm19-1``, LLVM 19 linked statically, so ``typy`` stays one executable. It is the
-only crate that depends on LLVM (architecture, section 4.3). ``typy-build`` depends
+``llvm19-1-force-static``, LLVM 19 linked statically, so ``typy`` runs where LLVM is
+not installed. It is the only crate that depends on LLVM (architecture, section 4.3). ``typy-build`` depends
 on no crate of TyPy and runs the linker as a subprocess with an argument list.
 
 3. Public API
@@ -73,10 +80,13 @@ on no crate of TyPy and runs the linker as a subprocess with an argument list.
    * - Name
      - What it is
    * - ``typy_codegen::compile(&Module, Mode, Emit)``
-     - The object file of a TyIR module, or its LLVM IR or assembly as text
+     - The bytes of the object file of a TyIR module, or of its LLVM IR or assembly
+       as text
    * - ``Mode``
      - ``Debug``, ``Release`` or ``ReleaseSmall``: LLVM's pipelines ``O0``, ``O2``
        and ``Oz`` (CLI-05)
+   * - ``Emit``
+     - ``Object``, ``Assembly`` or ``LlvmIr`` (CLI-04)
    * - ``typy_build::Home::locate()``
      - The TyPy home: ``TYPY_HOME`` when set (CLI-11), else the folder above the one
        that holds the running ``typy``
@@ -92,7 +102,9 @@ on no crate of TyPy and runs the linker as a subprocess with an argument list.
 Each TyIR type takes the runtime's layout: ``Int`` an ``i64``, ``Float`` a
 ``double``, ``Bool`` an ``i1`` in a register and an ``i8`` in memory, ``Str`` and
 ``Complex`` a pair of ``i64`` or of ``double``, a union a tag byte and the widest
-member, and ``None`` no value. A function of the program is an internal LLVM function
+member, and ``None`` no value. A ``str`` or a ``complex`` passed to the runtime goes
+as its two fields, one register each, as C's calling convention passes the runtime's
+16-byte structure. A function of the program is an internal LLVM function
 named ``typy.`` and its name; it returns its result and a flag of one bit that is set
 when it raised (ADR-0041), which LLVM returns in registers.
 
@@ -121,12 +133,34 @@ the runtime's stack limit and raises ``RecursionError`` when it is below (FUN-02
 ~~~~~~~~~~~~~~~~~~~~~~~~~
 
 ``Debug`` runs no optimisation; ``Release`` and ``ReleaseSmall`` run LLVM's default
-pipelines for ``O2`` and ``Oz``. Code is built for the target's baseline processor,
+pipelines for ``O2`` and ``Oz``, and ``ReleaseSmall`` marks each function ``optsize``
+and ``minsize``, as ``clang -Oz`` does, so code generation chooses small code too. Code is built for the target's baseline processor,
 never the build machine's, each function in a section of its own so the linker drops
 what no one calls. Symbol names come from the program, constants are laid out in the
 order TyIR gives them, and LLVM's output for one module and one mode is the same on
 every run (NFR-11). A debug build and a release build of a program run alike (NFR-22),
 which the conformance suite checks by building each program in both modes.
+
+The code is position-independent, so the same object links into the static program
+of ADR-0042 and into the dynamic one CLI-43 plans. LLVM's verifier checks each module before the pipeline runs, so a defect of the
+code generator stops the build with LLVM's message, an internal error, rather than
+reaching the optimiser.
+
+4.5 Constants
+~~~~~~~~~~~~~
+
+A constant the value holds itself is an LLVM constant: an ``int`` that fits in 63
+bits is its value shifted left by one, and a ``str`` of 15 bytes or fewer is its two
+words, the bytes and then a last byte that holds the inline flag, the ASCII flag and
+the length.
+
+A larger ``int`` and a longer ``str`` refer to an object compiled into the program: a
+private constant named ``typy.object.N``, numbered in the order TyIR gives them, laid
+out as the runtime lays out a big integer or a text, with the immortal count
+``u32::MAX``. ``retain`` and ``release`` never change that count, so the object is
+never written and lies in read-only memory. Each object is aligned as the allocator
+aligns one of its size (ADR-0037), to 16 bytes or more, so the word of a big integer
+is its address plus one. LLVM 19 has no constant ``or``; the sum sets the same bit.
 
 5. Linking
 ----------
@@ -190,8 +224,13 @@ the diagnostic ``TY9000``, as a failed link is an error of TyPy's, not the progr
      - One major version for each release (ADR-0011), and only this crate depends on
        it; the unit tests of each instruction show what an upgrade changes.
    * - Static LLVM makes ``typy`` large and slow to link
-     - Measured once the crate builds; LLVM is linked once into the executable, and
-       the programs it builds carry none of it.
+     - A debug test executable of ``typy-codegen`` is 73 MB and links in under two
+       seconds; the programs ``typy`` builds carry none of it.
+   * - A static LLVM needs libraries beside LLVM's own
+     - Debian's ``llvm-config`` lists Polly among LLVM's libraries, so the development
+       image and CI install its static libraries too. At run time ``typy`` needs only
+       the C and C++ standard libraries, zlib, zstd and libffi, which every Linux
+       distribution carries; the linker drops the others LLVM lists, such as z3.
    * - The linker embeds a path or a time, and builds differ
      - The reproducibility test builds each program twice; musl's static link with
        ``--gc-sections`` embeds neither.

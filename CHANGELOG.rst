@@ -39,6 +39,11 @@ Added
   in 63 bits; a ``str`` of 16 bytes, inline up to 15 bytes; standard output buffered
   as CPython buffers it; and an allocator that keeps each small object within one cache
   line.
+- ``typy-codegen`` compiles a TyIR module with LLVM 19 for x86-64 Linux with
+  ``compile``: the object file, the assembly or the LLVM IR, in the modes ``Debug``,
+  ``Release`` and ``ReleaseSmall``. A sum of two ints that fit in 63 bits takes no call
+  of the runtime, and a large ``int`` or long ``str`` constant is compiled into the
+  program, never allocated.
 
 0.4.0 - 2026-12-05
 ------------------

@@ -22,9 +22,9 @@ the repository: Git ignores it.
 
 To work without Docker, install those versions, with Rust from ``rust-toolchain.toml``,
 CPython as ``python3.15`` or named by ``PYTHON``, the development libraries of the
-LLVM major version ``LLVM_MAJOR`` gives, and musl with its ``musl-gcc``, and add
-``HOST=1`` to each command:
-``make HOST=1 check``. CI works this way.
+LLVM major version ``LLVM_MAJOR`` gives with Polly's, such as Debian's ``llvm-19-dev``
+and ``libpolly-19-dev``, and musl with its ``musl-gcc``. Then add ``HOST=1`` to each
+command: ``make HOST=1 check``. CI works this way.
 
 Everyday commands
 -----------------
