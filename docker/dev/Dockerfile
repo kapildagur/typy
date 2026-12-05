@@ -64,6 +64,17 @@ RUN --mount=type=cache,target=/var/cache/apt,sharing=locked \
     && apt-get update \
     && apt-get install -y --no-install-recommends g++
 
+# LLVM's development libraries, which typy-codegen generates code with through inkwell
+# (ADR-0011), from Debian's archive as the base image is, with the compression
+# libraries a static link of LLVM needs. A layer of its own, its version declared
+# here, so a new LLVM downloads this layer alone.
+ARG LLVM_MAJOR
+RUN --mount=type=cache,target=/var/cache/apt,sharing=locked \
+    --mount=type=cache,target=/var/lib/apt/lists,sharing=locked \
+    apt-get update \
+    && apt-get install -y --no-install-recommends \
+        "llvm-${LLVM_MAJOR}-dev" libzstd-dev zlib1g-dev
+
 # A user with the developer's ids, so files written to the mounted repository are
 # theirs. A group with the id may exist already.
 RUN getent group "${GROUP_ID}" > /dev/null || groupadd --gid "${GROUP_ID}" dev \
