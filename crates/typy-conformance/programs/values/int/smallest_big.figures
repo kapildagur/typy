@@ -1,0 +1,13 @@
+# Recorded by `make -C crates/typy-conformance record`.
+allocations 4
+cpython-instructions 64904436
+debug instructions 4767
+debug peak-rss-kib 84
+debug size 674648
+peak-heap-bytes 160
+release instructions 4776
+release peak-rss-kib 80
+release size 674616
+release-small instructions 4813
+release-small peak-rss-kib 84
+release-small size 33936

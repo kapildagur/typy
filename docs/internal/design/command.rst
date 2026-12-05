@@ -7,7 +7,7 @@ Detailed design of the command and its driver
    * - Document
      - Detailed design of the command and its driver
    * - Version
-     - 0.5
+     - 0.6
    * - Status
      - Draft
    * - Owner
@@ -200,7 +200,8 @@ built with ``leak-check``. For each mode it checks:
      - NFR-17
    * - Memory
      - Its allocations and peak heap bytes, equal in every mode and to the recorded
-       figures; its peak resident memory within 5 percent of the recorded figure
+       figures; its peak resident memory within 5 percent or 8 KiB of the recorded
+       figure
      - NFR-42
    * - Work
      - The instructions cachegrind counts, within 5 percent of the recorded figure,
@@ -237,8 +238,9 @@ number, with the mode first where it differs by mode:
 
 ``make -C crates/typy-conformance record`` builds and measures every program, runs
 CPython under cachegrind for its count, and writes each file again; the suite then
-checks against them. A figure that moves more than 5 percent either way fails with the
-figure and the recorded one, so the recorded figures follow each improvement and leave
+checks against them. A figure that moves more than 5 percent either way, or the peak
+resident memory more than 8 KiB when that is more (ADR-0047), fails with the figure
+and the recorded one, so the recorded figures follow each improvement and leave
 no room for a regression. A change of figures is reviewed as a change of these files.
 
 5.4 Size of a hello world
@@ -288,3 +290,8 @@ and the program's (NFR-14).
    * - The suite grows slow as programs are added
      - It builds programs in parallel, and the slow ones run in the nightly gate
        (NFR-37).
+   * - The figures, recorded in the development image, differ on CI's Ubuntu runner,
+       whose musl, GCC and Valgrind are other versions
+     - Most of a small program's instructions are the runtime's and TyPy's, which
+       are the same; if CI's figures move past their tolerance, the suite's job runs
+       in the development image, as the figures' one environment.

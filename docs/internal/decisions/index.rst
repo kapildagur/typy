@@ -210,6 +210,10 @@ accepted record is not rewritten; a later record supersedes it.
      - Measure each conformance program's memory, instructions and size
      - Accepted
      - 2026-12-05
+   * - :doc:`ADR-0047 <0047-hold-peak-resident-memory-within-5-percent-or-8-kib>`
+     - Hold peak resident memory within 5 percent or 8 KiB
+     - Accepted
+     - 2026-12-05
 
 .. toctree::
    :hidden:
