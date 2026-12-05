@@ -75,6 +75,13 @@ RUN --mount=type=cache,target=/var/cache/apt,sharing=locked \
     && apt-get install -y --no-install-recommends \
         "llvm-${LLVM_MAJOR}-dev" libzstd-dev zlib1g-dev
 
+# musl and its linker driver, musl-gcc, which link compiled programs statically
+# (ADR-0042). A layer of its own, so LLVM's layer above stays cached.
+RUN --mount=type=cache,target=/var/cache/apt,sharing=locked \
+    --mount=type=cache,target=/var/lib/apt/lists,sharing=locked \
+    apt-get update \
+    && apt-get install -y --no-install-recommends musl-tools musl-dev
+
 # A user with the developer's ids, so files written to the mounted repository are
 # theirs. A group with the id may exist already.
 RUN getent group "${GROUP_ID}" > /dev/null || groupadd --gid "${GROUP_ID}" dev \
