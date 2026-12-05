@@ -16,6 +16,10 @@ Added
   other places, and a help, which shows the corrected line when the fix is certain.
   ``render`` writes it as a terminal shows it, with the line and the column counted
   in code points.
+- ``typy-types`` holds the types of a program: every value has a class, and a type
+  names the classes a value may have. A ``bool`` goes where an ``int`` is expected
+  and an ``int`` where a ``float`` is, as the typing specification has it, and
+  ``display`` writes a type as Python writes it, such as ``int | None``.
 
 0.4.0 - 2026-12-05
 ------------------
