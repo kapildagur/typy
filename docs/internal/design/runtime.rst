@@ -7,7 +7,7 @@ Detailed design of the runtime
    * - Document
      - Detailed design of the runtime
    * - Version
-     - 0.3
+     - 0.4
    * - Status
      - Draft
    * - Owner
@@ -174,6 +174,22 @@ freed; with the feature ``leak-check``, ``typy_finish`` reports any left to stan
 error, with status 3, and the conformance suite runs every program with it. The unit
 tests check the count after each operation, so a leak fails the test that makes it.
 
+With ``leak-check`` the allocator also counts every allocation the program makes and
+the most bytes it holds at once, each allocation counted at the size of its slot or
+its run of cache lines, the memory it takes. When the program ends, ``typy_finish``
+writes them, with the peak resident memory ``getrusage`` gives, to file descriptor 3,
+when it is open:
+
+.. code-block:: text
+
+   allocations 1
+   peak-heap-bytes 32
+   peak-rss-kib 36
+
+The conformance suite opens it to read them (ADR-0046, NFR-42); a program started
+without it writes nothing, as the write fails. Without ``leak-check`` the runtime
+counts nothing, so a program pays nothing for the figures.
+
 6. Numbers
 ----------
 
@@ -269,8 +285,9 @@ pages, flushes the output, and returns 0, or 1 after an uncaught exception.
    * - Conformance
      - ``typy-conformance``
      - Every accepted program runs with output, error stream and status equal to
-       CPython's, without a leak (STD-05, STD-07, NFR-17), and a hello world built
-       with ``--release-small`` is under 100 KB (NFR-13)
+       CPython's, without a leak (STD-05, STD-07, NFR-17), with its recorded
+       allocations, peak heap bytes and resident memory (NFR-42), and a hello world
+       built with ``--release-small`` is under 100 KB (NFR-13)
 
 The crate is covered to 100 percent of its lines, functions, regions and branches, as
 the resolver is.
