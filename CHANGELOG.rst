@@ -28,6 +28,9 @@ Added
   a call's arguments matched to parameters with CPython's messages, such as
   ``f() missing 1 required positional argument: 'x'``. A feature not yet supported
   is refused with ``TY7000``, naming the release that plans it.
+- ``typy-ir`` holds TyIR, the typed intermediate representation between the checker
+  and code generation: a ``FunctionBuilder`` makes its functions, ``verify`` reports
+  each rule a module breaks, and ``Module::text`` writes it as ``--emit=tyir`` will.
 
 0.4.0 - 2026-12-05
 ------------------

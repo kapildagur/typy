@@ -3,6 +3,7 @@ resolver = "3"
 members = [
     "crates/typy-check",
     "crates/typy-diagnostics",
+    "crates/typy-ir",
     "crates/typy-lexer",
     "crates/typy-parser",
     "crates/typy-resolve",

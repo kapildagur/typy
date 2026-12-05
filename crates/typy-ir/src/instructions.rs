@@ -1,0 +1,89 @@
+//! The instructions of TyIR, each of which defines at most one value, the terminators
+//! that end a block, and the functions of the runtime an instruction calls.
+
+use typy_lexer::Integer;
+
+use crate::types::{Ty, Value};
+
+/// An operation that cannot raise, inside a block.
+#[derive(Debug, Clone, PartialEq, Eq)]
+#[non_exhaustive]
+pub enum Instruction {
+    /// `const.int`: an `int` constant, never freed.
+    ConstInt {
+        /// The value defined.
+        result: Value,
+        /// The constant.
+        value: Integer,
+    },
+    /// `const.str`: a `str` constant, never freed.
+    ConstStr {
+        /// The value defined.
+        result: Value,
+        /// The text, as UTF-8 that may hold lone surrogates (ADR-0043).
+        text: String,
+    },
+    /// `int.add`: the sum of two `int` values, which may allocate a big one.
+    IntAdd {
+        /// The value defined.
+        result: Value,
+        /// The left operand.
+        left: Value,
+        /// The right operand.
+        right: Value,
+    },
+    /// `str.from_int`: the `str` of an `int`, in decimal, as `str()` writes it.
+    StrFromInt {
+        /// The value defined.
+        result: Value,
+        /// The `int`.
+        value: Value,
+    },
+    /// `call.runtime`: a call of a function of the runtime that cannot raise.
+    CallRuntime {
+        /// The function called.
+        function: RuntimeFunction,
+        /// Its arguments, borrowed for the call.
+        arguments: Vec<Value>,
+    },
+    /// `release`: the end of the frame's reference to a value it owns.
+    Release {
+        /// The value released.
+        value: Value,
+    },
+}
+
+/// What ends a block.
+#[derive(Debug, Clone, PartialEq, Eq)]
+#[non_exhaustive]
+pub enum Terminator {
+    /// `return`: the end of the function, with its result, owned by the caller, or none
+    /// for a function that returns `None`.
+    Return(Option<Value>),
+}
+
+/// A function of the runtime that generated code calls, by its C name.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+#[non_exhaustive]
+pub enum RuntimeFunction {
+    /// `typy_write_stdout`: writes a `str` to standard output's buffer.
+    WriteStdout,
+}
+
+impl RuntimeFunction {
+    /// Returns the function's C name, such as `typy_write_stdout`.
+    #[must_use]
+    pub const fn name(self) -> &'static str {
+        match self {
+            Self::WriteStdout => "typy_write_stdout",
+        }
+    }
+
+    /// Returns the types of the function's parameters.
+    #[must_use]
+    pub const fn parameters(self) -> &'static [Ty] {
+        match self {
+            Self::WriteStdout => &[Ty::Str],
+        }
+    }
+}
