@@ -125,3 +125,7 @@ diagnostics = []
 source = ["diagnostics"]
 outputs = ["diagnostics"]
 phases = ["diagnostics", "outputs", "request"]
+
+[layers."crates/typy-cli"]
+args = []
+commands = ["args"]

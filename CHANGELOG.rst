@@ -58,6 +58,12 @@ Added
   assembly, the object file or the program, each file written whole at once. ``run``
   returns every diagnostic and the exit status they make, and a panic in any phase is
   reported as ``TY9000`` rather than ending the process.
+- The ``typy`` command: ``typy build FILE`` writes a program, or with ``--emit`` the
+  typed tree, TyIR, LLVM IR, the assembly or the object file; ``typy run FILE``
+  builds the program in a temporary folder and runs it; ``typy check FILE`` reports
+  every diagnostic. ``--release`` and ``--release-small`` choose the mode, and the
+  exit status is 0, 1 for a program with errors, 2 for a wrong use and 101 for an
+  internal error. ``make -C crates/typy-cli home`` builds it into ``build/home``.
 
 0.4.0 - 2026-12-05
 ------------------
