@@ -7,7 +7,7 @@ Detailed design of the command and its driver
    * - Document
      - Detailed design of the command and its driver
    * - Version
-     - 0.2
+     - 0.3
    * - Status
      - Draft
    * - Owner
@@ -39,14 +39,22 @@ NFR-17, NFR-18 and NFR-22.
    * - Path
      - Holds
    * - ``crates/typy-driver/src/request.rs``
-     - ``Request``: the source, the stage to stop after, the mode and the output
+     - ``Request`` and ``Stage``: the source, the stage to stop after, the mode, the
+       output and the TyPy home
+   * - ``crates/typy-driver/src/outcome.rs``
+     - ``Outcome`` and ``Status``: the source as read, every diagnostic, and the exit
+       status they make
+   * - ``crates/typy-driver/src/source.rs``
+     - The source read as UTF-8, and its refusals: ``TY1001``, ``TY1002`` and
+       CPython's ``SyntaxError`` for bytes that are not UTF-8
    * - ``crates/typy-driver/src/phases.rs``
-     - The phases in order, each stopping the run at its first error
+     - The phases in order, each stopping the run at its first error, the form each
+       stage writes (CLI-04), and the guard that turns a panic into ``TY9000``
    * - ``crates/typy-driver/src/diagnostics.rs``
-     - The errors of the lexer, the parser and the resolver as ``Diagnostic``\ s,
-       each with the code of its CPython class
-   * - ``crates/typy-driver/src/emit.rs``
-     - The text of each ``--emit`` stage (CLI-04)
+     - The errors of the parser, the resolver and the link as ``Diagnostic``\ s, each
+       with its code
+   * - ``crates/typy-driver/src/outputs.rs``
+     - The atomic write of each file a run makes (CLI-45)
    * - ``crates/typy-cli/src/main.rs``, ``src/args.rs``
      - The ``typy`` command and its arguments
    * - ``crates/typy-conformance/programs/``
@@ -63,7 +71,18 @@ on ``typy-cli`` (architecture, section 4.3).
 ``run(request)`` reads the source and runs the phases in order: lexing, parsing,
 resolving, checking, lowering, verifying TyIR, generating code and linking. It stops
 after the stage the request names, writing that stage's form, or at the first phase
-that reports an error, returning its diagnostics.
+that reports an error, and returns an ``Outcome``: the source as read, for
+``render``, and every diagnostic, the lexer's warnings first. ``Outcome::status``
+gives the exit status of CLI-06: ``Internal`` when a diagnostic is ``TY9000``, else
+``Failure`` when one is an error, else ``Success``.
+
+A ``Request`` names the source and a ``Stage``: ``Check``, which writes nothing,
+``TypedAst``, ``Tyir``, ``LlvmIr``, ``Assembly``, ``Object`` or ``Program``. Its output
+is the path given, or else the source's name without ``.py``, with the stage's suffix,
+in the current folder. ``with_home`` names the TyPy home, which the conformance suite
+and the tests use; otherwise ``Home::locate`` finds it. The stages ``tokens`` and
+``ast`` of CLI-04 need the text forms of the lexer and the parser, which those crates
+gain later in 0.5.
 
 - **Source.** A source is a file whose name ends with ``.py``, read as UTF-8 (SRC-05).
   Another name is refused with ``TY1001``, and bytes that are not UTF-8 with

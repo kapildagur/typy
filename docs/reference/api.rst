@@ -3,10 +3,10 @@ API reference
 
 The public API of ``typy-lexer``, ``typy-parser``, ``typy-resolve``,
 ``typy-diagnostics``, ``typy-types``, ``typy-stdlib``, ``typy-check``, ``typy-ir``,
-``typy-lower``, ``typy-codegen`` and ``typy-build`` is exactly the names each crate
-root exports; everything else is internal and may change in any release. Versions
-follow semantic versioning: before 1.0 a minor release may change the API, and the
-:doc:`changelog </changelog>` says what to use instead. A replaced name keeps
+``typy-lower``, ``typy-codegen``, ``typy-build`` and ``typy-driver`` is exactly the
+names each crate root exports; everything else is internal and may change in any
+release. Versions follow semantic versioning: before 1.0 a minor release may change
+the API, and the :doc:`changelog </changelog>` says what to use instead. A replaced name keeps
 working for one minor release, marked deprecated with its replacement. An enum a
 new version of CPython can add to, such as ``TokenKind`` or ``ErrorClass``, is
 non-exhaustive: a ``match`` on it needs a wildcard arm, and a new variant breaks
@@ -25,6 +25,7 @@ The reference for every type, method and constant is generated from the code:
 - `typy_lower API reference <../api/typy_lower/index.html>`_
 - `typy_codegen API reference <../api/typy_codegen/index.html>`_
 - `typy_build API reference <../api/typy_build/index.html>`_
+- `typy_driver API reference <../api/typy_driver/index.html>`_
 
 The lexer
 ---------
@@ -229,3 +230,25 @@ The linking of programs, planned for 0.5, has its first names:
      - ``Keep`` or ``Strip``: whether the program keeps its symbols
    * - ``BuildError``
      - What stopped a link, naming the path or the tool
+
+The driver
+----------
+
+The driver, planned for 0.5, runs the phases for a request:
+
+.. list-table::
+   :header-rows: 1
+   :widths: 35 65
+
+   * - Name
+     - Use
+   * - ``typy_driver::run``
+     - Runs the phases a ``Request`` asks for and returns its ``Outcome``
+   * - ``Request``, ``Stage``
+     - The source, the stage to stop after, the mode, and where to write; a stage is
+       checking, a text form, the object file or the program
+   * - ``Outcome``, ``Status``
+     - The source as read and every diagnostic, and the exit status they make: 0, 1
+       or 101
+   * - ``Mode``
+     - ``typy_codegen::Mode``, so a caller of the driver needs no other crate

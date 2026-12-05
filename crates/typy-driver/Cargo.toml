@@ -1,0 +1,24 @@
+[package]
+name = "typy-driver"
+description = "The driver of TyPy: the phases of the compiler run in order for a request, from the source to a program"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+authors.workspace = true
+publish.workspace = true
+
+[dependencies]
+tempfile.workspace = true
+typy-build = { path = "../typy-build" }
+typy-check = { path = "../typy-check" }
+typy-codegen = { path = "../typy-codegen" }
+typy-diagnostics = { path = "../typy-diagnostics" }
+typy-ir = { path = "../typy-ir" }
+typy-lexer = { path = "../typy-lexer" }
+typy-lower = { path = "../typy-lower" }
+typy-parser = { path = "../typy-parser" }
+typy-resolve = { path = "../typy-resolve" }
+
+[lints]
+workspace = true
