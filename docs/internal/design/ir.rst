@@ -7,7 +7,7 @@ Detailed design of TyIR and its lowering
    * - Document
      - Detailed design of TyIR and its lowering
    * - Version
-     - 0.2
+     - 0.3
    * - Status
      - Draft
    * - Owner
@@ -62,7 +62,12 @@ the lowering's TyIR goes straight to the code generator.
        ``src/expressions.rs``, ``src/expressions/``
      - The lowering of each node of the typed tree
    * - ``crates/typy-lower/src/builtins.rs``
-     - The operation or runtime function each built-in method lowers to
+     - The operation or runtime function each built-in method and function lowers
+       to, found in a table by class and name, so a built-in the stubs add before the
+       lowering implements it fails loudly in the tests
+   * - ``crates/typy-lower/src/lowerer.rs``
+     - ``Lowerer``, the state of a lowering: the module's types and the function's
+       builder
    * - ``crates/typy-lower/src/ownership.rs``
      - The references a frame owns, and their release on each path out
 
@@ -133,6 +138,9 @@ heap, and only these take ``retain`` and ``release`` (section 5.4).
 
 5. Instructions
 ---------------
+
+The enums of TyIR, as those of the typed tree, are exhaustive, so an instruction a
+release adds fails to compile wherever the code generator does not handle it yet.
 
 5.1 Operations
 ~~~~~~~~~~~~~~

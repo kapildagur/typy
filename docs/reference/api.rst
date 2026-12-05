@@ -2,8 +2,8 @@ API reference
 =============
 
 The public API of ``typy-lexer``, ``typy-parser``, ``typy-resolve``,
-``typy-diagnostics``, ``typy-types``, ``typy-stdlib``, ``typy-check`` and ``typy-ir`` is
-exactly the names each crate root exports; everything else is internal and may change in any release. Versions follow
+``typy-diagnostics``, ``typy-types``, ``typy-stdlib``, ``typy-check``, ``typy-ir`` and
+``typy-lower`` is exactly the names each crate root exports; everything else is internal and may change in any release. Versions follow
 semantic versioning: before 1.0 a minor release may change the API, and the
 :doc:`changelog </changelog>` says what to use instead. A replaced name keeps
 working for one minor release, marked deprecated with its replacement. An enum a
@@ -21,6 +21,7 @@ The reference for every type, method and constant is generated from the code:
 - `typy_stdlib API reference <../api/typy_stdlib/index.html>`_
 - `typy_check API reference <../api/typy_check/index.html>`_
 - `typy_ir API reference <../api/typy_ir/index.html>`_
+- `typy_lower API reference <../api/typy_lower/index.html>`_
 
 The lexer
 ---------
@@ -182,3 +183,5 @@ TyIR, the typed intermediate representation, planned for 0.5, has its first name
      - Builds a function, one instruction after another
    * - ``verify``
      - Each rule a module breaks, which code generation never takes
+   * - ``typy_lower::lower``
+     - The TyIR of a checked module: its statements as the function ``__main__``

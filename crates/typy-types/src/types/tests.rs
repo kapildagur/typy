@@ -10,6 +10,9 @@ fn a_type_is_interned_once_and_read_back() {
     assert_eq!(table.intern(Type::Instance(object)), first);
     assert_ne!(table.intern(Type::ClassObject(object)), first);
     assert_eq!(table.get(first), &Type::Instance(object));
+    assert_eq!(table.class_of(first), Some(object));
+    let class = table.intern(Type::ClassObject(object));
+    assert_eq!(table.class_of(class), None);
     assert_eq!(table.class(object).name(), "object");
     assert_eq!(table.class(object).base(), None);
 }

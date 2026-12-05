@@ -1,13 +1,15 @@
 //! The instructions of TyIR, each of which defines at most one value, the terminators
 //! that end a block, and the functions of the runtime an instruction calls.
 
+// The enums of TyIR are exhaustive, so an instruction a release adds fails to compile
+// wherever the code generator does not handle it yet.
+
 use typy_lexer::Integer;
 
 use crate::types::{Ty, Value};
 
 /// An operation that cannot raise, inside a block.
 #[derive(Debug, Clone, PartialEq, Eq)]
-#[non_exhaustive]
 pub enum Instruction {
     /// `const.int`: an `int` constant, never freed.
     ConstInt {
@@ -55,7 +57,6 @@ pub enum Instruction {
 
 /// What ends a block.
 #[derive(Debug, Clone, PartialEq, Eq)]
-#[non_exhaustive]
 pub enum Terminator {
     /// `return`: the end of the function, with its result, owned by the caller, or none
     /// for a function that returns `None`.
@@ -64,7 +65,6 @@ pub enum Terminator {
 
 /// A function of the runtime that generated code calls, by its C name.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
-#[non_exhaustive]
 pub enum RuntimeFunction {
     /// `typy_write_stdout`: writes a `str` to standard output's buffer.
     WriteStdout,

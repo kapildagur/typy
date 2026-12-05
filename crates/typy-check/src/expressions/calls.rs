@@ -110,12 +110,7 @@ impl Checker<'_> {
         function: &str,
     ) -> Option<Diagnostic> {
         for (parameter, fill) in signature.parameters().iter().zip(fills) {
-            let indexes = match fill {
-                Fill::Argument(index) => std::slice::from_ref(index),
-                Fill::Arguments(indexes) => indexes.as_slice(),
-                Fill::Default => &[],
-            };
-            for &index in indexes {
+            for &index in fill.indexes() {
                 let argument = &arguments[index];
                 if !self.types.is_assignable(argument.ty, parameter.ty()) {
                     let message = format!(

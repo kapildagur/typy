@@ -63,6 +63,15 @@ impl TypeTable {
         &self.types[id.0 as usize]
     }
 
+    /// Returns the class of a value of type `id`, when the type names one class.
+    #[must_use]
+    pub fn class_of(&self, id: TypeId) -> Option<ClassId> {
+        match self.get(id) {
+            &Type::Instance(class) => Some(class),
+            _ => None,
+        }
+    }
+
     /// Returns the type of an instance of `class`.
     pub fn instance(&mut self, class: ClassId) -> TypeId {
         self.intern(Type::Instance(class))

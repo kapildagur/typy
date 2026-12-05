@@ -7,7 +7,7 @@ Detailed design of the type checker
    * - Document
      - Detailed design of the type checker
    * - Version
-     - 0.4
+     - 0.5
    * - Status
      - Draft
    * - Owner
@@ -382,7 +382,8 @@ fields, then its type after ``:``, and a call's line of what fills each paramete
        fills [0], default, default
 
 The form names functions, variables and methods, never addresses or hash orders, so
-it is the same on every run (NFR-11).
+it is the same on every run (NFR-11). The tree's enums are exhaustive, so a node a
+release adds fails to compile wherever a later phase does not handle it yet.
 
 10. Features of later releases
 ------------------------------
