@@ -7,7 +7,7 @@ Architecture decision records
    * - Document
      - Architecture decision records
    * - Version
-     - 0.10
+     - 0.11
    * - Status
      - Draft
    * - Owner
@@ -164,6 +164,14 @@ accepted record is not rewritten; a later record supersedes it.
      - 2026-12-02
    * - :doc:`ADR-0035 <0035-answer-what-a-name-is-with-questions-its-symbol-answers>`
      - Answer what a name is with questions its symbol answers
+     - Accepted
+     - 2026-12-05
+   * - :doc:`ADR-0036 <0036-hold-scalars-short-strings-and-small-tuples-without-the-heap>`
+     - Hold scalars, short strings and small tuples without the heap
+     - Accepted
+     - 2026-12-05
+   * - :doc:`ADR-0037 <0037-keep-each-small-object-within-one-cache-line>`
+     - Keep each small object within one cache line
      - Accepted
      - 2026-12-05
 

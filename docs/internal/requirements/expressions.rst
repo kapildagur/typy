@@ -121,3 +121,7 @@
      - A template string (PEP 750) shall evaluate to a ``string.templatelib.Template`` whose ``strings``, ``interpolations`` and ``values``, iteration and ``+`` are CPython's (LR 2.5.8).
      - M
      - 0.11
+   * - EXP-30
+     - ``x is y`` shall be ``True`` exactly when ``x`` and ``y`` are one object; two values held without a heap allocation are one object when they have the same class and the same bits, so ``0.0 is -0.0`` is ``False`` and a NaN is itself (ADR-0036, LR 3.1).
+     - M
+     - 0.5
