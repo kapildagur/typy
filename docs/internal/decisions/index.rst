@@ -198,6 +198,10 @@ accepted record is not rewritten; a later record supersedes it.
      - Hold a string's text as UTF-8 with an ASCII flag
      - Accepted
      - 2026-12-05
+   * - :doc:`ADR-0044 <0044-parse-the-command-line-with-clap>`
+     - Parse the command line with clap
+     - Accepted
+     - 2026-12-05
 
 .. toctree::
    :hidden:

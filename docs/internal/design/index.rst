@@ -37,6 +37,14 @@ each of its requirements is tested, under the names used in its code.
      - Draft
      - ``typy-runtime``: the layout of values, memory, numbers, strings, output and
        exceptions of a compiled program (release 0.5)
+   * - :doc:`backend`
+     - Draft
+     - ``typy-codegen`` and ``typy-build``: LLVM code and the link with the runtime
+       (release 0.5)
+   * - :doc:`command`
+     - Draft
+     - ``typy-driver``, ``typy-cli`` and ``typy-conformance``: the phases run for a
+       request, the ``typy`` command, and the suite against CPython (release 0.5)
 
 .. toctree::
    :hidden:
@@ -48,3 +56,5 @@ each of its requirements is tested, under the names used in its code.
    check
    ir
    runtime
+   backend
+   command

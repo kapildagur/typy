@@ -101,7 +101,8 @@ where the diagnostic comes from:
        each class, such as ``TY0001`` for a ``SyntaxError``, ``TY0002`` for an
        ``IndentationError`` and ``TY0101`` for a ``SyntaxWarning``
    * - ``TY1``
-     - TyPy's rules on names and modules (0.7)
+     - TyPy's rules on files, names and modules, such as ``TY1001``, a source whose
+       name does not end with ``.py`` (SRC-05)
    * - ``TY2``
      - TyPy's rules on types: one code for each rule the checker applies, such as
        ``TY2003``, a parameter without an annotation (TYP-03)
