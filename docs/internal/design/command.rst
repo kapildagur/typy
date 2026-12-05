@@ -7,7 +7,7 @@ Detailed design of the command and its driver
    * - Document
      - Detailed design of the command and its driver
    * - Version
-     - 0.3
+     - 0.4
    * - Status
      - Draft
    * - Owner
@@ -55,8 +55,8 @@ NFR-17, NFR-18 and NFR-22.
        with its code
    * - ``crates/typy-driver/src/outputs.rs``
      - The atomic write of each file a run makes (CLI-45)
-   * - ``crates/typy-cli/src/main.rs``, ``src/args.rs``
-     - The ``typy`` command and its arguments
+   * - ``crates/typy-cli/src/main.rs``, ``src/args.rs``, ``src/commands.rs``
+     - The ``typy`` command, its arguments, and each command run with the driver
    * - ``crates/typy-conformance/programs/``
      - The programs of the suite, one folder for each area of the requirements
    * - ``crates/typy-conformance/tests/``
@@ -129,11 +129,28 @@ gain later in 0.5.
    * - ``typy check FILE``
      - Every diagnostic, without generating code (CLI-03)
 
-Diagnostics go to standard error in the text form of the diagnostics' design. The exit
-status is 0 on success, 1 when the program has errors or cannot be built, 2 for a
-wrong use of the command, which clap reports, and 101 for an internal error (CLI-06). Colour is on
-when standard error is a terminal and ``NO_COLOR`` is unset; ``typy`` reads no other
-variable that changes its output, but ``TYPY_HOME`` (CLI-11).
+Diagnostics go to standard error in the text form of the diagnostics' design, each
+followed by an empty line. The exit status is 0 on success, 1 when the program has
+errors or cannot be built, 2 for a wrong use of the command, which clap reports, and
+101 for an internal error (CLI-06). Help and usage errors are coloured when standard
+output and standard error are both terminals and ``NO_COLOR`` is unset or empty, so
+no escape reaches a pipe; TyPy makes the choice and clap reads no variable itself
+(ADR-0044). Diagnostics are coloured from 0.11 (CLI-26).
+
+``typy run`` exits with its program's status, or 128 and the signal's number for a
+program a signal ended, as a shell does. A temporary folder that cannot be made is
+``TY1003``, and a program that cannot be started, as from a temporary folder on a file
+system mounted ``noexec``, ends the command with status 126, as a shell gives for a
+command it cannot execute.
+
+An internal error is first reported by Rust's own report of the panic, which says
+where TyPy failed and which a bug report needs, then as ``TY9000``. ``typy`` reads no
+variable that changes its output but ``TYPY_HOME``, ``NO_COLOR`` and
+``RUST_BACKTRACE``, which adds a backtrace to that report (CLI-11).
+
+``make -C crates/typy-cli home`` builds ``typy`` in release mode into
+``build/home/bin``, beside the runtime's archive in ``build/home/lib/typy``, so the
+``typy`` there finds its home by itself.
 
 5. Conformance
 --------------

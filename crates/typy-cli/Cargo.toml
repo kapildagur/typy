@@ -1,0 +1,24 @@
+[package]
+name = "typy-cli"
+description = "The typy command: build, run and check a typed Python program"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+authors.workspace = true
+publish.workspace = true
+
+[[bin]]
+name = "typy"
+path = "src/main.rs"
+
+[dependencies]
+# The derive and help only: no `env` feature, so clap reads no environment variable
+# (CLI-11), and colour is TyPy's choice (ADR-0044).
+clap = { version = "4", default-features = false, features = ["std", "derive", "help", "usage", "error-context", "suggestions", "color"] }
+tempfile.workspace = true
+typy-diagnostics = { path = "../typy-diagnostics" }
+typy-driver = { path = "../typy-driver" }
+
+[lints]
+workspace = true

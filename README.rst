@@ -1,15 +1,19 @@
 TyPy
 ====
 
-TyPy reads typed Python and compiles it; so far it reads Python 3.15 source into
-the tokens, the syntax tree and the symbol table CPython 3.15 gives, with each
-error in CPython's words.
+TyPy compiles typed Python ahead of time into native programs; so far it reads
+Python 3.15 source into the tokens, the syntax tree and the symbol table CPython
+3.15 gives, with each error in CPython's words, and compiles its first programs.
 
 Documentation: ``make docs`` builds it into ``build/docs/index.html``.
 
 Features
 --------
 
+- ``typy build`` compiles a source into a static program for x86-64 Linux, through
+  LLVM 19 and musl, so the program runs with nothing installed; ``typy run`` builds
+  and runs it, and ``typy check`` reports every diagnostic. A hello world built
+  with ``--release-small`` is about 34 KB.
 - Tokens equal CPython 3.15's ``tokenize`` output, token for token and byte for
   byte, across CPython's standard library and its own test suite.
 - Every lexical error and warning has CPython's message, exception class, line
@@ -38,8 +42,9 @@ Status
 
 Version 0.4.0: the lexer, the parser and the resolver are complete for Python
 3.15. The parser gives CPython's syntax tree and syntax errors, and the resolver
-CPython's symbol table and the errors its compiler finds after parsing. The first
-programs come next, in 0.5.
+CPython's symbol table and the errors its compiler finds after parsing. Release 0.5
+adds the first programs: ``typy`` builds and runs programs that print ints and their
+sums so far.
 
 Quick start
 -----------

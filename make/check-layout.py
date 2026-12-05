@@ -109,10 +109,12 @@ def layer_problems(root: pathlib.Path, settings: dict) -> list[str]:
         if has_cycle(layers):
             found.append(f"{crate}: the layers of make/layout.toml form a cycle")
         source = root / crate / "src"
-        exported = reexports((source / "lib.rs").read_text(encoding="utf-8"))
+        # The root of a library is lib.rs, and of a command, which has none, main.rs.
+        crate_root = source / "lib.rs" if (source / "lib.rs").is_file() else source / "main.rs"
+        exported = reexports(crate_root.read_text(encoding="utf-8"))
         for path in sorted(source.rglob("*.rs")):
             relative = path.relative_to(source)
-            if len(relative.parts) == 1 and relative.stem in {"lib", "tests"}:
+            if len(relative.parts) == 1 and relative.stem in {crate_root.stem, "tests"}:
                 continue
             if relative.name == "tests.rs" or "tests" in relative.parts[:-1]:
                 continue

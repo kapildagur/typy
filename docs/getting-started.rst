@@ -1,8 +1,51 @@
 Getting started
 ===============
 
-Install
--------
+Build your first program
+------------------------
+
+TyPy is not packaged yet, so build ``typy`` from a checkout of the repository. At
+its root, run:
+
+.. code-block:: sh
+
+   make -C crates/typy-cli home
+
+This builds ``typy`` in the development container into ``build/home/bin``, beside
+the runtime that every program links with. ``typy`` runs where it was built, so
+open a shell in the container with ``make shell`` and write ``hello.py``:
+
+.. code-block:: python
+
+   print(1 + 2)
+
+Build it and run it:
+
+.. code-block:: sh
+
+   build/home/bin/typy run hello.py
+
+It prints ``3``. ``typy build hello.py`` writes the program ``hello`` instead: a
+static Linux program that runs on any x86-64 Linux with nothing installed.
+``--release`` optimises it for speed, and ``--release-small`` for size.
+
+A program with an error is refused with a diagnostic, which names the rule, the
+place and the cause. For ``print(total)``, ``typy check total.py`` writes:
+
+.. code-block:: text
+
+   error[TY2004]: name 'total' is not defined
+    --> total.py:1:7
+     |
+   1 | print(total)
+     |       ^^^^^
+
+This development version compiles ``print`` of ints and their sums. The rest of
+0.5 adds variables, functions, ``if``, ``while``, ``for`` over ``range``, strings,
+floats and exceptions.
+
+Use the libraries
+-----------------
 
 TyPy needs Rust 1.99 or later. It is not published on crates.io yet, so depend
 on the lexer, on the parser if you want the syntax tree, and on the resolver if

@@ -50,7 +50,7 @@
      - S
      - 0.7
    * - CLI-11
-     - ``typy`` shall read no environment variable that changes the output, except ``TYPY_HOME``, and ``NO_COLOR``, which only takes the colour from diagnostics on a terminal (CLI-26).
+     - ``typy`` shall read no environment variable that changes the output, except ``TYPY_HOME``; ``NO_COLOR``, which only takes the colour from diagnostics on a terminal (CLI-26); and ``RUST_BACKTRACE``, which only adds a backtrace to Rust's report of an internal error.
      - M
      - 0.5
    * - CLI-12
