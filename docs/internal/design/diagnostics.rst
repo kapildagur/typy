@@ -7,7 +7,7 @@ Detailed design of the diagnostics
    * - Document
      - Detailed design of the diagnostics
    * - Version
-     - 0.3
+     - 0.4
    * - Status
      - Draft
    * - Owner
@@ -159,6 +159,16 @@ shows the line as it reads once the fix is made, under ``help:`` (DIA-05). A tab
 shown line is written as four spaces, and the underline counts it so, which keeps the
 underline under its text. A span outside the source, or inside a character, is moved
 to the nearest character before it, so a phase's mistake is shown rather than lost.
+
+A diagnostic about no place in the source, made by ``Diagnostic::error_without_place``,
+is its header and its help alone. Such a diagnostic is about a file that cannot be
+read or written, or about TyPy's installation, and its message names the file or the
+tool:
+
+.. code-block:: text
+
+   error[TY8002]: the linker driver musl-gcc did not start: No such file or directory
+   (os error 2); install musl's tools, such as Debian's musl-tools
 
 6. One error for one cause
 --------------------------

@@ -94,13 +94,14 @@ impl Help {
 }
 
 /// What is wrong with a program: a code, a severity, one sentence, the bytes of the
-/// source it points at, and what helps a reader find and fix it.
+/// source it points at, if any, and what helps a reader find and fix it.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Diagnostic {
     code: Code,
     severity: Severity,
     message: String,
     span: Range<u32>,
+    placed: bool,
     span_label: Option<String>,
     labels: Vec<Label>,
     // Boxed, so a `Result` whose error is a diagnostic stays small.
@@ -120,12 +121,24 @@ impl Diagnostic {
         Self::new(code, Severity::Warning, message.into(), span)
     }
 
+    /// Returns an error with `code` and `message` that points at no bytes of the source,
+    /// such as a file that cannot be read or a tool that is not installed; its message
+    /// names the file or the tool.
+    #[must_use]
+    pub fn error_without_place(code: Code, message: impl Into<String>) -> Self {
+        Self {
+            placed: false,
+            ..Self::new(code, Severity::Error, message.into(), 0..0)
+        }
+    }
+
     fn new(code: Code, severity: Severity, message: String, span: Range<u32>) -> Self {
         Self {
             code,
             severity,
             message,
             span,
+            placed: true,
             span_label: None,
             labels: Vec::new(),
             help: None,
@@ -174,10 +187,17 @@ impl Diagnostic {
         &self.message
     }
 
-    /// Returns the bytes of the source the diagnostic points at.
+    /// Returns the bytes of the source the diagnostic points at, or `0..0` for one that
+    /// points at none.
     #[must_use]
     pub fn span(&self) -> Range<u32> {
         self.span.clone()
+    }
+
+    /// Returns whether the diagnostic points at bytes of the source.
+    #[must_use]
+    pub const fn is_placed(&self) -> bool {
+        self.placed
     }
 
     /// Returns what the diagnostic's own span shows, if anything.
