@@ -30,6 +30,14 @@ impl Header {
         Self { count: 1, kind }
     }
 
+    /// Adds a reference. A count that reaches the immortal one stays there, so an object
+    /// with more than four billion references is never freed rather than freed early.
+    pub(crate) fn retain(&mut self) {
+        if self.count != IMMORTAL {
+            self.count += 1;
+        }
+    }
+
     /// Ends a reference, and returns whether it was the last, so the object is freed.
     pub(crate) fn release(&mut self) -> bool {
         if self.count == IMMORTAL {

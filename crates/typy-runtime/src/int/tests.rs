@@ -1,5 +1,6 @@
 use super::{
-    BigInt, KIND, Magnitude, from_limbs, inline, size, typy_int_add, typy_int_release, view,
+    BigInt, KIND, Magnitude, from_limbs, inline, size, typy_int_add, typy_int_release,
+    typy_int_retain, view,
 };
 use crate::alloc::{allocate, deallocate, live};
 use crate::int::text::typy_str_from_int;
@@ -155,4 +156,18 @@ fn an_immortal_big_integer_is_never_freed() {
     assert_eq!(text(word), "9223372036854775808");
     // SAFETY: the allocation is the test's, and no word refers to it any more.
     unsafe { deallocate(pointer.cast::<u64>(), size(1)) };
+}
+
+#[test]
+fn a_retained_big_integer_is_freed_at_its_last_release_and_an_inline_one_holds_nothing() {
+    let _state = serial();
+    let before = live();
+    let big = from_limbs(false, &[0, 1]);
+    typy_int_retain(big);
+    typy_int_release(big);
+    assert_eq!(live(), before + 1);
+    typy_int_release(big);
+    assert_eq!(live(), before);
+    typy_int_retain(inline(5));
+    assert_eq!(live(), before);
 }

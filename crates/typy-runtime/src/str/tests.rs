@@ -1,4 +1,4 @@
-use super::{KIND, Str, Text, size, typy_str_release};
+use super::{KIND, Str, Text, size, typy_str_release, typy_str_retain};
 use crate::alloc::live;
 use crate::alloc::{allocate, deallocate};
 use crate::object::{Header, IMMORTAL};
@@ -55,4 +55,18 @@ fn an_immortal_text_is_never_freed() {
     assert_eq!(constant.bytes(), bytes);
     // SAFETY: the allocation is the test's, and no `str` refers to it any more.
     unsafe { deallocate(pointer.cast::<u64>(), size(bytes.len())) };
+}
+
+#[test]
+fn a_retained_text_is_freed_at_its_last_release_and_an_inline_one_holds_nothing() {
+    let _state = serial();
+    let before = live();
+    let long = Str::from_ascii(b"sixteen bytes!!!");
+    typy_str_retain(long);
+    typy_str_release(long);
+    assert_eq!(live(), before + 1);
+    typy_str_release(long);
+    assert_eq!(live(), before);
+    typy_str_retain(Str::from_ascii(b"short"));
+    assert_eq!(live(), before);
 }
