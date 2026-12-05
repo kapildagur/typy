@@ -1,0 +1,357 @@
+Detailed design of TyIR and its lowering
+========================================
+
+.. list-table::
+   :widths: 25 75
+
+   * - Document
+     - Detailed design of TyIR and its lowering
+   * - Version
+     - 0.1
+   * - Status
+     - Draft
+   * - Owner
+     - TyPy contributors
+   * - Last updated
+     - 2026-12-05
+
+1. Purpose and scope
+--------------------
+
+This document describes the crates ``typy-ir`` and ``typy-lower`` in release 0.5:
+TyIR, the typed intermediate representation in static single assignment form between
+the checker and the code generator, its verifier and its text form, and the lowering
+of the checker's typed tree into it. It builds on the
+:doc:`checker's design <check>`, whose ``TypedModule`` is its input, and follows
+ADR-0015, :doc:`ADR-0036 <../decisions/0036-hold-scalars-short-strings-and-small-tuples-without-the-heap>`
+and :doc:`ADR-0041 <../decisions/0041-carry-exceptions-by-error-return>`.
+The layout of each type in memory and the runtime's functions are the runtime's
+design; this document fixes what TyIR says of them.
+
+Its requirements are the ones TyIR carries for the checker's features of 0.5: the
+evaluation order of EXP-01, the exceptions of EXP-03, EXP-05 and FUN-02, the reference
+counts of MEM-01 and NFR-17, the ``tyir`` stage of ``--emit`` (CLI-04) and the
+determinism of NFR-11. ``typy-optimize``, which removes reference counts and
+allocations TyIR proves unneeded, is planned with MEM-04 and MEM-09 for 0.6; in 0.5
+the lowering's TyIR goes straight to the code generator.
+
+2. Package layout
+-----------------
+
+.. list-table::
+   :header-rows: 1
+   :widths: 35 65
+
+   * - Path
+     - Holds
+   * - ``crates/typy-ir/src/module.rs``
+     - ``Module``, ``Function``, ``Global`` and ``StaticText``
+   * - ``crates/typy-ir/src/types.rs``
+     - ``Ty``, the types of TyIR values
+   * - ``crates/typy-ir/src/instructions.rs``, ``src/instructions/``
+     - ``Instruction`` and ``Terminator``, one module for each family of operations
+   * - ``crates/typy-ir/src/builder.rs``
+     - ``FunctionBuilder``, which numbers values and blocks as it adds them
+   * - ``crates/typy-ir/src/verify.rs``, ``src/verify/``
+     - The verifier of section 6
+   * - ``crates/typy-ir/src/text.rs``
+     - The text form of section 7
+   * - ``crates/typy-lower/src/representation.rs``
+     - Where an ``int`` reaches a ``float`` place, and the TyIR type of each place
+   * - ``crates/typy-lower/src/functions.rs``, ``src/statements.rs``,
+       ``src/expressions.rs``, ``src/expressions/``
+     - The lowering of each node of the typed tree
+   * - ``crates/typy-lower/src/builtins.rs``
+     - The operation or runtime function each built-in method lowers to
+   * - ``crates/typy-lower/src/ownership.rs``
+     - The references a frame owns, and their release on each path out
+
+``typy-ir`` depends on no crate of TyPy. ``typy-lower`` depends on ``typy-ir``,
+``typy-types`` and ``typy-check``.
+
+3. Public API
+-------------
+
+.. list-table::
+   :header-rows: 1
+   :widths: 35 65
+
+   * - Name
+     - What it is
+   * - ``typy_ir::{Module, Function, Ty, Instruction, Terminator, FunctionBuilder}``
+     - The representation of sections 4 and 5
+   * - ``typy_ir::verify(&Module)``
+     - Every rule of section 6 the module breaks, or none
+   * - ``Module::text()``
+     - The text ``--emit=tyir`` writes (section 7)
+   * - ``typy_lower::lower(&TypedModule)``
+     - The TyIR of a checked module, which the verifier accepts; a module it refuses
+       is an internal error of the compiler (``TY9000``)
+
+4. Values and types
+-------------------
+
+A ``Module`` holds functions, globals and static texts. Each ``Function`` has
+parameters, a return type and blocks; each block has parameters, its instructions and
+one terminator. Block parameters take the place of phi nodes, so each value is defined
+once and a value that differs by path enters a block as its parameter.
+
+``Ty`` gives each value its representation, which the runtime's design lays out
+(ADR-0036):
+
+.. list-table::
+   :header-rows: 1
+   :widths: 25 75
+
+   * - ``Ty``
+     - Value
+   * - ``Int``
+     - A Python ``int``: inline when it fits in 63 bits, else a reference to its limbs
+       on the heap (DAT-01)
+   * - ``Float``
+     - An IEEE 754 double
+   * - ``Bool``
+     - ``True`` or ``False``
+   * - ``None``
+     - ``None``, which takes no storage
+   * - ``Str``
+     - A ``str`` of 16 bytes: its text inline, or a reference to its text on the heap
+   * - ``Complex``
+     - Two doubles, the result of ``**`` that DAT-23 holds
+   * - ``Union(members)``
+     - One of the member types and which one it is, for a value of a union type and
+       for a ``float`` place an ``int`` reaches (section 8.1)
+   * - ``Machine(width)``
+     - An integer of 1 to 64 bits of the machine, for counters, lengths and tags
+
+A value of ``Int``, ``Str`` or a union holding either may hold a reference to the
+heap, and only these take ``retain`` and ``release`` (section 5.4).
+
+5. Instructions
+---------------
+
+5.1 Operations
+~~~~~~~~~~~~~~
+
+Each operation names its family and its operation, such as ``int.add`` or
+``float.truediv``, and takes operands of fixed types. Families in 0.5:
+
+.. list-table::
+   :header-rows: 1
+   :widths: 25 75
+
+   * - Family
+     - Operations
+   * - ``const``
+     - ``int``, ``float``, ``bool``, ``none``, ``str`` and ``complex`` constants; a
+       large ``int`` and a long ``str`` refer to a static text or limbs of the module,
+       which are never freed
+   * - ``int``
+     - Arithmetic, bitwise operations, shifts, comparisons and ``to_float``
+   * - ``float``
+     - Arithmetic, comparisons and ``to_complex``
+   * - ``str``
+     - ``len``, ``getitem``, ``concat``, comparisons, and ``from`` each type, as
+       ``str()`` and ``repr()`` write it
+   * - ``complex``
+     - Equality, truth and ``to_str``
+   * - ``union``
+     - ``wrap`` a member into a union, ``tag``, and ``unwrap`` a member after a
+       ``switch`` on the tag
+   * - ``global``
+     - ``load`` and ``store`` of a module variable, and ``is_set``
+   * - ``rc``
+     - ``retain`` and ``release``
+
+An operation that can raise, such as ``int.floordiv`` by zero or ``str.getitem``
+past the end, is a terminator (section 5.2). An allocation that fails ends the program
+with ``MemoryError``, as no handler exists before 0.7, so ``int.add`` and the other
+operations that may allocate are plain instructions.
+
+5.2 Terminators
+~~~~~~~~~~~~~~~
+
+.. list-table::
+   :header-rows: 1
+   :widths: 30 70
+
+   * - Terminator
+     - Effect
+   * - ``jump b(args)``
+     - Go to block ``b`` with its parameters
+   * - ``branch v, b1(args), b2(args)``
+     - Go to ``b1`` when ``v`` is true, else to ``b2``
+   * - ``switch tag, b1(args), b2(args), ...``
+     - Go to the block of a union's member
+   * - ``return v``
+     - Return ``v``, owned by the caller
+   * - ``call f(args) -> ok: b1, error: b2``
+     - Call a function of the module or of the runtime; ``b1`` takes its result
+   * - ``raising op -> ok: b1, error: b2``
+     - An operation that can raise, with its two successors
+   * - ``raise kind "message"``
+     - Raise a new exception of a built-in class, such as ``ValueError``
+   * - ``propagate``
+     - Return the exception being raised to the caller (ADR-0041)
+   * - ``unreachable``
+     - A path the checker proved never taken
+
+A call of a function TyPy proves cannot raise may take one successor; in 0.5 every
+call names both, as every function can raise ``RecursionError``.
+
+5.3 Functions and globals
+~~~~~~~~~~~~~~~~~~~~~~~~~
+
+Each function of the program is a TyIR function, and the module's statements are the
+function ``__main__``, which the program's entry calls. A module variable is a global
+with a flag that tells whether it is set: ``__main__`` reads its variables without the
+flag, as the checker proved each set (section 7 of the checker's design), and a
+function reads one with ``global.is_set`` first and raises ``NameError`` with
+CPython's message when it is not. A ``def`` sets the flag of its function's name; a
+call of a module function tests it, then calls the function directly. Each default
+value is a global the ``def`` sets, read by the calls that leave the parameter out.
+
+5.4 Ownership
+~~~~~~~~~~~~~
+
+Reference counts are explicit in TyIR, so every retain and release is visible to the
+verifier and to ``typy-optimize``:
+
+- a parameter is borrowed: the callee does not release it, and the caller keeps its
+  reference for the call;
+- a result is owned: the caller releases it, or moves it into a variable or a global;
+- a variable owns its value, and releases the old one when assigned;
+- a ``global.store`` retains its value and releases the old one;
+- on each path out of a block's scope, normal or error, the lowering releases every
+  value the frame owns; the error successor of a raising terminator does so before it
+  ``propagate``\ s.
+
+``release`` of a value whose representation holds no reference, an inline ``int`` or
+an inline ``str``, does nothing, and the code generator tests the representation
+first, so a function of small numbers touches no count.
+
+6. Verifier
+-----------
+
+``verify`` checks each function, and the driver runs it on every module before code
+generation (architecture, section 7.4):
+
+1. Each block ends with one terminator, and no terminator stands inside a block.
+2. Each value is defined once and before each use on every path to it.
+3. Each operand has the type its operation takes, and each block's arguments the types
+   of its parameters.
+4. Each ``return`` gives the function's return type; ``propagate`` and ``raise`` stand
+   only where an exception can be raised.
+5. ``retain`` and ``release`` take only a type that may hold a reference.
+6. Each function and global a call or a load names exists.
+
+A rule it breaks is reported with the function, the block and the instruction, as an
+internal error.
+
+7. Text form
+------------
+
+One function a block of lines; values numbered ``%0`` upward and blocks ``b0`` upward
+in the order the builder adds them; functions and globals by their names in the
+program:
+
+.. code-block:: text
+
+   function @area(%0: Float) -> Float {
+   b0(%0: Float):
+     %1 = float.mul %0, %0
+     return %1
+   }
+
+The form is the same on every run (NFR-11), and ``--emit=tyir`` writes it.
+
+8. Lowering
+-----------
+
+8.1 Representation of each place
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+A place is a local, a parameter, a return, a global or a default. Its TyIR type is
+its checked type's, except where ADR-0015 tags it: before lowering, ``representation``
+finds each ``float`` place an ``int`` can reach, through a ``Widen`` from ``int`` into
+it or from another such place, through assignments, arguments and returns, until no
+place changes; each of them is ``Union(Int, Float)``. ``x: float = 1`` then holds the
+``int`` 1, and ``print(x)`` writes ``1``, as CPython does (TYP-11).
+
+8.2 Expressions and statements
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+- Each node lowers in the order the typed tree evaluates it (EXP-01).
+- A ``MethodCall`` of a built-in method lowers to the operation ``builtins.rs`` names
+  for it, such as ``builtins.int.__add__`` to ``int.add``; on a union operand, to a
+  ``switch`` on the tag, the member's operation in each arm, and a block that joins
+  their results.
+- ``and``, ``or``, the conditional expression and a chain of comparisons lower to
+  branches, each operand evaluated once (EXP-06, EXP-09, EXP-11).
+- ``Truth`` lowers to the test of each type: an ``int`` or a ``float`` not zero, a
+  ``str`` not empty, ``None`` false.
+- ``for`` over ``range`` lowers to a loop over an ``int`` counter, with ``range``'s
+  checks of its arguments, such as ``ValueError`` for a step of zero, and the ``else``
+  block reached when no ``break`` left the loop.
+- ``print`` lowers to the ``str`` of each value and the runtime's write of each piece
+  with ``sep`` and ``end``.
+
+8.3 Exceptions
+~~~~~~~~~~~~~~
+
+Each raising terminator's error successor is a block that releases what the frame
+owns at that point and ``propagate``\ s, so an uncaught exception reaches
+``__main__``, then the program's entry, which writes it as CPython writes its last line
+and exits with status 1 (STD-07). ``try`` (0.7) adds handler blocks as error
+successors.
+
+9. Verification
+---------------
+
+.. list-table::
+   :header-rows: 1
+   :widths: 20 35 45
+
+   * - Level
+     - Where
+     - What it proves
+   * - Unit
+     - ``typy-ir/src/**/tests.rs``
+     - The builder, each rule of the verifier, with a function that breaks it, and the
+       text form of each instruction and terminator
+   * - Unit
+     - ``typy-lower/src/**/tests.rs``
+     - The representation analysis, and the TyIR of each node of the typed tree, as
+       text
+   * - Programs
+     - ``typy-lower/tests/programs.rs``
+     - Every accepted program of the checker's table lowers to TyIR the verifier
+       accepts, and its text is the same on two runs
+   * - Fuzz
+     - ``typy-lower/fuzz/fuzz_targets/lower.rs``
+     - Every module the checker accepts lowers without a panic to TyIR the verifier
+       accepts (NFR-12)
+
+That a program's TyIR runs as CPython runs the program is proved by the conformance
+suite, once the code generator and the runtime build it. The crates are covered to 100
+percent of their lines, functions, regions and branches.
+
+10. Risks
+---------
+
+.. list-table::
+   :header-rows: 1
+   :widths: 40 60
+
+   * - Risk
+     - Answer
+   * - A path out of a frame misses a release, and memory leaks
+     - A leak checker runs every run test (NFR-17), and the lowering releases on each
+       path through one function, ``ownership.rs``.
+   * - A failed allocation cannot be caught before 0.7
+     - It ends the program with ``MemoryError`` and exit status 1, as CPython does
+       when nothing handles it; ``try`` in 0.7 makes allocating operations raising
+       terminators where a handler can see them.
+   * - Explicit reference counts make TyIR long
+     - Only types that may hold a reference take them, and ``typy-optimize`` removes
+       the ones it proves unneeded from 0.6.

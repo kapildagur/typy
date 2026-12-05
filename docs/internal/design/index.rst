@@ -29,6 +29,10 @@ each of its requirements is tested, under the names used in its code.
      - Draft
      - ``typy-types``, ``typy-stdlib`` and ``typy-check``: types, the built-ins and
        the type checker (release 0.5)
+   * - :doc:`ir`
+     - Draft
+     - ``typy-ir`` and ``typy-lower``: TyIR, its verifier and text form, and the
+       lowering of the typed tree (release 0.5)
 
 .. toctree::
    :hidden:
@@ -38,3 +42,4 @@ each of its requirements is tested, under the names used in its code.
    resolve
    diagnostics
    check
+   ir

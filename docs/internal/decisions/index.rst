@@ -186,6 +186,10 @@ accepted record is not rewritten; a later record supersedes it.
      - Give each rule one diagnostic code
      - Accepted
      - 2026-12-05
+   * - :doc:`ADR-0041 <0041-carry-exceptions-by-error-return>`
+     - Carry exceptions by error return
+     - Accepted
+     - 2026-12-05
 
 .. toctree::
    :hidden:
