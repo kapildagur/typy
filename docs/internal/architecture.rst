@@ -7,7 +7,7 @@ Software architecture
    * - Document
      - Software architecture
    * - Version
-     - 0.4
+     - 0.5
    * - Status
      - Draft
    * - Owner
@@ -317,7 +317,7 @@ each folder under 20 modules (ADR-0008), and the tests of each crate cover at le
    * - Fully typed
      - Semantic analysis gives every expression a type before any code is generated, and the typed program is the only input of the middle phases.
    * - C's speed
-     - Values whose type is known are held unboxed; generics are compiled for each type they are used with; ``typy-optimize`` removes reference counting and heap allocation that analysis proves unneeded; LLVM optimises for the machine.
+     - Values whose type is known are held unboxed, and scalars, short strings and small tuples take no heap allocation of their own (ADR-0036); a small heap object lies within one cache line (ADR-0037); generics are compiled for each type they are used with; ``typy-optimize`` removes reference counting and heap allocation that analysis proves unneeded; LLVM optimises for the machine.
    * - Java's security and Rust's safety
      - Soundness is enforced at the type checker (TYP-01, TYP-02) and again by the TyIR verifier; the runtime is the only place with machine-level memory handling, tested under AddressSanitizer and Miri.
 

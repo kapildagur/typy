@@ -38,7 +38,7 @@
      - S
      - 0.12
    * - MEM-08
-     - The allocator shall be replaceable per project through three C functions, allocate, reallocate and free, that ``typy.toml`` names.
+     - The allocator shall be replaceable per project through three C functions, allocate, reallocate and free, that ``typy.toml`` names, each giving memory with the alignment the runtime asks for (ADR-0037).
      - S
      - 0.10
    * - MEM-09
@@ -57,3 +57,11 @@
      - Each object's header shall hold the thread that owns it and a shared reference count, so a count changes with plain instructions in the owning thread and atomically in others, ready for threads that run in parallel over shared objects.
      - S
      - 0.12
+   * - MEM-13
+     - A ``str`` shall take 16 bytes in a variable, a field or a container, and a ``str`` whose text takes 15 bytes or less of its representation shall be held in them without a heap allocation (ADR-0036).
+     - M
+     - 0.6
+   * - MEM-14
+     - A tuple of a fixed number of items, each held without a heap allocation of its own, that takes 64 bytes or less shall be held without a heap allocation in a variable, a field or a container, its items one after another (ADR-0036).
+     - M
+     - 0.6

@@ -7,13 +7,13 @@ Software requirements specification
    * - Document
      - Software requirements specification
    * - Version
-     - 0.16
+     - 0.17
    * - Status
      - Draft
    * - Owner
      - TyPy contributors
    * - Last updated
-     - 2026-12-02
+     - 2026-12-05
 
 
 1. Purpose and scope
@@ -417,6 +417,11 @@ Linux x86_64 and a warm file cache, unless a row says otherwise.
      - ``make bench``
      - S
      - 0.4
+   * - NFR-41
+     - Each heap allocation of the runtime of 64 bytes or less shall lie within one 64-byte cache line, in a slot of 16, 32 or 64 bytes aligned to its size, and each larger one shall start at a cache-line boundary of the target (ADR-0037).
+     - A layout test of the runtime's allocator
+     - M
+     - 0.5
 
 
 6. Out of scope
@@ -547,11 +552,11 @@ benchmark suite, built for release, against the same programs written in C.
    * - 0.5
      - The first programs: functions, ``int``, ``float``, ``bool``, ``str`` and ``None``, ``if``, ``while``, ``for`` over ``range``, the operators; ``typy build``, ``run`` and ``check``; the runtime; Linux x86_64.
      - None; the benchmark suite is measured.
-     - STD-05 to STD-08, TYP-01 to TYP-06, TYP-11 to TYP-14, SRC-05, DAT-01 to DAT-05, EXP-01 to EXP-06, EXP-09 to EXP-11, EXP-16, SMT-01, SMT-03, CST-01 to CST-02, FUN-01 to FUN-02, LIB-01, LIB-09, MEM-01, CLI-01 to CLI-06, CLI-11, DIA-04 to DIA-07, DIA-09, NFR-10 to NFR-13, NFR-17 to NFR-18, NFR-22
+     - STD-05 to STD-08, TYP-01 to TYP-06, TYP-11 to TYP-14, SRC-05, DAT-01 to DAT-05, EXP-01 to EXP-06, EXP-09 to EXP-11, EXP-16, EXP-30, SMT-01, SMT-03, CST-01 to CST-02, FUN-01 to FUN-02, LIB-01, LIB-09, MEM-01, CLI-01 to CLI-06, CLI-11, DIA-04 to DIA-07, DIA-09, NFR-10 to NFR-13, NFR-17 to NFR-18, NFR-22, NFR-41
    * - 0.6
      - Containers and classes: lists, tuples, dicts, sets, bytes, slicing, comprehensions, f-strings, classes without inheritance; the user documentation.
      - None.
-     - TYP-07 to TYP-08, TYP-15, DAT-06 to DAT-12, DAT-14 to DAT-15, EXP-07, EXP-12, FTS-04, SMT-02, CST-03, CLS-01 to CLS-02, CLS-08, CLS-10, CLS-12, LIB-02 to LIB-03, MEM-02, MEM-04, MEM-09, NFR-14, NFR-19 to NFR-20, DOC-01 to DOC-04
+     - TYP-07 to TYP-08, TYP-15, DAT-06 to DAT-12, DAT-14 to DAT-15, EXP-07, EXP-12, FTS-04, SMT-02, CST-03, CLS-01 to CLS-02, CLS-08, CLS-10, CLS-12, LIB-02 to LIB-03, MEM-02, MEM-04, MEM-09, MEM-13 to MEM-14, NFR-14, NFR-19 to NFR-20, DOC-01 to DOC-04
    * - 0.7
      - Exceptions and modules: ``try``, ``raise``, ``with``, ``assert``, ``del``, ``global``, modules and packages, lazy imports, ``typy.toml``, ``sys``, ``math`` and ``open``.
      - None.
