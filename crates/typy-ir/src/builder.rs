@@ -80,9 +80,39 @@ impl FunctionBuilder {
         });
     }
 
+    /// Adds `retain value`.
+    pub fn retain(&mut self, value: Value) {
+        self.instructions.push(Instruction::Retain { value });
+    }
+
     /// Adds `release value`.
     pub fn release(&mut self, value: Value) {
         self.instructions.push(Instruction::Release { value });
+    }
+
+    /// Adds `global.load @global` of a global of type `ty`, and returns its value.
+    pub fn global_load(&mut self, global: impl Into<String>, ty: Ty) -> Value {
+        let result = self.define(ty);
+        self.instructions.push(Instruction::GlobalLoad {
+            result,
+            global: global.into(),
+        });
+        result
+    }
+
+    /// Adds `global.store @global, value`.
+    pub fn global_store(&mut self, global: impl Into<String>, value: Value) {
+        self.instructions.push(Instruction::GlobalStore {
+            global: global.into(),
+            value,
+        });
+    }
+
+    /// Adds `global.clear @global`.
+    pub fn global_clear(&mut self, global: impl Into<String>) {
+        self.instructions.push(Instruction::GlobalClear {
+            global: global.into(),
+        });
     }
 
     /// Returns the function, its block ended by `terminator`.

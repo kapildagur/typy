@@ -1,6 +1,8 @@
 //! The verifier of TyIR, which the driver runs on every module before code generation:
-//! each value defined before it is used, each operand of the type its operation takes,
-//! and each return of the function's type. A rule broken is an internal error.
+//! each global named once and of a type that takes storage, each value defined before
+//! it is used, each operand of the type its operation takes, each global an instruction
+//! names in the module, and each return of the function's type. A rule broken is an
+//! internal error.
 
 use crate::instructions::{Instruction, Terminator};
 use crate::module::{Function, Module};
@@ -11,9 +13,24 @@ use crate::types::{Ty, Value};
 #[must_use]
 pub fn verify(module: &Module) -> Vec<String> {
     let mut found = Vec::new();
+    for (index, global) in module.globals.iter().enumerate() {
+        if module.globals[..index]
+            .iter()
+            .any(|earlier| earlier.name == global.name)
+        {
+            found.push(format!(
+                "global @{}: the module has another of its name",
+                global.name
+            ));
+        }
+        if global.ty == Ty::None {
+            found.push(format!("global @{}: None takes no storage", global.name));
+        }
+    }
     for function in &module.functions {
         for (index, block) in function.blocks.iter().enumerate() {
             let mut checker = Checker {
+                module,
                 function,
                 defined: vec![false; function.values.len()],
                 found: &mut found,
@@ -35,13 +52,14 @@ pub fn verify(module: &Module) -> Vec<String> {
 
 /// The values a block has defined so far, and where the walk stands.
 struct Checker<'walk> {
+    module: &'walk Module,
     function: &'walk Function,
     defined: Vec<bool>,
     found: &'walk mut Vec<String>,
     place: String,
 }
 
-impl Checker<'_> {
+impl<'walk> Checker<'walk> {
     fn instruction(&mut self, instruction: &Instruction) {
         match instruction {
             Instruction::ConstInt { result, .. } | Instruction::ConstStr { result, .. } => {
@@ -77,8 +95,22 @@ impl Checker<'_> {
                     self.operand(function.name(), argument, ty);
                 }
             }
-            Instruction::Release { value } => {
+            Instruction::Retain { value } | Instruction::Release { value } => {
                 self.used(*value);
+            }
+            Instruction::GlobalLoad { result, global } => {
+                if let Some(ty) = self.global(global) {
+                    self.typed("global.load", *result, ty);
+                }
+                self.define(*result);
+            }
+            Instruction::GlobalStore { global, value } => {
+                if let Some(ty) = self.global(global) {
+                    self.operand("global.store", *value, ty);
+                }
+            }
+            Instruction::GlobalClear { global } => {
+                self.global(global);
             }
         }
     }
@@ -101,6 +133,27 @@ impl Checker<'_> {
     /// Marks `value` defined.
     fn define(&mut self, value: Value) {
         self.defined[value.0 as usize] = true;
+    }
+
+    /// Returns the type of the global `name`, or reports that the module has no such
+    /// global.
+    fn global(&mut self, name: &str) -> Option<&'walk Ty> {
+        let ty = self.module.global(name).map(|global| &global.ty);
+        if ty.is_none() {
+            self.report(format!("@{name} is no global of the module"));
+        }
+        ty
+    }
+
+    /// Checks that `result`, which `operation` defines, has the type `ty`.
+    fn typed(&mut self, operation: &str, result: Value, ty: &Ty) {
+        let actual = self.function.ty(result);
+        if actual != ty {
+            let actual = actual.clone();
+            self.report(format!(
+                "{operation} gives {ty} for {result}, and {result} is {actual}"
+            ));
+        }
     }
 
     /// Checks that `value` is defined before this use, and that its type is `ty`.

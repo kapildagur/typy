@@ -47,6 +47,13 @@ pub(crate) const INT_ADD: Signature = Signature {
     returns: Returns::Value(Ty::Int),
 };
 
+/// `typy_int_retain`, a new reference to a big integer.
+pub(crate) const INT_RETAIN: Signature = Signature {
+    name: "typy_int_retain",
+    parameters: &[Ty::Int],
+    returns: Returns::Nothing,
+};
+
 /// `typy_int_release`, the end of a reference to a big integer.
 pub(crate) const INT_RELEASE: Signature = Signature {
     name: "typy_int_release",
@@ -59,6 +66,13 @@ pub(crate) const STR_FROM_INT: Signature = Signature {
     name: "typy_str_from_int",
     parameters: &[Ty::Int],
     returns: Returns::Value(Ty::Str),
+};
+
+/// `typy_str_retain`, a new reference to a text on the heap.
+pub(crate) const STR_RETAIN: Signature = Signature {
+    name: "typy_str_retain",
+    parameters: &[Ty::Str],
+    returns: Returns::Nothing,
 };
 
 /// `typy_str_release`, the end of a reference to a text on the heap.

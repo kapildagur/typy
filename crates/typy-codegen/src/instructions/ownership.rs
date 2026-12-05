@@ -1,55 +1,72 @@
-//! `release`: the end of a reference, which touches the runtime only for an object on
-//! the heap.
+//! `retain` and `release`: a reference added or ended, which touches the runtime only
+//! for an object on the heap.
 
 use inkwell::IntPredicate;
 use inkwell::values::{BasicValueEnum, IntValue};
-use typy_ir::{Ty, Value};
+use typy_ir::Ty;
 
 use crate::generator::{BUILT, Generator};
-use crate::runtime::{INT_RELEASE, STR_RELEASE, Signature};
+use crate::runtime::{INT_RELEASE, INT_RETAIN, STR_RELEASE, STR_RETAIN, Signature};
 
-/// Generates `release value`, of type `ty`: an `int` whose lowest bit is 1 is a big
-/// integer, and a `str` whose second word's highest bit is 0 refers to a text, which the
-/// runtime releases; any other value holds no reference.
-pub(super) fn release(generator: &Generator<'_>, value: Value, ty: &Ty) {
+/// Whether a reference is added or ended.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) enum Change {
+    /// `retain`.
+    Retain,
+    /// `release`.
+    Release,
+}
+
+/// Generates `change` of `llvm`, a value of `ty`: an `int` whose lowest bit is 1 is a
+/// big integer, and a `str` whose second word's highest bit is 0 refers to a text, which
+/// the runtime counts; any other value holds no reference.
+pub(crate) fn counted<'ctx>(
+    generator: &Generator<'ctx>,
+    llvm: BasicValueEnum<'ctx>,
+    ty: &Ty,
+    change: Change,
+) {
     let word = generator.types.word;
     let builder = &generator.builder;
-    match ty {
+    let (reference, retain, release) = match ty {
         Ty::Int => {
-            let int = generator.value(value);
             let tag = builder
-                .build_and(int.into_int_value(), word.const_int(1, false), "")
+                .build_and(llvm.into_int_value(), word.const_int(1, false), "")
                 .expect(BUILT);
             let big = builder
                 .build_int_compare(IntPredicate::NE, tag, word.const_zero(), "")
                 .expect(BUILT);
-            when(generator, big, &INT_RELEASE, int);
+            (big, &INT_RETAIN, &INT_RELEASE)
         }
         Ty::Str => {
-            let text = generator.value(value);
             let second = builder
-                .build_extract_value(text.into_struct_value(), 1, "")
+                .build_extract_value(llvm.into_struct_value(), 1, "")
                 .expect(BUILT)
                 .into_int_value();
             let on_heap = builder
                 .build_int_compare(IntPredicate::SGE, second, word.const_zero(), "")
                 .expect(BUILT);
-            when(generator, on_heap, &STR_RELEASE, text);
+            (on_heap, &STR_RETAIN, &STR_RELEASE)
         }
         // `None` takes no storage, so it holds no reference.
-        Ty::None => {}
+        Ty::None => return,
+    };
+    match change {
+        Change::Retain => when(generator, reference, retain, llvm, "retain"),
+        Change::Release => when(generator, reference, release, llvm, "release"),
     }
 }
 
-/// Calls `signature` with `value` when `condition` holds.
+/// Calls `signature` with `value` when `condition` holds, in blocks named after `name`.
 fn when<'ctx>(
     generator: &Generator<'ctx>,
     condition: IntValue<'ctx>,
     signature: &Signature,
     value: BasicValueEnum<'ctx>,
+    name: &str,
 ) {
-    let call = generator.block("release.runtime");
-    let done = generator.block("release.done");
+    let call = generator.block(&format!("{name}.runtime"));
+    let done = generator.block(&format!("{name}.done"));
     let builder = &generator.builder;
     builder
         .build_conditional_branch(condition, call, done)

@@ -7,7 +7,7 @@ Detailed design of TyIR and its lowering
    * - Document
      - Detailed design of TyIR and its lowering
    * - Version
-     - 0.3
+     - 0.4
    * - Status
      - Draft
    * - Owner
@@ -171,7 +171,8 @@ Each operation names its family and its operation, such as ``int.add`` or
      - ``wrap`` a member into a union, ``tag``, and ``unwrap`` a member after a
        ``switch`` on the tag
    * - ``global``
-     - ``load`` and ``store`` of a module variable, and ``is_set``
+     - ``load`` and ``store`` of a module variable, ``clear``, which releases its value
+       and unsets it, and ``is_set``
    * - ``rc``
      - ``retain`` and ``release``
 
@@ -222,6 +223,9 @@ function reads one with ``global.is_set`` first and raises ``NameError`` with
 CPython's message when it is not. A ``def`` sets the flag of its function's name; a
 call of a module function tests it, then calls the function directly. Each default
 value is a global the ``def`` sets, read by the calls that leave the parameter out.
+When ``__main__`` ends, it clears each global in the reverse order of its first
+binding, as CPython clears a module that finishes, so a program frees every value its
+variables hold (NFR-17). A variable of ``None`` holds nothing, so it has no global.
 
 5.4 Ownership
 ~~~~~~~~~~~~~
@@ -233,7 +237,9 @@ verifier and to ``typy-optimize``:
   reference for the call;
 - a result is owned: the caller releases it, or moves it into a variable or a global;
 - a variable owns its value, and releases the old one when assigned;
-- a ``global.store`` retains its value and releases the old one;
+- a ``global.store`` moves a value the frame owns into the global and releases the
+  old value when the global was set, so a value the frame borrows, such as another
+  global's, is retained first; ``global.load`` gives a value the frame borrows;
 - on each path out of a block's scope, normal or error, the lowering releases every
   value the frame owns; the error successor of a raising terminator does so before it
   ``propagate``\ s.

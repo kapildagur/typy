@@ -48,10 +48,37 @@ pub enum Instruction {
         /// Its arguments, borrowed for the call.
         arguments: Vec<Value>,
     },
+    /// `retain`: a new reference to a value, which the frame then owns too.
+    Retain {
+        /// The value retained.
+        value: Value,
+    },
     /// `release`: the end of the frame's reference to a value it owns.
     Release {
         /// The value released.
         value: Value,
+    },
+    /// `global.load`: the value of a module variable the module has set, which the
+    /// frame borrows.
+    GlobalLoad {
+        /// The value defined.
+        result: Value,
+        /// The global's name.
+        global: String,
+    },
+    /// `global.store`: a value the frame owns moved into a module variable, whose old
+    /// value, when it was set, is released.
+    GlobalStore {
+        /// The global's name.
+        global: String,
+        /// The value moved in.
+        value: Value,
+    },
+    /// `global.clear`: the release of a module variable's value, when it is set, which
+    /// leaves it unset, as CPython clears a module that finishes.
+    GlobalClear {
+        /// The global's name.
+        global: String,
     },
 }
 
