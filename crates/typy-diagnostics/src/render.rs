@@ -19,9 +19,22 @@ struct Mark<'diagnostic> {
     message: Option<&'diagnostic str>,
 }
 
-/// Returns `diagnostic` as text, for the file at `path` whose source is `text`.
+/// Returns `diagnostic` as text, for the file at `path` whose source is `text`. A
+/// diagnostic that points at no bytes of the source is its header and its help alone.
 #[must_use]
 pub fn render(diagnostic: &Diagnostic, path: &str, text: &str) -> String {
+    let mut out = format!(
+        "{}[{}]: {}\n",
+        diagnostic.severity(),
+        diagnostic.code(),
+        diagnostic.message()
+    );
+    if !diagnostic.is_placed() {
+        if let Some(help) = diagnostic.help() {
+            let _ = writeln!(out, " = help: {}", help.message());
+        }
+        return out;
+    }
     let lines = Lines::new(text);
     let span = diagnostic.span();
     let mut marks = vec![Mark {
@@ -56,20 +69,12 @@ pub fn render(diagnostic: &Diagnostic, path: &str, text: &str) -> String {
         .max();
     let gutter = (last.copied().unwrap_or(0) + 1).to_string().len();
     let pad = " ".repeat(gutter);
-    let mut out = String::new();
     let start = marks[0].start;
     let line = lines.line_of(start);
     let column = lines.text(line)[..start - lines.start(line)]
         .chars()
         .count()
         + 1;
-    let _ = writeln!(
-        out,
-        "{}[{}]: {}",
-        diagnostic.severity(),
-        diagnostic.code(),
-        diagnostic.message()
-    );
     let _ = writeln!(out, "{pad}--> {path}:{}:{column}", line + 1);
     let _ = writeln!(out, "{pad} |");
     let mut previous: Option<usize> = None;

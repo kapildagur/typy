@@ -43,3 +43,13 @@ fn a_severity_is_written_as_the_header_names_it() {
     assert_eq!(Severity::Error.to_string(), "error");
     assert_eq!(Severity::Warning.to_string(), "warning");
 }
+
+#[test]
+fn an_error_without_a_place_points_at_no_bytes() {
+    let error = Diagnostic::error_without_place(Code::SOURCE_UNREADABLE, "gone.py: not found");
+    assert_eq!(
+        (error.severity(), error.span(), error.is_placed()),
+        (Severity::Error, 0..0, false)
+    );
+    assert!(Diagnostic::error(Code::SYNTAX_ERROR, "invalid syntax", 3..4).is_placed());
+}

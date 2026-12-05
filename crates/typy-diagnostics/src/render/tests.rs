@@ -166,3 +166,20 @@ fn marks_starting_together_put_the_diagnostic_s_own_first() {
         .with_label(0..1, "an int");
     assert!(render(&diagnostic, "o.py", text).ends_with("1 | x + y\n  | ^^^^^\n  | - an int\n"));
 }
+
+#[test]
+fn a_diagnostic_without_a_place_is_its_header_and_its_help() {
+    let bare = Diagnostic::error_without_place(
+        Code::MISSING_LINKER,
+        "the linker driver musl-gcc did not start",
+    );
+    assert_eq!(
+        render(&bare, "hello.py", "print(1)\n"),
+        "error[TY8002]: the linker driver musl-gcc did not start\n"
+    );
+    let helped = bare.with_help(Help::new("install musl's tools"));
+    assert_eq!(
+        render(&helped, "hello.py", ""),
+        "error[TY8002]: the linker driver musl-gcc did not start\n = help: install musl's tools\n"
+    );
+}
