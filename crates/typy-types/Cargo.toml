@@ -1,0 +1,17 @@
+[package]
+name = "typy-types"
+description = "The types of TyPy: classes, unions and signatures, and when a value of one type goes where another is expected"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+authors.workspace = true
+publish.workspace = true
+
+[dependencies]
+
+[dev-dependencies]
+proptest.workspace = true
+
+[lints]
+workspace = true

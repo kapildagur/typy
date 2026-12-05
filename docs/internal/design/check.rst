@@ -7,7 +7,7 @@ Detailed design of the type checker
    * - Document
      - Detailed design of the type checker
    * - Version
-     - 0.2
+     - 0.3
    * - Status
      - Draft
    * - Owner
@@ -106,8 +106,11 @@ none. ``typy-check`` depends on ``typy-lexer``, ``typy-parser``, ``typy-resolve`
    * - ``TypedModule``
      - The typed tree of section 9, with its ``TypeTable``; ``dump()`` gives the text
        ``typy build --emit=typed-ast`` writes (CLI-04)
-   * - ``typy_types::{Type, TypeId, TypeTable, Class, ClassId, Signature, Parameter}``
-     - The types of section 4
+   * - ``typy_types::{Type, TypeId, TypeTable, Class, ClassId, Signature, Parameter,
+       ParameterKind}``
+     - The types of section 4: a ``TypeTable`` interns each type once, holds the
+       classes with their methods and the promotions the stubs' reader registers, and
+       gives ``is_assignable``, ``union``, ``join`` and ``display``
 
 ``check_module`` needs the table of each function, which ``typy-resolve`` gives by its
 node: ``SymbolTable::function_table(&StmtFunctionDef)``, an addition to the resolver's
@@ -146,17 +149,23 @@ a special kind of type; the classes' representation is the lowering's (ADR-0036)
 
 A value of type ``S`` is assignable to a place of type ``T`` when:
 
-1. ``S`` and ``T`` are one type, or ``S`` is ``Never``, or either is ``Error``;
+1. ``S`` and ``T`` are one type, or ``S`` is ``Never``, or either is ``Error``, or
+   ``T`` is an instance of ``object``, the class with no base, which every value is;
 2. ``S`` is an instance of a subclass of ``T``'s class, so a ``bool`` goes where an
    ``int`` is expected;
-3. ``S`` is ``int`` and ``T`` is ``float``, or ``S`` is ``int`` or ``float`` and ``T``
-   is ``complex`` (TYP-11, ADR-0015);
+3. ``S``'s class, or a class it derives from, is promoted to ``T``'s: ``int`` to
+   ``float``, and ``int`` and ``float`` to ``complex`` (TYP-11, ADR-0015), as the
+   stubs' reader registers them;
 4. ``T`` is a union and ``S`` is assignable to one of its members;
 5. ``S`` is a union and each of its members is assignable to ``T``.
 
-The join of two types, the type of ``a if c else b`` and of ``a or b``, is the wider
-number type when both are ``bool``, ``int`` or ``float``, as TYP-44 has it, so
-``1 if c else 2.0`` is a ``float``; otherwise the union of the two (EXP-09, EXP-11).
+The union of types flattens unions inside it, drops ``Never`` and a member another
+member's class derives from, so ``bool | int`` is ``int``, and keeps the rest in the
+order they first appear; a union of one member is that member. ``a or b`` and
+``a and b`` have the union of their operands' types (EXP-09). The join of two types,
+the type of ``a if c else b``, is the one of the two the other is assignable to, so
+``1 if c else 2.0`` is a ``float``, the wider number type TYP-44 names, and otherwise
+their union (EXP-11).
 
 5. Built-ins
 ------------
@@ -291,8 +300,8 @@ order of evaluation (EXP-01).
    * - ``not a``
      - ``bool``, from the truth of ``a``
    * - ``a and b``, ``a or b``
-     - The join of the two types; where only the truth is read, each operand's truth
-       in turn (EXP-09)
+     - The union of the two types; where only the truth is read, each operand's
+       truth in turn (EXP-09)
    * - ``a if c else b``
      - The join of ``a`` and ``b`` (EXP-11)
    * - ``f(args)``

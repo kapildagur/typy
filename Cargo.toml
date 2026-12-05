@@ -5,6 +5,7 @@ members = [
     "crates/typy-lexer",
     "crates/typy-parser",
     "crates/typy-resolve",
+    "crates/typy-types",
 ]
 
 [workspace.package]
