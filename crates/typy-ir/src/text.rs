@@ -71,6 +71,11 @@ fn text(instruction: &Instruction) -> String {
             left,
             right,
         } => format!("{result} = int.{} {left}, {right}", operation.name()),
+        Instruction::IntUnary {
+            operation,
+            result,
+            operand,
+        } => format!("{result} = int.{} {operand}", operation.name()),
         Instruction::StrFromInt { result, value } => format!("{result} = str.from_int {value}"),
         Instruction::Call {
             result,

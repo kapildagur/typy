@@ -1,4 +1,4 @@
-use super::{typy_int_add, typy_int_mul, typy_int_sub};
+use super::{typy_int_add, typy_int_mul, typy_int_neg, typy_int_sub};
 use crate::alloc::live;
 use crate::int::tests::text;
 use crate::int::{from_limbs, inline, typy_int_release, view};
@@ -128,6 +128,25 @@ fn a_product_carries_each_limb_into_the_next() {
         [1, 0, u64::MAX - 1, u64::MAX]
     );
     for word in [all_ones, square] {
+        typy_int_release(word);
+    }
+    assert_eq!(live(), before);
+}
+
+#[test]
+fn a_negation_turns_the_sign_and_leaves_the_inline_range_only_from_its_smallest_value() {
+    let _state = serial();
+    let before = live();
+    let smallest = inline(-(1 << 62));
+    let beyond = typy_int_neg(smallest);
+    assert_eq!(text(beyond), "4611686018427387904");
+    let back = typy_int_neg(beyond);
+    assert_eq!(back, smallest);
+    let two_to_64 = from_limbs(true, &[0, 1]);
+    let positive = typy_int_neg(two_to_64);
+    assert_eq!(text(positive), "18446744073709551616");
+    assert_eq!(typy_int_neg(inline(5)), inline(-5));
+    for word in [beyond, two_to_64, positive] {
         typy_int_release(word);
     }
     assert_eq!(live(), before);

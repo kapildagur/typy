@@ -1,11 +1,12 @@
 //! The type of each expression the checker takes, in the order Python evaluates them
-//! (EXP-01): integer constants, names, binary operators and calls; the others are
-//! refused as planned.
+//! (EXP-01): integer, bool and None constants, names, binary and unary operators and
+//! calls; the others are refused as planned.
 
 mod calls;
 mod operators;
 #[cfg(test)]
 mod tests;
+mod unary;
 
 use typy_diagnostics::{Code, Diagnostic};
 use typy_lexer::Number;
@@ -39,6 +40,7 @@ impl Checker<'_> {
                 })
             }
             ast::Expr::BinOp(operation) => self.binary(operation),
+            ast::Expr::UnaryOp(operation) => self.unary(operation),
             ast::Expr::Call(call) => self.call(call),
             ast::Expr::Name(name) => self.name(name),
             other => self.refuse(planned::expression(other)),

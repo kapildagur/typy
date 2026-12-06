@@ -2,7 +2,7 @@
 //! `print`, the `str` of each value written with the separator and the end.
 
 use typy_check::{Expr, Fill, MethodRef};
-use typy_ir::{FunctionBuilder, IntOperation, RuntimeFunction, Value};
+use typy_ir::{FunctionBuilder, IntBinaryOperation, IntUnaryOperation, RuntimeFunction, Value};
 use typy_types::TypeTable;
 
 use crate::lowerer::Lowerer;
@@ -28,14 +28,45 @@ const TEXTS: [(&str, Text); 3] = [
 
 /// Each built-in method, by its class, its name and whether it is reached reflected,
 /// with the `int` operation it lowers to.
-const METHODS: [(&str, &str, bool, IntOperation); 6] = [
-    ("int", "__add__", false, IntOperation::Add),
-    ("int", "__sub__", false, IntOperation::Sub),
-    ("int", "__mul__", false, IntOperation::Mul),
-    ("int", "__and__", false, IntOperation::And),
-    ("int", "__or__", false, IntOperation::Or),
-    ("int", "__xor__", false, IntOperation::Xor),
+const METHODS: [(&str, &str, bool, IntBinaryOperation); 6] = [
+    ("int", "__add__", false, IntBinaryOperation::Add),
+    ("int", "__sub__", false, IntBinaryOperation::Sub),
+    ("int", "__mul__", false, IntBinaryOperation::Mul),
+    ("int", "__and__", false, IntBinaryOperation::And),
+    ("int", "__or__", false, IntBinaryOperation::Or),
+    ("int", "__xor__", false, IntBinaryOperation::Xor),
 ];
+
+/// Each built-in method that takes its receiver alone, by its class and its name, with
+/// the `int` operation it lowers to, or none for one that returns its receiver, as
+/// `int.__pos__` does.
+const UNARY: [(&str, &str, Option<IntUnaryOperation>); 3] = [
+    ("int", "__neg__", Some(IntUnaryOperation::Neg)),
+    ("int", "__pos__", None),
+    ("int", "__invert__", Some(IntUnaryOperation::Invert)),
+];
+
+/// Returns the value of the method `method` applied to `operand` alone: a new value the
+/// frame owns, once `operand` is released, or `operand` itself.
+pub(crate) fn unary(
+    types: &TypeTable,
+    builder: &mut FunctionBuilder,
+    method: &MethodRef,
+    operand: Lowered,
+) -> Lowered {
+    let key = (types.class(method.class).name(), method.name.as_str());
+    let &(.., operation) = UNARY
+        .iter()
+        .find(|&&(owner, name, _)| (owner, name) == key)
+        .expect("the stubs declare only methods the lowering implements");
+    let Some(operation) = operation else {
+        return operand;
+    };
+    let value = operand.value.expect("an operand has a value");
+    let result = builder.int_unary(operation, value);
+    operand.release(builder);
+    Lowered::owned(result)
+}
 
 /// Returns the value of the method `method` applied to the receiver `left` and the
 /// argument `right`, owned by the frame.

@@ -34,6 +34,11 @@ pub(crate) fn instruction(
             left,
             right,
         } => integers::binary(generator, *operation, *result, *left, *right),
+        Instruction::IntUnary {
+            operation,
+            result,
+            operand,
+        } => integers::unary(generator, *operation, *result, *operand),
         Instruction::StrFromInt { result, value } => {
             strings::from_int(generator, *result, *value);
         }

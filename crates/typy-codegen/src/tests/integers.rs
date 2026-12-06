@@ -1,6 +1,6 @@
 //! The code of each `int` operation: its inline path and its call of the runtime.
 
-use typy_ir::{FunctionBuilder, IntOperation, Terminator, Ty};
+use typy_ir::{FunctionBuilder, IntBinaryOperation, IntUnaryOperation, Terminator, Ty};
 
 use super::{definition, ir, module};
 use crate::Mode;
@@ -10,8 +10,8 @@ fn int_add_adds_inline_words_with_overflow_checked_and_calls_the_runtime_otherwi
     let mut function = FunctionBuilder::new("sum", Ty::Int);
     let one = function.const_int(1_u64.into());
     let two = function.const_int(2_u64.into());
-    let three = function.int_binary(IntOperation::Add, one, two);
-    let six = function.int_binary(IntOperation::Add, three, three);
+    let three = function.int_binary(IntBinaryOperation::Add, one, two);
+    let six = function.int_binary(IntBinaryOperation::Add, three, three);
     let functions = module(vec![function.finish(Terminator::Return(Some(six)))]);
     let ir = ir(&functions, Mode::Debug);
     let body = definition(&ir, "typy.sum");
@@ -51,7 +51,7 @@ fn int_sub_subtracts_inline_words_with_overflow_checked_and_calls_the_runtime_ot
     let mut function = FunctionBuilder::new("difference", Ty::Int);
     let seven = function.const_int(7_u64.into());
     let three = function.const_int(3_u64.into());
-    let four = function.int_binary(IntOperation::Sub, seven, three);
+    let four = function.int_binary(IntBinaryOperation::Sub, seven, three);
     let functions = module(vec![function.finish(Terminator::Return(Some(four)))]);
     let ir = ir(&functions, Mode::Debug);
     let body = definition(&ir, "typy.difference");
@@ -73,7 +73,7 @@ fn int_mul_multiplies_a_word_by_the_other_value_and_calls_the_runtime_otherwise(
     let mut function = FunctionBuilder::new("product", Ty::Int);
     let seven = function.const_int(7_u64.into());
     let three = function.const_int(3_u64.into());
-    let product = function.int_binary(IntOperation::Mul, seven, three);
+    let product = function.int_binary(IntBinaryOperation::Mul, seven, three);
     let functions = module(vec![function.finish(Terminator::Return(Some(product)))]);
     let ir = ir(&functions, Mode::Debug);
     let body = definition(&ir, "typy.product");
@@ -90,9 +90,9 @@ fn int_mul_multiplies_a_word_by_the_other_value_and_calls_the_runtime_otherwise(
 #[test]
 fn a_bitwise_operation_on_inline_words_never_overflows_and_calls_the_runtime_otherwise() {
     for (operation, instruction, runtime) in [
-        (IntOperation::And, "and", "typy_int_and"),
-        (IntOperation::Or, "or", "typy_int_or"),
-        (IntOperation::Xor, "xor", "typy_int_xor"),
+        (IntBinaryOperation::And, "and", "typy_int_and"),
+        (IntBinaryOperation::Or, "or", "typy_int_or"),
+        (IntBinaryOperation::Xor, "xor", "typy_int_xor"),
     ] {
         let mut function = FunctionBuilder::new("bits", Ty::Int);
         let left = function.parameter(Ty::Int);
@@ -109,5 +109,38 @@ fn a_bitwise_operation_on_inline_words_never_overflows_and_calls_the_runtime_oth
         ] {
             assert!(body.contains(&line), "{line}{body}");
         }
+    }
+}
+
+#[test]
+fn a_unary_operation_tests_one_tag_and_calls_the_runtime_for_a_big_operand_or_an_overflow() {
+    for (operation, inline, runtime) in [
+        (
+            IntUnaryOperation::Neg,
+            "%3 = call { i64, i1 } @llvm.ssub.with.overflow.i64(i64 0, i64 %0)\n",
+            "typy_int_neg",
+        ),
+        (
+            IntUnaryOperation::Invert,
+            "%3 = xor i64 %0, -2\n",
+            "typy_int_invert",
+        ),
+    ] {
+        let mut function = FunctionBuilder::new("unary", Ty::Int);
+        let operand = function.parameter(Ty::Int);
+        let result = function.int_unary(operation, operand);
+        let functions = module(vec![function.finish(Terminator::Return(Some(result)))]);
+        let ir = ir(&functions, Mode::Debug);
+        let body = definition(&ir, "typy.unary");
+        let name = operation.name();
+        for line in [
+            "%1 = and i64 %0, 1\n".to_owned(),
+            format!("br i1 %2, label %int.{name}.inline, label %int.{name}.runtime\n"),
+            inline.to_owned(),
+            format!("call i64 @{runtime}(i64 %0)\n"),
+        ] {
+            assert!(body.contains(&line), "{line}{body}");
+        }
+        assert!(ir.contains(&format!("declare i64 @{runtime}(i64)\n")));
     }
 }

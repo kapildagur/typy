@@ -3,7 +3,7 @@
 
 use inkwell::module::Module;
 use inkwell::values::FunctionValue;
-use typy_ir::{IntOperation, RuntimeFunction, Ty};
+use typy_ir::{IntBinaryOperation, IntUnaryOperation, RuntimeFunction, Ty};
 
 use crate::layout::Types;
 
@@ -76,18 +76,32 @@ pub(crate) const STR_RELEASE: Signature = Signature {
 
 /// Returns the signature of the runtime's function for `operation` on two `int` words
 /// that are not both inline or whose inline result overflows, such as `typy_int_add`.
-pub(crate) fn int_binary(operation: IntOperation) -> Signature {
+pub(crate) fn int_binary(operation: IntBinaryOperation) -> Signature {
     let name = match operation {
-        IntOperation::Add => "typy_int_add",
-        IntOperation::Sub => "typy_int_sub",
-        IntOperation::Mul => "typy_int_mul",
-        IntOperation::And => "typy_int_and",
-        IntOperation::Or => "typy_int_or",
-        IntOperation::Xor => "typy_int_xor",
+        IntBinaryOperation::Add => "typy_int_add",
+        IntBinaryOperation::Sub => "typy_int_sub",
+        IntBinaryOperation::Mul => "typy_int_mul",
+        IntBinaryOperation::And => "typy_int_and",
+        IntBinaryOperation::Or => "typy_int_or",
+        IntBinaryOperation::Xor => "typy_int_xor",
     };
     Signature {
         name,
         parameters: &[Ty::Int, Ty::Int],
+        returns: Returns::Value(Ty::Int),
+    }
+}
+
+/// Returns the signature of the runtime's function for `operation` on an `int` word that
+/// is a big integer or whose inline result overflows, such as `typy_int_neg`.
+pub(crate) fn int_unary(operation: IntUnaryOperation) -> Signature {
+    let name = match operation {
+        IntUnaryOperation::Neg => "typy_int_neg",
+        IntUnaryOperation::Invert => "typy_int_invert",
+    };
+    Signature {
+        name,
+        parameters: &[Ty::Int],
         returns: Returns::Value(Ty::Int),
     }
 }

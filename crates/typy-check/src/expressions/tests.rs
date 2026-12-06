@@ -1,6 +1,7 @@
 mod calls;
 mod constants;
 mod operators;
+mod unary;
 
 use crate::builtins::Builtins;
 use crate::tests::{check, refusal};

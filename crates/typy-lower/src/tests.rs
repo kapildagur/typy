@@ -58,6 +58,22 @@ fn each_int_operator_lowers_to_its_operation() {
 }
 
 #[test]
+fn a_unary_operator_lowers_to_its_operation_and_plus_to_its_operand() {
+    assert!(lowered("print(-7)\n").contains("  %0 = const.int 7\n  %1 = int.neg %0\n"));
+    assert!(lowered("print(~7)\n").contains("  %0 = const.int 7\n  %1 = int.invert %0\n"));
+    let text = lowered("big = 18446744073709551616\nprint(+big)\n");
+    assert!(
+        text.contains("  %1 = global.load @big\n  %2 = str.from_int %1\n"),
+        "{text}"
+    );
+    let text = lowered("print(+(0 - 18446744073709551616))\n");
+    assert!(
+        text.contains("  %2 = int.sub %0, %1\n  %3 = str.from_int %2\n  release %2\n"),
+        "{text}"
+    );
+}
+
+#[test]
 fn print_writes_a_separator_between_values_and_none_as_its_text() {
     assert_eq!(
         lowered("print(7, print(), sep=print())\n"),

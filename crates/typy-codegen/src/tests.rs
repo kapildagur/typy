@@ -1,4 +1,6 @@
-use typy_ir::{Function, FunctionBuilder, IntOperation, Module, RuntimeFunction, Terminator, Ty};
+use typy_ir::{
+    Function, FunctionBuilder, IntBinaryOperation, Module, RuntimeFunction, Terminator, Ty,
+};
 use typy_lexer::{Integer, Number, decode_number};
 
 use crate::{Emit, Mode, compile};
@@ -57,7 +59,7 @@ fn print_sum() -> Module {
     let mut main = FunctionBuilder::new("__main__", Ty::None);
     let one = main.const_int(1_u64.into());
     let two = main.const_int(2_u64.into());
-    let sum = main.int_binary(IntOperation::Add, one, two);
+    let sum = main.int_binary(IntBinaryOperation::Add, one, two);
     let text = main.str_from_int(sum);
     main.release(sum);
     main.call_runtime(RuntimeFunction::WriteStdout, vec![text]);
@@ -374,7 +376,7 @@ fn globals() -> Module {
     main.global_store("total", seven);
     let total = main.global_load("total", Ty::Int);
     main.retain(total);
-    let sum = main.int_binary(IntOperation::Add, total, seven);
+    let sum = main.int_binary(IntBinaryOperation::Add, total, seven);
     main.release(total);
     main.global_store("total", sum);
     let text = main.const_str("a text longer than fifteen");
@@ -486,7 +488,7 @@ fn functions() -> Module {
     let mut add = FunctionBuilder::new("add", Ty::Int);
     let left = add.parameter(Ty::Int);
     let right = add.parameter(Ty::Int);
-    let sum = add.int_binary(IntOperation::Add, left, right);
+    let sum = add.int_binary(IntBinaryOperation::Add, left, right);
     let mut show = FunctionBuilder::new("show", Ty::None);
     let shown = show.parameter(Ty::Str);
     show.call_runtime(RuntimeFunction::WriteStdout, vec![shown]);

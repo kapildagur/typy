@@ -1,59 +1,102 @@
-//! `int` operations that cannot raise: inline when both words hold their values, as
-//! LLVM's arithmetic on the words, and through the runtime's function for the operation
-//! otherwise.
+//! `int` operations that cannot raise: inline when every operand's word holds its value,
+//! as LLVM's arithmetic on the words, and through the runtime's function for the
+//! operation otherwise.
 
 use inkwell::IntPredicate;
 use inkwell::intrinsics::Intrinsic;
-use inkwell::values::IntValue;
-use typy_ir::{IntOperation, Value};
+use inkwell::values::{BasicValueEnum, IntValue};
+use typy_ir::{IntBinaryOperation, IntUnaryOperation, Value};
 
 use crate::generator::{BUILT, Generator};
-use crate::runtime;
+use crate::runtime::{self, Signature};
 
-/// Generates `int.OPERATION left, right`. When the lowest bit of both words is 0, each
-/// word is its value shifted left by one, and `inline` gives the result's word from them
-/// and whether it overflows 63 bits. A big operand, or a result that overflows, calls the
-/// runtime's function for the operation, such as `typy_int_add`.
+/// What the inline path of an operation gives: the result's word, and whether the value
+/// overflows 63 bits, so the runtime makes it instead.
+type Inline<'ctx, 'scope> = &'scope dyn Fn(&Generator<'ctx>) -> (IntValue<'ctx>, IntValue<'ctx>);
+
+/// Generates `int.OPERATION left, right`, such as `int.add`.
 pub(super) fn binary(
     generator: &mut Generator<'_>,
-    operation: IntOperation,
+    operation: IntBinaryOperation,
     result: Value,
     left: Value,
     right: Value,
 ) {
-    let word = generator.types.word;
     let left = generator.value(left).into_int_value();
     let right = generator.value(right).into_int_value();
-    let name = operation.name();
+    let signature = runtime::int_binary(operation);
+    fast_path(
+        generator,
+        result,
+        operation.name(),
+        &[left, right],
+        &signature,
+        &|generator| inline(generator, operation, left, right),
+    );
+}
+
+/// Generates `int.OPERATION operand`, such as `int.neg`.
+pub(super) fn unary(
+    generator: &mut Generator<'_>,
+    operation: IntUnaryOperation,
+    result: Value,
+    operand: Value,
+) {
+    let operand = generator.value(operand).into_int_value();
+    let signature = runtime::int_unary(operation);
+    fast_path(
+        generator,
+        result,
+        operation.name(),
+        &[operand],
+        &signature,
+        &|generator| inline_unary(generator, operation, operand),
+    );
+}
+
+/// Generates the operation `name` on `operands` into `result`. When the lowest bit of
+/// every word is 0, each word is its value shifted left by one, and `inline` gives the
+/// result's word from them and whether it overflows 63 bits. A big operand, or a result
+/// that overflows, calls the runtime's function `signature`, such as `typy_int_add`.
+fn fast_path<'ctx>(
+    generator: &mut Generator<'ctx>,
+    result: Value,
+    name: &str,
+    operands: &[IntValue<'ctx>],
+    signature: &Signature,
+    inline: Inline<'ctx, '_>,
+) {
+    let word = generator.types.word;
     let inline_block = generator.block(&format!("int.{name}.inline"));
     let call = generator.block(&format!("int.{name}.runtime"));
     let done = generator.block(&format!("int.{name}.done"));
     let builder = &generator.builder;
 
-    let tags = builder.build_or(left, right, "").expect(BUILT);
+    let tags = operands[1..].iter().fold(operands[0], |tags, &operand| {
+        builder.build_or(tags, operand, "").expect(BUILT)
+    });
     let tag = builder
         .build_and(tags, word.const_int(1, false), "")
         .expect(BUILT);
-    let both_inline = builder
+    let all_inline = builder
         .build_int_compare(IntPredicate::EQ, tag, word.const_zero(), "")
         .expect(BUILT);
     builder
-        .build_conditional_branch(both_inline, inline_block, call)
+        .build_conditional_branch(all_inline, inline_block, call)
         .expect(BUILT);
 
     builder.position_at_end(inline_block);
-    let (value, overflow) = inline(generator, operation, left, right);
+    let (value, overflow) = inline(generator);
     let builder = &generator.builder;
     builder
         .build_conditional_branch(overflow, call, done)
         .expect(BUILT);
 
     builder.position_at_end(call);
+    let arguments: Vec<BasicValueEnum<'ctx>> =
+        operands.iter().map(|&operand| operand.into()).collect();
     let big = generator
-        .call(
-            &runtime::int_binary(operation),
-            &[left.into(), right.into()],
-        )
+        .call(signature, &arguments)
         .expect("the runtime's int operations return an int");
     let builder = &generator.builder;
     builder.build_unconditional_branch(done).expect(BUILT);
@@ -64,6 +107,32 @@ pub(super) fn binary(
     generator.define(result, phi.as_basic_value());
 }
 
+/// Returns the word of `operation` on the inline word `operand`, and whether it overflows
+/// 63 bits. The negation of a word is the word of the negation, which overflows only for
+/// -2^62. Inverting every bit of a word but the lowest gives the word of `-x - 1`, which
+/// is in the inline range whenever `x` is.
+fn inline_unary<'ctx>(
+    generator: &Generator<'ctx>,
+    operation: IntUnaryOperation,
+    operand: IntValue<'ctx>,
+) -> (IntValue<'ctx>, IntValue<'ctx>) {
+    let word = generator.types.word;
+    match operation {
+        IntUnaryOperation::Neg => checked(
+            generator,
+            "llvm.ssub.with.overflow",
+            word.const_zero(),
+            operand,
+        ),
+        IntUnaryOperation::Invert => {
+            // -2 in 64 bits: every bit but the lowest.
+            let mask = word.const_int(u64::MAX - 1, false);
+            let value = generator.builder.build_xor(operand, mask, "").expect(BUILT);
+            (value, generator.types.bit.const_zero())
+        }
+    }
+}
+
 /// Returns the word of `operation` on the inline words `left` and `right`, and whether it
 /// overflows 63 bits. The sum or the difference of two words is the word of the sum or
 /// the difference, and a word times a value is the word of the product, so each fits
@@ -72,14 +141,14 @@ pub(super) fn binary(
 /// overflows.
 fn inline<'ctx>(
     generator: &Generator<'ctx>,
-    operation: IntOperation,
+    operation: IntBinaryOperation,
     left: IntValue<'ctx>,
     right: IntValue<'ctx>,
 ) -> (IntValue<'ctx>, IntValue<'ctx>) {
     match operation {
-        IntOperation::Add => checked(generator, "llvm.sadd.with.overflow", left, right),
-        IntOperation::Sub => checked(generator, "llvm.ssub.with.overflow", left, right),
-        IntOperation::Mul => {
+        IntBinaryOperation::Add => checked(generator, "llvm.sadd.with.overflow", left, right),
+        IntBinaryOperation::Sub => checked(generator, "llvm.ssub.with.overflow", left, right),
+        IntBinaryOperation::Mul => {
             let one = generator.types.word.const_int(1, false);
             let value = generator
                 .builder
@@ -87,11 +156,11 @@ fn inline<'ctx>(
                 .expect(BUILT);
             checked(generator, "llvm.smul.with.overflow", left, value)
         }
-        IntOperation::And | IntOperation::Or | IntOperation::Xor => {
+        IntBinaryOperation::And | IntBinaryOperation::Or | IntBinaryOperation::Xor => {
             let builder = &generator.builder;
             let value = match operation {
-                IntOperation::And => builder.build_and(left, right, ""),
-                IntOperation::Or => builder.build_or(left, right, ""),
+                IntBinaryOperation::And => builder.build_and(left, right, ""),
+                IntBinaryOperation::Or => builder.build_or(left, right, ""),
                 _ => builder.build_xor(left, right, ""),
             };
             (value.expect(BUILT), generator.types.bit.const_zero())

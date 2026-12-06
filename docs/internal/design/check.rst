@@ -7,7 +7,7 @@ Detailed design of the type checker
    * - Document
      - Detailed design of the type checker
    * - Version
-     - 0.11
+     - 0.12
    * - Status
      - Draft
    * - Owner
@@ -332,7 +332,9 @@ order of evaluation (EXP-01).
        stub does not declare it yet, is ``TY7000`` with its release, "the operator /
        is planned for TyPy 0.5", rather than a type error the program does not have
    * - ``-a``, ``+a``, ``~a``
-     - The class's ``__neg__``, ``__pos__`` or ``__invert__``
+     - The class's ``__neg__``, ``__pos__`` or ``__invert__`` that takes the operand
+       alone; none is ``TY2002``, "bad operand type for unary -: 'None'". ``not a``
+       reads the operand's truth and is refused as planned until truth is
    * - ``a ** b`` on numbers
      - EXP-04: ``int`` when both are ``int`` and the exponent a non-negative integer
        literal, ``int | float`` for other ``int`` exponents; a ``float`` operand as

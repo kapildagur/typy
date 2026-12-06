@@ -38,8 +38,8 @@ pub(crate) fn statement(statement: &Stmt) -> Diagnostic {
 }
 
 /// Returns the refusal of the expression `expression`, whose kind the checker does not
-/// take yet: the checker takes integer constants, binary operators, calls and names
-/// itself.
+/// take yet: the checker takes integer, bool and None constants, binary and unary
+/// operators, calls and names itself.
 pub(crate) fn expression(expression: &Expr) -> Diagnostic {
     let (feature, release) = match expression {
         Expr::Constant(constant) if matches!(constant.value, ConstantValue::Bytes(_)) => {
@@ -54,7 +54,6 @@ pub(crate) fn expression(expression: &Expr) -> Diagnostic {
             ("imaginary numbers are", "0.11")
         }
         Expr::BoolOp(_) => ("'and' and 'or' are", "0.5"),
-        Expr::UnaryOp(_) => ("unary operators are", "0.5"),
         Expr::IfExp(_) => ("conditional expressions are", "0.5"),
         Expr::Compare(_) => ("comparisons are", "0.5"),
         // A slice stands only in a subscript, which is refused whole.
@@ -72,8 +71,8 @@ pub(crate) fn expression(expression: &Expr) -> Diagnostic {
         Expr::Yield(_) | Expr::YieldFrom(_) => ("yield is", "0.9"),
         Expr::TemplateStr(_) | Expr::Interpolation(_) => ("t-strings are", "0.11"),
         Expr::Await(_) => ("await is", "0.12"),
-        // Integer, bool and None constants, binary operators, calls and names, which the
-        // checker takes, never come here.
+        // Integer, bool and None constants, binary and unary operators, calls and names,
+        // which the checker takes, never come here.
         _ => ("float and str constants are", "0.5"),
     };
     planned(feature, release, expression.span())

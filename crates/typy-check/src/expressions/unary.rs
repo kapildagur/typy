@@ -1,0 +1,79 @@
+//! Unary operators, as Python calls them: `-a`, `+a` and `~a` as the method of the
+//! operand's class, `__neg__`, `__pos__` or `__invert__`, which gives the result's type.
+
+use typy_diagnostics::{Code, Diagnostic};
+use typy_parser::ast::{self, Unaryop};
+use typy_types::{ClassId, TypeId};
+
+use crate::planned;
+use crate::program::Checker;
+use crate::typed::{Expr, ExprKind, MethodRef};
+
+/// Each unary operator but `not`, with how Python writes it and its method.
+const OPERATORS: [(Unaryop, &str, &str); 3] = [
+    (Unaryop::USub, "-", "__neg__"),
+    (Unaryop::UAdd, "+", "__pos__"),
+    (Unaryop::Invert, "~", "__invert__"),
+];
+
+impl Checker<'_> {
+    /// Returns the typed form of `OP operand`: the operand checked first, then the method
+    /// of its class Python calls. `not`, which reads the operand's truth, is refused as
+    /// planned until truth is.
+    pub(super) fn unary(&mut self, operation: &ast::ExprUnaryOp) -> Option<Expr> {
+        let span = operation.span;
+        let Some(&(_, symbol, name)) = OPERATORS
+            .iter()
+            .find(|(operator, ..)| *operator == operation.op)
+        else {
+            return self.refuse(planned::planned("'not' is", "0.5", span));
+        };
+        let operand = self.expression(&operation.operand)?;
+        let found = self
+            .types
+            .class_of(operand.ty)
+            .and_then(|class| self.receiver_only(class, name));
+        let Some((method, ty)) = found else {
+            let message = format!(
+                "bad operand type for unary {symbol}: '{}'",
+                self.types.display(operand.ty)
+            );
+            return self.refuse(Diagnostic::error(
+                Code::UNSUPPORTED_OPERATION,
+                message,
+                span.start()..span.end(),
+            ));
+        };
+        if self.bool_reaches(method.class, &[operand.ty]) {
+            return self.refuse(planned::planned(
+                "arithmetic on bool values is",
+                "0.5",
+                span,
+            ));
+        }
+        Some(Expr {
+            kind: ExprKind::UnaryOp {
+                method,
+                operand: Box::new(operand),
+            },
+            ty,
+            span: span.start()..span.end(),
+        })
+    }
+
+    /// Returns the overload of the method `name` of `class` that takes its receiver alone,
+    /// and the type it returns.
+    fn receiver_only(&self, class: ClassId, name: &str) -> Option<(MethodRef, TypeId)> {
+        let (owner, overloads) = self.types.method(class, name)?;
+        let (overload, signature) = overloads
+            .iter()
+            .enumerate()
+            .find(|(_, signature)| signature.parameters().len() == 1)?;
+        let method = MethodRef {
+            class: owner,
+            name: name.to_owned(),
+            overload,
+        };
+        Some((method, signature.returns()))
+    }
+}

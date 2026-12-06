@@ -132,6 +132,15 @@ fn expr(names: &Names<'_>, expression: &Expr, depth: usize, out: &mut String) {
             expr(names, left, depth + 1, out);
             expr(names, right, depth + 1, out);
         }
+        ExprKind::UnaryOp { method, operand } => {
+            let class = types.class(method.class).name();
+            let _ = writeln!(
+                out,
+                "{indent}UnaryOp builtins.{class}.{} overload {} : {ty}",
+                method.name, method.overload
+            );
+            expr(names, operand, depth + 1, out);
+        }
         ExprKind::Call {
             callee,
             arguments,

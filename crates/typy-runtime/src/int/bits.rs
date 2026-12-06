@@ -6,8 +6,9 @@
 #[cfg(test)]
 mod tests;
 
+use super::arith::add;
 use super::scratch::build;
-use super::view;
+use super::{inline, view};
 
 /// A bitwise operation.
 #[derive(Clone, Copy)]
@@ -47,6 +48,16 @@ pub(crate) extern "C" fn typy_int_or(left: u64, right: u64) -> u64 {
 #[unsafe(no_mangle)]
 pub(crate) extern "C" fn typy_int_xor(left: u64, right: u64) -> u64 {
     bitwise(Bitwise::Xor, left, right)
+}
+
+/// Returns `~word` of an `int` word, which the code generator calls when it is a big
+/// integer: `-word - 1`, the negation plus -1, as two's complement defines it.
+#[unsafe(no_mangle)]
+pub(crate) extern "C" fn typy_int_invert(word: u64) -> u64 {
+    let mut negated = view(&word);
+    negated.negative = !negated.negative;
+    let minus_one = inline(-1);
+    add(&negated, &view(&minus_one))
 }
 
 /// Returns the word of `operation` on two `int` words. The sign of the result is the
