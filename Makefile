@@ -14,8 +14,7 @@ DOCS_VENV := $(TOP)/.cache/docs-venv
 SPHINX := $(DOCS_VENV)/bin/sphinx-build -W --keep-going -n -q
 
 .PHONY: shell fmt fmt-check lint type build test test-int test-slow test-all bench coverage fuzz tables-check \
-	docs-env docs docs-internal docs-lint diagrams diagrams-check ascii-check layout-check check hooks sweep \
-	clean
+	docs-env docs docs-internal docs-lint diagrams diagrams-check ascii-check layout-check check hooks clean
 
 shell: dev ## Open a shell in the dev service
 	$(COMPOSE) exec dev bash
@@ -112,12 +111,6 @@ check: fmt-check lint layout-check docs-lint diagrams-check ascii-check ## Run t
 
 hooks: ## Use the hooks in .githooks for this clone
 	git config core.hooksPath .githooks
-
-# How many days an incremental cache may go unwritten before `make sweep` removes it.
-SWEEP_DAYS ?= 7
-
-sweep: dev ## Remove the incremental caches no build wrote for SWEEP_DAYS days, 7 unless given; 0 removes all
-	@$(EXEC) bash $(TOP)/make/sweep.sh $(SWEEP_DAYS)
 
 clean: ## Stop the dev service and remove build outputs and fetched files
 	-$(COMPOSE) down
