@@ -7,7 +7,7 @@ Detailed design of TyIR and its lowering
    * - Document
      - Detailed design of TyIR and its lowering
    * - Version
-     - 0.11
+     - 0.12
    * - Status
      - Draft
    * - Owner
@@ -151,7 +151,8 @@ Each operation names its family and its operation, such as ``int.add`` or
 take the same operands and cannot raise are one instruction with the operation as a
 field, so the verifier, the text form and the code generator treat them alike:
 ``IntBinary`` with an ``IntBinaryOperation``, such as ``int.add``; ``IntUnary``
-with an ``IntUnaryOperation``, ``int.neg`` or ``int.invert``; and ``IntCompare``
+with an ``IntUnaryOperation``, ``int.neg``, ``int.invert`` or ``int.abs``; and
+``IntCompare``
 with an ``IntComparison``, ``int.eq``, ``int.ne``, ``int.lt``, ``int.le``,
 ``int.gt`` or ``int.ge``, which gives a ``Bool``. ``+x`` on an ``int`` is
 ``x`` itself, as in CPython, so it lowers to no instruction. Families in 0.5:

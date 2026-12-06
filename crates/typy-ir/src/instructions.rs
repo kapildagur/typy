@@ -171,6 +171,8 @@ pub enum IntUnaryOperation {
     Neg,
     /// `int.invert`: the bitwise inversion, `~x`, which is `-x - 1`.
     Invert,
+    /// `int.abs`: the absolute value, `abs(x)`.
+    Abs,
 }
 
 impl IntUnaryOperation {
@@ -180,6 +182,7 @@ impl IntUnaryOperation {
         match self {
             Self::Neg => "neg",
             Self::Invert => "invert",
+            Self::Abs => "abs",
         }
     }
 }

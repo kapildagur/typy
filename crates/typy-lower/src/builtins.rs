@@ -194,7 +194,7 @@ fn times(builder: &mut FunctionBuilder, partial: Lowered, factor: Value) -> Lowe
 type Lowering = fn(&mut Lowerer<'_>, &[Expr], &[Fill]) -> Lowered;
 
 /// Each built-in function with its lowering.
-const FUNCTIONS: [(&str, Lowering); 1] = [("print", print)];
+const FUNCTIONS: [(&str, Lowering); 2] = [("print", print), ("abs", abs)];
 
 /// Lowers a call of the built-in function `name`.
 pub(crate) fn call(
@@ -208,6 +208,16 @@ pub(crate) fn call(
         .find(|(function, _)| *function == name)
         .expect("the stubs declare only functions the lowering implements");
     lowering(lowerer, arguments, fills)
+}
+
+/// Lowers a call of `abs` with its argument, which fills its one parameter, an `int`:
+/// `int.abs` of it, owned by the frame, with the argument released.
+fn abs(lowerer: &mut Lowerer<'_>, arguments: &[Expr], fills: &[Fill]) -> Lowered {
+    let operand = lowerer.expr(&arguments[fills[0].indexes()[0]]);
+    let value = operand.value.expect("an int has a value");
+    let result = lowerer.builder.int_unary(IntUnaryOperation::Abs, value);
+    operand.release(&mut lowerer.builder);
+    Lowered::owned(result)
 }
 
 /// Lowers a call of `print` with `arguments` and what fills its parameters `values`,

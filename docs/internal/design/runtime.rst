@@ -7,7 +7,7 @@ Detailed design of the runtime
    * - Document
      - Detailed design of the runtime
    * - Version
-     - 0.6
+     - 0.7
    * - Status
      - Draft
    * - Owner
@@ -205,6 +205,8 @@ The code generator emits the fast paths inline: adding, subtracting, multiplying
 comparing two inline ints, with an overflow test, and float arithmetic, which LLVM
 does. The runtime takes the rest:
 
+- the absolute value of a big integer, which for one that is not negative is the same
+  object with a new reference, as CPython gives it, so only a negative one is copied;
 - the order of two ints when either is a big integer: ``typy_int_compare`` returns a
   C ``int`` below, at or above zero, as ``memcmp`` does, which the code generator
   compares with zero, so one function serves the six comparisons;
