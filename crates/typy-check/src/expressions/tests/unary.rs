@@ -63,7 +63,7 @@ fn a_unary_operator_calls_the_method_of_its_operand_s_class() {
 fn an_operand_no_method_takes_is_refused_with_cpython_s_message() {
     for (text, message) in [
         ("+one()\n", "bad operand type for unary +: 'int'"),
-        ("-nothing()\n", "bad operand type for unary -: 'None'"),
+        ("-nothing()\n", "bad operand type for unary -: 'NoneType'"),
         ("~maybe()\n", "bad operand type for unary ~: 'int | None'"),
     ] {
         assert_eq!(

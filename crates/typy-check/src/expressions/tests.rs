@@ -53,6 +53,10 @@ fn a_value_that_is_no_function_is_not_callable_and_a_refused_callee_is_not_repor
             "'int' object is not callable".to_owned()
         )
     );
+    assert_eq!(
+        refusal("None()\n", &shipped()).1,
+        "'NoneType' object is not callable"
+    );
     assert_eq!(refusal("(1 + x)()\n", &shipped()).0, "TY2004");
     assert_eq!(
         check("print(1)\n", &shipped()).map(|dump| dump.lines().count()),

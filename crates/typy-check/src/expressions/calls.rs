@@ -23,7 +23,7 @@ impl Checker<'_> {
             ast::Expr::Name(name) if self.callable(&name.id) => name,
             callee => {
                 let callee = self.expression(callee)?;
-                let message = format!("'{}' object is not callable", self.types.display(callee.ty));
+                let message = format!("'{}' object is not callable", self.class_name(callee.ty));
                 return self.refuse(Diagnostic::error(
                     Code::UNSUPPORTED_OPERATION,
                     message,

@@ -336,7 +336,7 @@ order of evaluation (EXP-01).
        those methods, and a test checks that the stub declares none of them
    * - ``-a``, ``+a``, ``~a``
      - The class's ``__neg__``, ``__pos__`` or ``__invert__`` that takes the operand
-       alone; none is ``TY2002``, "bad operand type for unary -: 'None'". ``not a``
+       alone; none is ``TY2002``, "bad operand type for unary -: 'NoneType'". ``not a``
        reads the operand's truth and is refused as planned until truth is
    * - ``a ** b`` on numbers
      - EXP-04: ``int`` when both are ``int`` and the exponent a non-negative integer

@@ -94,7 +94,7 @@ fn operands_no_method_takes_are_refused_with_cpython_s_message() {
         ),
         (
             "nothing() + nothing()\n",
-            "unsupported operand type(s) for +: 'None' and 'None'",
+            "unsupported operand type(s) for +: 'NoneType' and 'NoneType'",
         ),
         (
             "1 @ 1\n",
@@ -107,7 +107,7 @@ fn operands_no_method_takes_are_refused_with_cpython_s_message() {
         ),
         (
             "nothing() / nothing()\n",
-            "unsupported operand type(s) for /: 'None' and 'None'",
+            "unsupported operand type(s) for /: 'NoneType' and 'NoneType'",
         ),
         (
             "maybe() / 1\n",
