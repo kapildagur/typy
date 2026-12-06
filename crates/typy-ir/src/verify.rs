@@ -94,13 +94,15 @@ impl<'walk> Checker<'walk> {
                 self.operand("str.from_bool", *value, &Ty::Bool);
                 self.define(*result);
             }
-            Instruction::IntAdd {
+            Instruction::IntBinary {
+                operation,
                 result,
                 left,
                 right,
             } => {
-                self.operand("int.add", *left, &Ty::Int);
-                self.operand("int.add", *right, &Ty::Int);
+                let name = format!("int.{}", operation.name());
+                self.operand(&name, *left, &Ty::Int);
+                self.operand(&name, *right, &Ty::Int);
                 self.define(*result);
             }
             Instruction::StrFromInt { result, value } => {

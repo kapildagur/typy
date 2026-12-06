@@ -2,17 +2,11 @@
 //! `print`, the `str` of each value written with the separator and the end.
 
 use typy_check::{Expr, Fill, MethodRef};
-use typy_ir::{FunctionBuilder, RuntimeFunction, Value};
+use typy_ir::{FunctionBuilder, IntOperation, RuntimeFunction, Value};
 use typy_types::TypeTable;
 
 use crate::lowerer::Lowerer;
 use crate::ownership::Lowered;
-
-/// An operation a built-in method lowers to.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-enum Operation {
-    IntAdd,
-}
 
 /// How `str()` of a value of a class is written.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -33,8 +27,9 @@ const TEXTS: [(&str, Text); 3] = [
 ];
 
 /// Each built-in method, by its class, its name and whether it is reached reflected,
-/// with the operation it lowers to.
-const METHODS: [(&str, &str, bool, Operation); 1] = [("int", "__add__", false, Operation::IntAdd)];
+/// with the `int` operation it lowers to.
+const METHODS: [(&str, &str, bool, IntOperation); 1] =
+    [("int", "__add__", false, IntOperation::Add)];
 
 /// Returns the value of the method `method` applied to the receiver `left` and the
 /// argument `right`, owned by the frame.
@@ -51,9 +46,7 @@ pub(crate) fn method(
         .iter()
         .find(|&&(owner, name, way, _)| (owner, name, way) == key)
         .expect("the stubs declare only methods the lowering implements");
-    match operation {
-        Operation::IntAdd => builder.int_add(left, right),
-    }
+    builder.int_binary(operation, left, right)
 }
 
 /// The lowering of a call of a built-in function, with its arguments and what fills

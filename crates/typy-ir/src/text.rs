@@ -65,11 +65,12 @@ fn text(instruction: &Instruction) -> String {
             format!("{result} = const.bool {value}")
         }
         Instruction::StrFromBool { result, value } => format!("{result} = str.from_bool {value}"),
-        Instruction::IntAdd {
+        Instruction::IntBinary {
+            operation,
             result,
             left,
             right,
-        } => format!("{result} = int.add {left}, {right}"),
+        } => format!("{result} = int.{} {left}, {right}", operation.name()),
         Instruction::StrFromInt { result, value } => format!("{result} = str.from_int {value}"),
         Instruction::Call {
             result,

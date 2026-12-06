@@ -8,7 +8,7 @@
     reason = "a big integer is read and written through its address"
 )]
 
-mod big;
+mod arith;
 #[cfg(test)]
 mod tests;
 mod text;
@@ -17,8 +17,6 @@ use core::ptr;
 
 use crate::alloc;
 use crate::object::Header;
-
-use big::Magnitude;
 
 /// The kind of a big integer's header.
 pub(crate) const KIND: u32 = 1;
@@ -47,6 +45,23 @@ const fn size(capacity: usize) -> usize {
 /// Returns the word of `value`, which fits in 63 bits.
 pub(crate) const fn inline(value: i64) -> u64 {
     (value << 1).cast_unsigned()
+}
+
+/// The magnitude of an `int`: one limb for an inline value, else the limbs of a big one,
+/// least significant first.
+pub(crate) enum Magnitude<'word> {
+    Small(u64),
+    Limbs(&'word [u64]),
+}
+
+impl Magnitude<'_> {
+    /// Returns the magnitude's limbs, least significant first.
+    pub(crate) fn limbs(&self) -> &[u64] {
+        match self {
+            Self::Small(value) => core::slice::from_ref(value),
+            Self::Limbs(limbs) => limbs,
+        }
+    }
 }
 
 /// A value an `int` word holds, read for arithmetic and text: its sign and its magnitude.
@@ -137,11 +152,4 @@ pub(crate) extern "C" fn typy_int_retain(word: u64) {
     // SAFETY: the word is the address of a live big integer the caller holds a reference
     // to.
     unsafe { (*big).header.retain() };
-}
-
-/// Returns the sum of two `int` words, which the code generator calls when either is a
-/// big integer or their inline sum overflows.
-#[unsafe(no_mangle)]
-pub(crate) extern "C" fn typy_int_add(left: u64, right: u64) -> u64 {
-    big::add(&view(&left), &view(&right))
 }

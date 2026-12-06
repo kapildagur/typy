@@ -1,28 +1,22 @@
-//! The arithmetic of big integers on their magnitudes, limbs of 64 bits least significant
-//! first: each result is built in a scratch area, on the stack when two limbs hold it,
-//! then made a word by `from_limbs`.
+//! The arithmetic of `int` values the code generator cannot do inline, on their signs and
+//! magnitudes, limbs of 64 bits least significant first: each result is built in a
+//! scratch area, on the stack when two limbs hold it, then made a word by `from_limbs`.
 
 #![allow(unsafe_code, reason = "a scratch area of limbs is allocated and freed")]
 
+#[cfg(test)]
+mod tests;
+
 use core::cmp::Ordering;
 
-use super::{View, from_limbs};
+use super::{View, from_limbs, view};
 use crate::alloc;
 
-/// The magnitude of an `int`: one limb for an inline value, else the limbs of a big one.
-pub(crate) enum Magnitude<'word> {
-    Small(u64),
-    Limbs(&'word [u64]),
-}
-
-impl Magnitude<'_> {
-    /// Returns the magnitude's limbs, least significant first.
-    pub(crate) fn limbs(&self) -> &[u64] {
-        match self {
-            Self::Small(value) => core::slice::from_ref(value),
-            Self::Limbs(limbs) => limbs,
-        }
-    }
+/// Returns the sum of two `int` words, which the code generator calls when either is a
+/// big integer or their inline sum overflows.
+#[unsafe(no_mangle)]
+pub(crate) extern "C" fn typy_int_add(left: u64, right: u64) -> u64 {
+    add(&view(&left), &view(&right))
 }
 
 /// How the magnitudes of a sum combine.
@@ -35,7 +29,7 @@ enum Operation {
 }
 
 /// Returns the word of `left + right`.
-pub(crate) fn add(left: &View<'_>, right: &View<'_>) -> u64 {
+fn add(left: &View<'_>, right: &View<'_>) -> u64 {
     let (a, b) = (left.magnitude.limbs(), right.magnitude.limbs());
     if left.negative == right.negative {
         let (larger, smaller) = if a.len() >= b.len() { (a, b) } else { (b, a) };

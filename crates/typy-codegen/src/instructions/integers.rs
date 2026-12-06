@@ -1,24 +1,33 @@
-//! `int.add`: inline when both words hold their values, through LLVM's checked
-//! addition, and the runtime's otherwise.
+//! `int` operations that cannot raise: inline when both words hold their values, as
+//! LLVM's arithmetic on the words, and through the runtime's function for the operation
+//! otherwise.
 
 use inkwell::IntPredicate;
 use inkwell::intrinsics::Intrinsic;
-use typy_ir::Value;
+use inkwell::values::IntValue;
+use typy_ir::{IntOperation, Value};
 
 use crate::generator::{BUILT, Generator};
-use crate::runtime::INT_ADD;
+use crate::runtime;
 
-/// Generates `int.add left, right`. When the lowest bit of both words is 0, the words are
-/// the values shifted left by one, so their sum is the sum shifted, and it fits in 63 bits
-/// exactly when the addition of the words does not overflow 64. Any other case calls
-/// `typy_int_add`.
-pub(super) fn add(generator: &mut Generator<'_>, result: Value, left: Value, right: Value) {
+/// Generates `int.OPERATION left, right`. When the lowest bit of both words is 0, each
+/// word is its value shifted left by one, and `inline` gives the result's word from them
+/// and whether it overflows 63 bits. A big operand, or a result that overflows, calls the
+/// runtime's function for the operation, such as `typy_int_add`.
+pub(super) fn binary(
+    generator: &mut Generator<'_>,
+    operation: IntOperation,
+    result: Value,
+    left: Value,
+    right: Value,
+) {
     let word = generator.types.word;
     let left = generator.value(left).into_int_value();
     let right = generator.value(right).into_int_value();
-    let inline = generator.block("int.add.inline");
-    let call = generator.block("int.add.runtime");
-    let done = generator.block("int.add.done");
+    let name = operation.name();
+    let inline_block = generator.block(&format!("int.{name}.inline"));
+    let call = generator.block(&format!("int.{name}.runtime"));
+    let done = generator.block(&format!("int.{name}.done"));
     let builder = &generator.builder;
 
     let tags = builder.build_or(left, right, "").expect(BUILT);
@@ -29,38 +38,71 @@ pub(super) fn add(generator: &mut Generator<'_>, result: Value, left: Value, rig
         .build_int_compare(IntPredicate::EQ, tag, word.const_zero(), "")
         .expect(BUILT);
     builder
-        .build_conditional_branch(both_inline, inline, call)
+        .build_conditional_branch(both_inline, inline_block, call)
         .expect(BUILT);
 
-    builder.position_at_end(inline);
-    let checked = Intrinsic::find("llvm.sadd.with.overflow")
-        .and_then(|intrinsic| intrinsic.get_declaration(&generator.module, &[word.into()]))
-        .expect("LLVM has llvm.sadd.with.overflow for i64");
-    let pair = builder
-        .build_call(checked, &[left.into(), right.into()], "")
-        .expect(BUILT)
-        .try_as_basic_value()
-        .expect_basic("the intrinsic returns the sum and the overflow")
-        .into_struct_value();
-    let [sum, overflow] = [0, 1].map(|index| {
-        builder
-            .build_extract_value(pair, index, "")
-            .expect(BUILT)
-            .into_int_value()
-    });
+    builder.position_at_end(inline_block);
+    let (value, overflow) = inline(generator, operation, left, right);
+    let builder = &generator.builder;
     builder
         .build_conditional_branch(overflow, call, done)
         .expect(BUILT);
 
     builder.position_at_end(call);
     let big = generator
-        .call(&INT_ADD, &[left.into(), right.into()])
-        .expect("typy_int_add returns an int");
+        .call(
+            &runtime::int_binary(operation),
+            &[left.into(), right.into()],
+        )
+        .expect("the runtime's int operations return an int");
     let builder = &generator.builder;
     builder.build_unconditional_branch(done).expect(BUILT);
 
     builder.position_at_end(done);
     let phi = builder.build_phi(word, "").expect(BUILT);
-    phi.add_incoming(&[(&sum, inline), (&big, call)]);
+    phi.add_incoming(&[(&value, inline_block), (&big, call)]);
     generator.define(result, phi.as_basic_value());
+}
+
+/// Returns the word of `operation` on the inline words `left` and `right`, and whether it
+/// overflows 63 bits. The sum of two words is the word of the sum, so it fits exactly when
+/// LLVM's checked addition of the words does not overflow 64 bits.
+fn inline<'ctx>(
+    generator: &Generator<'ctx>,
+    operation: IntOperation,
+    left: IntValue<'ctx>,
+    right: IntValue<'ctx>,
+) -> (IntValue<'ctx>, IntValue<'ctx>) {
+    let intrinsic = match operation {
+        IntOperation::Add => "llvm.sadd.with.overflow",
+    };
+    checked(generator, intrinsic, left, right)
+}
+
+/// Returns the result of LLVM's checked arithmetic `intrinsic` on `left` and `right`, and
+/// whether it overflows.
+fn checked<'ctx>(
+    generator: &Generator<'ctx>,
+    intrinsic: &str,
+    left: IntValue<'ctx>,
+    right: IntValue<'ctx>,
+) -> (IntValue<'ctx>, IntValue<'ctx>) {
+    let word = generator.types.word;
+    let builder = &generator.builder;
+    let declaration = Intrinsic::find(intrinsic)
+        .and_then(|intrinsic| intrinsic.get_declaration(&generator.module, &[word.into()]))
+        .expect("LLVM has its checked arithmetic for i64");
+    let pair = builder
+        .build_call(declaration, &[left.into(), right.into()], "")
+        .expect(BUILT)
+        .try_as_basic_value()
+        .expect_basic("the intrinsic returns the result and the overflow")
+        .into_struct_value();
+    let [value, overflow] = [0, 1].map(|index| {
+        builder
+            .build_extract_value(pair, index, "")
+            .expect(BUILT)
+            .into_int_value()
+    });
+    (value, overflow)
 }

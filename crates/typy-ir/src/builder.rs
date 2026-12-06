@@ -3,7 +3,7 @@
 
 use typy_lexer::Integer;
 
-use crate::instructions::{Instruction, RuntimeFunction, Terminator};
+use crate::instructions::{Instruction, IntOperation, RuntimeFunction, Terminator};
 use crate::module::{Block, Function};
 use crate::types::{Ty, Value};
 
@@ -87,10 +87,11 @@ impl FunctionBuilder {
         result
     }
 
-    /// Adds `int.add left, right` and returns the sum.
-    pub fn int_add(&mut self, left: Value, right: Value) -> Value {
+    /// Adds `int.OPERATION left, right`, such as `int.add`, and returns its result.
+    pub fn int_binary(&mut self, operation: IntOperation, left: Value, right: Value) -> Value {
         let result = self.define(Ty::Int);
-        self.instructions.push(Instruction::IntAdd {
+        self.instructions.push(Instruction::IntBinary {
+            operation,
             result,
             left,
             right,

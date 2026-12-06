@@ -3,7 +3,7 @@
 
 use inkwell::module::Module;
 use inkwell::values::FunctionValue;
-use typy_ir::{RuntimeFunction, Ty};
+use typy_ir::{IntOperation, RuntimeFunction, Ty};
 
 use crate::layout::Types;
 
@@ -37,14 +37,6 @@ pub(crate) const FINISH: Signature = Signature {
     name: "typy_finish",
     parameters: &[],
     returns: Returns::Status,
-};
-
-/// `typy_int_add`, the sum of two `int` words that are not both inline or whose sum
-/// overflows.
-pub(crate) const INT_ADD: Signature = Signature {
-    name: "typy_int_add",
-    parameters: &[Ty::Int, Ty::Int],
-    returns: Returns::Value(Ty::Int),
 };
 
 /// `typy_int_retain`, a new reference to a big integer.
@@ -81,6 +73,19 @@ pub(crate) const STR_RELEASE: Signature = Signature {
     parameters: &[Ty::Str],
     returns: Returns::Nothing,
 };
+
+/// Returns the signature of the runtime's function for `operation` on two `int` words
+/// that are not both inline or whose inline result overflows, such as `typy_int_add`.
+pub(crate) fn int_binary(operation: IntOperation) -> Signature {
+    let name = match operation {
+        IntOperation::Add => "typy_int_add",
+    };
+    Signature {
+        name,
+        parameters: &[Ty::Int, Ty::Int],
+        returns: Returns::Value(Ty::Int),
+    }
+}
 
 /// Returns the signature of `function`, which a `call.runtime` calls for its effect.
 pub(crate) fn called(function: RuntimeFunction) -> Signature {
