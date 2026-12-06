@@ -120,7 +120,7 @@ fn an_operator_whose_methods_no_operand_s_class_declares_yet_is_planned() {
         );
     }
     assert_eq!(
-        refusal("maybe() - 1\n", &numbers()).1,
-        "the operator - is planned for TyPy 0.5"
+        refusal("maybe() / 1\n", &numbers()).1,
+        "the operator / is planned for TyPy 0.5"
     );
 }

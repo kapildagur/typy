@@ -104,6 +104,25 @@ fn found(function: crate::module::Function) -> Vec<String> {
 }
 
 #[test]
+fn each_int_operation_is_written_with_its_name() {
+    for (operation, name) in [(IntOperation::Add, "add"), (IntOperation::Sub, "sub")] {
+        let mut builder = FunctionBuilder::new("f", Ty::Int);
+        let seven = builder.const_int(7.into());
+        let result = builder.int_binary(operation, seven, seven);
+        let function = builder.finish(Terminator::Return(Some(result)));
+        let mut module = Module::new();
+        module.add_function(function);
+        assert_eq!(verify(&module), Vec::<String>::new());
+        assert!(
+            module
+                .text()
+                .contains(&format!("  %1 = int.{name} %0, %0\n")),
+            "{name}"
+        );
+    }
+}
+
+#[test]
 fn an_operand_of_another_type_is_reported_with_its_place() {
     let mut builder = FunctionBuilder::new("f", Ty::None);
     let text = builder.const_str("x");

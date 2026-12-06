@@ -58,7 +58,7 @@ __rxor__ planned print((7).__rxor__(3))
 __setattr__ planned (7).__setattr__
 __sizeof__ planned print((7).__sizeof__())
 __str__ runs values/int/literal_forms.py
-__sub__ planned print(7 - 3)
+__sub__ runs expressions/subtraction/inline.py
 __subclasshook__ planned print(int.__subclasshook__(int))
 __truediv__ planned print(7 / 2)
 __trunc__ planned import math; print(math.trunc(7))
