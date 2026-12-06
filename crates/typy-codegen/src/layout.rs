@@ -30,8 +30,8 @@ pub(crate) struct Types<'ctx> {
     pub(crate) half: IntType<'ctx>,
     /// A byte of a text.
     pub(crate) byte: IntType<'ctx>,
-    /// A flag: whether a global is set.
-    pub(crate) flag: IntType<'ctx>,
+    /// A bit: a `bool`, or whether a global is set.
+    pub(crate) bit: IntType<'ctx>,
     /// A `str`: two words.
     pub(crate) str: StructType<'ctx>,
     /// No value, the result of a function that returns `None`.
@@ -47,7 +47,7 @@ impl<'ctx> Types<'ctx> {
             word,
             half: context.i32_type(),
             byte: context.i8_type(),
-            flag: context.bool_type(),
+            bit: context.bool_type(),
             str: context.struct_type(&[word.into(), word.into()], false),
             void: context.void_type(),
         }
@@ -58,6 +58,7 @@ impl<'ctx> Types<'ctx> {
         match ty {
             Ty::Int => Some(self.word.into()),
             Ty::Str => Some(self.str.into()),
+            Ty::Bool => Some(self.bit.into()),
             Ty::None => None,
         }
     }

@@ -79,6 +79,14 @@ impl FunctionBuilder {
         result
     }
 
+    /// Adds `const.bool value` and returns its value.
+    pub fn const_bool(&mut self, value: bool) -> Value {
+        let result = self.define(Ty::Bool);
+        self.instructions
+            .push(Instruction::ConstBool { result, value });
+        result
+    }
+
     /// Adds `int.add left, right` and returns the sum.
     pub fn int_add(&mut self, left: Value, right: Value) -> Value {
         let result = self.define(Ty::Int);
@@ -95,6 +103,14 @@ impl FunctionBuilder {
         let result = self.define(Ty::Str);
         self.instructions
             .push(Instruction::StrFromInt { result, value });
+        result
+    }
+
+    /// Adds `str.from_bool value` and returns the `str`.
+    pub fn str_from_bool(&mut self, value: Value) -> Value {
+        let result = self.define(Ty::Str);
+        self.instructions
+            .push(Instruction::StrFromBool { result, value });
         result
     }
 

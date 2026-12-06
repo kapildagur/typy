@@ -318,3 +318,25 @@ fn a_call_or_a_function_that_breaks_a_rule_is_reported() {
         ]
     );
 }
+
+#[test]
+fn a_bool_is_a_constant_and_its_str_is_true_or_false() {
+    let mut builder = FunctionBuilder::new("f", Ty::None);
+    let yes = builder.const_bool(true);
+    let no = builder.const_bool(false);
+    let text = builder.str_from_bool(yes);
+    builder.call_runtime(RuntimeFunction::WriteStdout, vec![text]);
+    builder.str_from_bool(text);
+    let mut module = Module::new();
+    module.add_function(builder.finish(Terminator::Return(None)));
+    assert_eq!(
+        verify(&module),
+        ["function @f, block b0, instruction 4: str.from_bool takes Bool for %2, and %2 is Str"]
+    );
+    assert_eq!(module.functions()[0].ty(no), &Ty::Bool);
+    assert!(
+        module
+            .text()
+            .contains("  %0 = const.bool True\n  %1 = const.bool False\n  %2 = str.from_bool %0\n")
+    );
+}

@@ -570,3 +570,43 @@ fn release_mode_inlines_a_small_function_and_adds_its_constants() {
     assert!(!ir.contains("@typy.add"), "{ir}");
     assert!(ir.contains("@typy_str_from_int(i64 4)"), "{ir}");
 }
+
+#[test]
+fn a_bool_is_a_bit_and_its_str_one_of_two_inline_texts() {
+    let mut main = FunctionBuilder::new("__main__", Ty::None);
+    let yes = main.const_bool(true);
+    main.global_store("flag", yes);
+    let flag = main.global_load("flag", Ty::Bool);
+    main.retain(flag);
+    let text = main.call("negate", vec![flag], Ty::Str).expect("a result");
+    main.release(flag);
+    main.call_runtime(RuntimeFunction::WriteStdout, vec![text]);
+    let mut negate = FunctionBuilder::new("negate", Ty::Str);
+    let value = negate.parameter(Ty::Bool);
+    let text = negate.str_from_bool(value);
+    let no = negate.const_bool(false);
+    negate.release(no);
+    let mut module = module(vec![
+        main.finish(Terminator::Return(None)),
+        negate.finish(Terminator::Return(Some(text))),
+    ]);
+    module.add_global("flag", Ty::Bool);
+    let ir = ir(&module, Mode::Debug);
+    assert!(
+        ir.contains("@typy.global.flag = internal global i1 false\n"),
+        "{ir}"
+    );
+    assert!(
+        ir.contains("  store i1 true, ptr @typy.global.flag, align 1\n"),
+        "{ir}"
+    );
+    assert_eq!(
+        definition(&ir, "typy.negate"),
+        "define internal { i64, i64 } @typy.negate(i1 %0) section \".text.typy.negate\" {\n\
+         entry:\n  \
+         %1 = select i1 %0, { i64, i64 } { i64 1702195796, i64 -4323455642275676160 }, \
+         { i64, i64 } { i64 435728179526, i64 -4251398048237748224 }\n  \
+         ret { i64, i64 } %1\n\
+         }\n"
+    );
+}

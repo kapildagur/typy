@@ -21,6 +21,8 @@ pub enum Ty {
     Int,
     /// A `str` of 16 bytes: its text inline, or a reference to its text on the heap.
     Str,
+    /// A `bool`: `True` or `False`.
+    Bool,
     /// `None`, which takes no storage, the result of a function that returns no value.
     None,
 }
@@ -31,6 +33,7 @@ impl fmt::Display for Ty {
         formatter.write_str(match self {
             Self::Int => "Int",
             Self::Str => "Str",
+            Self::Bool => "Bool",
             Self::None => "None",
         })
     }
