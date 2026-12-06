@@ -45,6 +45,8 @@ Added
   negative value read in two's complement as Python reads it. ``-x``, ``+x`` and ``~x``
   negate, keep and invert an ``int``; an operand whose class has no such method is
   ``TY2002`` with CPython's message, such as ``bad operand type for unary -: 'NoneType'``.
+  ``x ** n`` raises an ``int`` of any size to a non-negative integer literal ``n``;
+  any other exponent, which CPython may answer with a ``float``, is refused as planned.
   ``==``, ``!=``, ``<``, ``<=``, ``>`` and ``>=`` compare two ``int`` values of any
   size and give a ``bool``; ordering values no method orders, such as ``1 < None``, is
   ``TY2002`` with CPython's message, and a chain such as ``a < b < c``, ``is`` and

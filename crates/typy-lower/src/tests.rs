@@ -87,6 +87,50 @@ fn each_int_comparison_lowers_to_its_operation_whose_bool_needs_no_release() {
 }
 
 #[test]
+fn a_power_lowers_to_multiplications_by_squaring_from_the_highest_bit() {
+    let text = lowered("print(7 ** 5)\n");
+    assert!(
+        text.contains(
+            "  %0 = const.int 7\n  %1 = int.mul %0, %0\n  %2 = int.mul %1, %1\n  \
+             release %1\n  %3 = int.mul %2, %0\n  release %2\n  %4 = str.from_int %3\n"
+        ),
+        "{text}"
+    );
+    let text = lowered("print(1 ** 18446744073709551616)\n");
+    assert_eq!(text.matches("int.mul").count(), 64, "{text}");
+}
+
+#[test]
+fn a_power_of_zero_is_one_and_of_one_is_the_base_once_the_base_is_evaluated() {
+    let cases = [
+        (
+            "print(7 ** 0)\n",
+            "  %0 = const.int 7\n  %1 = const.int 1\n  %2 = str.from_int %1\n",
+        ),
+        (
+            "print(7 ** 1)\n",
+            "  %0 = const.int 7\n  %1 = str.from_int %0\n",
+        ),
+        (
+            "print((1 + 2) ** 0)\n",
+            "  %2 = int.add %0, %1\n  release %2\n  %3 = const.int 1\n",
+        ),
+        (
+            "print((1 + 2) ** 1)\n",
+            "  %2 = int.add %0, %1\n  %3 = str.from_int %2\n",
+        ),
+        (
+            "print((1 + 2) ** 2)\n",
+            "  %2 = int.add %0, %1\n  %3 = int.mul %2, %2\n  release %2\n",
+        ),
+    ];
+    for (source, expected) in cases {
+        let text = lowered(source);
+        assert!(text.contains(expected), "{source:?}: {text}");
+    }
+}
+
+#[test]
 fn a_unary_operator_lowers_to_its_operation_and_plus_to_its_operand() {
     assert!(lowered("print(-7)\n").contains("  %0 = const.int 7\n  %1 = int.neg %0\n"));
     assert!(lowered("print(~7)\n").contains("  %0 = const.int 7\n  %1 = int.invert %0\n"));

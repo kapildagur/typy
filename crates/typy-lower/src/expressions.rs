@@ -49,6 +49,9 @@ impl Lowerer<'_> {
                 right,
             } => {
                 let left = self.expr(left);
+                if let Some(exponent) = builtins::exponent(self.types, method, right) {
+                    return builtins::power(&mut self.builder, left, exponent);
+                }
                 let right = self.expr(right);
                 let operands = (
                     left.value.expect("an operand has a value"),

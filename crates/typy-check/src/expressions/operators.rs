@@ -64,6 +64,9 @@ impl Checker<'_> {
                         span,
                     ));
                 }
+                if let Some(refusal) = self.exponent(&method, &operation.right, span) {
+                    return self.refuse(refusal);
+                }
                 return Some(Expr {
                     kind: ExprKind::BinaryOp {
                         method,
@@ -194,8 +197,14 @@ impl Checker<'_> {
     }
 }
 
-/// Returns CPython's error for operands no method takes (`TY2002`).
+/// Returns CPython's error for operands no method takes (`TY2002`), which names `**` with
+/// `pow()`, as both call `__pow__`.
 fn unsupported(symbol: &str, left: &str, right: &str, span: typy_lexer::Span) -> Diagnostic {
+    let symbol = if symbol == "**" {
+        "** or pow()"
+    } else {
+        symbol
+    };
     Diagnostic::error(
         Code::UNSUPPORTED_OPERATION,
         format!("unsupported operand type(s) for {symbol}: '{left}' and '{right}'"),
