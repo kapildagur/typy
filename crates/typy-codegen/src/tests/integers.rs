@@ -45,3 +45,25 @@ fn int_add_adds_inline_words_with_overflow_checked_and_calls_the_runtime_otherwi
     );
     assert!(ir.contains("declare i64 @typy_int_add(i64, i64)\n"));
 }
+
+#[test]
+fn int_sub_subtracts_inline_words_with_overflow_checked_and_calls_the_runtime_otherwise() {
+    let mut function = FunctionBuilder::new("difference", Ty::Int);
+    let seven = function.const_int(7_u64.into());
+    let three = function.const_int(3_u64.into());
+    let four = function.int_binary(IntOperation::Sub, seven, three);
+    let functions = module(vec![function.finish(Terminator::Return(Some(four)))]);
+    let ir = ir(&functions, Mode::Debug);
+    let body = definition(&ir, "typy.difference");
+    // The words of constants are known, so the builder folds the test of their tags.
+    for line in [
+        "br i1 true, label %int.sub.inline, label %int.sub.runtime\n",
+        "%0 = call { i64, i1 } @llvm.ssub.with.overflow.i64(i64 14, i64 6)\n",
+        "br i1 %2, label %int.sub.runtime, label %int.sub.done\n",
+        "%3 = call i64 @typy_int_sub(i64 14, i64 6)\n",
+        "%4 = phi i64 [ %1, %int.sub.inline ], [ %3, %int.sub.runtime ]\n",
+    ] {
+        assert!(body.contains(line), "{line}{body}");
+    }
+    assert!(ir.contains("declare i64 @typy_int_sub(i64, i64)\n"));
+}

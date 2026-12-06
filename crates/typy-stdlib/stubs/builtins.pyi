@@ -6,6 +6,7 @@ class object:
 
 class int:
     def __add__(self, value: int, /) -> int: ...
+    def __sub__(self, value: int, /) -> int: ...
 
 class bool(int):
     pass

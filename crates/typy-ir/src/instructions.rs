@@ -115,6 +115,8 @@ pub enum Instruction {
 pub enum IntOperation {
     /// `int.add`: the sum.
     Add,
+    /// `int.sub`: the difference.
+    Sub,
 }
 
 impl IntOperation {
@@ -123,6 +125,7 @@ impl IntOperation {
     pub const fn name(self) -> &'static str {
         match self {
             Self::Add => "add",
+            Self::Sub => "sub",
         }
     }
 }

@@ -1,4 +1,4 @@
-use super::typy_int_add;
+use super::{typy_int_add, typy_int_sub};
 use crate::alloc::live;
 use crate::int::tests::text;
 use crate::int::{from_limbs, inline, typy_int_release, view};
@@ -48,6 +48,36 @@ fn a_sum_takes_its_limbs_from_the_longer_operand_and_borrows_across_zero_limbs()
     let borrowed = typy_int_add(big, inline(-1));
     assert_eq!(view(&borrowed).magnitude.limbs(), [u64::MAX, u64::MAX]);
     for word in [big, longer_right, borrowed] {
+        typy_int_release(word);
+    }
+    assert_eq!(live(), before);
+}
+
+#[test]
+fn a_difference_is_the_value_python_gives_in_each_form() {
+    let _state = serial();
+    let before = live();
+    let (max, min) = ((1 << 62) - 1, -(1 << 62));
+    let two_to_64 = from_limbs(false, &[0, 1]);
+    let cases: [(u64, u64, &str); 8] = [
+        (inline(7), inline(3), "4"),
+        (inline(3), inline(7), "-4"),
+        (inline(5), inline(5), "0"),
+        (inline(0), inline(0), "0"),
+        (inline(min), inline(1), "-4611686018427387905"),
+        (inline(max), inline(-1), "4611686018427387904"),
+        (two_to_64, inline(1), "18446744073709551615"),
+        (inline(1), two_to_64, "-18446744073709551615"),
+    ];
+    for (left, right, expected) in cases {
+        let difference = typy_int_sub(left, right);
+        assert_eq!(text(difference), expected);
+        typy_int_release(difference);
+    }
+    let one_less = from_limbs(false, &[u64::MAX]);
+    assert_eq!(typy_int_sub(two_to_64, one_less), inline(1));
+    assert_eq!(typy_int_sub(two_to_64, two_to_64), 0);
+    for word in [two_to_64, one_less] {
         typy_int_release(word);
     }
     assert_eq!(live(), before);

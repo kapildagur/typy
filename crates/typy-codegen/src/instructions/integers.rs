@@ -65,8 +65,9 @@ pub(super) fn binary(
 }
 
 /// Returns the word of `operation` on the inline words `left` and `right`, and whether it
-/// overflows 63 bits. The sum of two words is the word of the sum, so it fits exactly when
-/// LLVM's checked addition of the words does not overflow 64 bits.
+/// overflows 63 bits. The sum or the difference of two words is the word of the sum or
+/// the difference, so it fits exactly when LLVM's checked arithmetic on the words does not
+/// overflow 64 bits.
 fn inline<'ctx>(
     generator: &Generator<'ctx>,
     operation: IntOperation,
@@ -75,6 +76,7 @@ fn inline<'ctx>(
 ) -> (IntValue<'ctx>, IntValue<'ctx>) {
     let intrinsic = match operation {
         IntOperation::Add => "llvm.sadd.with.overflow",
+        IntOperation::Sub => "llvm.ssub.with.overflow",
     };
     checked(generator, intrinsic, left, right)
 }

@@ -7,13 +7,13 @@ Detailed design of the type checker
    * - Document
      - Detailed design of the type checker
    * - Version
-     - 0.10
+     - 0.11
    * - Status
      - Draft
    * - Owner
      - TyPy contributors
    * - Last updated
-     - 2026-12-05
+     - 2026-12-06
 
 1. Purpose and scope
 --------------------
@@ -329,7 +329,7 @@ order of evaluation (EXP-01).
        reflected one; the first that accepts the other operand gives the type, and
        none is ``TY2002``. So ``1 + 2.0`` is ``float.__radd__``'s ``float``. An
        operator whose method neither operand's class declares, while the built-ins'
-       stub does not declare it yet, is ``TY7000`` with its release, "the operator -
+       stub does not declare it yet, is ``TY7000`` with its release, "the operator /
        is planned for TyPy 0.5", rather than a type error the program does not have
    * - ``-a``, ``+a``, ``~a``
      - The class's ``__neg__``, ``__pos__`` or ``__invert__``

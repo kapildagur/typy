@@ -28,8 +28,10 @@ const TEXTS: [(&str, Text); 3] = [
 
 /// Each built-in method, by its class, its name and whether it is reached reflected,
 /// with the `int` operation it lowers to.
-const METHODS: [(&str, &str, bool, IntOperation); 1] =
-    [("int", "__add__", false, IntOperation::Add)];
+const METHODS: [(&str, &str, bool, IntOperation); 2] = [
+    ("int", "__add__", false, IntOperation::Add),
+    ("int", "__sub__", false, IntOperation::Sub),
+];
 
 /// Returns the value of the method `method` applied to the receiver `left` and the
 /// argument `right`, owned by the frame.

@@ -28,6 +28,16 @@ enum Operation {
     Subtract,
 }
 
+/// Returns the difference of two `int` words, which the code generator calls when either
+/// is a big integer or their inline difference overflows: the sum of `left` and `right`
+/// with its sign turned.
+#[unsafe(no_mangle)]
+pub(crate) extern "C" fn typy_int_sub(left: u64, right: u64) -> u64 {
+    let mut subtrahend = view(&right);
+    subtrahend.negative = !subtrahend.negative;
+    add(&view(&left), &subtrahend)
+}
+
 /// Returns the word of `left + right`.
 fn add(left: &View<'_>, right: &View<'_>) -> u64 {
     let (a, b) = (left.magnitude.limbs(), right.magnitude.limbs());

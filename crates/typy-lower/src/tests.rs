@@ -40,6 +40,17 @@ fn the_program_of_the_first_slice_lowers_to_its_tyir() {
 }
 
 #[test]
+fn each_int_operator_lowers_to_its_operation() {
+    for (symbol, operation) in [("+", "add"), ("-", "sub")] {
+        let text = lowered(&format!("print(7 {symbol} 3)\n"));
+        assert!(
+            text.contains(&format!("  %2 = int.{operation} %0, %1\n")),
+            "{text}"
+        );
+    }
+}
+
+#[test]
 fn print_writes_a_separator_between_values_and_none_as_its_text() {
     assert_eq!(
         lowered("print(7, print(), sep=print())\n"),
