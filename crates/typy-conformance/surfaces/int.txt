@@ -10,28 +10,28 @@ __delattr__ planned (7).__delattr__
 __dir__ planned print(dir(7))
 __divmod__ planned print(divmod(7, 3))
 __doc__ planned print((7).__doc__)
-__eq__ planned print(7 == 3)
+__eq__ runs expressions/comparison/inline.py
 __float__ planned print(float(7))
 __floor__ planned import math; print(math.floor(7))
 __floordiv__ planned print(7 // 3)
 __format__ planned print(format(7))
-__ge__ planned print(7 >= 3)
+__ge__ runs expressions/comparison/inline.py
 __getattribute__ planned print((7).__getattribute__('__class__'))
 __getnewargs__ planned print((7).__getnewargs__())
 __getstate__ planned print((7).__getstate__())
-__gt__ planned print(7 > 3)
+__gt__ runs expressions/comparison/inline.py
 __hash__ planned print(hash(7))
 __index__ planned print(bin(7))
 __init__ planned print((7).__init__())
 __init_subclass__ planned class Count(int): pass
 __int__ planned print(int(7))
 __invert__ runs expressions/inversion/inline.py
-__le__ planned print(7 <= 3)
+__le__ runs expressions/comparison/inline.py
 __lshift__ planned print(7 << 2)
-__lt__ planned print(7 < 3)
+__lt__ runs expressions/comparison/inline.py
 __mod__ planned print(7 % 3)
 __mul__ runs expressions/multiplication/inline.py
-__ne__ planned print(7 != 3)
+__ne__ runs expressions/comparison/inline.py
 __neg__ runs expressions/negation/inline.py
 __new__ planned print(int(7))
 __or__ runs expressions/bitwise_or/inline.py

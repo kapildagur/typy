@@ -7,6 +7,7 @@ mod tests;
 
 use core::cmp::Ordering;
 
+use super::compare::magnitudes;
 use super::scratch::build;
 use super::{View, from_limbs, view};
 
@@ -61,27 +62,13 @@ pub(super) fn add(left: &View<'_>, right: &View<'_>) -> u64 {
             sum(scratch, larger, smaller);
         });
     }
-    let (larger, smaller, negative) = match compare(a, b) {
+    let (larger, smaller, negative) = match magnitudes(a, b) {
         Ordering::Less => (b, a, right.negative),
         Ordering::Equal | Ordering::Greater => (a, b, left.negative),
     };
     build(larger.len(), negative, &|scratch| {
         difference(scratch, larger, smaller);
     })
-}
-
-/// Returns how two magnitudes compare, their high zero limbs ignored.
-fn compare(a: &[u64], b: &[u64]) -> Ordering {
-    let length = |limbs: &[u64]| {
-        limbs
-            .iter()
-            .rposition(|&limb| limb != 0)
-            .map_or(0, |last| last + 1)
-    };
-    let (a, b) = (&a[..length(a)], &b[..length(b)]);
-    a.len()
-        .cmp(&b.len())
-        .then_with(|| a.iter().rev().cmp(b.iter().rev()))
 }
 
 /// Writes `larger + smaller` into `scratch`, one limb longer than `larger`.

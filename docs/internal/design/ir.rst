@@ -7,7 +7,7 @@ Detailed design of TyIR and its lowering
    * - Document
      - Detailed design of TyIR and its lowering
    * - Version
-     - 0.9
+     - 0.10
    * - Status
      - Draft
    * - Owner
@@ -85,8 +85,8 @@ constant as code generation emits it (ADR-0021). ``typy-lower`` depends on
    * - Name
      - What it is
    * - ``typy_ir::{Module, Function, Block, Value, Ty, Instruction,
-       IntBinaryOperation, IntUnaryOperation, Terminator, RuntimeFunction,
-       FunctionBuilder}``
+       IntBinaryOperation, IntUnaryOperation, IntComparison, Terminator,
+       RuntimeFunction, FunctionBuilder}``
      - The representation of sections 4 and 5; a ``FunctionBuilder`` adds each
        instruction and numbers the value it defines, so each value is defined once
    * - ``typy_ir::verify(&Module)``
@@ -150,8 +150,10 @@ Each operation names its family and its operation, such as ``int.add`` or
 ``float.truediv``, and takes operands of fixed types. The operations of a family that
 take the same operands and cannot raise are one instruction with the operation as a
 field, so the verifier, the text form and the code generator treat them alike:
-``IntBinary`` with an ``IntBinaryOperation``, such as ``int.add``, and ``IntUnary``
-with an ``IntUnaryOperation``, ``int.neg`` or ``int.invert``. ``+x`` on an ``int`` is
+``IntBinary`` with an ``IntBinaryOperation``, such as ``int.add``; ``IntUnary``
+with an ``IntUnaryOperation``, ``int.neg`` or ``int.invert``; and ``IntCompare``
+with an ``IntComparison``, ``int.eq``, ``int.ne``, ``int.lt``, ``int.le``,
+``int.gt`` or ``int.ge``, which gives a ``Bool``. ``+x`` on an ``int`` is
 ``x`` itself, as in CPython, so it lowers to no instruction. Families in 0.5:
 
 .. list-table::

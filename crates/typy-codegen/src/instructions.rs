@@ -39,6 +39,12 @@ pub(crate) fn instruction(
             result,
             operand,
         } => integers::unary(generator, *operation, *result, *operand),
+        Instruction::IntCompare {
+            comparison,
+            result,
+            left,
+            right,
+        } => integers::compare(generator, *comparison, *result, *left, *right),
         Instruction::StrFromInt { result, value } => {
             strings::from_int(generator, *result, *value);
         }

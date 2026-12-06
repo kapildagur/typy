@@ -2,7 +2,9 @@
 //! `print`, the `str` of each value written with the separator and the end.
 
 use typy_check::{Expr, Fill, MethodRef};
-use typy_ir::{FunctionBuilder, IntBinaryOperation, IntUnaryOperation, RuntimeFunction, Value};
+use typy_ir::{
+    FunctionBuilder, IntBinaryOperation, IntComparison, IntUnaryOperation, RuntimeFunction, Value,
+};
 use typy_types::TypeTable;
 
 use crate::lowerer::Lowerer;
@@ -26,15 +28,55 @@ const TEXTS: [(&str, Text); 3] = [
     ("NoneType", Text::None),
 ];
 
+/// What a built-in method of a receiver and one argument lowers to.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum Binary {
+    /// An operation on two `int` values, whose result the frame owns.
+    Int(IntBinaryOperation),
+    /// A comparison of two `int` values, whose result is a `bool`.
+    Compare(IntComparison),
+}
+
 /// Each built-in method, by its class, its name and whether it is reached reflected,
-/// with the `int` operation it lowers to.
-const METHODS: [(&str, &str, bool, IntBinaryOperation); 6] = [
-    ("int", "__add__", false, IntBinaryOperation::Add),
-    ("int", "__sub__", false, IntBinaryOperation::Sub),
-    ("int", "__mul__", false, IntBinaryOperation::Mul),
-    ("int", "__and__", false, IntBinaryOperation::And),
-    ("int", "__or__", false, IntBinaryOperation::Or),
-    ("int", "__xor__", false, IntBinaryOperation::Xor),
+/// with the operation it lowers to.
+const METHODS: [(&str, &str, bool, Binary); 12] = [
+    (
+        "int",
+        "__add__",
+        false,
+        Binary::Int(IntBinaryOperation::Add),
+    ),
+    (
+        "int",
+        "__sub__",
+        false,
+        Binary::Int(IntBinaryOperation::Sub),
+    ),
+    (
+        "int",
+        "__mul__",
+        false,
+        Binary::Int(IntBinaryOperation::Mul),
+    ),
+    (
+        "int",
+        "__and__",
+        false,
+        Binary::Int(IntBinaryOperation::And),
+    ),
+    ("int", "__or__", false, Binary::Int(IntBinaryOperation::Or)),
+    (
+        "int",
+        "__xor__",
+        false,
+        Binary::Int(IntBinaryOperation::Xor),
+    ),
+    ("int", "__eq__", false, Binary::Compare(IntComparison::Eq)),
+    ("int", "__ne__", false, Binary::Compare(IntComparison::Ne)),
+    ("int", "__lt__", false, Binary::Compare(IntComparison::Lt)),
+    ("int", "__le__", false, Binary::Compare(IntComparison::Le)),
+    ("int", "__gt__", false, Binary::Compare(IntComparison::Gt)),
+    ("int", "__ge__", false, Binary::Compare(IntComparison::Ge)),
 ];
 
 /// Each built-in method that takes its receiver alone, by its class and its name, with
@@ -69,21 +111,27 @@ pub(crate) fn unary(
 }
 
 /// Returns the value of the method `method` applied to the receiver `left` and the
-/// argument `right`, owned by the frame.
+/// argument `right`: an `int` the frame owns, or a `bool`, which holds no reference, so
+/// the frame has nothing to release.
 pub(crate) fn method(
     types: &TypeTable,
     builder: &mut FunctionBuilder,
     method: &MethodRef,
     reflected: bool,
     (left, right): (Value, Value),
-) -> Value {
+) -> Lowered {
     let class = types.class(method.class).name();
     let key = (class, method.name.as_str(), reflected);
     let &(.., operation) = METHODS
         .iter()
         .find(|&&(owner, name, way, _)| (owner, name, way) == key)
         .expect("the stubs declare only methods the lowering implements");
-    builder.int_binary(operation, left, right)
+    match operation {
+        Binary::Int(operation) => Lowered::owned(builder.int_binary(operation, left, right)),
+        Binary::Compare(comparison) => {
+            Lowered::borrowed(builder.int_compare(comparison, left, right))
+        }
+    }
 }
 
 /// The lowering of a call of a built-in function, with its arguments and what fills

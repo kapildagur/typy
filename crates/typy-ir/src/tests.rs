@@ -3,7 +3,7 @@
 
 use crate::builder::FunctionBuilder;
 use crate::instructions::{
-    Instruction, IntBinaryOperation, IntUnaryOperation, RuntimeFunction, Terminator,
+    Instruction, IntBinaryOperation, IntComparison, IntUnaryOperation, RuntimeFunction, Terminator,
 };
 use crate::module::Module;
 use crate::types::Ty;
@@ -12,7 +12,7 @@ use crate::verify::verify;
 /// The names the crate root exports, which section 3 of TyIR's design documents.
 const PUBLIC_NAMES: [&str; 5] = [
     "builder::FunctionBuilder",
-    "instructions::{Instruction, IntBinaryOperation, IntUnaryOperation, RuntimeFunction, Terminator}",
+    "instructions::{Instruction, IntBinaryOperation, IntComparison, IntUnaryOperation, RuntimeFunction, Terminator}",
     "module::{Block, Function, Global, Module}",
     "types::{Ty, Value}",
     "verify::verify",
@@ -166,6 +166,40 @@ fn each_unary_int_operation_is_written_with_its_name_and_takes_an_int() {
         module.add_function(function);
         assert!(
             module.text().contains(&format!("  %1 = int.{name} %0\n")),
+            "{name}"
+        );
+        assert_eq!(
+            verify(&module),
+            [format!(
+                "function @f, block b0, instruction 3: int.{name} takes Int for %2, and %2 is Str"
+            )]
+        );
+    }
+}
+
+#[test]
+fn each_int_comparison_is_written_with_its_name_gives_a_bool_and_takes_ints() {
+    for (comparison, name) in [
+        (IntComparison::Eq, "eq"),
+        (IntComparison::Ne, "ne"),
+        (IntComparison::Lt, "lt"),
+        (IntComparison::Le, "le"),
+        (IntComparison::Gt, "gt"),
+        (IntComparison::Ge, "ge"),
+    ] {
+        let mut builder = FunctionBuilder::new("f", Ty::Bool);
+        let seven = builder.const_int(7.into());
+        let result = builder.int_compare(comparison, seven, seven);
+        let text = builder.const_str("x");
+        builder.int_compare(comparison, text, seven);
+        let function = builder.finish(Terminator::Return(Some(result)));
+        assert_eq!(function.ty(result), &Ty::Bool);
+        let mut module = Module::new();
+        module.add_function(function);
+        assert!(
+            module
+                .text()
+                .contains(&format!("  %1 = int.{name} %0, %0\n")),
             "{name}"
         );
         assert_eq!(

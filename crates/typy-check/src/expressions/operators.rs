@@ -28,10 +28,10 @@ const OPERATORS: [(Operator, &str, &str, &str); 13] = [
 ];
 
 /// A method to try, on an operand of `class`: the right operand when `reflected`.
-struct Attempt<'name> {
-    class: ClassId,
-    name: &'name str,
-    reflected: bool,
+pub(super) struct Attempt<'name> {
+    pub(super) class: ClassId,
+    pub(super) name: &'name str,
+    pub(super) reflected: bool,
 }
 
 impl Checker<'_> {
@@ -76,17 +76,8 @@ impl Checker<'_> {
                 });
             }
         }
-        // No method takes the operands. A method of a built-in class that a later release
-        // plans might, as CPython's does, so the operator is planned; otherwise it is
-        // CPython's `TypeError`.
-        let refusal = attempts
-            .iter()
-            .find_map(|attempt| {
-                let release = self.planned_method(attempt.class, attempt.name)?;
-                let class = self.types.class(attempt.class).name();
-                let feature = format!("the operator {symbol} on '{class}' values is");
-                Some(planned::planned(&feature, release, span))
-            })
+        let refusal = self
+            .planned_operator(&attempts, symbol, span)
             .unwrap_or_else(|| {
                 let (left, right) = (self.class_name(left.ty), self.class_name(right.ty));
                 unsupported(symbol, &left, &right, span)
@@ -102,6 +93,24 @@ impl Checker<'_> {
         let boolean = self.boolean();
         let owner = self.types.instance(owner);
         boolean.is_some_and(|boolean| boolean != owner && operands.contains(&boolean))
+    }
+
+    /// Returns the refusal of the operator written `symbol`, at `span`, whose `attempts`
+    /// no method takes, when one reaches a method of a built-in class that a later
+    /// release plans, which might take them, as CPython's does; or `None`, when the
+    /// operator is CPython's `TypeError`.
+    pub(super) fn planned_operator(
+        &self,
+        attempts: &[Attempt<'_>],
+        symbol: &str,
+        span: typy_lexer::Span,
+    ) -> Option<Diagnostic> {
+        attempts.iter().find_map(|attempt| {
+            let release = self.planned_method(attempt.class, attempt.name)?;
+            let class = self.types.class(attempt.class).name();
+            let feature = format!("the operator {symbol} on '{class}' values is");
+            Some(planned::planned(&feature, release, span))
+        })
     }
 
     /// Returns the release that plans the method `name` an instance of `class` would
@@ -159,7 +168,7 @@ impl Checker<'_> {
 
     /// Returns the overload of the method `name` of `class` whose one argument a value of
     /// type `other` goes to, and the type it returns.
-    fn method_taking(
+    pub(super) fn method_taking(
         &self,
         class: ClassId,
         name: &str,

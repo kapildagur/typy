@@ -13,6 +13,9 @@ pub(crate) enum Returns {
     Nothing,
     /// C's `int`: the exit status of the program.
     Status,
+    /// C's `int`: how two values order, below zero, zero or above zero, as `memcmp`
+    /// returns it.
+    Order,
     /// A value of the type.
     Value(Ty),
 }
@@ -51,6 +54,13 @@ pub(crate) const INT_RELEASE: Signature = Signature {
     name: "typy_int_release",
     parameters: &[Ty::Int],
     returns: Returns::Nothing,
+};
+
+/// `typy_int_compare`, how two `int` values order when either is a big integer.
+pub(crate) const INT_COMPARE: Signature = Signature {
+    name: "typy_int_compare",
+    parameters: &[Ty::Int, Ty::Int],
+    returns: Returns::Order,
 };
 
 /// `typy_str_from_int`, the `str` of an `int`.
@@ -127,7 +137,7 @@ pub(crate) fn declare<'ctx>(
     }
     let returns = match &signature.returns {
         Returns::Nothing => None,
-        Returns::Status => Some(types.half.into()),
+        Returns::Status | Returns::Order => Some(types.half.into()),
         Returns::Value(ty) => types.value(ty),
     };
     let ty = types.function(signature.parameters, returns);

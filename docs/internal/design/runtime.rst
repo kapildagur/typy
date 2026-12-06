@@ -7,7 +7,7 @@ Detailed design of the runtime
    * - Document
      - Detailed design of the runtime
    * - Version
-     - 0.5
+     - 0.6
    * - Status
      - Draft
    * - Owner
@@ -74,9 +74,9 @@ EXC-24, NFR-10, NFR-13, NFR-17, NFR-19 and NFR-41.
      - The header of a heap object, its reference count, and immortal objects
    * - ``src/int.rs``, ``src/int/``
      - ``int``: the inline form, the limbs on the heap, ``scratch``, the area a result
-       is built in, on the stack when two limbs hold it, and ``arith``, ``divide``,
-       ``power``, ``bits``, ``text`` and ``parse``; ``bits`` reads a negative value
-       in the infinite two's complement form Python gives it
+       is built in, on the stack when two limbs hold it, and ``arith``, ``compare``,
+       ``divide``, ``power``, ``bits``, ``text`` and ``parse``; ``bits`` reads a
+       negative value in the infinite two's complement form Python gives it
    * - ``src/float.rs``, ``src/float/``
      - ``float``: Python's division, modulo and power, its ``repr`` and its parsing
    * - ``src/complex.rs``
@@ -205,6 +205,9 @@ The code generator emits the fast paths inline: adding, subtracting, multiplying
 comparing two inline ints, with an overflow test, and float arithmetic, which LLVM
 does. The runtime takes the rest:
 
+- the order of two ints when either is a big integer: ``typy_int_compare`` returns a
+  C ``int`` below, at or above zero, as ``memcmp`` does, which the code generator
+  compares with zero, so one function serves the six comparisons;
 - big integers: the four operations, floor division and modulo with Python's rounding
   toward negative infinity, power, shifts and the bitwise operations on the two's
   complement of a negative number, with schoolbook and Karatsuba multiplication;

@@ -77,7 +77,10 @@ const PLANNED_EXPRESSIONS: [(&str, &str); 27] = [
         "1 if 2 else 3\n",
         "conditional expressions are planned for TyPy 0.5",
     ),
-    ("1 < 2\n", "comparisons are planned for TyPy 0.5"),
+    (
+        "1 < 2 < 3\n",
+        "chained comparisons are planned for TyPy 0.5",
+    ),
     ("x[0]\n", "subscripts are planned for TyPy 0.5"),
     (
         "[1]\n",

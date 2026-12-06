@@ -1,11 +1,12 @@
 //! `int` operations that cannot raise: inline when every operand's word holds its value,
-//! as LLVM's arithmetic on the words, and through the runtime's function for the
-//! operation otherwise.
+//! as LLVM's arithmetic or comparison of the words, and through the runtime's function
+//! for the operation otherwise.
 
 use inkwell::IntPredicate;
+use inkwell::basic_block::BasicBlock;
 use inkwell::intrinsics::Intrinsic;
 use inkwell::values::{BasicValueEnum, IntValue};
-use typy_ir::{IntBinaryOperation, IntUnaryOperation, Value};
+use typy_ir::{IntBinaryOperation, IntComparison, IntUnaryOperation, Value};
 
 use crate::generator::{BUILT, Generator};
 use crate::runtime::{self, Signature};
@@ -54,24 +55,68 @@ pub(super) fn unary(
     );
 }
 
-/// Generates the operation `name` on `operands` into `result`. When the lowest bit of
-/// every word is 0, each word is its value shifted left by one, and `inline` gives the
-/// result's word from them and whether it overflows 63 bits. A big operand, or a result
-/// that overflows, calls the runtime's function `signature`, such as `typy_int_add`.
-fn fast_path<'ctx>(
-    generator: &mut Generator<'ctx>,
+/// Generates `int.COMPARISON left, right`, such as `int.lt`. When both words are inline,
+/// each is its value shifted left by one, which keeps the order of the values, so LLVM
+/// compares the words. Otherwise the runtime's `typy_int_compare` orders the values, and
+/// its result is compared with zero in the same way.
+pub(super) fn compare(
+    generator: &mut Generator<'_>,
+    comparison: IntComparison,
     result: Value,
-    name: &str,
-    operands: &[IntValue<'ctx>],
-    signature: &Signature,
-    inline: Inline<'ctx, '_>,
+    left: Value,
+    right: Value,
 ) {
-    let word = generator.types.word;
-    let inline_block = generator.block(&format!("int.{name}.inline"));
-    let call = generator.block(&format!("int.{name}.runtime"));
+    let left = generator.value(left).into_int_value();
+    let right = generator.value(right).into_int_value();
+    let predicate = match comparison {
+        IntComparison::Eq => IntPredicate::EQ,
+        IntComparison::Ne => IntPredicate::NE,
+        IntComparison::Lt => IntPredicate::SLT,
+        IntComparison::Le => IntPredicate::SLE,
+        IntComparison::Gt => IntPredicate::SGT,
+        IntComparison::Ge => IntPredicate::SGE,
+    };
+    let name = comparison.name();
+    let (inline_block, call) = branch(generator, name, &[left, right]);
     let done = generator.block(&format!("int.{name}.done"));
     let builder = &generator.builder;
 
+    builder.position_at_end(inline_block);
+    let inline = builder
+        .build_int_compare(predicate, left, right, "")
+        .expect(BUILT);
+    builder.build_unconditional_branch(done).expect(BUILT);
+
+    builder.position_at_end(call);
+    let order = generator
+        .call(&runtime::INT_COMPARE, &[left.into(), right.into()])
+        .expect("the runtime's comparison returns an order")
+        .into_int_value();
+    let builder = &generator.builder;
+    let big = builder
+        .build_int_compare(predicate, order, generator.types.half.const_zero(), "")
+        .expect(BUILT);
+    builder.build_unconditional_branch(done).expect(BUILT);
+
+    builder.position_at_end(done);
+    let phi = builder.build_phi(generator.types.bit, "").expect(BUILT);
+    phi.add_incoming(&[(&inline, inline_block), (&big, call)]);
+    generator.define(result, phi.as_basic_value());
+}
+
+/// Ends the current block with a branch on whether the lowest bit of every word of
+/// `operands` is 0, so each word is its value shifted left by one: to the block it
+/// returns first, `int.NAME.inline`, when it is, and to the second, `int.NAME.runtime`,
+/// when a word is a big integer's.
+fn branch<'ctx>(
+    generator: &Generator<'ctx>,
+    name: &str,
+    operands: &[IntValue<'ctx>],
+) -> (BasicBlock<'ctx>, BasicBlock<'ctx>) {
+    let word = generator.types.word;
+    let inline_block = generator.block(&format!("int.{name}.inline"));
+    let call = generator.block(&format!("int.{name}.runtime"));
+    let builder = &generator.builder;
     let tags = operands[1..].iter().fold(operands[0], |tags, &operand| {
         builder.build_or(tags, operand, "").expect(BUILT)
     });
@@ -84,8 +129,26 @@ fn fast_path<'ctx>(
     builder
         .build_conditional_branch(all_inline, inline_block, call)
         .expect(BUILT);
+    (inline_block, call)
+}
 
-    builder.position_at_end(inline_block);
+/// Generates the operation `name` on `operands` into `result`. When every word is
+/// inline, `inline` gives the result's word from them and whether it overflows 63 bits.
+/// A big operand, or a result that overflows, calls the runtime's function `signature`,
+/// such as `typy_int_add`.
+fn fast_path<'ctx>(
+    generator: &mut Generator<'ctx>,
+    result: Value,
+    name: &str,
+    operands: &[IntValue<'ctx>],
+    signature: &Signature,
+    inline: Inline<'ctx, '_>,
+) {
+    let word = generator.types.word;
+    let (inline_block, call) = branch(generator, name, operands);
+    let done = generator.block(&format!("int.{name}.done"));
+
+    generator.builder.position_at_end(inline_block);
     let (value, overflow) = inline(generator);
     let builder = &generator.builder;
     builder
