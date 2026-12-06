@@ -18,6 +18,13 @@ members = [
     "crates/typy-types",
 ]
 
+# Each crate builds in place, without rustc's incremental caches: they add a folder for
+# each new build of a crate, which cargo never removes, so they grow by gigabytes, while
+# an edited crate rebuilds without them in about a second more. Tests and checks build
+# with this profile too.
+[profile.dev]
+incremental = false
+
 [workspace.package]
 version = "0.4.0"
 edition = "2024"

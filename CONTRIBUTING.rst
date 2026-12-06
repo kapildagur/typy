@@ -20,6 +20,10 @@ opens a shell in the container; an editor can attach to the running container,
 ``typy-dev-1``. Settings of your own, such as a ``.devcontainer`` folder, stay out of
 the repository: Git ignores it.
 
+Build output lives in the container's volume ``target``, never in the repository.
+Each crate builds in place, without incremental caches, so the volume grows only when
+a build changes how a crate is compiled, such as a new dependency or new flags.
+
 To work without Docker, install those versions, with Rust from ``rust-toolchain.toml``,
 CPython as ``python3.15`` or named by ``PYTHON``, the development libraries of the
 LLVM major version ``LLVM_MAJOR`` gives with Polly's, such as Debian's ``llvm-19-dev``
@@ -79,10 +83,6 @@ every crate. A crate's own tasks are in its ``Makefile``: run
        run it in the container as ``build/home/bin/typy``
    * - ``make image``
      - Builds the development image again
-   * - ``make sweep``
-     - Removes the incremental caches no build wrote for ``SWEEP_DAYS`` days, 7
-       unless given; ``SWEEP_DAYS=0`` removes all. A removed cache costs one slower
-       build of its crate, so this frees space without a full rebuild
 
 Repository layout
 -----------------
