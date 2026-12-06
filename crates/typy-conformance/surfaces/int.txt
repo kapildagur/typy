@@ -1,6 +1,6 @@
 # The members of int in CPython 3.15. Each runs, in the program of the suite
 # named, or is planned, used by a line CPython runs and TyPy refuses as planned.
-__abs__ planned print(abs(7))
+__abs__ runs library/abs/inline.py
 __add__ runs expressions/addition/inline.py
 __and__ runs expressions/bitwise_and/inline.py
 __bool__ planned print(bool(7))

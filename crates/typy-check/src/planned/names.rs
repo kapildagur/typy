@@ -5,7 +5,7 @@
 //! is in the stub, in this table, or one of the names OI-20 leaves unsettled.
 
 /// Each name, in the order of CPython's `dir(builtins)`, with the release that plans it.
-pub(super) const NAMES: [(&str, &str); 137] = [
+pub(super) const NAMES: [(&str, &str); 136] = [
     ("ArithmeticError", "0.7"),
     ("AssertionError", "0.7"),
     ("AttributeError", "0.7"),
@@ -79,7 +79,6 @@ pub(super) const NAMES: [(&str, &str); 137] = [
     ("ValueError", "0.7"),
     ("Warning", "0.7"),
     ("ZeroDivisionError", "0.7"),
-    ("abs", "0.5"),
     ("aiter", "0.12"),
     ("all", "0.6"),
     ("anext", "0.12"),

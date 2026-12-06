@@ -127,6 +127,11 @@ fn a_unary_operation_tests_one_tag_and_calls_the_runtime_for_a_big_operand_or_an
             "%3 = xor i64 %0, -2\n",
             "typy_int_invert",
         ),
+        (
+            IntUnaryOperation::Abs,
+            "%3 = call i64 @llvm.abs.i64(i64 %0, i1 false)\n  %4 = icmp slt i64 %3, 0\n",
+            "typy_int_abs",
+        ),
     ] {
         let mut function = FunctionBuilder::new("unary", Ty::Int);
         let operand = function.parameter(Ty::Int);

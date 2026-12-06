@@ -131,6 +131,18 @@ fn a_power_of_zero_is_one_and_of_one_is_the_base_once_the_base_is_evaluated() {
 }
 
 #[test]
+fn abs_lowers_to_int_abs_of_its_argument_which_it_releases() {
+    let text = lowered("print(abs(-7))\n");
+    assert!(
+        text.contains(
+            "  %0 = const.int 7\n  %1 = int.neg %0\n  %2 = int.abs %1\n  release %1\n  \
+             %3 = str.from_int %2\n"
+        ),
+        "{text}"
+    );
+}
+
+#[test]
 fn a_unary_operator_lowers_to_its_operation_and_plus_to_its_operand() {
     assert!(lowered("print(-7)\n").contains("  %0 = const.int 7\n  %1 = int.neg %0\n"));
     assert!(lowered("print(~7)\n").contains("  %0 = const.int 7\n  %1 = int.invert %0\n"));

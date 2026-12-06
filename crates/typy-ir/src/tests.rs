@@ -155,6 +155,7 @@ fn each_unary_int_operation_is_written_with_its_name_and_takes_an_int() {
     for (operation, name) in [
         (IntUnaryOperation::Neg, "neg"),
         (IntUnaryOperation::Invert, "invert"),
+        (IntUnaryOperation::Abs, "abs"),
     ] {
         let mut builder = FunctionBuilder::new("f", Ty::Int);
         let seven = builder.const_int(7.into());

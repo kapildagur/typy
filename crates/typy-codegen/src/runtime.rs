@@ -108,6 +108,7 @@ pub(crate) fn int_unary(operation: IntUnaryOperation) -> Signature {
     let name = match operation {
         IntUnaryOperation::Neg => "typy_int_neg",
         IntUnaryOperation::Invert => "typy_int_invert",
+        IntUnaryOperation::Abs => "typy_int_abs",
     };
     Signature {
         name,

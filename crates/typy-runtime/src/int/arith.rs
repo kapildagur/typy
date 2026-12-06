@@ -9,7 +9,7 @@ use core::cmp::Ordering;
 
 use super::compare::magnitudes;
 use super::scratch::build;
-use super::{View, from_limbs, view};
+use super::{View, from_limbs, typy_int_retain, view};
 
 /// Returns the sum of two `int` words, which the code generator calls when either is a
 /// big integer or their inline sum overflows.
@@ -50,6 +50,20 @@ pub(crate) extern "C" fn typy_int_mul(left: u64, right: u64) -> u64 {
 pub(crate) extern "C" fn typy_int_neg(word: u64) -> u64 {
     let value = view(&word);
     from_limbs(!value.negative, value.magnitude.limbs())
+}
+
+/// Returns the absolute value of an `int` word, which the code generator calls when it is
+/// a big integer or the smallest inline value, -2^62, whose absolute value does not fit
+/// inline. A value that is not negative is itself, given with a new reference, as
+/// CPython gives it, so only a negative big integer is copied.
+#[unsafe(no_mangle)]
+pub(crate) extern "C" fn typy_int_abs(word: u64) -> u64 {
+    let value = view(&word);
+    if !value.negative {
+        typy_int_retain(word);
+        return word;
+    }
+    from_limbs(false, value.magnitude.limbs())
 }
 
 /// Returns the word of `left + right`: the magnitudes added when the signs agree, else

@@ -114,7 +114,7 @@ fn a_member_the_table_lacks_or_adds_is_reported() {
         "NoneType",
         &[(
             "__bool__ planned print(bool(None))\n",
-            "__len__ planned print(abs(1))\n",
+            "__len__ planned print(hash(1))\n",
         )],
     );
     let (_folder, found) = problems("NoneType", &text);
@@ -129,7 +129,7 @@ fn a_member_the_table_lacks_or_adds_is_reported() {
 
 #[test]
 fn a_class_cpython_lacks_is_reported_with_its_error() {
-    let (_folder, found) = problems("Nothing", "__len__ planned print(abs(1))\n");
+    let (_folder, found) = problems("Nothing", "__len__ planned print(hash(1))\n");
     assert_eq!(found.len(), 1, "{found:?}");
     assert!(
         found[0].starts_with("CPython has no class 'Nothing': "),

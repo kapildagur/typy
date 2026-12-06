@@ -173,7 +173,9 @@ fn fast_path<'ctx>(
 /// Returns the word of `operation` on the inline word `operand`, and whether it overflows
 /// 63 bits. The negation of a word is the word of the negation, which overflows only for
 /// -2^62. Inverting every bit of a word but the lowest gives the word of `-x - 1`, which
-/// is in the inline range whenever `x` is.
+/// is in the inline range whenever `x` is. The absolute value of a word is the word of
+/// the absolute value, except for -2^62, whose word is the smallest 64-bit integer, which
+/// LLVM's `llvm.abs` leaves negative.
 fn inline_unary<'ctx>(
     generator: &Generator<'ctx>,
     operation: IntUnaryOperation,
@@ -192,6 +194,24 @@ fn inline_unary<'ctx>(
             let mask = word.const_int(u64::MAX - 1, false);
             let value = generator.builder.build_xor(operand, mask, "").expect(BUILT);
             (value, generator.types.bit.const_zero())
+        }
+        IntUnaryOperation::Abs => {
+            let declaration = Intrinsic::find("llvm.abs")
+                .and_then(|abs| abs.get_declaration(&generator.module, &[word.into()]))
+                .expect("LLVM has llvm.abs for i64");
+            let builder = &generator.builder;
+            // The smallest 64-bit integer gives itself rather than poison.
+            let poison = generator.types.bit.const_zero();
+            let value = builder
+                .build_call(declaration, &[operand.into(), poison.into()], "")
+                .expect(BUILT)
+                .try_as_basic_value()
+                .expect_basic("llvm.abs returns the absolute value")
+                .into_int_value();
+            let overflow = builder
+                .build_int_compare(IntPredicate::SLT, value, word.const_zero(), "")
+                .expect(BUILT);
+            (value, overflow)
         }
     }
 }
