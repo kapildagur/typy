@@ -48,8 +48,8 @@ pub(crate) fn counted<'ctx>(
                 .expect(BUILT);
             (on_heap, &STR_RETAIN, &STR_RELEASE)
         }
-        // `None` takes no storage, so it holds no reference.
-        Ty::None => return,
+        // `None` takes no storage, and a `bool` is its bit, so neither holds a reference.
+        Ty::None | Ty::Bool => return,
     };
     match change {
         Change::Retain => when(generator, reference, retain, llvm, "retain"),

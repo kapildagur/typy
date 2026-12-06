@@ -1,6 +1,7 @@
 //! `const.int` and `const.str`: a value held in the word or the two words themselves,
 //! or the word of an immortal object compiled into the program.
 
+use inkwell::values::StructValue;
 use typy_ir::Value;
 use typy_lexer::Integer;
 
@@ -49,6 +50,23 @@ pub(super) fn int(generator: &mut Generator<'_>, result: Value, value: &Integer)
         }
     };
     generator.define(result, llvm.into());
+}
+
+/// Generates `const.bool value`: the bit 1 for `True` and 0 for `False`.
+pub(super) fn bool(generator: &mut Generator<'_>, result: Value, value: bool) {
+    let bit = generator.types.bit.const_int(value.into(), false);
+    generator.define(result, bit.into());
+}
+
+/// Returns the inline `str` of the ASCII text `text`, of 15 bytes or fewer, as a
+/// constant.
+pub(super) fn inline_str<'ctx>(generator: &Generator<'ctx>, text: &str) -> StructValue<'ctx> {
+    let word = generator.types.word;
+    let [first, second] = inline(text.as_bytes(), true);
+    generator.types.str.const_named_struct(&[
+        word.const_int(first, false).into(),
+        word.const_int(second, false).into(),
+    ])
 }
 
 /// Generates `const.str text`: its bytes held in the two words when they are 15 or

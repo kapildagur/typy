@@ -7,7 +7,7 @@ Detailed design of the back end
    * - Document
      - Detailed design of the back end
    * - Version
-     - 0.6
+     - 0.7
    * - Status
      - Draft
    * - Owner
@@ -112,7 +112,7 @@ happens in, and runs the linker as a subprocess with an argument list.
 ~~~~~~~~~~~~~~~~~~~~~~~
 
 Each TyIR type takes the runtime's layout: ``Int`` an ``i64``, ``Float`` a
-``double``, ``Bool`` an ``i1`` in a register and an ``i8`` in memory, ``Str`` and
+``double``, ``Bool`` an ``i1``, which LLVM stores in a byte, ``Str`` and
 ``Complex`` a pair of ``i64`` or of ``double``, a union a tag byte and the widest
 member, and ``None`` no value. A ``str`` or a ``complex`` passed to the runtime goes
 as its two fields, one register each, as C's calling convention passes the runtime's
@@ -129,6 +129,8 @@ whether it is set. ``global.store`` loads the flag and, when it is set, releases
 old value; it then stores the new value and sets the flag. ``global.clear`` releases
 the value the same way and clears the flag. ``retain`` calls ``typy_int_retain`` or
 ``typy_str_retain`` only for a value that holds a reference, as ``release`` does.
+``str.from_bool`` is a ``select`` between the inline texts ``True`` and ``False``, so
+writing a ``bool`` calls nothing and allocates nothing.
 
 4.2 Instructions
 ~~~~~~~~~~~~~~~~

@@ -79,7 +79,7 @@ impl<'ctx> Generator<'ctx> {
             .add_global(value_type, None, &format!("typy.global.{name}"));
         value.set_linkage(Linkage::Internal);
         value.set_initializer(&value_type.const_zero());
-        let flag = self.types.flag;
+        let flag = self.types.bit;
         let set = self
             .module
             .add_global(flag, None, &format!("typy.global.{name}.set"));

@@ -60,6 +60,11 @@ fn text(instruction: &Instruction) -> String {
     match instruction {
         Instruction::ConstInt { result, value } => format!("{result} = const.int {value}"),
         Instruction::ConstStr { result, text } => format!("{result} = const.str {text:?}"),
+        Instruction::ConstBool { result, value } => {
+            let value = if *value { "True" } else { "False" };
+            format!("{result} = const.bool {value}")
+        }
+        Instruction::StrFromBool { result, value } => format!("{result} = str.from_bool {value}"),
         Instruction::IntAdd {
             result,
             left,

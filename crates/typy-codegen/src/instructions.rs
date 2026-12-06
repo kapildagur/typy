@@ -24,6 +24,10 @@ pub(crate) fn instruction(
     match instruction {
         Instruction::ConstInt { result, value } => constants::int(generator, *result, value),
         Instruction::ConstStr { result, text } => constants::str(generator, *result, text),
+        Instruction::ConstBool { result, value } => constants::bool(generator, *result, *value),
+        Instruction::StrFromBool { result, value } => {
+            strings::from_bool(generator, *result, *value);
+        }
         Instruction::IntAdd {
             result,
             left,

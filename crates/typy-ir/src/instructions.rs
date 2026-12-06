@@ -25,6 +25,13 @@ pub enum Instruction {
         /// The text, as UTF-8 that may hold lone surrogates (ADR-0043).
         text: String,
     },
+    /// `const.bool`: `True` or `False`.
+    ConstBool {
+        /// The value defined.
+        result: Value,
+        /// The constant.
+        value: bool,
+    },
     /// `int.add`: the sum of two `int` values, which may allocate a big one.
     IntAdd {
         /// The value defined.
@@ -39,6 +46,13 @@ pub enum Instruction {
         /// The value defined.
         result: Value,
         /// The `int`.
+        value: Value,
+    },
+    /// `str.from_bool`: the `str` of a `bool`, `True` or `False`.
+    StrFromBool {
+        /// The value defined.
+        result: Value,
+        /// The `bool`.
         value: Value,
     },
     /// `call`: a call of a function of the module, which cannot raise, with its

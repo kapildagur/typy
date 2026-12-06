@@ -28,7 +28,7 @@ pub(super) fn store(generator: &Generator<'_>, name: &str, value: Value) {
     builder
         .build_store(
             storage.set.as_pointer_value(),
-            generator.types.flag.const_int(1, false),
+            generator.types.bit.const_int(1, false),
         )
         .expect(BUILT);
 }
@@ -42,7 +42,7 @@ pub(super) fn clear(generator: &Generator<'_>, name: &str) {
         .builder
         .build_store(
             storage.set.as_pointer_value(),
-            generator.types.flag.const_zero(),
+            generator.types.bit.const_zero(),
         )
         .expect(BUILT);
 }
@@ -51,7 +51,7 @@ pub(super) fn clear(generator: &Generator<'_>, name: &str) {
 fn release_if_set<'ctx>(generator: &Generator<'ctx>, storage: &Storage<'ctx>) {
     let builder = &generator.builder;
     let set = builder
-        .build_load(generator.types.flag, storage.set.as_pointer_value(), "")
+        .build_load(generator.types.bit, storage.set.as_pointer_value(), "")
         .expect(BUILT)
         .into_int_value();
     let old = generator.block("global.release");

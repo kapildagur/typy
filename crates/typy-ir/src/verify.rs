@@ -85,7 +85,13 @@ struct Checker<'walk> {
 impl<'walk> Checker<'walk> {
     fn instruction(&mut self, instruction: &Instruction) {
         match instruction {
-            Instruction::ConstInt { result, .. } | Instruction::ConstStr { result, .. } => {
+            Instruction::ConstInt { result, .. }
+            | Instruction::ConstStr { result, .. }
+            | Instruction::ConstBool { result, .. } => {
+                self.define(*result);
+            }
+            Instruction::StrFromBool { result, value } => {
+                self.operand("str.from_bool", *value, &Ty::Bool);
                 self.define(*result);
             }
             Instruction::IntAdd {
