@@ -190,9 +190,9 @@ pub enum ExprKind {
     Global(usize),
     /// A read of a local of the function, by its index, which the function has assigned.
     Local(usize),
-    /// A binary operator, as the method it calls: the left operand is evaluated first,
-    /// then the right, then the method is called on the left with the right, or, when
-    /// `reflected`, on the right with the left.
+    /// A binary operator or a comparison of two operands, as the method it calls: the
+    /// left operand is evaluated first, then the right, then the method is called on the
+    /// left with the right, or, when `reflected`, on the right with the left.
     BinaryOp {
         /// The method called.
         method: MethodRef,

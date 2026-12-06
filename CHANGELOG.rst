@@ -45,6 +45,10 @@ Added
   negative value read in two's complement as Python reads it. ``-x``, ``+x`` and ``~x``
   negate, keep and invert an ``int``; an operand whose class has no such method is
   ``TY2002`` with CPython's message, such as ``bad operand type for unary -: 'NoneType'``.
+  ``==``, ``!=``, ``<``, ``<=``, ``>`` and ``>=`` compare two ``int`` values of any
+  size and give a ``bool``; ordering values no method orders, such as ``1 < None``, is
+  ``TY2002`` with CPython's message, and a chain such as ``a < b < c``, ``is`` and
+  ``in`` are refused as planned.
   An operator TyPy does not provide yet for its operands' class, such as ``/`` on an
   ``int`` or ``+`` on a ``str``, is refused as planned, and one that no class of
   CPython gives a result for, such as ``None / None``, is ``TY2002``.
@@ -60,7 +64,9 @@ Added
   A ``Bool`` is ``const.bool`` and ``str.from_bool`` gives its text. ``IntBinary``
   holds the operations on two ``int`` values that cannot raise, each an
   ``IntBinaryOperation``, such as ``int.add``, ``int.mul`` and ``int.xor``, and
-  ``IntUnary`` those on one, ``int.neg`` and ``int.invert``.
+  ``IntUnary`` those on one, ``int.neg`` and ``int.invert``. ``IntCompare`` compares
+  two ``int`` values into a ``Bool``, each comparison an ``IntComparison``, such as
+  ``int.lt``.
 - ``typy-lower`` lowers a checked module into TyIR with ``lower``: each value it makes
   released once used, and ``print`` as the ``str`` of each value written with its
   separator and end.

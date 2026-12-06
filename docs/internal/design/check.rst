@@ -7,7 +7,7 @@ Detailed design of the type checker
    * - Document
      - Detailed design of the type checker
    * - Version
-     - 0.13
+     - 0.14
    * - Status
      - Draft
    * - Owner
@@ -344,10 +344,17 @@ order of evaluation (EXP-01).
        EXP-04 lists, whose ``complex`` member DAT-23 holds
    * - ``a == b``, ``a != b``
      - ``bool`` for any two types, through ``__eq__`` and ``__ne__``, which
-       ``object`` defines (EXP-06)
+       ``object`` defines (EXP-06). Until ``object``'s are declared, operands no
+       method takes are refused as planned, "comparing 'int' and 'NoneType' with ==
+       is planned for TyPy 0.5", as CPython compares their identity
    * - ``a < b`` and the other orderings
-     - The rich comparison and its reflection, as the binary operators; a chain reads
-       each operand once (EXP-06)
+     - The rich comparison and its reflection, as the binary operators, but the
+       reflected method is tried for operands of one class too, and first whenever
+       the right operand's class derives from the left's, defined anew or not, as
+       CPython's ``do_richcompare`` does; none is ``TY2002``, "'<' not supported
+       between instances of 'int' and 'NoneType'". A comparison of two operands is a
+       ``BinaryOp`` of the typed tree. A chain reads each operand once (EXP-06) and
+       is refused as planned until branches are
    * - ``a is b``, ``a is not b``
      - ``bool`` (EXP-30)
    * - ``not a``

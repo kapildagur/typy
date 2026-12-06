@@ -58,6 +58,35 @@ fn each_int_operator_lowers_to_its_operation() {
 }
 
 #[test]
+fn each_int_comparison_lowers_to_its_operation_whose_bool_needs_no_release() {
+    for (symbol, comparison) in [
+        ("==", "eq"),
+        ("!=", "ne"),
+        ("<", "lt"),
+        ("<=", "le"),
+        (">", "gt"),
+        (">=", "ge"),
+    ] {
+        let text = lowered(&format!("print(7 {symbol} 3)\n"));
+        assert!(
+            text.contains(&format!(
+                "  %2 = int.{comparison} %0, %1\n  %3 = str.from_bool %2\n"
+            )),
+            "{text}"
+        );
+    }
+    let text = lowered("print(1 + 2 < 4)\n");
+    assert!(
+        text.contains(
+            "  %2 = int.add %0, %1\n  %3 = const.int 4\n  %4 = int.lt %2, %3\n  \
+             release %2\n  %5 = str.from_bool %4\n  call.runtime @typy_write_stdout(%5)\n  \
+             %6 = const.str \"\\n\"\n"
+        ),
+        "{text}"
+    );
+}
+
+#[test]
 fn a_unary_operator_lowers_to_its_operation_and_plus_to_its_operand() {
     assert!(lowered("print(-7)\n").contains("  %0 = const.int 7\n  %1 = int.neg %0\n"));
     assert!(lowered("print(~7)\n").contains("  %0 = const.int 7\n  %1 = int.invert %0\n"));

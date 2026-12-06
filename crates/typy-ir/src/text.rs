@@ -76,6 +76,12 @@ fn text(instruction: &Instruction) -> String {
             result,
             operand,
         } => format!("{result} = int.{} {operand}", operation.name()),
+        Instruction::IntCompare {
+            comparison,
+            result,
+            left,
+            right,
+        } => format!("{result} = int.{} {left}, {right}", comparison.name()),
         Instruction::StrFromInt { result, value } => format!("{result} = str.from_int {value}"),
         Instruction::Call {
             result,

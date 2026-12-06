@@ -1,6 +1,8 @@
 //! The code of each `int` operation: its inline path and its call of the runtime.
 
-use typy_ir::{FunctionBuilder, IntBinaryOperation, IntUnaryOperation, Terminator, Ty};
+use typy_ir::{
+    FunctionBuilder, IntBinaryOperation, IntComparison, IntUnaryOperation, Terminator, Ty,
+};
 
 use super::{definition, ir, module};
 use crate::Mode;
@@ -142,5 +144,67 @@ fn a_unary_operation_tests_one_tag_and_calls_the_runtime_for_a_big_operand_or_an
             assert!(body.contains(&line), "{line}{body}");
         }
         assert!(ir.contains(&format!("declare i64 @{runtime}(i64)\n")));
+    }
+}
+
+#[test]
+fn a_comparison_compares_inline_words_and_the_runtime_s_order_otherwise() {
+    let mut function = FunctionBuilder::new("less", Ty::Bool);
+    let left = function.parameter(Ty::Int);
+    let right = function.parameter(Ty::Int);
+    let result = function.int_compare(IntComparison::Lt, left, right);
+    let functions = module(vec![function.finish(Terminator::Return(Some(result)))]);
+    let ir = ir(&functions, Mode::Debug);
+    let body = definition(&ir, "typy.less");
+    assert!(
+        body.contains(
+            "entry:\n  \
+             %2 = or i64 %0, %1\n  \
+             %3 = and i64 %2, 1\n  \
+             %4 = icmp eq i64 %3, 0\n  \
+             br i1 %4, label %int.lt.inline, label %int.lt.runtime\n\
+             \n\
+             int.lt.inline:                                    ; preds = %entry\n  \
+             %5 = icmp slt i64 %0, %1\n  \
+             br label %int.lt.done\n\
+             \n\
+             int.lt.runtime:                                   ; preds = %entry\n  \
+             %6 = call i32 @typy_int_compare(i64 %0, i64 %1)\n  \
+             %7 = icmp slt i32 %6, 0\n  \
+             br label %int.lt.done\n\
+             \n\
+             int.lt.done:                                      \
+             ; preds = %int.lt.runtime, %int.lt.inline\n  \
+             %8 = phi i1 [ %5, %int.lt.inline ], [ %7, %int.lt.runtime ]\n  \
+             ret i1 %8\n"
+        ),
+        "{body}"
+    );
+    assert!(ir.contains("declare i32 @typy_int_compare(i64, i64)\n"));
+}
+
+#[test]
+fn each_comparison_compares_the_words_and_the_order_with_its_signed_predicate() {
+    for (comparison, predicate) in [
+        (IntComparison::Eq, "eq"),
+        (IntComparison::Ne, "ne"),
+        (IntComparison::Lt, "slt"),
+        (IntComparison::Le, "sle"),
+        (IntComparison::Gt, "sgt"),
+        (IntComparison::Ge, "sge"),
+    ] {
+        let mut function = FunctionBuilder::new("compare", Ty::Bool);
+        let left = function.parameter(Ty::Int);
+        let right = function.parameter(Ty::Int);
+        let result = function.int_compare(comparison, left, right);
+        let functions = module(vec![function.finish(Terminator::Return(Some(result)))]);
+        let ir = ir(&functions, Mode::Debug);
+        let body = definition(&ir, "typy.compare");
+        for line in [
+            format!("%5 = icmp {predicate} i64 %0, %1\n"),
+            format!("%7 = icmp {predicate} i32 %6, 0\n"),
+        ] {
+            assert!(body.contains(&line), "{line}{body}");
+        }
     }
 }

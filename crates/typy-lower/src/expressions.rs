@@ -58,7 +58,7 @@ impl Lowerer<'_> {
                     builtins::method(self.types, &mut self.builder, method, *reflected, operands);
                 left.release(&mut self.builder);
                 right.release(&mut self.builder);
-                Lowered::owned(result)
+                result
             }
             ExprKind::UnaryOp { method, operand } => {
                 let operand = self.expr(operand);

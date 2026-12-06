@@ -113,6 +113,17 @@ impl<'walk> Checker<'walk> {
                 self.operand(&format!("int.{}", operation.name()), *operand, &Ty::Int);
                 self.define(*result);
             }
+            Instruction::IntCompare {
+                comparison,
+                result,
+                left,
+                right,
+            } => {
+                let name = format!("int.{}", comparison.name());
+                self.operand(&name, *left, &Ty::Int);
+                self.operand(&name, *right, &Ty::Int);
+                self.define(*result);
+            }
             Instruction::StrFromInt { result, value } => {
                 self.operand("str.from_int", *value, &Ty::Int);
                 self.define(*result);

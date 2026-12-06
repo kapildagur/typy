@@ -1,0 +1,153 @@
+use crate::builtins::Builtins;
+use crate::tests::{check, refusal, stub};
+
+/// A stub whose `int` has `==`, `<` and `>`, a subclass that defines none anew, a class
+/// with `>` alone, `str` without its comparisons, and functions that give each type.
+fn orders() -> Builtins {
+    stub(
+        "class int:\n    \
+             def __eq__(self, value: int, /) -> bool: ...\n    \
+             def __lt__(self, value: int, /) -> bool: ...\n    \
+             def __gt__(self, value: int, /) -> bool: ...\n\
+         class bool(int): ...\n\
+         class small(int): ...\n\
+         class gap:\n    \
+             def __gt__(self, value: gap, /) -> bool: ...\n\
+         class str: ...\n\
+         def one() -> int: ...\n\
+         def yes() -> bool: ...\n\
+         def tiny() -> small: ...\n\
+         def hole() -> gap: ...\n\
+         def text() -> str: ...\n\
+         def maybe() -> int | None: ...\n\
+         def nothing() -> None: ...\n",
+    )
+}
+
+/// Returns the line of the typed tree that holds the comparison of `text`.
+fn comparison(text: &str) -> String {
+    let dump = check(text, &orders()).expect("accepted");
+    dump.lines()
+        .find(|line| line.trim_start().starts_with("BinaryOp"))
+        .expect("a comparison")
+        .trim()
+        .to_owned()
+}
+
+#[test]
+fn a_comparison_calls_the_left_operand_s_method_and_gives_its_type() {
+    assert_eq!(
+        comparison("one() < 1\n"),
+        "BinaryOp builtins.int.__lt__ overload 0 : bool"
+    );
+    assert_eq!(
+        comparison("one() == 1\n"),
+        "BinaryOp builtins.int.__eq__ overload 0 : bool"
+    );
+}
+
+#[test]
+fn the_reflected_method_is_tried_for_operands_of_one_class_too() {
+    assert_eq!(
+        comparison("hole() < hole()\n"),
+        "BinaryOp builtins.gap.__gt__ overload 0 reflected : bool"
+    );
+}
+
+#[test]
+fn a_subclass_s_reflected_method_is_tried_first_though_it_does_not_define_it_anew() {
+    assert_eq!(
+        comparison("one() < tiny()\n"),
+        "BinaryOp builtins.int.__gt__ overload 0 reflected : bool"
+    );
+    assert_eq!(
+        comparison("tiny() < one()\n"),
+        "BinaryOp builtins.int.__lt__ overload 0 : bool"
+    );
+}
+
+#[test]
+fn comparisons_no_method_takes_are_refused_as_cpython_refuses_or_runs_them() {
+    let cases = [
+        (
+            "one() < nothing()\n",
+            "TY2002",
+            "'<' not supported between instances of 'int' and 'NoneType'",
+        ),
+        (
+            "nothing() >= nothing()\n",
+            "TY2002",
+            "'>=' not supported between instances of 'NoneType' and 'NoneType'",
+        ),
+        (
+            "maybe() <= 1\n",
+            "TY2002",
+            "'<=' not supported between instances of 'int | None' and 'int'",
+        ),
+        // CPython compares the identity of operands no method takes.
+        (
+            "one() == nothing()\n",
+            "TY7000",
+            "comparing 'int' and 'NoneType' with == is planned for TyPy 0.5",
+        ),
+        (
+            "nothing() != nothing()\n",
+            "TY7000",
+            "comparing 'NoneType' and 'NoneType' with != is planned for TyPy 0.5",
+        ),
+        (
+            "text() < text()\n",
+            "TY7000",
+            "the operator < on 'str' values is planned for TyPy 0.5",
+        ),
+        (
+            "text() == 1\n",
+            "TY7000",
+            "the operator == on 'str' values is planned for TyPy 0.5",
+        ),
+        (
+            "yes() > 1\n",
+            "TY7000",
+            "comparisons of bool values are planned for TyPy 0.5",
+        ),
+    ];
+    for (text, code, message) in cases {
+        assert_eq!(
+            refusal(text, &orders()),
+            (code.to_owned(), message.to_owned()),
+            "{text:?}"
+        );
+    }
+}
+
+#[test]
+fn chains_identity_and_membership_are_planned_once_every_operand_is_checked() {
+    let cases = [
+        (
+            "1 < 2 < 3\n",
+            "chained comparisons are planned for TyPy 0.5",
+        ),
+        (
+            "one() is None\n",
+            "'is' and 'is not' are planned for TyPy 0.5",
+        ),
+        (
+            "one() is not None\n",
+            "'is' and 'is not' are planned for TyPy 0.5",
+        ),
+        ("1 in one()\n", "'in' and 'not in' are planned for TyPy 0.6"),
+        (
+            "1 not in one()\n",
+            "'in' and 'not in' are planned for TyPy 0.6",
+        ),
+    ];
+    for (text, message) in cases {
+        assert_eq!(
+            refusal(text, &orders()),
+            ("TY7000".to_owned(), message.to_owned()),
+            "{text:?}"
+        );
+    }
+    assert_eq!(refusal("1 < x < 3\n", &orders()).0, "TY2004");
+    assert_eq!(refusal("x < 1\n", &orders()).0, "TY2004");
+}

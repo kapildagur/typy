@@ -54,6 +54,18 @@ pub enum Instruction {
         /// The operand.
         operand: Value,
     },
+    /// `int.COMPARISON`: a comparison of two `int` values, such as `int.lt`, which gives
+    /// a `bool` and never allocates.
+    IntCompare {
+        /// The comparison.
+        comparison: IntComparison,
+        /// The value defined.
+        result: Value,
+        /// The left operand.
+        left: Value,
+        /// The right operand.
+        right: Value,
+    },
     /// `str.from_int`: the `str` of an `int`, in decimal, as `str()` writes it.
     StrFromInt {
         /// The value defined.
@@ -168,6 +180,38 @@ impl IntUnaryOperation {
         match self {
             Self::Neg => "neg",
             Self::Invert => "invert",
+        }
+    }
+}
+
+/// A comparison of two `int` values, named as TyIR's text writes it.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+pub enum IntComparison {
+    /// `int.eq`: `left == right`.
+    Eq,
+    /// `int.ne`: `left != right`.
+    Ne,
+    /// `int.lt`: `left < right`.
+    Lt,
+    /// `int.le`: `left <= right`.
+    Le,
+    /// `int.gt`: `left > right`.
+    Gt,
+    /// `int.ge`: `left >= right`.
+    Ge,
+}
+
+impl IntComparison {
+    /// Returns the comparison's name, such as `lt`.
+    #[must_use]
+    pub const fn name(self) -> &'static str {
+        match self {
+            Self::Eq => "eq",
+            Self::Ne => "ne",
+            Self::Lt => "lt",
+            Self::Le => "le",
+            Self::Gt => "gt",
+            Self::Ge => "ge",
         }
     }
 }
