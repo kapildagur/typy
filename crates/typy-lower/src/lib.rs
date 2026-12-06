@@ -25,6 +25,7 @@
 
 mod builtins;
 mod expressions;
+mod functions;
 mod lowerer;
 mod ownership;
 mod variables;
@@ -33,26 +34,25 @@ mod variables;
 mod tests;
 
 use typy_check::TypedModule;
-use typy_ir::{FunctionBuilder, Module, Terminator, Ty};
+use typy_ir::{Module, Terminator, Ty};
 
 use lowerer::Lowerer;
 
 /// Returns the TyIR of a checked module: a global for each module variable that holds a
-/// value, and its statements as the function `__main__`, which the program's entry calls
-/// and which clears the globals when it ends.
+/// value, a function for each of its functions, and its statements as the function
+/// `__main__`, which the program's entry calls and which clears the globals when it ends.
 #[must_use]
 pub fn lower(module: &TypedModule) -> Module {
-    let mut lowerer = Lowerer {
-        types: module.types(),
-        variables: module.variables(),
-        builder: FunctionBuilder::new("__main__", Ty::None),
-    };
     let mut tyir = Module::new();
-    lowerer.declare(&mut tyir);
-    for statement in module.body() {
-        lowerer.statement(statement);
+    let mut main = Lowerer::new(module, "__main__", Ty::None, 0);
+    main.declare(&mut tyir);
+    for function in module.functions() {
+        tyir.add_function(functions::lower(module, function));
     }
-    lowerer.clear();
-    tyir.add_function(lowerer.builder.finish(Terminator::Return(None)));
+    for statement in module.body() {
+        main.statement(statement);
+    }
+    main.clear();
+    tyir.add_function(main.builder.finish(Terminator::Return(None)));
     tyir
 }

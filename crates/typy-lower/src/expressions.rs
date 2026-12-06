@@ -1,7 +1,7 @@
 //! The lowering of each node of the typed tree, in the order the tree evaluates it
 //! (EXP-01), into the function the builder makes.
 
-use typy_check::{Callee, Constant, Expr, ExprKind, Stmt};
+use typy_check::{Callee, Constant, Expr, ExprKind, Fill, Stmt, Target};
 
 use crate::builtins;
 use crate::lowerer::Lowerer;
@@ -10,6 +10,10 @@ use crate::ownership::Lowered;
 impl Lowerer<'_> {
     /// Lowers `statement`, releasing what it made and does not keep.
     pub(crate) fn statement(&mut self, statement: &Stmt) {
+        // The statements after a `return` are never reached.
+        if self.ended.is_some() {
+            return;
+        }
         match statement {
             Stmt::Expr(expression) => {
                 let lowered = self.expr(expression);
@@ -18,6 +22,10 @@ impl Lowerer<'_> {
             Stmt::Assign { targets, value } => {
                 let value = self.expr(value);
                 self.assign(targets, value);
+            }
+            Stmt::Return(value) => {
+                let value = value.as_ref().map(|value| self.expr(value));
+                self.ret(value);
             }
         }
     }
@@ -28,7 +36,8 @@ impl Lowerer<'_> {
             ExprKind::Constant(Constant::Int(value)) => {
                 Lowered::borrowed(self.builder.const_int(value.clone()))
             }
-            ExprKind::Global(index) => self.read(*index),
+            ExprKind::Global(index) => self.read(Target::Global(*index)),
+            ExprKind::Local(index) => self.read(Target::Local(*index)),
             ExprKind::BinaryOp {
                 method,
                 reflected,
@@ -52,6 +61,32 @@ impl Lowerer<'_> {
                 arguments,
                 fills,
             } => builtins::call(self, name, arguments, fills),
+            ExprKind::Call {
+                callee: Callee::Function(index),
+                arguments,
+                fills,
+            } => self.call(*index, arguments, fills),
         }
+    }
+
+    /// Lowers a call of the module function `index`: its arguments evaluated in order,
+    /// then passed in the order of its parameters, each that holds a value, which the
+    /// callee borrows; then the arguments the frame owns released.
+    fn call(&mut self, index: usize, arguments: &[Expr], fills: &[Fill]) -> Lowered {
+        let lowered: Vec<Lowered> = arguments
+            .iter()
+            .map(|argument| self.expr(argument))
+            .collect();
+        let values = fills
+            .iter()
+            .filter_map(|fill| lowered[fill.indexes()[0]].value)
+            .collect();
+        let function = &self.functions[index];
+        let returns = self.representation(function.returns());
+        let result = self.builder.call(function.name(), values, returns);
+        for argument in lowered {
+            argument.release(&mut self.builder);
+        }
+        result.map_or(Lowered::NOTHING, Lowered::owned)
     }
 }

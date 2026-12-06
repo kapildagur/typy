@@ -13,10 +13,11 @@ use crate::program::check_module;
 
 /// The names the crate root exports, which section 3 of the checker's design documents
 /// as they are built.
-const PUBLIC_NAMES: [&str; 3] = [
+const PUBLIC_NAMES: [&str; 4] = [
     "builtins::Builtins",
     "program::check_module",
-    "typed::{Callee, Constant, Expr, ExprKind, Fill, MethodRef, Stmt, TypedModule, Variable}",
+    "typed::{Callee, Constant, Expr, ExprKind, Fill, Function, MethodRef, Stmt, Target}",
+    "typed::{TypedModule, Variable}",
 ];
 
 /// The classes every stub of the tests starts with.
@@ -67,20 +68,39 @@ pub(crate) fn refusal(text: &str, builtins: &Builtins) -> (String, String) {
     (code, message)
 }
 
-/// Returns the names `lib.rs` makes public.
+/// Returns each name `lib.rs` makes public, as `module::Name`, from its `pub use`
+/// statements, whichever lines they take.
 fn exported_names() -> Vec<String> {
-    let mut names: Vec<String> = include_str!("lib.rs")
-        .lines()
-        .filter_map(|line| line.strip_prefix("pub use "))
-        .map(|name| name.trim_end_matches(';').to_owned())
-        .collect();
+    let mut names: Vec<String> = Vec::new();
+    for statement in include_str!("lib.rs").split("pub use ").skip(1) {
+        let statement: String = statement[..statement.find(';').expect("a `;`")]
+            .split_whitespace()
+            .collect();
+        names.extend(flattened(&statement));
+    }
     names.sort_unstable();
     names
 }
 
+/// Returns `module::{A, B}` as `module::A` and `module::B`, and `module::A` as itself.
+fn flattened(statement: &str) -> Vec<String> {
+    match statement.split_once("::{") {
+        Some((module, list)) => list
+            .trim_end_matches('}')
+            .split(',')
+            .filter(|name| !name.is_empty())
+            .map(|name| format!("{module}::{name}"))
+            .collect(),
+        None => vec![statement.to_owned()],
+    }
+}
+
 #[test]
 fn the_public_api_is_the_documented_list_of_names() {
-    let mut documented: Vec<String> = PUBLIC_NAMES.iter().map(|&name| name.to_owned()).collect();
+    let mut documented: Vec<String> = PUBLIC_NAMES
+        .iter()
+        .flat_map(|&name| flattened(&name.replace(' ', "")))
+        .collect();
     documented.sort_unstable();
     assert_eq!(exported_names(), documented);
 }

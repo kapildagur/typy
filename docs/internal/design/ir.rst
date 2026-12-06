@@ -7,7 +7,7 @@ Detailed design of TyIR and its lowering
    * - Document
      - Detailed design of TyIR and its lowering
    * - Version
-     - 0.6
+     - 0.7
    * - Status
      - Draft
    * - Owner
@@ -221,11 +221,12 @@ recursion deeper than the stack ends the program with a segmentation fault.
 
 Each function of the program is a TyIR function, and the module's statements are the
 function ``__main__``, which the program's entry calls. A module variable is a global
-with a flag that tells whether it is set: ``__main__`` reads its variables without the
-flag, as the checker proved each set (section 7 of the checker's design), and a
-function reads one with ``global.is_set`` first and raises ``NameError`` with
-CPython's message when it is not. A ``def`` sets the flag of its function's name; a
-call of a module function tests it, then calls the function directly. Each default
+with a flag that tells whether it is set, which ``global.store`` and ``global.clear``
+keep. The checker proves each read of a module variable, and each call of a module
+function, finds it bound (section 7 of the checker's design, ADR-0049), so a read is
+``global.load`` without a test of the flag, and a call calls the function directly;
+``global.is_set`` serves a read the proof cannot establish, once exceptions can raise
+``NameError``. Each default
 value is a global the ``def`` sets, read by the calls that leave the parameter out.
 When ``__main__`` ends, it clears each global in the reverse order of its first
 binding, as CPython clears a module that finishes, so a program frees every value its

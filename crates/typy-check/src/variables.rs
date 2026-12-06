@@ -1,24 +1,41 @@
-//! Module variables: each bound by its first assignment or annotation, which fixes its
-//! type (TYP-04, TYP-05), and assigned again only with a value of that type. Locals of
-//! functions follow the same rules.
+//! Variables, of the module and of a function: each bound by its first assignment or
+//! annotation, which fixes its type (TYP-04, TYP-05), and assigned again only with a value
+//! of that type. In a function, a name its table makes local is a local, and any other a
+//! module variable, as Python scopes them.
 
 use std::ops::Range;
 
 use typy_diagnostics::{Code, Diagnostic, Help};
-use typy_resolve::Symbol;
+use typy_resolve::{Scope, Symbol};
 use typy_types::{Type, TypeId};
 
 use crate::planned;
 use crate::program::{Bound, Checker};
+use crate::typed::Target;
 
 /// The classes a variable may hold in this release, which TyIR lays out.
 const HELD: [&str; 3] = ["int", "str", "NoneType"];
 
 impl Checker<'_> {
-    /// Returns the index of the module variable `name`, if a statement checked so far
-    /// binds or declares it.
-    pub(crate) fn variable(&self, name: &str) -> Option<usize> {
-        self.variables.iter().position(|bound| bound.name == name)
+    /// Returns where the variable `name` is held, if a statement checked so far binds or
+    /// declares it: a local of the function being checked, or a module variable.
+    pub(crate) fn place(&self, name: &str) -> Option<Target> {
+        let position = |bound: &[Bound]| bound.iter().position(|bound| bound.name == name);
+        match &self.scope {
+            Some(scope) if self.is_local(name) => position(&scope.locals).map(Target::Local),
+            _ => position(&self.variables).map(Target::Global),
+        }
+    }
+
+    /// Returns whether `name` is a local of the function being checked, as its table says;
+    /// at module level no name is.
+    pub(crate) fn is_local(&self, name: &str) -> bool {
+        self.scope.as_ref().is_some_and(|scope| {
+            scope
+                .table
+                .symbol(name)
+                .is_some_and(|symbol| symbol.scope() == Scope::Local)
+        })
     }
 
     /// Returns whether a statement of the module binds `name`, which makes it a module
@@ -27,30 +44,57 @@ impl Checker<'_> {
         self.names.symbol(name).is_some_and(Symbol::is_assigned)
     }
 
-    /// Adds the variable `name` of type `ty`, fixed at `fixed`, assigned or only declared,
-    /// and returns its index.
+    /// Returns the variable at `place`.
+    pub(crate) fn bound(&self, place: Target) -> &Bound {
+        match place {
+            Target::Global(index) => &self.variables[index],
+            Target::Local(index) => &self.scope.as_ref().expect("a function").locals[index],
+        }
+    }
+
+    /// Returns the variable at `place`, to change it.
+    fn bound_mut(&mut self, place: Target) -> &mut Bound {
+        match place {
+            Target::Global(index) => &mut self.variables[index],
+            Target::Local(index) => &mut self.scope.as_mut().expect("a function").locals[index],
+        }
+    }
+
+    /// Adds the variable `name` of type `ty`, fixed at `fixed`, assigned or only declared:
+    /// a local in a function, else a module variable. Returns where it is held.
     pub(crate) fn declare(
         &mut self,
         name: &str,
         ty: TypeId,
         fixed: Range<u32>,
         assigned: bool,
-    ) -> usize {
-        self.variables.push(Bound {
+    ) -> Target {
+        let bound = Bound {
             name: name.to_owned(),
             ty,
             fixed,
             assigned,
-        });
-        self.variables.len() - 1
+            assigned_at: assigned.then_some(self.statement),
+        };
+        if let Some(scope) = &mut self.scope {
+            scope.locals.push(bound);
+            return Target::Local(scope.locals.len() - 1);
+        }
+        self.variables.push(bound);
+        Target::Global(self.variables.len() - 1)
     }
 
-    /// Assigns a value of type `ty`, written at `value`, to the variable `name`, which a
-    /// binding before fixed, when its type is assignable to the variable's, and returns
-    /// the variable's index.
-    pub(crate) fn rebind(&mut self, name: &str, ty: TypeId, value: Range<u32>) -> Option<usize> {
-        let index = self.variable(name).expect("the variable is bound");
-        let fixed = self.variables[index].ty;
+    /// Assigns a value of type `ty`, written at `value`, to the variable at `place`, which
+    /// a binding before fixed, when its type is assignable to the variable's, and returns
+    /// `place`.
+    pub(crate) fn rebind(
+        &mut self,
+        place: Target,
+        ty: TypeId,
+        value: Range<u32>,
+    ) -> Option<Target> {
+        let bound = self.bound(place);
+        let (name, fixed) = (bound.name.clone(), bound.ty);
         if !self.types.is_assignable(ty, fixed) {
             let given = described(&self.types.display(ty));
             let message = format!(
@@ -62,11 +106,14 @@ impl Checker<'_> {
                 .with_help(Help::new(
                     "TyPy fixes a variable's type at its first assignment",
                 ));
-            let fixed = self.variables[index].fixed.clone();
+            let fixed = self.bound(place).fixed.clone();
             return self.refuse(fixed_here(diagnostic, fixed));
         }
-        self.variables[index].assigned = true;
-        Some(index)
+        let statement = self.statement;
+        let bound = self.bound_mut(place);
+        bound.assigned = true;
+        bound.assigned_at.get_or_insert(statement);
+        Some(place)
     }
 
     /// Returns `ty` when a variable of it can be held in this release, else refuses it,
@@ -94,7 +141,7 @@ pub(crate) fn fixed_here(diagnostic: Diagnostic, fixed: Range<u32>) -> Diagnosti
 }
 
 /// Returns a type as a sentence names a value of it: `an int`, `a str`, `None`.
-fn described(display: &str) -> String {
+pub(crate) fn described(display: &str) -> String {
     match display.chars().next() {
         _ if display == "None" => display.to_owned(),
         Some('a' | 'e' | 'i' | 'o' | 'u') => format!("an {display}"),

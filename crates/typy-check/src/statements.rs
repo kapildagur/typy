@@ -1,7 +1,9 @@
 //! The statements the checker takes, each family in a module of its own: an expression
-//! evaluated for its effect, and assignments; the others are refused as planned.
+//! evaluated for its effect, assignments, `def` and `return`; the others are refused as
+//! planned.
 
 mod assignments;
+mod returns;
 #[cfg(test)]
 mod tests;
 
@@ -22,6 +24,11 @@ impl Checker<'_> {
             ast::Stmt::Assign(assign) => self.assign(assign),
             ast::Stmt::AnnAssign(annotated) => self.annotated(annotated),
             ast::Stmt::AugAssign(augmented) => self.augmented(augmented),
+            ast::Stmt::FunctionDef(def) => {
+                self.define(def);
+                None
+            }
+            ast::Stmt::Return(ret) => self.ret(ret),
             other => self.refuse(planned::statement(other)),
         }
     }

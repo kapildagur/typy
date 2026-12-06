@@ -163,10 +163,11 @@ The type checker, planned for 0.5, has its first names:
    * - ``check_module``
      - The typed tree of a parsed module, given the symbol table ``typy-resolve``
        gives it, or every diagnostic of the programs it refuses
-   * - ``TypedModule``, ``Variable``, ``Stmt``, ``Expr``, ``ExprKind``,
-       ``Constant``, ``MethodRef``, ``Callee``, ``Fill``
-     - The typed tree: the module's variables, each expression with its type, each
-       operator as the method it calls, each call with what fills each parameter
+   * - ``TypedModule``, ``Variable``, ``Function``, ``Target``, ``Stmt``, ``Expr``,
+       ``ExprKind``, ``Constant``, ``MethodRef``, ``Callee``, ``Fill``
+     - The typed tree: the module's variables and functions, each expression with its
+       type, each operator as the method it calls, each call with what fills each
+       parameter
 
 TyIR
 ----

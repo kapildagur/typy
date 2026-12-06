@@ -64,3 +64,31 @@ fn a_typed_module_names_its_variables_in_the_order_of_their_first_binding() {
         [("total", "int".to_owned()), ("nothing", "None".to_owned())]
     );
 }
+
+#[test]
+fn a_typed_module_gives_each_function_its_parameters_locals_result_and_body() {
+    let text =
+        "def add(left: int, right: int) -> int:\n    total = left + right\n    return total\n";
+    let source = Source::new(text).expect("a source");
+    let parsed = parse_module(&source, ParseOptions::default()).expect("valid Python");
+    let builtins = Builtins::load().expect("the shipped stub");
+    let table = resolve_module(parsed.module(), &source).expect("names CPython resolves");
+    let module = check_module(parsed.module(), &table, &builtins).expect("accepted");
+    let [function] = module.functions() else {
+        panic!("one function");
+    };
+    let names = |variables: &[crate::typed::Variable]| -> Vec<String> {
+        variables
+            .iter()
+            .map(|variable| variable.name().to_owned())
+            .collect()
+    };
+    assert_eq!(function.name(), "add");
+    assert_eq!(names(function.parameters()), ["left", "right"]);
+    assert_eq!(names(function.locals()), ["left", "right", "total"]);
+    assert_eq!(module.types().display(function.returns()), "int");
+    assert!(matches!(
+        function.body(),
+        [Stmt::Assign { .. }, Stmt::Return(Some(_))]
+    ));
+}

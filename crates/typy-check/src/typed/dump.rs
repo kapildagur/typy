@@ -1,39 +1,99 @@
 //! The text form of the typed tree: one node a line, indented two spaces a level, its
-//! kind and fields, then its type after ` : `, naming classes and methods, never
-//! addresses, so it is the same on every run (NFR-11).
+//! kind and fields, then its type after ` : `, naming classes, methods, functions and
+//! variables, never addresses, so it is the same on every run (NFR-11).
 
 use std::fmt::Write as _;
 
-use super::{Callee, Constant, Expr, ExprKind, Fill, Stmt, TypedModule};
+use super::{
+    Callee, Constant, Expr, ExprKind, Fill, Function, Stmt, Target, TypedModule, Variable,
+};
 
-/// Returns the text of `module`: a line for each module variable, then its statements.
+/// The names an expression's reads and targets name: the module's, and the locals of the
+/// function they stand in, if any.
+struct Names<'tree> {
+    module: &'tree TypedModule,
+    locals: &'tree [Variable],
+}
+
+impl Names<'_> {
+    /// Returns the name of the variable `target`.
+    fn of(&self, target: Target) -> &str {
+        match target {
+            Target::Global(index) => &self.module.variables[index].name,
+            Target::Local(index) => &self.locals[index].name,
+        }
+    }
+}
+
+/// Returns the text of `module`: a line for each module variable, then each function with
+/// its parameters, locals and statements, then the module's statements.
 pub(super) fn dump(module: &TypedModule) -> String {
     let mut out = String::new();
     for variable in &module.variables {
         let ty = module.types.display(variable.ty);
         let _ = writeln!(out, "Variable {} : {ty}", variable.name);
     }
+    for function in &module.functions {
+        function_text(module, function, &mut out);
+    }
+    let names = Names {
+        module,
+        locals: &[],
+    };
     for statement in &module.body {
-        match statement {
-            Stmt::Expr(expression) => {
-                out.push_str("Expr\n");
-                expr(module, expression, 1, &mut out);
-            }
-            Stmt::Assign { targets, value } => {
-                let names: Vec<&str> = targets
-                    .iter()
-                    .map(|&target| module.variables[target].name.as_str())
-                    .collect();
-                let _ = writeln!(out, "Assign {}", names.join(", "));
-                expr(module, value, 1, &mut out);
-            }
-        }
+        stmt(&names, statement, 0, &mut out);
     }
     out
 }
 
+/// Writes `function`: its header, a line for each local, its parameters first, then its
+/// statements, one level in.
+fn function_text(module: &TypedModule, function: &Function, out: &mut String) {
+    let returns = module.types.display(function.returns);
+    let _ = writeln!(out, "Function {} -> {returns}", function.name);
+    for (index, local) in function.locals.iter().enumerate() {
+        let kind = if index < function.parameters {
+            "Parameter"
+        } else {
+            "Local"
+        };
+        let ty = module.types.display(local.ty);
+        let _ = writeln!(out, "  {kind} {} : {ty}", local.name);
+    }
+    let names = Names {
+        module,
+        locals: &function.locals,
+    };
+    for statement in &function.body {
+        stmt(&names, statement, 1, out);
+    }
+}
+
+/// Writes `statement` and its expressions, `depth` levels in.
+fn stmt(names: &Names<'_>, statement: &Stmt, depth: usize, out: &mut String) {
+    let indent = "  ".repeat(depth);
+    match statement {
+        Stmt::Expr(expression) => {
+            let _ = writeln!(out, "{indent}Expr");
+            expr(names, expression, depth + 1, out);
+        }
+        Stmt::Assign { targets, value } => {
+            let targets: Vec<&str> = targets.iter().map(|&target| names.of(target)).collect();
+            let _ = writeln!(out, "{indent}Assign {}", targets.join(", "));
+            expr(names, value, depth + 1, out);
+        }
+        Stmt::Return(value) => {
+            let _ = writeln!(out, "{indent}Return");
+            if let Some(value) = value {
+                expr(names, value, depth + 1, out);
+            }
+        }
+    }
+}
+
 /// Writes `expression` and the nodes inside it, `depth` levels in.
-fn expr(module: &TypedModule, expression: &Expr, depth: usize, out: &mut String) {
+fn expr(names: &Names<'_>, expression: &Expr, depth: usize, out: &mut String) {
+    let module = names.module;
     let types = &module.types;
     let indent = "  ".repeat(depth);
     let ty = types.display(expression.ty);
@@ -42,8 +102,12 @@ fn expr(module: &TypedModule, expression: &Expr, depth: usize, out: &mut String)
             let _ = writeln!(out, "{indent}Constant {value} : {ty}");
         }
         ExprKind::Global(index) => {
-            let name = &module.variables[*index].name;
+            let name = names.of(Target::Global(*index));
             let _ = writeln!(out, "{indent}Global {name} : {ty}");
+        }
+        ExprKind::Local(index) => {
+            let name = names.of(Target::Local(*index));
+            let _ = writeln!(out, "{indent}Local {name} : {ty}");
         }
         ExprKind::BinaryOp {
             method,
@@ -58,20 +122,23 @@ fn expr(module: &TypedModule, expression: &Expr, depth: usize, out: &mut String)
                 "{indent}BinaryOp builtins.{class}.{} overload {}{reflected} : {ty}",
                 method.name, method.overload
             );
-            expr(module, left, depth + 1, out);
-            expr(module, right, depth + 1, out);
+            expr(names, left, depth + 1, out);
+            expr(names, right, depth + 1, out);
         }
         ExprKind::Call {
-            callee: Callee::Builtin { name, overload },
+            callee,
             arguments,
             fills,
         } => {
-            let _ = writeln!(
-                out,
-                "{indent}Call builtins.{name} overload {overload} : {ty}"
-            );
+            let callee = match callee {
+                Callee::Builtin { name, overload } => {
+                    format!("builtins.{name} overload {overload}")
+                }
+                Callee::Function(index) => module.functions[*index].name.clone(),
+            };
+            let _ = writeln!(out, "{indent}Call {callee} : {ty}");
             for argument in arguments {
-                expr(module, argument, depth + 1, out);
+                expr(names, argument, depth + 1, out);
             }
             let fills: Vec<String> = fills.iter().map(fill).collect();
             let _ = writeln!(out, "{indent}  fills {}", fills.join(", "));

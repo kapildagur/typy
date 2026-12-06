@@ -7,11 +7,9 @@ use typy_lexer::{Number, Span};
 use typy_parser::ast::{ConstantValue, Expr, Operator, Stmt};
 
 /// Returns the refusal of the statement `statement`, whose kind the checker does not take
-/// yet: the checker takes expression statements and assignments itself.
+/// yet: the checker takes expression statements, assignments, `def` and `return` itself.
 pub(crate) fn statement(statement: &Stmt) -> Diagnostic {
     let (feature, release) = match statement {
-        Stmt::FunctionDef(_) => ("function definitions are", "0.5"),
-        Stmt::Return(_) => ("return statements are", "0.5"),
         Stmt::For(_) => ("for loops are", "0.5"),
         Stmt::While(_) => ("while loops are", "0.5"),
         Stmt::If(_) => ("if statements are", "0.5"),
@@ -29,7 +27,7 @@ pub(crate) fn statement(statement: &Stmt) -> Diagnostic {
         Stmt::TypeAlias(_) => ("type statements are", "0.8"),
         Stmt::Match(_) => ("match statements are", "0.9"),
         Stmt::Nonlocal(_) => ("nonlocal declarations are", "0.9"),
-        // Expression statements and assignments, which the checker takes, never come here.
+        // The statements the checker takes never come here.
         _ => ("async functions, loops and with statements are", "0.12"),
     };
     planned(feature, release, statement.span())
