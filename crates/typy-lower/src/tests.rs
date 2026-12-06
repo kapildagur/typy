@@ -41,7 +41,7 @@ fn the_program_of_the_first_slice_lowers_to_its_tyir() {
 
 #[test]
 fn each_int_operator_lowers_to_its_operation() {
-    for (symbol, operation) in [("+", "add"), ("-", "sub")] {
+    for (symbol, operation) in [("+", "add"), ("-", "sub"), ("*", "mul")] {
         let text = lowered(&format!("print(7 {symbol} 3)\n"));
         assert!(
             text.contains(&format!("  %2 = int.{operation} %0, %1\n")),

@@ -67,3 +67,22 @@ fn int_sub_subtracts_inline_words_with_overflow_checked_and_calls_the_runtime_ot
     }
     assert!(ir.contains("declare i64 @typy_int_sub(i64, i64)\n"));
 }
+
+#[test]
+fn int_mul_multiplies_a_word_by_the_other_value_and_calls_the_runtime_otherwise() {
+    let mut function = FunctionBuilder::new("product", Ty::Int);
+    let seven = function.const_int(7_u64.into());
+    let three = function.const_int(3_u64.into());
+    let product = function.int_binary(IntOperation::Mul, seven, three);
+    let functions = module(vec![function.finish(Terminator::Return(Some(product)))]);
+    let ir = ir(&functions, Mode::Debug);
+    let body = definition(&ir, "typy.product");
+    // The word of 3 shifted right by one is 3 itself, which the builder folds.
+    for line in [
+        "%0 = call { i64, i1 } @llvm.smul.with.overflow.i64(i64 14, i64 3)\n",
+        "%3 = call i64 @typy_int_mul(i64 14, i64 6)\n",
+    ] {
+        assert!(body.contains(line), "{line}{body}");
+    }
+    assert!(ir.contains("declare i64 @typy_int_mul(i64, i64)\n"));
+}

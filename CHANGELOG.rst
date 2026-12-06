@@ -40,8 +40,8 @@ Added
   and keep their own locals; a call matches its arguments with CPython's rules, and a
   call the module makes before what the function reaches is bound is ``TY2007``.
   ``True``, ``False`` and ``None`` are values, which variables, parameters and results
-  hold and ``print`` writes. ``-`` subtracts two ``int`` values of any size, as ``+``
-  adds them. A built-in of Python that TyPy does not provide yet, such
+  hold and ``print`` writes. ``-`` subtracts and ``*`` multiplies two ``int`` values of
+  any size, as ``+`` adds them. A built-in of Python that TyPy does not provide yet, such
   as ``len``, is refused as planned with the release that plans it, rather than as a
   name Python does not define.
 - ``typy-ir`` holds TyIR, the typed intermediate representation between the checker
@@ -52,7 +52,7 @@ Added
   takes parameters, and ``call`` calls a function of the module with its arguments.
   A ``Bool`` is ``const.bool`` and ``str.from_bool`` gives its text. ``IntBinary``
   holds the ``int`` operations that cannot raise, each an ``IntOperation``, such as
-  ``int.add`` and ``int.sub``.
+  ``int.add``, ``int.sub`` and ``int.mul``.
 - ``typy-lower`` lowers a checked module into TyIR with ``lower``: each value it makes
   released once used, and ``print`` as the ``str`` of each value written with its
   separator and end.
@@ -65,8 +65,8 @@ Added
   otherwise.
 - ``typy-codegen`` compiles a TyIR module with LLVM 19 for x86-64 Linux with
   ``compile``: the object file, the assembly or the LLVM IR, in the modes ``Debug``,
-  ``Release`` and ``ReleaseSmall``. A sum or a difference of two ints that fit in 63
-  bits takes no call of the runtime, and a large ``int`` or long ``str`` constant is compiled into the
+  ``Release`` and ``ReleaseSmall``. A sum, a difference or a product of two ints that fit
+  in 63 bits takes no call of the runtime, and a large ``int`` or long ``str`` constant is compiled into the
   program, never allocated.
 - ``typy-build`` links an object file with the runtime into a static program through
   musl's ``musl-gcc``: ``Home::locate`` finds the TyPy home from ``TYPY_HOME`` or

@@ -30,7 +30,7 @@ __le__ planned print(7 <= 3)
 __lshift__ planned print(7 << 2)
 __lt__ planned print(7 < 3)
 __mod__ planned print(7 % 3)
-__mul__ planned print(7 * 3)
+__mul__ runs expressions/multiplication/inline.py
 __ne__ planned print(7 != 3)
 __neg__ planned print(-7)
 __new__ planned print(int(7))
