@@ -5,6 +5,7 @@
 mod calls;
 mod comparisons;
 mod operators;
+mod power;
 #[cfg(test)]
 mod tests;
 mod unary;

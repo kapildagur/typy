@@ -2,6 +2,7 @@ mod calls;
 mod comparisons;
 mod constants;
 mod operators;
+mod power;
 mod unary;
 
 use crate::builtins::Builtins;

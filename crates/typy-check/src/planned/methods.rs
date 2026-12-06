@@ -6,10 +6,9 @@
 //! `__add__` gives it first, and `str.__rmod__` gives none.
 
 /// Each method, by its class and its name, with the release that plans it.
-pub(super) const METHODS: [(&str, &str, &str); 16] = [
+pub(super) const METHODS: [(&str, &str, &str); 15] = [
     ("int", "__truediv__", "0.5"),
     ("int", "__mod__", "0.5"),
-    ("int", "__pow__", "0.5"),
     ("int", "__lshift__", "0.5"),
     ("int", "__rshift__", "0.5"),
     ("int", "__floordiv__", "0.5"),

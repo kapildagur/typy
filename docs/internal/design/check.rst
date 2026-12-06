@@ -7,7 +7,7 @@ Detailed design of the type checker
    * - Document
      - Detailed design of the type checker
    * - Version
-     - 0.14
+     - 0.15
    * - Status
      - Draft
    * - Owner
@@ -341,7 +341,10 @@ order of evaluation (EXP-01).
    * - ``a ** b`` on numbers
      - EXP-04: ``int`` when both are ``int`` and the exponent a non-negative integer
        literal, ``int | float`` for other ``int`` exponents; a ``float`` operand as
-       EXP-04 lists, whose ``complex`` member DAT-23 holds
+       EXP-04 lists, whose ``complex`` member DAT-23 holds. The stub declares
+       ``int.__pow__`` to return ``int``, and ``expressions/power.rs`` refuses any other
+       exponent as planned for 0.11 (EXP-27) until a value can be either. CPython's
+       error names the operator ``** or pow()``, and so does ``TY2002``
    * - ``a == b``, ``a != b``
      - ``bool`` for any two types, through ``__eq__`` and ``__ne__``, which
        ``object`` defines (EXP-06). Until ``object``'s are declared, operands no

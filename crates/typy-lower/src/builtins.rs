@@ -1,7 +1,7 @@
 //! What each built-in method and function lowers to: an operation of TyIR, or, for
 //! `print`, the `str` of each value written with the separator and the end.
 
-use typy_check::{Expr, Fill, MethodRef};
+use typy_check::{Constant, Expr, ExprKind, Fill, MethodRef};
 use typy_ir::{
     FunctionBuilder, IntBinaryOperation, IntComparison, IntUnaryOperation, RuntimeFunction, Value,
 };
@@ -132,6 +132,61 @@ pub(crate) fn method(
             Lowered::borrowed(builder.int_compare(comparison, left, right))
         }
     }
+}
+
+/// Returns the limbs of the exponent `right`, least significant first, when `method` is
+/// `int.__pow__`, which the checker takes only with a non-negative integer literal, or
+/// `None` for any other method.
+pub(crate) fn exponent<'tree>(
+    types: &TypeTable,
+    method: &MethodRef,
+    right: &'tree Expr,
+) -> Option<&'tree [u64]> {
+    let power = (types.class(method.class).name(), method.name.as_str()) == ("int", "__pow__");
+    match right.kind() {
+        ExprKind::Constant(Constant::Int(value)) if power => Some(value.limbs()),
+        _ => None,
+    }
+}
+
+/// Returns `base ** exponent`, for the limbs of a literal exponent, least significant
+/// first, as multiplications, as CPython's binary exponentiation goes: from the
+/// exponent's highest bit down, the result is squared at each further bit and then
+/// multiplied by `base` where the bit is set, so `x ** 5` is `(x * x) * (x * x) * x`.
+/// Each partial result is released once used. `x ** 0` is 1, and `x ** 1` is `base`
+/// itself.
+pub(crate) fn power(builder: &mut FunctionBuilder, base: Lowered, exponent: &[u64]) -> Lowered {
+    let mut bits = exponent
+        .iter()
+        .rev()
+        .flat_map(|&limb| (0..64).rev().map(move |place| (limb >> place) & 1 == 1))
+        .skip_while(|&bit| !bit);
+    if bits.next().is_none() {
+        base.release(builder);
+        return Lowered::borrowed(builder.const_int(1_u64.into()));
+    }
+    let value = base.value.expect("an operand has a value");
+    let mut result = Lowered::borrowed(value);
+    for bit in bits {
+        let partial = result.value.expect("a partial result has a value");
+        result = times(builder, result, partial);
+        if bit {
+            result = times(builder, result, value);
+        }
+    }
+    if result.value == base.value {
+        return base;
+    }
+    base.release(builder);
+    result
+}
+
+/// Returns `partial * factor`, owned by the frame, with `partial` released.
+fn times(builder: &mut FunctionBuilder, partial: Lowered, factor: Value) -> Lowered {
+    let value = partial.value.expect("a partial result has a value");
+    let product = builder.int_binary(IntBinaryOperation::Mul, value, factor);
+    partial.release(builder);
+    Lowered::owned(product)
 }
 
 /// The lowering of a call of a built-in function, with its arguments and what fills

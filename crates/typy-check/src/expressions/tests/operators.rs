@@ -125,7 +125,7 @@ fn operands_no_method_takes_are_refused_with_cpython_s_message() {
 
 #[test]
 fn an_operator_that_reaches_a_method_a_later_release_plans_is_planned() {
-    for symbol in ["/", "%", "**", "<<", ">>", "//"] {
+    for symbol in ["/", "%", "<<", ">>", "//"] {
         assert_eq!(
             refusal(&format!("1 {symbol} 1\n"), &numbers()),
             (

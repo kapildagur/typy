@@ -7,7 +7,7 @@ Detailed design of TyIR and its lowering
    * - Document
      - Detailed design of TyIR and its lowering
    * - Version
-     - 0.10
+     - 0.11
    * - Status
      - Draft
    * - Owner
@@ -317,6 +317,12 @@ place changes; each of them is ``Union(Int, Float)``. ``x: float = 1`` then hold
   for it, such as ``builtins.int.__add__`` to ``int.add``; on a union operand, to a
   ``switch`` on the tag, the member's operation in each arm, and a block that joins
   their results.
+- ``x ** n`` on an ``int``, whose exponent ``n`` the checker takes only as a
+  non-negative integer literal, lowers to ``int.mul``: from the highest bit of ``n``
+  down, the result is squared at each further bit and multiplied by ``x`` where the bit
+  is set, as CPython's binary exponentiation goes, each partial result released once
+  used. ``x ** 0`` is the constant 1 and ``x ** 1`` is ``x``, each once ``x`` is
+  evaluated.
 - ``and``, ``or``, the conditional expression and a chain of comparisons lower to
   branches, each operand evaluated once (EXP-06, EXP-09, EXP-11).
 - ``Truth`` lowers to the test of each type: an ``int`` or a ``float`` not zero, a
