@@ -222,6 +222,10 @@ accepted record is not rewritten; a later record supersedes it.
      - Prove that each call finds what it reaches bound
      - Accepted
      - 2026-12-06
+   * - :doc:`ADR-0050 <0050-hold-each-built-in-class-to-its-whole-python-3-15-surface>`
+     - Hold each built-in class to its whole Python 3.15 surface
+     - Accepted
+     - 2026-12-06
 
 .. toctree::
    :hidden:

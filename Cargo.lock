@@ -675,6 +675,7 @@ name = "typy-conformance"
 version = "0.4.0"
 dependencies = [
  "tempfile",
+ "typy-check",
  "typy-diagnostics",
  "typy-driver",
 ]

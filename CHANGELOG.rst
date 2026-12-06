@@ -88,6 +88,12 @@ Added
   and the instructions Valgrind counts, its size and its peak memory within 5 percent of
   the machine's last recording, and a release build to fewer instructions than CPython
   executes.
+- The conformance suite holds each built-in class to every member CPython 3.15 gives
+  it: ``crates/typy-conformance/surfaces/int.txt`` and a table for ``object``,
+  ``bool``, ``str`` and ``NoneType`` mark each member as run by a program of the suite
+  or planned, with a line of Python that CPython runs and ``typy check`` refuses with
+  ``TY7000``. A member TyPy starts to accept fails the suite until its row names a
+  program that runs it.
 
 0.4.0 - 2026-12-05
 ------------------
