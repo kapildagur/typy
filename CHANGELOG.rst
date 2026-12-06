@@ -44,7 +44,7 @@ Added
   any size, as ``+`` adds them, and ``&``, ``|`` and ``^`` combine their bits, a
   negative value read in two's complement as Python reads it. ``-x``, ``+x`` and ``~x``
   negate, keep and invert an ``int``; an operand whose class has no such method is
-  ``TY2002`` with CPython's message, such as ``bad operand type for unary -: 'None'``.
+  ``TY2002`` with CPython's message, such as ``bad operand type for unary -: 'NoneType'``.
   An operator TyPy does not provide yet for its operands' class, such as ``/`` on an
   ``int`` or ``+`` on a ``str``, is refused as planned, and one that no class of
   CPython gives a result for, such as ``None / None``, is ``TY2002``.

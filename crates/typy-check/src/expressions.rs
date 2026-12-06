@@ -11,7 +11,7 @@ mod unary;
 use typy_diagnostics::{Code, Diagnostic};
 use typy_lexer::Number;
 use typy_parser::ast::{self, ConstantValue};
-use typy_types::Type;
+use typy_types::{Type, TypeId};
 
 use crate::planned;
 use crate::program::Checker;
@@ -70,6 +70,16 @@ impl Checker<'_> {
         }
         let refusal = planned::name(&name.id, span).unwrap_or_else(|| undefined(&name.id, span));
         self.refuse(refusal)
+    }
+
+    /// Returns how CPython's errors name the class of a value of type `ty`, as
+    /// `type(x).__name__` does, such as `NoneType`; a type that is no one class, such as
+    /// `int | None`, is written as Python writes the type.
+    pub(super) fn class_name(&self, ty: TypeId) -> String {
+        match self.types.class_of(ty) {
+            Some(class) => self.types.class(class).name().to_owned(),
+            None => self.types.display(ty),
+        }
     }
 
     /// Returns a read of the variable at `place`. A module variable a function reads is

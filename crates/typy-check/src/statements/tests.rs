@@ -66,7 +66,7 @@ fn a_value_of_another_type_or_an_annotation_after_the_first_binding_is_refused()
         ),
         (
             "total = print()\ntotal += 1\n",
-            "unsupported operand type(s) for +: 'None' and 'int'",
+            "unsupported operand type(s) for +: 'NoneType' and 'int'",
         ),
         (
             "total = 1\ntotal: int = 2\n",

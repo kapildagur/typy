@@ -88,7 +88,7 @@ impl Checker<'_> {
                 Some(planned::planned(&feature, release, span))
             })
             .unwrap_or_else(|| {
-                let (left, right) = (self.types.display(left.ty), self.types.display(right.ty));
+                let (left, right) = (self.class_name(left.ty), self.class_name(right.ty));
                 unsupported(symbol, &left, &right, span)
             });
         self.refuse(refusal)

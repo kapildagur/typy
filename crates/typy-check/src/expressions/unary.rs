@@ -36,7 +36,7 @@ impl Checker<'_> {
         let Some((method, ty)) = found else {
             let message = format!(
                 "bad operand type for unary {symbol}: '{}'",
-                self.types.display(operand.ty)
+                self.class_name(operand.ty)
             );
             return self.refuse(Diagnostic::error(
                 Code::UNSUPPORTED_OPERATION,
