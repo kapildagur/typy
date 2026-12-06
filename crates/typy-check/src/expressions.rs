@@ -66,7 +66,8 @@ impl Checker<'_> {
         if self.builtins.class(&name.id).is_some() {
             return self.refuse(planned::planned("classes as values are", "0.6", span));
         }
-        self.refuse(undefined(&name.id, span))
+        let refusal = planned::name(&name.id, span).unwrap_or_else(|| undefined(&name.id, span));
+        self.refuse(refusal)
     }
 
     /// Returns a read of the variable at `place`. A module variable a function reads is

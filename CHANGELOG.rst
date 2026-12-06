@@ -40,7 +40,9 @@ Added
   and keep their own locals; a call matches its arguments with CPython's rules, and a
   call the module makes before what the function reaches is bound is ``TY2007``.
   ``True``, ``False`` and ``None`` are values, which variables, parameters and results
-  hold and ``print`` writes.
+  hold and ``print`` writes. A built-in of Python that TyPy does not provide yet, such
+  as ``len``, is refused as planned with the release that plans it, rather than as a
+  name Python does not define.
 - ``typy-ir`` holds TyIR, the typed intermediate representation between the checker
   and code generation: a ``FunctionBuilder`` makes its functions, ``verify`` reports
   each rule a module breaks, and ``Module::text`` writes it as ``--emit=tyir`` will.

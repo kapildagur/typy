@@ -7,7 +7,7 @@ Detailed design of the type checker
    * - Document
      - Detailed design of the type checker
    * - Version
-     - 0.9
+     - 0.10
    * - Status
      - Draft
    * - Owner
@@ -221,6 +221,13 @@ CPython's message, "name 'x' is not defined" (``TY2004``).
 
 Closures, ``global`` and ``nonlocal`` are planned (section 10), so in 0.5 a scope of
 ``Free``, ``Cell`` or ``GlobalExplicit`` is refused with ``TY7000``.
+
+A name of Python's built-ins that the stub does not declare yet, such as ``len`` or
+``ValueError``, is refused as planned with the release that plans it, "the built-in
+'len' is planned for TyPy 0.5", never as a name Python does not define; the table of
+those names, each with its release, is ``planned/names.rs``, and the conformance suite
+checks it against CPython's ``dir(builtins)``. The names OI-20 leaves unsettled are the
+one exception.
 
 A name the module binds anywhere is the module variable everywhere in the module, as
 the resolver's table says, also in a call: after ``print = 1``, ``print(2)`` calls the

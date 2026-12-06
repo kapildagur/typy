@@ -249,3 +249,19 @@
      - ``sentinel`` shall make an object of its own whose text is the name it is given.
      - C
      - 0.11
+   * - LIB-61
+     - ``exit`` and ``quit`` shall end the program as ``sys.exit`` does, with the status or the message they are given.
+     - S
+     - 0.7
+   * - LIB-62
+     - ``slice`` shall make a slice, which indexing a sequence takes as it takes ``start:stop:step``.
+     - S
+     - 0.6
+   * - LIB-63
+     - ``aiter`` and ``anext`` shall be available for asynchronous iterators.
+     - S
+     - 0.12
+   * - LIB-64
+     - ``id`` shall give a value unique to each object while it lives, as CPython's does.
+     - S
+     - 0.11

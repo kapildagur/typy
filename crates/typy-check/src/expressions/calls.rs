@@ -39,7 +39,9 @@ impl Checker<'_> {
             if builtins.class(&name.id).is_some() {
                 return self.refuse(planned::planned("calls of classes are", "0.5", name.span));
             }
-            return self.refuse(undefined(&name.id, name.span));
+            let refusal = planned::name(&name.id, name.span)
+                .unwrap_or_else(|| undefined(&name.id, name.span));
+            return self.refuse(refusal);
         };
         let (arguments, keywords) = self.arguments(call)?;
         let mut refusals = Vec::new();

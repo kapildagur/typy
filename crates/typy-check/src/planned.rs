@@ -1,10 +1,14 @@
 //! The features the checker does not take yet, each with the release that plans it, which
 //! a program that uses one is refused with: one code for all, `TY7000` (DIA-12).
 
+mod names;
+
 use typy_diagnostics::{Code, Diagnostic};
 
 use typy_lexer::{Number, Span};
 use typy_parser::ast::{ConstantValue, Expr, Operator, Stmt};
+
+use names::NAMES;
 
 /// Returns the refusal of the statement `statement`, whose kind the checker does not take
 /// yet: the checker takes expression statements, assignments, `def` and `return` itself.
@@ -101,20 +105,6 @@ pub(crate) fn operator(operator: Operator, symbol: &str, span: Span) -> Option<D
         .map(|&(_, release)| planned(&format!("the operator {symbol} is"), release, span))
 }
 
-/// The classes of Python's built-ins that the built-ins' stub does not declare yet, with
-/// the release that plans them.
-const CLASSES: [(&str, &str); 9] = [
-    ("float", "0.5"),
-    ("complex", "0.5"),
-    ("bytes", "0.6"),
-    ("bytearray", "0.6"),
-    ("list", "0.6"),
-    ("tuple", "0.6"),
-    ("dict", "0.6"),
-    ("set", "0.6"),
-    ("frozenset", "0.6"),
-];
-
 /// Returns the refusal of `part`, the part of an annotation that names no type TyPy
 /// knows: a class of Python's built-ins a later release plans, alone or with type
 /// arguments, is planned, and any other name is undefined (`TY2009`).
@@ -131,7 +121,7 @@ pub(crate) fn annotation(part: &Expr) -> Diagnostic {
             span.start()..span.end(),
         );
     };
-    match CLASSES.iter().find(|(class, _)| *class == name.id) {
+    match NAMES.iter().find(|(class, _)| *class == name.id) {
         Some(&(class, release)) => planned(&format!("values of type '{class}' are"), release, span),
         None => Diagnostic::error(
             Code::UNKNOWN_TYPE,
@@ -139,6 +129,13 @@ pub(crate) fn annotation(part: &Expr) -> Diagnostic {
             span.start()..span.end(),
         ),
     }
+}
+
+/// Returns the refusal of the name of a built-in of Python that the stub does not declare
+/// yet, at `span`, or `None` for a name Python does not define either.
+pub(crate) fn name(name: &str, span: Span) -> Option<Diagnostic> {
+    let &(_, release) = NAMES.iter().find(|(built_in, _)| *built_in == name)?;
+    Some(planned(&format!("the built-in '{name}' is"), release, span))
 }
 
 /// Returns the refusal of a feature planned for `release`, at `span`.

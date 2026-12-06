@@ -7,7 +7,7 @@ Software requirements specification
    * - Document
      - Software requirements specification
    * - Version
-     - 0.26
+     - 0.27
    * - Status
      - Draft
    * - Owner
@@ -467,6 +467,8 @@ Linux x86_64 and a warm file cache, unless a row says otherwise.
      - Open issue
    * - OI-12
      - Which host serves https://typy-lang.org, https://docs.typy-lang.org and https://packages.typy-lang.org, given that GitHub Pages gives one custom domain to a repository, and how are the apt and dnf repositories signed when the project keeps no long-lived key (NFR-30)? It is settled before 1.0, as nothing is published earlier.
+   * - OI-20
+     - What do ``breakpoint``, ``help``, ``copyright``, ``credits`` and ``license`` do in a compiled program, where no interactive session or debugger runs, and in which release; and which code refuses ``eval``, ``exec`` and ``compile``, which STD-02 refuses by rule? Until it is settled, a program that names one of them is refused as using a name TyPy does not define.
 
 
 .. list-table::
@@ -570,11 +572,11 @@ benchmark suite, built for release, against the same programs written in C.
    * - 0.6
      - Containers and classes: lists, tuples, dicts, sets, bytes, slicing, comprehensions, f-strings, classes without inheritance; the user documentation.
      - None.
-     - TYP-07 to TYP-08, TYP-15, DAT-06 to DAT-12, DAT-14 to DAT-15, EXP-07, EXP-12, FTS-04, SMT-02, CST-03, CLS-01 to CLS-02, CLS-08, CLS-10, CLS-12, LIB-02 to LIB-03, MEM-02, MEM-04, MEM-09, MEM-13 to MEM-14, NFR-14, NFR-19 to NFR-20, DOC-01 to DOC-04
+     - TYP-07 to TYP-08, TYP-15, DAT-06 to DAT-12, DAT-14 to DAT-15, EXP-07, EXP-12, FTS-04, SMT-02, CST-03, CLS-01 to CLS-02, CLS-08, CLS-10, CLS-12, LIB-02 to LIB-03, LIB-62, MEM-02, MEM-04, MEM-09, MEM-13 to MEM-14, NFR-14, NFR-19 to NFR-20, DOC-01 to DOC-04
    * - 0.7
      - Exceptions and modules: ``try``, ``raise``, ``with``, ``assert``, ``del``, ``global``, modules and packages, lazy imports, ``typy.toml``, ``sys``, ``math`` and ``open``.
      - None.
-     - EXC-01 to EXC-04, EXC-06 to EXC-11, EXC-13, SMT-04 to SMT-08, CST-04 to CST-05, CST-08 to CST-10, CLS-03, CLS-14, MOD-01 to MOD-13, DAT-13, DAT-16 to DAT-17, TYP-17, LIB-04 to LIB-05, LIB-08, LIB-10, CLI-07, CLI-10, CLI-12, DIA-08, DIA-10 to DIA-11
+     - EXC-01 to EXC-04, EXC-06 to EXC-11, EXC-13, EXC-25, SMT-04 to SMT-08, CST-04 to CST-05, CST-08 to CST-10, CLS-03, CLS-14, MOD-01 to MOD-13, DAT-13, DAT-16 to DAT-17, TYP-17, LIB-04 to LIB-05, LIB-08, LIB-10, LIB-61, CLI-07, CLI-10, CLI-12, DIA-08, DIA-10 to DIA-11
    * - 0.8
      - Inheritance, generics and protocols: dataclasses, properties, operator methods, ``isinstance``, PEP 695 and ``TypeVar`` generics, protocols, narrowing, ``Final``, ``type`` aliases.
      - None.
@@ -590,11 +592,11 @@ benchmark suite, built for release, against the same programs written in C.
    * - 0.11
      - The standard library and the rest of typing and classes: the typed standard library modules, ``Literal``, ``overload``, ``Self``, ``TypedDict``, enums, named tuples, the remaining special methods; the command-line options.
      - Within 3 times C; no program slower than CPython (NFR-08).
-     - TYP-24 to TYP-26, TYP-28 to TYP-41, TYP-43 to TYP-44, CLS-27 to CLS-58, CLS-60, CLS-64 to CLS-65, DAT-18 to DAT-22, EXP-25 to EXP-29, EXC-17 to EXC-18, EXC-20 to EXC-23, MOD-14 to MOD-15, MOD-17 to MOD-19, LIB-07, LIB-18 to LIB-21, LIB-23 to LIB-45, LIB-49 to LIB-60, CLI-17, CLI-20 to CLI-39, DOC-05, DOC-07, NFR-08, NFR-28
+     - TYP-24 to TYP-26, TYP-28 to TYP-41, TYP-43 to TYP-44, CLS-27 to CLS-58, CLS-60, CLS-64 to CLS-65, DAT-18 to DAT-22, EXP-25 to EXP-29, EXC-17 to EXC-18, EXC-20 to EXC-23, MOD-14 to MOD-15, MOD-17 to MOD-19, LIB-07, LIB-18 to LIB-21, LIB-23 to LIB-45, LIB-49 to LIB-60, LIB-64, CLI-17, CLI-20 to CLI-39, DOC-05, DOC-07, NFR-08, NFR-28
    * - 0.12
      - The dynamic language: ``async`` and ``await``, several bases, ``__getattr__`` and deleted attributes, metaclasses, ``globals()`` and ``vars()``; cycle collection and ``weakref``; Windows and WebAssembly.
      - Within 2 times C.
-     - FUN-21, CLS-59, CLS-61 to CLS-63, LIB-47, MEM-05 to MEM-07, MEM-10, MEM-12, CLI-18 to CLI-19, NFR-31
+     - FUN-21, CLS-59, CLS-61 to CLS-63, LIB-47, LIB-63, MEM-05 to MEM-07, MEM-10, MEM-12, CLI-18 to CLI-19, NFR-31
    * - 1.0
      - The whole typeable language (STD-01), the stable ABI between libraries, the installer and package repositories, and every budget.
      - Within 1.5 times C (NFR-09).
