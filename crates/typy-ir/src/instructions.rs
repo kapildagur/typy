@@ -117,6 +117,8 @@ pub enum IntOperation {
     Add,
     /// `int.sub`: the difference.
     Sub,
+    /// `int.mul`: the product.
+    Mul,
 }
 
 impl IntOperation {
@@ -126,6 +128,7 @@ impl IntOperation {
         match self {
             Self::Add => "add",
             Self::Sub => "sub",
+            Self::Mul => "mul",
         }
     }
 }

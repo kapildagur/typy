@@ -1,4 +1,4 @@
-use super::{typy_int_add, typy_int_sub};
+use super::{typy_int_add, typy_int_mul, typy_int_sub};
 use crate::alloc::live;
 use crate::int::tests::text;
 use crate::int::{from_limbs, inline, typy_int_release, view};
@@ -78,6 +78,56 @@ fn a_difference_is_the_value_python_gives_in_each_form() {
     assert_eq!(typy_int_sub(two_to_64, one_less), inline(1));
     assert_eq!(typy_int_sub(two_to_64, two_to_64), 0);
     for word in [two_to_64, one_less] {
+        typy_int_release(word);
+    }
+    assert_eq!(live(), before);
+}
+
+#[test]
+fn a_product_is_the_value_python_gives_in_each_form() {
+    let _state = serial();
+    let before = live();
+    let two_to_31 = 1 << 31;
+    let two_to_64 = from_limbs(false, &[0, 1]);
+    let cases: [(u64, u64, &str); 9] = [
+        (inline(7), inline(3), "21"),
+        (inline(-7), inline(3), "-21"),
+        (inline(-7), inline(-3), "21"),
+        (inline(0), inline(-3), "0"),
+        (
+            inline(-two_to_31),
+            inline(two_to_31),
+            "-4611686018427387904",
+        ),
+        (inline(two_to_31), inline(two_to_31), "4611686018427387904"),
+        (two_to_64, inline(-1), "-18446744073709551616"),
+        (
+            two_to_64,
+            two_to_64,
+            "340282366920938463463374607431768211456",
+        ),
+        (two_to_64, inline(0), "0"),
+    ];
+    for (left, right, expected) in cases {
+        let product = typy_int_mul(left, right);
+        assert_eq!(text(product), expected);
+        typy_int_release(product);
+    }
+    typy_int_release(two_to_64);
+    assert_eq!(live(), before);
+}
+
+#[test]
+fn a_product_carries_each_limb_into_the_next() {
+    let _state = serial();
+    let before = live();
+    let all_ones = from_limbs(false, &[u64::MAX, u64::MAX]);
+    let square = typy_int_mul(all_ones, all_ones);
+    assert_eq!(
+        view(&square).magnitude.limbs(),
+        [1, 0, u64::MAX - 1, u64::MAX]
+    );
+    for word in [all_ones, square] {
         typy_int_release(word);
     }
     assert_eq!(live(), before);

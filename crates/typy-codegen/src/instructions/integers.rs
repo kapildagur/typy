@@ -66,19 +66,26 @@ pub(super) fn binary(
 
 /// Returns the word of `operation` on the inline words `left` and `right`, and whether it
 /// overflows 63 bits. The sum or the difference of two words is the word of the sum or
-/// the difference, so it fits exactly when LLVM's checked arithmetic on the words does not
-/// overflow 64 bits.
+/// the difference, and a word times a value is the word of the product, so each fits
+/// exactly when LLVM's checked arithmetic does not overflow 64 bits.
 fn inline<'ctx>(
     generator: &Generator<'ctx>,
     operation: IntOperation,
     left: IntValue<'ctx>,
     right: IntValue<'ctx>,
 ) -> (IntValue<'ctx>, IntValue<'ctx>) {
-    let intrinsic = match operation {
-        IntOperation::Add => "llvm.sadd.with.overflow",
-        IntOperation::Sub => "llvm.ssub.with.overflow",
-    };
-    checked(generator, intrinsic, left, right)
+    match operation {
+        IntOperation::Add => checked(generator, "llvm.sadd.with.overflow", left, right),
+        IntOperation::Sub => checked(generator, "llvm.ssub.with.overflow", left, right),
+        IntOperation::Mul => {
+            let one = generator.types.word.const_int(1, false);
+            let value = generator
+                .builder
+                .build_right_shift(right, one, true, "")
+                .expect(BUILT);
+            checked(generator, "llvm.smul.with.overflow", left, value)
+        }
+    }
 }
 
 /// Returns the result of LLVM's checked arithmetic `intrinsic` on `left` and `right`, and

@@ -105,7 +105,11 @@ fn found(function: crate::module::Function) -> Vec<String> {
 
 #[test]
 fn each_int_operation_is_written_with_its_name() {
-    for (operation, name) in [(IntOperation::Add, "add"), (IntOperation::Sub, "sub")] {
+    for (operation, name) in [
+        (IntOperation::Add, "add"),
+        (IntOperation::Sub, "sub"),
+        (IntOperation::Mul, "mul"),
+    ] {
         let mut builder = FunctionBuilder::new("f", Ty::Int);
         let seven = builder.const_int(7.into());
         let result = builder.int_binary(operation, seven, seven);
