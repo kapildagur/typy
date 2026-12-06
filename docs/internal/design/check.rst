@@ -7,7 +7,7 @@ Detailed design of the type checker
    * - Document
      - Detailed design of the type checker
    * - Version
-     - 0.8
+     - 0.9
    * - Status
      - Draft
    * - Owner
@@ -248,8 +248,14 @@ with ``TY2005`` (TYP-05), with a label at the binding that fixed it. A value of 
 narrower type keeps its own class: ``x: float = 1`` holds an ``int`` (TYP-11), which
 the typed tree marks with a ``Widen`` node (section 9).
 
-In 0.5 a variable holds an ``int``, a ``str`` or ``None``, the types TyIR lays out so
-far; a variable of another type, such as ``object`` (TYP-25) or a union, is refused as
+``True``, ``False`` and ``None`` are constants of ``bool`` and ``NoneType``. A ``bool``
+keeps its class where an ``int`` is expected, so ``x: int = True`` makes ``print(x)``
+write ``True``; until a place of ``int`` can hold either, as section 8.1 of TyIR's
+design tags a ``float`` place an ``int`` reaches, a ``bool`` going to an ``int`` place,
+or to an operator of ``int``, is refused as planned rather than written ``1``.
+
+In 0.5 a variable holds an ``int``, a ``bool``, a ``str`` or ``None``, the types TyIR
+lays out so far; a variable of another type, such as ``object`` (TYP-25) or a union, is refused as
 planned with its release. An annotation that names a class of Python's built-ins the
 stub does not declare yet, such as ``float`` or ``list[int]``, is refused as planned
 too, and one that names nothing is ``TY2009``, "name 'amount' is not defined". A

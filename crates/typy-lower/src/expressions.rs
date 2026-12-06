@@ -36,6 +36,10 @@ impl Lowerer<'_> {
             ExprKind::Constant(Constant::Int(value)) => {
                 Lowered::borrowed(self.builder.const_int(value.clone()))
             }
+            ExprKind::Constant(Constant::Bool(value)) => {
+                Lowered::borrowed(self.builder.const_bool(*value))
+            }
+            ExprKind::Constant(Constant::None) => Lowered::NOTHING,
             ExprKind::Global(index) => self.read(Target::Global(*index)),
             ExprKind::Local(index) => self.read(Target::Local(*index)),
             ExprKind::BinaryOp {

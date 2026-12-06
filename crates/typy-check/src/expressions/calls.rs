@@ -148,7 +148,7 @@ impl Checker<'_> {
     /// Returns the refusal of the first argument whose type its parameter does not take,
     /// if one does not.
     fn argument_types(
-        &self,
+        &mut self,
         signature: &Signature,
         fills: &[Fill],
         arguments: &[Expr],
@@ -157,6 +157,9 @@ impl Checker<'_> {
         for (parameter, fill) in signature.parameters().iter().zip(fills) {
             for &index in fill.indexes() {
                 let argument = &arguments[index];
+                if let Some(refusal) = self.widening(argument.ty, parameter.ty(), argument.span()) {
+                    return Some(refusal);
+                }
                 if !self.types.is_assignable(argument.ty, parameter.ty()) {
                     let message = format!(
                         "argument '{}' of {function}() has type '{}', where '{}' is expected",

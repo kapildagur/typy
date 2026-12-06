@@ -22,14 +22,22 @@ impl Checker<'_> {
     pub(crate) fn expression(&mut self, expression: &ast::Expr) -> Option<Expr> {
         let span = expression.span();
         match expression {
-            ast::Expr::Constant(constant) => match &constant.value {
-                ConstantValue::Number(Number::Integer(value)) => Some(Expr {
-                    kind: ExprKind::Constant(Constant::Int(value.clone())),
-                    ty: self.instance("int"),
+            ast::Expr::Constant(constant) => {
+                let (constant, class) = match &constant.value {
+                    ConstantValue::Number(Number::Integer(value)) => {
+                        (Constant::Int(value.clone()), "int")
+                    }
+                    ConstantValue::True => (Constant::Bool(true), "bool"),
+                    ConstantValue::False => (Constant::Bool(false), "bool"),
+                    ConstantValue::None => (Constant::None, "NoneType"),
+                    _ => return self.refuse(planned::expression(expression)),
+                };
+                Some(Expr {
+                    kind: ExprKind::Constant(constant),
+                    ty: self.instance(class),
                     span: span.start()..span.end(),
-                }),
-                _ => self.refuse(planned::expression(expression)),
-            },
+                })
+            }
             ast::Expr::BinOp(operation) => self.binary(operation),
             ast::Expr::Call(call) => self.call(call),
             ast::Expr::Name(name) => self.name(name),

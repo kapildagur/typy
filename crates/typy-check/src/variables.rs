@@ -14,7 +14,7 @@ use crate::program::{Bound, Checker};
 use crate::typed::Target;
 
 /// The classes a variable may hold in this release, which TyIR lays out.
-const HELD: [&str; 3] = ["int", "str", "NoneType"];
+const HELD: [&str; 4] = ["int", "bool", "str", "NoneType"];
 
 impl Checker<'_> {
     /// Returns where the variable `name` is held, if a statement checked so far binds or
@@ -95,6 +95,9 @@ impl Checker<'_> {
     ) -> Option<Target> {
         let bound = self.bound(place);
         let (name, fixed) = (bound.name.clone(), bound.ty);
+        if let Some(refusal) = self.widening(ty, fixed, value.clone()) {
+            return self.refuse(refusal);
+        }
         if !self.types.is_assignable(ty, fixed) {
             let given = described(&self.types.display(ty));
             let message = format!(
@@ -114,6 +117,34 @@ impl Checker<'_> {
         bound.assigned = true;
         bound.assigned_at.get_or_insert(statement);
         Some(place)
+    }
+
+    /// Returns the refusal of a value of `from` going to a place of `to`, written at
+    /// `span`, when `from` is `bool` and `to` a class it derives from, such as `int`:
+    /// the place would write `1` where CPython writes `True` until it can hold either,
+    /// which a later step of this release plans.
+    pub(crate) fn widening(
+        &mut self,
+        from: TypeId,
+        to: TypeId,
+        span: Range<u32>,
+    ) -> Option<Diagnostic> {
+        let boolean = self.boolean()?;
+        let error = self.types.intern(Type::Error);
+        let widens = from == boolean && ![boolean, error].contains(&to);
+        (widens && self.types.display(to) != "object").then(|| {
+            let feature = format!(
+                "values of type 'bool' where '{}' is expected are",
+                self.types.display(to)
+            );
+            planned::planned(&feature, "0.5", typy_lexer::Span::new(span.start, span.end))
+        })
+    }
+
+    /// Returns the type of a `bool`, when the built-ins declare the class.
+    pub(crate) fn boolean(&mut self) -> Option<TypeId> {
+        let class = self.builtins.class("bool")?;
+        Some(self.types.instance(class))
     }
 
     /// Returns `ty` when a variable of it can be held in this release, else refuses it,

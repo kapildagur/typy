@@ -101,6 +101,13 @@ fn expr(names: &Names<'_>, expression: &Expr, depth: usize, out: &mut String) {
         ExprKind::Constant(Constant::Int(value)) => {
             let _ = writeln!(out, "{indent}Constant {value} : {ty}");
         }
+        ExprKind::Constant(Constant::Bool(value)) => {
+            let value = if *value { "True" } else { "False" };
+            let _ = writeln!(out, "{indent}Constant {value} : {ty}");
+        }
+        ExprKind::Constant(Constant::None) => {
+            let _ = writeln!(out, "{indent}Constant None : {ty}");
+        }
         ExprKind::Global(index) => {
             let name = names.of(Target::Global(*index));
             let _ = writeln!(out, "{indent}Global {name} : {ty}");

@@ -57,6 +57,18 @@ impl Checker<'_> {
         for attempt in &attempts {
             let other = if attempt.reflected { left.ty } else { right.ty };
             if let Some((method, ty)) = self.method_taking(attempt.class, attempt.name, other) {
+                // A `bool` an operator gives a method of another class, such as `int`'s, a
+                // later step of this release lets reach it.
+                let boolean = self.boolean();
+                let owner = self.types.instance(method.class);
+                let operands = [left.ty, right.ty];
+                if boolean.is_some_and(|boolean| boolean != owner && operands.contains(&boolean)) {
+                    return self.refuse(planned::planned(
+                        "arithmetic on bool values is",
+                        "0.5",
+                        span,
+                    ));
+                }
                 return Some(Expr {
                     kind: ExprKind::BinaryOp {
                         method,

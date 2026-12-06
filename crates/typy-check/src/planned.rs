@@ -68,9 +68,9 @@ pub(crate) fn expression(expression: &Expr) -> Diagnostic {
         Expr::Yield(_) | Expr::YieldFrom(_) => ("yield is", "0.9"),
         Expr::TemplateStr(_) | Expr::Interpolation(_) => ("t-strings are", "0.11"),
         Expr::Await(_) => ("await is", "0.12"),
-        // Integer constants, binary operators, calls and names, which the checker takes,
-        // never come here.
-        _ => ("float, bool, str and None constants are", "0.5"),
+        // Integer, bool and None constants, binary operators, calls and names, which the
+        // checker takes, never come here.
+        _ => ("float and str constants are", "0.5"),
     };
     planned(feature, release, expression.span())
 }
@@ -103,9 +103,8 @@ pub(crate) fn operator(operator: Operator, symbol: &str, span: Span) -> Option<D
 
 /// The classes of Python's built-ins that the built-ins' stub does not declare yet, with
 /// the release that plans them.
-const CLASSES: [(&str, &str); 10] = [
+const CLASSES: [(&str, &str); 9] = [
     ("float", "0.5"),
-    ("bool", "0.5"),
     ("complex", "0.5"),
     ("bytes", "0.6"),
     ("bytearray", "0.6"),
