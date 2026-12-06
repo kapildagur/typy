@@ -2,7 +2,9 @@
 //! builder, the verifier and the text form, through the public API.
 
 use crate::builder::FunctionBuilder;
-use crate::instructions::{Instruction, IntOperation, RuntimeFunction, Terminator};
+use crate::instructions::{
+    Instruction, IntBinaryOperation, IntUnaryOperation, RuntimeFunction, Terminator,
+};
 use crate::module::Module;
 use crate::types::Ty;
 use crate::verify::verify;
@@ -10,26 +12,45 @@ use crate::verify::verify;
 /// The names the crate root exports, which section 3 of TyIR's design documents.
 const PUBLIC_NAMES: [&str; 5] = [
     "builder::FunctionBuilder",
-    "instructions::{Instruction, IntOperation, RuntimeFunction, Terminator}",
+    "instructions::{Instruction, IntBinaryOperation, IntUnaryOperation, RuntimeFunction, Terminator}",
     "module::{Block, Function, Global, Module}",
     "types::{Ty, Value}",
     "verify::verify",
 ];
 
-/// Returns the names `lib.rs` makes public.
+/// Returns each name `lib.rs` makes public, as `module::Name`, from its `pub use`
+/// statements, whichever lines they take.
 fn exported_names() -> Vec<String> {
-    let mut names: Vec<String> = include_str!("lib.rs")
-        .lines()
-        .filter_map(|line| line.strip_prefix("pub use "))
-        .map(|name| name.trim_end_matches(';').to_owned())
-        .collect();
+    let mut names: Vec<String> = Vec::new();
+    for statement in include_str!("lib.rs").split("pub use ").skip(1) {
+        let statement: String = statement[..statement.find(';').expect("a `;`")]
+            .split_whitespace()
+            .collect();
+        names.extend(flattened(&statement));
+    }
     names.sort_unstable();
     names
 }
 
+/// Returns `module::{A, B}` as `module::A` and `module::B`, and `module::A` as itself.
+fn flattened(statement: &str) -> Vec<String> {
+    match statement.split_once("::{") {
+        Some((module, list)) => list
+            .trim_end_matches('}')
+            .split(',')
+            .filter(|name| !name.is_empty())
+            .map(|name| format!("{module}::{name}"))
+            .collect(),
+        None => vec![statement.to_owned()],
+    }
+}
+
 #[test]
 fn the_public_api_is_the_documented_list_of_names() {
-    let mut documented: Vec<String> = PUBLIC_NAMES.iter().map(|&name| name.to_owned()).collect();
+    let mut documented: Vec<String> = PUBLIC_NAMES
+        .iter()
+        .flat_map(|&name| flattened(&name.replace(' ', "")))
+        .collect();
     documented.sort_unstable();
     assert_eq!(exported_names(), documented);
 }
@@ -64,7 +85,7 @@ fn the_program_of_the_first_slice_has_its_text() {
     let mut main = FunctionBuilder::new("__main__", Ty::None);
     let one = main.const_int(1.into());
     let two = main.const_int(2.into());
-    let sum = main.int_binary(IntOperation::Add, one, two);
+    let sum = main.int_binary(IntBinaryOperation::Add, one, two);
     let text = main.str_from_int(sum);
     main.release(sum);
     main.call_runtime(RuntimeFunction::WriteStdout, vec![text]);
@@ -106,12 +127,12 @@ fn found(function: crate::module::Function) -> Vec<String> {
 #[test]
 fn each_int_operation_is_written_with_its_name() {
     for (operation, name) in [
-        (IntOperation::Add, "add"),
-        (IntOperation::Sub, "sub"),
-        (IntOperation::Mul, "mul"),
-        (IntOperation::And, "and"),
-        (IntOperation::Or, "or"),
-        (IntOperation::Xor, "xor"),
+        (IntBinaryOperation::Add, "add"),
+        (IntBinaryOperation::Sub, "sub"),
+        (IntBinaryOperation::Mul, "mul"),
+        (IntBinaryOperation::And, "and"),
+        (IntBinaryOperation::Or, "or"),
+        (IntBinaryOperation::Xor, "xor"),
     ] {
         let mut builder = FunctionBuilder::new("f", Ty::Int);
         let seven = builder.const_int(7.into());
@@ -130,11 +151,38 @@ fn each_int_operation_is_written_with_its_name() {
 }
 
 #[test]
+fn each_unary_int_operation_is_written_with_its_name_and_takes_an_int() {
+    for (operation, name) in [
+        (IntUnaryOperation::Neg, "neg"),
+        (IntUnaryOperation::Invert, "invert"),
+    ] {
+        let mut builder = FunctionBuilder::new("f", Ty::Int);
+        let seven = builder.const_int(7.into());
+        let result = builder.int_unary(operation, seven);
+        let text = builder.const_str("x");
+        builder.int_unary(operation, text);
+        let function = builder.finish(Terminator::Return(Some(result)));
+        let mut module = Module::new();
+        module.add_function(function);
+        assert!(
+            module.text().contains(&format!("  %1 = int.{name} %0\n")),
+            "{name}"
+        );
+        assert_eq!(
+            verify(&module),
+            [format!(
+                "function @f, block b0, instruction 3: int.{name} takes Int for %2, and %2 is Str"
+            )]
+        );
+    }
+}
+
+#[test]
 fn an_operand_of_another_type_is_reported_with_its_place() {
     let mut builder = FunctionBuilder::new("f", Ty::None);
     let text = builder.const_str("x");
     let number = builder.const_int(1.into());
-    builder.int_binary(IntOperation::Add, number, text);
+    builder.int_binary(IntBinaryOperation::Add, number, text);
     builder.str_from_int(text);
     assert_eq!(
         found(builder.finish(Terminator::Return(None))),
@@ -267,7 +315,7 @@ fn a_function_takes_parameters_and_a_call_passes_arguments_and_keeps_the_result(
     let mut add = FunctionBuilder::new("add", Ty::Int);
     let left = add.parameter(Ty::Int);
     let right = add.parameter(Ty::Int);
-    let sum = add.int_binary(IntOperation::Add, left, right);
+    let sum = add.int_binary(IntBinaryOperation::Add, left, right);
     let add = add.finish(Terminator::Return(Some(sum)));
     assert_eq!(add.parameters(), [left, right]);
     let mut show = FunctionBuilder::new("show", Ty::None);

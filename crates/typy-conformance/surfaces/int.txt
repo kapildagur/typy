@@ -25,17 +25,17 @@ __index__ planned print(bin(7))
 __init__ planned print((7).__init__())
 __init_subclass__ planned class Count(int): pass
 __int__ planned print(int(7))
-__invert__ planned print(~7)
+__invert__ runs expressions/inversion/inline.py
 __le__ planned print(7 <= 3)
 __lshift__ planned print(7 << 2)
 __lt__ planned print(7 < 3)
 __mod__ planned print(7 % 3)
 __mul__ runs expressions/multiplication/inline.py
 __ne__ planned print(7 != 3)
-__neg__ planned print(-7)
+__neg__ runs expressions/negation/inline.py
 __new__ planned print(int(7))
 __or__ runs expressions/bitwise_or/inline.py
-__pos__ planned print(+7)
+__pos__ runs expressions/unary_plus/inline.py
 __pow__ planned print(7 ** 2)
 __radd__ planned print((7).__radd__(3))
 __rand__ planned print((7).__rand__(3))

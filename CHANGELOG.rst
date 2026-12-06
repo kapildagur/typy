@@ -42,7 +42,10 @@ Added
   ``True``, ``False`` and ``None`` are values, which variables, parameters and results
   hold and ``print`` writes. ``-`` subtracts and ``*`` multiplies two ``int`` values of
   any size, as ``+`` adds them, and ``&``, ``|`` and ``^`` combine their bits, a
-  negative value read in two's complement as Python reads it. A built-in of Python that TyPy does not provide yet, such
+  negative value read in two's complement as Python reads it. ``-x``, ``+x`` and ``~x``
+  negate, keep and invert an ``int``; an operand whose class has no such method is
+  ``TY2002`` with CPython's message, such as ``bad operand type for unary -: 'None'``.
+  A built-in of Python that TyPy does not provide yet, such
   as ``len``, is refused as planned with the release that plans it, rather than as a
   name Python does not define.
 - ``typy-ir`` holds TyIR, the typed intermediate representation between the checker
@@ -52,8 +55,9 @@ Added
   and ``global.clear`` read, set and free, and ``retain`` adds a reference. A function
   takes parameters, and ``call`` calls a function of the module with its arguments.
   A ``Bool`` is ``const.bool`` and ``str.from_bool`` gives its text. ``IntBinary``
-  holds the ``int`` operations that cannot raise, each an ``IntOperation``, such as
-  ``int.add``, ``int.mul`` and ``int.xor``.
+  holds the operations on two ``int`` values that cannot raise, each an
+  ``IntBinaryOperation``, such as ``int.add``, ``int.mul`` and ``int.xor``, and
+  ``IntUnary`` those on one, ``int.neg`` and ``int.invert``.
 - ``typy-lower`` lowers a checked module into TyIR with ``lower``: each value it makes
   released once used, and ``print`` as the ``str`` of each value written with its
   separator and end.

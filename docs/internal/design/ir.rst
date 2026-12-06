@@ -7,7 +7,7 @@ Detailed design of TyIR and its lowering
    * - Document
      - Detailed design of TyIR and its lowering
    * - Version
-     - 0.8
+     - 0.9
    * - Status
      - Draft
    * - Owner
@@ -84,8 +84,9 @@ constant as code generation emits it (ADR-0021). ``typy-lower`` depends on
 
    * - Name
      - What it is
-   * - ``typy_ir::{Module, Function, Block, Value, Ty, Instruction, IntOperation,
-       Terminator, RuntimeFunction, FunctionBuilder}``
+   * - ``typy_ir::{Module, Function, Block, Value, Ty, Instruction,
+       IntBinaryOperation, IntUnaryOperation, Terminator, RuntimeFunction,
+       FunctionBuilder}``
      - The representation of sections 4 and 5; a ``FunctionBuilder`` adds each
        instruction and numbers the value it defines, so each value is defined once
    * - ``typy_ir::verify(&Module)``
@@ -148,8 +149,10 @@ release adds fails to compile wherever the code generator does not handle it yet
 Each operation names its family and its operation, such as ``int.add`` or
 ``float.truediv``, and takes operands of fixed types. The operations of a family that
 take the same operands and cannot raise are one instruction with the operation as a
-field, such as ``IntBinary`` with an ``IntOperation``, so the verifier, the text form
-and the code generator treat them alike. Families in 0.5:
+field, so the verifier, the text form and the code generator treat them alike:
+``IntBinary`` with an ``IntBinaryOperation``, such as ``int.add``, and ``IntUnary``
+with an ``IntUnaryOperation``, ``int.neg`` or ``int.invert``. ``+x`` on an ``int`` is
+``x`` itself, as in CPython, so it lowers to no instruction. Families in 0.5:
 
 .. list-table::
    :header-rows: 1

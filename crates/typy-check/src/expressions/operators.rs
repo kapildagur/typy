@@ -57,12 +57,7 @@ impl Checker<'_> {
         for attempt in &attempts {
             let other = if attempt.reflected { left.ty } else { right.ty };
             if let Some((method, ty)) = self.method_taking(attempt.class, attempt.name, other) {
-                // A `bool` an operator gives a method of another class, such as `int`'s, a
-                // later step of this release lets reach it.
-                let boolean = self.boolean();
-                let owner = self.types.instance(method.class);
-                let operands = [left.ty, right.ty];
-                if boolean.is_some_and(|boolean| boolean != owner && operands.contains(&boolean)) {
+                if self.bool_reaches(method.class, &[left.ty, right.ty]) {
                     return self.refuse(planned::planned(
                         "arithmetic on bool values is",
                         "0.5",
@@ -92,6 +87,16 @@ impl Checker<'_> {
             .flatten()
             .unwrap_or_else(|| unsupported(symbol, &left, &right, span));
         self.refuse(refusal)
+    }
+
+    /// Returns whether a `bool` among the types `operands` reaches a method that a class
+    /// other than `bool` defines, `owner`, such as `int.__add__`. It would act on `1` where
+    /// CPython keeps `True` until a value can be either, which a later step of this
+    /// release adds, so the operator is refused as planned until then.
+    pub(super) fn bool_reaches(&mut self, owner: ClassId, operands: &[TypeId]) -> bool {
+        let boolean = self.boolean();
+        let owner = self.types.instance(owner);
+        boolean.is_some_and(|boolean| boolean != owner && operands.contains(&boolean))
     }
 
     /// Returns the methods Python tries, in order: the right operand's reflected method

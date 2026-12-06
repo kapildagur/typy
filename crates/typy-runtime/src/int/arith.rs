@@ -8,7 +8,7 @@ mod tests;
 use core::cmp::Ordering;
 
 use super::scratch::build;
-use super::{View, view};
+use super::{View, from_limbs, view};
 
 /// Returns the sum of two `int` words, which the code generator calls when either is a
 /// big integer or their inline sum overflows.
@@ -43,9 +43,17 @@ pub(crate) extern "C" fn typy_int_mul(left: u64, right: u64) -> u64 {
     )
 }
 
+/// Returns the negation of an `int` word, which the code generator calls when it is a
+/// big integer or the smallest inline value, -2^62, whose negation does not fit inline.
+#[unsafe(no_mangle)]
+pub(crate) extern "C" fn typy_int_neg(word: u64) -> u64 {
+    let value = view(&word);
+    from_limbs(!value.negative, value.magnitude.limbs())
+}
+
 /// Returns the word of `left + right`: the magnitudes added when the signs agree, else
 /// the smaller taken from the larger, whose sign the result has.
-fn add(left: &View<'_>, right: &View<'_>) -> u64 {
+pub(super) fn add(left: &View<'_>, right: &View<'_>) -> u64 {
     let (a, b) = (left.magnitude.limbs(), right.magnitude.limbs());
     if left.negative == right.negative {
         let (larger, smaller) = if a.len() >= b.len() { (a, b) } else { (b, a) };

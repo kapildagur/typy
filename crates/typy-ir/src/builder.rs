@@ -3,7 +3,9 @@
 
 use typy_lexer::Integer;
 
-use crate::instructions::{Instruction, IntOperation, RuntimeFunction, Terminator};
+use crate::instructions::{
+    Instruction, IntBinaryOperation, IntUnaryOperation, RuntimeFunction, Terminator,
+};
 use crate::module::{Block, Function};
 use crate::types::{Ty, Value};
 
@@ -88,13 +90,29 @@ impl FunctionBuilder {
     }
 
     /// Adds `int.OPERATION left, right`, such as `int.add`, and returns its result.
-    pub fn int_binary(&mut self, operation: IntOperation, left: Value, right: Value) -> Value {
+    pub fn int_binary(
+        &mut self,
+        operation: IntBinaryOperation,
+        left: Value,
+        right: Value,
+    ) -> Value {
         let result = self.define(Ty::Int);
         self.instructions.push(Instruction::IntBinary {
             operation,
             result,
             left,
             right,
+        });
+        result
+    }
+
+    /// Adds `int.OPERATION operand`, such as `int.neg`, and returns its result.
+    pub fn int_unary(&mut self, operation: IntUnaryOperation, operand: Value) -> Value {
+        let result = self.define(Ty::Int);
+        self.instructions.push(Instruction::IntUnary {
+            operation,
+            result,
+            operand,
         });
         result
     }

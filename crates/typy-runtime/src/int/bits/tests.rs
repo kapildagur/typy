@@ -1,4 +1,4 @@
-use super::{typy_int_and, typy_int_or, typy_int_xor};
+use super::{typy_int_and, typy_int_invert, typy_int_or, typy_int_xor};
 use crate::alloc::live;
 use crate::int::tests::text;
 use crate::int::{from_limbs, inline, typy_int_release};
@@ -73,5 +73,31 @@ fn a_big_operand_is_read_in_two_s_complement_beyond_its_last_limb() {
         result(typy_int_xor, (true, two_to_64), (true, two_to_64)),
         "0"
     );
+    assert_eq!(live(), before);
+}
+
+#[test]
+fn an_inversion_is_the_negation_less_one() {
+    let _state = serial();
+    let before = live();
+    let cases: [(bool, &[u64], &str); 5] = [
+        (false, &[0, 1], "-18446744073709551617"),
+        (true, &[0, 1], "18446744073709551615"),
+        (
+            false,
+            &[u64::MAX, u64::MAX],
+            "-340282366920938463463374607431768211456",
+        ),
+        (true, &[1 << 62], "4611686018427387903"),
+        (false, &[5], "-6"),
+    ];
+    for (negative, limbs, expected) in cases {
+        let word = from_limbs(negative, limbs);
+        let inverted = typy_int_invert(word);
+        assert_eq!(text(inverted), expected);
+        for word in [word, inverted] {
+            typy_int_release(word);
+        }
+    }
     assert_eq!(live(), before);
 }

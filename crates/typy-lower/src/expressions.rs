@@ -60,6 +60,10 @@ impl Lowerer<'_> {
                 right.release(&mut self.builder);
                 Lowered::owned(result)
             }
+            ExprKind::UnaryOp { method, operand } => {
+                let operand = self.expr(operand);
+                builtins::unary(self.types, &mut self.builder, method, operand)
+            }
             ExprKind::Call {
                 callee: Callee::Builtin { name, .. },
                 arguments,

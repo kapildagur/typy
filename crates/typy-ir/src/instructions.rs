@@ -36,13 +36,23 @@ pub enum Instruction {
     /// `int.add`, whose result may be a big one it allocates.
     IntBinary {
         /// The operation.
-        operation: IntOperation,
+        operation: IntBinaryOperation,
         /// The value defined.
         result: Value,
         /// The left operand.
         left: Value,
         /// The right operand.
         right: Value,
+    },
+    /// `int.OPERATION`: an operation on one `int` value that cannot raise, such as
+    /// `int.neg`, whose result may be a big one it allocates.
+    IntUnary {
+        /// The operation.
+        operation: IntUnaryOperation,
+        /// The value defined.
+        result: Value,
+        /// The operand.
+        operand: Value,
     },
     /// `str.from_int`: the `str` of an `int`, in decimal, as `str()` writes it.
     StrFromInt {
@@ -112,7 +122,7 @@ pub enum Instruction {
 
 /// An operation on two `int` values that cannot raise, named as TyIR's text writes it.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
-pub enum IntOperation {
+pub enum IntBinaryOperation {
     /// `int.add`: the sum.
     Add,
     /// `int.sub`: the difference.
@@ -127,7 +137,7 @@ pub enum IntOperation {
     Xor,
 }
 
-impl IntOperation {
+impl IntBinaryOperation {
     /// Returns the operation's name, such as `add`.
     #[must_use]
     pub const fn name(self) -> &'static str {
@@ -138,6 +148,26 @@ impl IntOperation {
             Self::And => "and",
             Self::Or => "or",
             Self::Xor => "xor",
+        }
+    }
+}
+
+/// An operation on one `int` value that cannot raise, named as TyIR's text writes it.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+pub enum IntUnaryOperation {
+    /// `int.neg`: the negation, `-x`.
+    Neg,
+    /// `int.invert`: the bitwise inversion, `~x`, which is `-x - 1`.
+    Invert,
+}
+
+impl IntUnaryOperation {
+    /// Returns the operation's name, such as `neg`.
+    #[must_use]
+    pub const fn name(self) -> &'static str {
+        match self {
+            Self::Neg => "neg",
+            Self::Invert => "invert",
         }
     }
 }

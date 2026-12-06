@@ -203,6 +203,14 @@ pub enum ExprKind {
         /// The right operand.
         right: Box<Expr>,
     },
+    /// A unary operator, as the method it calls on its operand, such as `int.__neg__`
+    /// for `-x`.
+    UnaryOp {
+        /// The method called.
+        method: MethodRef,
+        /// The operand.
+        operand: Box<Expr>,
+    },
     /// A call of a function.
     Call {
         /// The function called.
