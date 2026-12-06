@@ -101,3 +101,7 @@
      - An uncaught exception shall be written to standard error as CPython writes its traceback: ``Traceback (most recent call last):``, then for each frame from the outermost its line ``File "PATH", line N, in NAME``, then the exception's line (STD-07); the source line and its markers are left out (ADR-0041).
      - M
      - 0.5
+   * - EXC-25
+     - Every built-in exception and warning class of Python 3.15 shall exist with its name and its bases, for programs to raise, catch and derive from.
+     - M
+     - 0.7

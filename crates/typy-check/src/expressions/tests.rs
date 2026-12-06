@@ -58,3 +58,36 @@ fn a_value_that_is_no_function_is_not_callable_and_a_refused_callee_is_not_repor
         Ok(4)
     );
 }
+
+#[test]
+fn a_built_in_of_python_the_stub_lacks_is_planned_with_its_release() {
+    let cases = [
+        (
+            "print(len(1))\n",
+            "the built-in 'len' is planned for TyPy 0.5",
+        ),
+        (
+            "items = list\n",
+            "the built-in 'list' is planned for TyPy 0.6",
+        ),
+        (
+            "raise_me = ValueError\n",
+            "the built-in 'ValueError' is planned for TyPy 0.7",
+        ),
+        (
+            "print(id(1))\n",
+            "the built-in 'id' is planned for TyPy 0.11",
+        ),
+        (
+            "error: ValueError = 1\n",
+            "values of type 'ValueError' are planned for TyPy 0.7",
+        ),
+    ];
+    for (text, message) in cases {
+        assert_eq!(
+            refusal(text, &shipped()),
+            ("TY7000".to_owned(), message.to_owned()),
+            "{text:?}"
+        );
+    }
+}
