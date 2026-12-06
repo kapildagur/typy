@@ -1,6 +1,7 @@
 //! The conformance suite of TyPy: each program of `programs/` built in every mode and
 //! checked against CPython 3.15 for its behaviour, and against the figures recorded beside
-//! it for its memory, its instructions and its size (ADR-0046).
+//! it for its memory, its instructions and its size (ADR-0046); and the surface of each
+//! built-in class, every member CPython gives it, run by a program or planned (ADR-0050).
 //!
 //! The suite is the crate's tests; this library holds what they run, and its API serves
 //! them alone.
@@ -10,6 +11,7 @@ mod figures;
 mod measure;
 mod program;
 mod requirements;
+mod surface;
 
 use std::path::PathBuf;
 use std::sync::Mutex;
@@ -20,6 +22,7 @@ pub use check::{Settings, check};
 pub use figures::Figures;
 pub use program::{Expect, Program, discover};
 pub use requirements::{planned, uncovered};
+pub use surface::{Member, Surface, Usage, check_surface};
 
 /// Returns each program of `paths` read, or a line for each whose first lines are wrong.
 ///

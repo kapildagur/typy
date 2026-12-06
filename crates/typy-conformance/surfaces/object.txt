@@ -1,0 +1,26 @@
+# The members of object in CPython 3.15. Each runs, in the program of the suite
+# named, or is planned, used by a line CPython runs and TyPy refuses as planned.
+__class__ planned print(type(object()))
+__delattr__ planned (object()).__delattr__
+__dir__ planned print(dir(object()))
+__doc__ planned print((object()).__doc__)
+__eq__ planned print(object() == object())
+__format__ planned print(format(object()))
+__ge__ planned print(object().__ge__(object()))
+__getattribute__ planned print((object()).__getattribute__('__class__'))
+__getstate__ planned print((object()).__getstate__())
+__gt__ planned print(object().__gt__(object()))
+__hash__ planned print(hash(object()))
+__init__ planned print((object()).__init__())
+__init_subclass__ planned print(object.__init_subclass__())
+__le__ planned print(object().__le__(object()))
+__lt__ planned print(object().__lt__(object()))
+__ne__ planned print(object() != object())
+__new__ planned print(object())
+__reduce__ planned (object()).__reduce__
+__reduce_ex__ planned print((object()).__reduce_ex__(2))
+__repr__ planned print(repr(object()))
+__setattr__ planned (object()).__setattr__
+__sizeof__ planned print((object()).__sizeof__())
+__str__ planned print(str(object()))
+__subclasshook__ planned print(object.__subclasshook__(object))

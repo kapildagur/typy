@@ -7,13 +7,13 @@ Detailed design of the command and its driver
    * - Document
      - Detailed design of the command and its driver
    * - Version
-     - 0.7
+     - 0.8
    * - Status
      - Draft
    * - Owner
      - TyPy contributors
    * - Last updated
-     - 2026-12-05
+     - 2026-12-06
 
 1. Purpose and scope
 --------------------
@@ -27,7 +27,7 @@ builds on the design of every phase before it, and follows
 
 Its requirements are CLI-01 to CLI-06, CLI-11, CLI-44, CLI-45, SRC-05, SRC-06,
 STD-05 to STD-08, NFR-11, NFR-12, NFR-13, NFR-14, NFR-42, NFR-43,
-NFR-17, NFR-18 and NFR-22.
+NFR-44, NFR-17, NFR-18 and NFR-22.
 
 2. Package layout
 -----------------
@@ -59,8 +59,13 @@ NFR-17, NFR-18 and NFR-22.
      - The ``typy`` command, its arguments, and each command run with the driver
    * - ``crates/typy-conformance/programs/``
      - The programs of the suite, one folder for each area of the requirements
+   * - ``crates/typy-conformance/surfaces/``
+     - The table of each built-in class's members, one file a class
+   * - ``crates/typy-conformance/src/surface.rs``
+     - ``Surface``, a table read, and ``check_surface``, its check against CPython,
+       the suite's programs, the built-ins stub and TyPy
    * - ``crates/typy-conformance/tests/``
-     - The suite: each program run by CPython and by TyPy
+     - The suite: each program run by CPython and by TyPy, and each table checked
 
 ``typy-cli`` and ``typy-conformance`` depend on ``typy-driver``, and nothing depends
 on ``typy-cli`` (architecture, section 4.3).
@@ -248,7 +253,51 @@ the recorded one, so the figures follow each improvement and leave no room for a
 regression. CPython's instructions are counted on every run, so every machine, CI's
 included, holds the release build below them (NFR-43).
 
-5.4 Size of a hello world
+5.4 Surfaces of the built-in classes
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+A program tests what its author chose; the table of a class tests that nothing of the
+class is left out (ADR-0050). ``surfaces/CLASS.txt`` lists each member CPython 3.15
+gives ``CLASS``, one a row, with how the suite uses it:
+
+.. code-block:: text
+
+   # The members of int in CPython 3.15. ...
+   __add__ runs expressions/addition/inline.py
+   __and__ planned print(7 & 3)
+   bit_length planned print((7).bit_length())
+
+A ``runs`` row names a program under ``programs/`` that runs the member; the suite
+checks that program as section 5.2 describes. A ``planned`` row gives a line of Python
+that uses the member as a program would. ``tests/surfaces.rs`` checks each table with
+``check_surface``:
+
+.. list-table::
+   :header-rows: 1
+   :widths: 30 70
+
+   * - Check
+     - Fails when
+   * - Members
+     - The rows differ from the names CPython's ``dir()`` gives the class, found
+       among the built-ins or in ``types``, as ``NoneType`` is
+   * - Programs
+     - A ``runs`` row names a file that is not a program of the suite marked
+       ``# expect: runs``
+   * - Stub
+     - A method the built-ins stub declares on the class itself is ``planned``
+   * - CPython
+     - A ``planned`` line raises an exception. CPython runs every line of a table in
+       one process, each in a namespace of its own with its output dropped
+   * - TyPy
+     - ``typy check`` accepts a ``planned`` line, or reports a code other than
+       ``TY7000``
+
+A further test checks that each class the stub declares, among CPython's built-ins
+and ``NoneType``, has a table. The count of members each class runs is written to
+``build/conformance/surfaces.txt``, such as ``int: 3 of 74 members run``.
+
+5.5 Size of a hello world
 ~~~~~~~~~~~~~~~~~~~~~~~~~
 
 ``tests/size.rs`` builds the hello world with ``--release-small`` and checks it is

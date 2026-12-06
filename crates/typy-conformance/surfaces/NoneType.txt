@@ -1,0 +1,27 @@
+# The members of NoneType in CPython 3.15. Each runs, in the program of the suite
+# named, or is planned, used by a line CPython runs and TyPy refuses as planned.
+__bool__ planned print(bool(None))
+__class__ planned print(type(None))
+__delattr__ planned (None).__delattr__
+__dir__ planned print(dir(None))
+__doc__ planned print((None).__doc__)
+__eq__ planned print(None == None)
+__format__ planned print(format(None))
+__ge__ planned print(None.__ge__(None))
+__getattribute__ planned print((None).__getattribute__('__class__'))
+__getstate__ planned print((None).__getstate__())
+__gt__ planned print(None.__gt__(None))
+__hash__ planned print(hash(None))
+__init__ planned print((None).__init__())
+__init_subclass__ planned print(type(None).__init_subclass__())
+__le__ planned print(None.__le__(None))
+__lt__ planned print(None.__lt__(None))
+__ne__ planned print(None != None)
+__new__ planned print(type(None)())
+__reduce__ planned (None).__reduce__
+__reduce_ex__ planned print((None).__reduce_ex__(2))
+__repr__ runs values/none/constant.py
+__setattr__ planned (None).__setattr__
+__sizeof__ planned print((None).__sizeof__())
+__str__ runs values/none/constant.py
+__subclasshook__ planned print(type(None).__subclasshook__(type(None)))

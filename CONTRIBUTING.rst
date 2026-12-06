@@ -124,6 +124,10 @@ Changes
   ``make/layout.toml``: in the parser, ``engine`` knows nothing of ``actions``, and
   ``actions`` nothing of the driver. ``make layout-check`` names a use that crosses
   a layer, and refuses a table that forms a cycle.
+- A change that implements a member of a built-in class, such as ``int.__sub__``,
+  adds programs that run it under ``crates/typy-conformance/programs/`` and changes
+  the member's row in ``crates/typy-conformance/surfaces/CLASS.txt`` from ``planned``
+  to ``runs``, naming one of them. ``make test-int`` fails until it does.
 - A test name is a sentence about the behaviour it checks.
 - A commit's subject says what the change does, in the imperative and in ASCII:
   "Read t-strings in format specifications".
