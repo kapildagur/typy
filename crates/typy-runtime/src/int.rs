@@ -9,6 +9,8 @@
 )]
 
 mod arith;
+mod bits;
+mod scratch;
 #[cfg(test)]
 mod tests;
 mod text;

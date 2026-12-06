@@ -109,6 +109,9 @@ fn each_int_operation_is_written_with_its_name() {
         (IntOperation::Add, "add"),
         (IntOperation::Sub, "sub"),
         (IntOperation::Mul, "mul"),
+        (IntOperation::And, "and"),
+        (IntOperation::Or, "or"),
+        (IntOperation::Xor, "xor"),
     ] {
         let mut builder = FunctionBuilder::new("f", Ty::Int);
         let seven = builder.const_int(7.into());

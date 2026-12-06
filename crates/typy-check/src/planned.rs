@@ -80,17 +80,15 @@ pub(crate) fn expression(expression: &Expr) -> Diagnostic {
 }
 
 /// The binary operators whose methods the built-ins do not declare yet, with the release
-/// that plans them. `+`, `-` and `*` are declared, and `@`, which no built-in class
-/// defines, is a type error, as in CPython, when its operands' classes do not define it.
-const OPERATORS: [(Operator, &str); 9] = [
+/// that plans them. `+`, `-`, `*`, `&`, `|` and `^` are declared, and `@`, which no
+/// built-in class defines, is a type error, as in CPython, when its operands' classes do
+/// not define it.
+const OPERATORS: [(Operator, &str); 6] = [
     (Operator::Div, "0.5"),
     (Operator::Mod, "0.5"),
     (Operator::Pow, "0.5"),
     (Operator::LShift, "0.5"),
     (Operator::RShift, "0.5"),
-    (Operator::BitOr, "0.5"),
-    (Operator::BitXor, "0.5"),
-    (Operator::BitAnd, "0.5"),
     (Operator::FloorDiv, "0.5"),
 ];
 

@@ -109,7 +109,7 @@ fn operands_no_method_takes_are_refused_with_cpython_s_message() {
 
 #[test]
 fn an_operator_whose_methods_no_operand_s_class_declares_yet_is_planned() {
-    for symbol in ["/", "%", "**", "<<", ">>", "|", "^", "&", "//"] {
+    for symbol in ["/", "%", "**", "<<", ">>", "//"] {
         assert_eq!(
             refusal(&format!("1 {symbol} 1\n"), &numbers()),
             (

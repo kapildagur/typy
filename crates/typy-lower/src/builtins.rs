@@ -28,10 +28,13 @@ const TEXTS: [(&str, Text); 3] = [
 
 /// Each built-in method, by its class, its name and whether it is reached reflected,
 /// with the `int` operation it lowers to.
-const METHODS: [(&str, &str, bool, IntOperation); 3] = [
+const METHODS: [(&str, &str, bool, IntOperation); 6] = [
     ("int", "__add__", false, IntOperation::Add),
     ("int", "__sub__", false, IntOperation::Sub),
     ("int", "__mul__", false, IntOperation::Mul),
+    ("int", "__and__", false, IntOperation::And),
+    ("int", "__or__", false, IntOperation::Or),
+    ("int", "__xor__", false, IntOperation::Xor),
 ];
 
 /// Returns the value of the method `method` applied to the receiver `left` and the

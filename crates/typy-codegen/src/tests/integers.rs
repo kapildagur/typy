@@ -86,3 +86,28 @@ fn int_mul_multiplies_a_word_by_the_other_value_and_calls_the_runtime_otherwise(
     }
     assert!(ir.contains("declare i64 @typy_int_mul(i64, i64)\n"));
 }
+
+#[test]
+fn a_bitwise_operation_on_inline_words_never_overflows_and_calls_the_runtime_otherwise() {
+    for (operation, instruction, runtime) in [
+        (IntOperation::And, "and", "typy_int_and"),
+        (IntOperation::Or, "or", "typy_int_or"),
+        (IntOperation::Xor, "xor", "typy_int_xor"),
+    ] {
+        let mut function = FunctionBuilder::new("bits", Ty::Int);
+        let left = function.parameter(Ty::Int);
+        let right = function.parameter(Ty::Int);
+        let result = function.int_binary(operation, left, right);
+        let functions = module(vec![function.finish(Terminator::Return(Some(result)))]);
+        let ir = ir(&functions, Mode::Debug);
+        let body = definition(&ir, "typy.bits");
+        let name = operation.name();
+        for line in [
+            format!("%5 = {instruction} i64 %0, %1\n"),
+            format!("br i1 false, label %int.{name}.runtime, label %int.{name}.done\n"),
+            format!("%6 = call i64 @{runtime}(i64 %0, i64 %1)\n"),
+        ] {
+            assert!(body.contains(&line), "{line}{body}");
+        }
+    }
+}
