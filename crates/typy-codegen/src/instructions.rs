@@ -28,11 +28,12 @@ pub(crate) fn instruction(
         Instruction::StrFromBool { result, value } => {
             strings::from_bool(generator, *result, *value);
         }
-        Instruction::IntAdd {
+        Instruction::IntBinary {
+            operation,
             result,
             left,
             right,
-        } => integers::add(generator, *result, *left, *right),
+        } => integers::binary(generator, *operation, *result, *left, *right),
         Instruction::StrFromInt { result, value } => {
             strings::from_int(generator, *result, *value);
         }

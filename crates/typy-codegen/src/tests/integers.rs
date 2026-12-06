@@ -1,0 +1,47 @@
+//! The code of each `int` operation: its inline path and its call of the runtime.
+
+use typy_ir::{FunctionBuilder, IntOperation, Terminator, Ty};
+
+use super::{definition, ir, module};
+use crate::Mode;
+
+#[test]
+fn int_add_adds_inline_words_with_overflow_checked_and_calls_the_runtime_otherwise() {
+    let mut function = FunctionBuilder::new("sum", Ty::Int);
+    let one = function.const_int(1_u64.into());
+    let two = function.const_int(2_u64.into());
+    let three = function.int_binary(IntOperation::Add, one, two);
+    let six = function.int_binary(IntOperation::Add, three, three);
+    let functions = module(vec![function.finish(Terminator::Return(Some(six)))]);
+    let ir = ir(&functions, Mode::Debug);
+    let body = definition(&ir, "typy.sum");
+    assert!(
+        body.contains(
+            "int.add.done:                                     \
+             ; preds = %int.add.runtime, %int.add.inline\n  \
+             %4 = phi i64 [ %1, %int.add.inline ], [ %3, %int.add.runtime ]\n  \
+             %5 = or i64 %4, %4\n  \
+             %6 = and i64 %5, 1\n  \
+             %7 = icmp eq i64 %6, 0\n  \
+             br i1 %7, label %int.add.inline1, label %int.add.runtime2\n\
+             \n\
+             int.add.inline1:                                  ; preds = %int.add.done\n  \
+             %8 = call { i64, i1 } @llvm.sadd.with.overflow.i64(i64 %4, i64 %4)\n  \
+             %9 = extractvalue { i64, i1 } %8, 0\n  \
+             %10 = extractvalue { i64, i1 } %8, 1\n  \
+             br i1 %10, label %int.add.runtime2, label %int.add.done3\n\
+             \n\
+             int.add.runtime2:                                 \
+             ; preds = %int.add.inline1, %int.add.done\n  \
+             %11 = call i64 @typy_int_add(i64 %4, i64 %4)\n  \
+             br label %int.add.done3\n\
+             \n\
+             int.add.done3:                                    \
+             ; preds = %int.add.runtime2, %int.add.inline1\n  \
+             %12 = phi i64 [ %9, %int.add.inline1 ], [ %11, %int.add.runtime2 ]\n  \
+             ret i64 %12\n"
+        ),
+        "{body}"
+    );
+    assert!(ir.contains("declare i64 @typy_int_add(i64, i64)\n"));
+}

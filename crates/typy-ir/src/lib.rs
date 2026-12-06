@@ -3,11 +3,11 @@
 //! driver runs before code generation, and the text `--emit=tyir` writes.
 //!
 //! ```
-//! use typy_ir::{FunctionBuilder, Module, RuntimeFunction, Terminator, Ty, verify};
+//! use typy_ir::{FunctionBuilder, IntOperation, Module, RuntimeFunction, Terminator, Ty, verify};
 //!
 //! let mut main = FunctionBuilder::new("__main__", Ty::None);
 //! let one = main.const_int(1.into());
-//! let two = main.int_add(one, one);
+//! let two = main.int_binary(IntOperation::Add, one, one);
 //! let text = main.str_from_int(two);
 //! main.call_runtime(RuntimeFunction::WriteStdout, vec![text]);
 //! main.release(text);
@@ -42,7 +42,7 @@ mod verify;
 mod tests;
 
 pub use builder::FunctionBuilder;
-pub use instructions::{Instruction, RuntimeFunction, Terminator};
+pub use instructions::{Instruction, IntOperation, RuntimeFunction, Terminator};
 pub use module::{Block, Function, Global, Module};
 pub use types::{Ty, Value};
 pub use verify::verify;

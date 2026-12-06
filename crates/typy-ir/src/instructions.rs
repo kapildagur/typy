@@ -32,8 +32,11 @@ pub enum Instruction {
         /// The constant.
         value: bool,
     },
-    /// `int.add`: the sum of two `int` values, which may allocate a big one.
-    IntAdd {
+    /// `int.OPERATION`: an operation on two `int` values that cannot raise, such as
+    /// `int.add`, whose result may be a big one it allocates.
+    IntBinary {
+        /// The operation.
+        operation: IntOperation,
         /// The value defined.
         result: Value,
         /// The left operand.
@@ -105,6 +108,23 @@ pub enum Instruction {
         /// The global's name.
         global: String,
     },
+}
+
+/// An operation on two `int` values that cannot raise, named as TyIR's text writes it.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+pub enum IntOperation {
+    /// `int.add`: the sum.
+    Add,
+}
+
+impl IntOperation {
+    /// Returns the operation's name, such as `add`.
+    #[must_use]
+    pub const fn name(self) -> &'static str {
+        match self {
+            Self::Add => "add",
+        }
+    }
 }
 
 /// What ends a block.
