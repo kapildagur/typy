@@ -39,6 +39,8 @@ Added
   positional or keyword, and keyword-only, return a value of their declared type,
   and keep their own locals; a call matches its arguments with CPython's rules, and a
   call the module makes before what the function reaches is bound is ``TY2007``.
+  ``True``, ``False`` and ``None`` are values, which variables, parameters and results
+  hold and ``print`` writes.
 - ``typy-ir`` holds TyIR, the typed intermediate representation between the checker
   and code generation: a ``FunctionBuilder`` makes its functions, ``verify`` reports
   each rule a module breaks, and ``Module::text`` writes it as ``--emit=tyir`` will.

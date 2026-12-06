@@ -19,12 +19,18 @@ enum Operation {
 enum Text {
     /// An `int` in decimal.
     Int,
+    /// `True` or `False`.
+    Bool,
     /// The text `None`.
     None,
 }
 
 /// Each built-in class whose values `print` writes, with how it writes them.
-const TEXTS: [(&str, Text); 2] = [("int", Text::Int), ("NoneType", Text::None)];
+const TEXTS: [(&str, Text); 3] = [
+    ("int", Text::Int),
+    ("bool", Text::Bool),
+    ("NoneType", Text::None),
+];
 
 /// Each built-in method, by its class, its name and whether it is reached reflected,
 /// with the operation it lowers to.
@@ -97,6 +103,10 @@ fn print(lowerer: &mut Lowerer<'_>, arguments: &[Expr], fills: &[Fill]) -> Lower
             Text::Int => {
                 let value = argument.value.expect("an int has a value");
                 Lowered::owned(lowerer.builder.str_from_int(value))
+            }
+            Text::Bool => {
+                let value = argument.value.expect("a bool has a value");
+                Lowered::borrowed(lowerer.builder.str_from_bool(value))
             }
             Text::None => Lowered::borrowed(lowerer.builder.const_str("None")),
         };

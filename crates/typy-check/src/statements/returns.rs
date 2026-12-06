@@ -27,6 +27,12 @@ impl Checker<'_> {
         let ty = value
             .as_ref()
             .map_or_else(|| self.instance("NoneType"), |value| value.ty);
+        let span = value
+            .as_ref()
+            .map_or(ret.span.start()..ret.span.end(), typed::Expr::span);
+        if let Some(refusal) = self.widening(ty, returns, span) {
+            return self.refuse(refusal);
+        }
         if !self.types.is_assignable(ty, returns) {
             let span = value
                 .as_ref()

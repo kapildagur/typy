@@ -219,6 +219,10 @@ pub enum ExprKind {
 pub enum Constant {
     /// An `int` of any size.
     Int(Integer),
+    /// `True` or `False`.
+    Bool(bool),
+    /// `None`.
+    None,
 }
 
 /// A method of a class: the class that defines it, its name, and which of its overloads

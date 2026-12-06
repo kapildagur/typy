@@ -8,8 +8,12 @@ use crate::ownership::Lowered;
 use typy_types::{TypeId, TypeTable};
 
 /// The TyIR type of each class a value of TyIR holds.
-const REPRESENTATIONS: [(&str, Ty); 3] =
-    [("int", Ty::Int), ("str", Ty::Str), ("NoneType", Ty::None)];
+const REPRESENTATIONS: [(&str, Ty); 4] = [
+    ("int", Ty::Int),
+    ("bool", Ty::Bool),
+    ("str", Ty::Str),
+    ("NoneType", Ty::None),
+];
 
 /// Returns the TyIR type of a value of `ty`, of `types`, a class the checker lets a
 /// variable, a parameter or a result hold.

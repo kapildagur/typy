@@ -63,9 +63,13 @@ fn a_subclass_that_defines_the_reflected_method_anew_is_tried_first() {
         operator("1 + yes()\n"),
         "BinaryOp builtins.bool.__radd__ overload 0 reflected : bool"
     );
+    // A `bool` given to `int`'s method is planned, so it is not written `1`.
     assert_eq!(
-        operator("yes() + 1\n"),
-        "BinaryOp builtins.int.__add__ overload 0 : int"
+        refusal("yes() + 1\n", &numbers()),
+        (
+            "TY7000".to_owned(),
+            "arithmetic on bool values is planned for TyPy 0.5".to_owned()
+        )
     );
     assert_eq!(
         operator("one() + tiny()\n"),

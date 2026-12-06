@@ -62,18 +62,11 @@ const PLANNED_STATEMENTS: [(&str, &str); 18] = [
 ];
 
 /// Each expression the checker does not take yet, and its refusal.
-const PLANNED_EXPRESSIONS: [(&str, &str); 29] = [
-    (
-        "1.5\n",
-        "float, bool, str and None constants are planned for TyPy 0.5",
-    ),
+const PLANNED_EXPRESSIONS: [(&str, &str); 27] = [
+    ("1.5\n", "float and str constants are planned for TyPy 0.5"),
     (
         "'text'\n",
-        "float, bool, str and None constants are planned for TyPy 0.5",
-    ),
-    (
-        "None\n",
-        "float, bool, str and None constants are planned for TyPy 0.5",
+        "float and str constants are planned for TyPy 0.5",
     ),
     ("b'x'\n", "bytes are planned for TyPy 0.6"),
     ("...\n", "the ellipsis is planned for TyPy 0.11"),
@@ -124,10 +117,6 @@ const PLANNED_EXPRESSIONS: [(&str, &str); 29] = [
         "comprehensions are planned for TyPy 0.6",
     ),
     ("print(**x)\n", "unpacking with ** is planned for TyPy 0.9"),
-    (
-        "True\n",
-        "float, bool, str and None constants are planned for TyPy 0.5",
-    ),
     (
         "{y for y in z}\n",
         "comprehensions are planned for TyPy 0.6",

@@ -233,3 +233,34 @@ fn a_function_reads_a_module_variable_it_borrows() {
         "{text}"
     );
 }
+
+#[test]
+fn a_bool_is_a_constant_written_as_true_or_false_and_none_holds_nothing() {
+    assert_eq!(
+        lowered("flag = True\nprint(flag, False, None)\n"),
+        "global @flag: Bool\n\
+         \n\
+         function @__main__() -> None {\n\
+         b0:\n  \
+         %0 = const.bool True\n  \
+         retain %0\n  \
+         global.store @flag, %0\n  \
+         %1 = global.load @flag\n  \
+         %2 = const.bool False\n  \
+         %3 = str.from_bool %1\n  \
+         call.runtime @typy_write_stdout(%3)\n  \
+         %4 = const.str \" \"\n  \
+         call.runtime @typy_write_stdout(%4)\n  \
+         %5 = str.from_bool %2\n  \
+         call.runtime @typy_write_stdout(%5)\n  \
+         %6 = const.str \" \"\n  \
+         call.runtime @typy_write_stdout(%6)\n  \
+         %7 = const.str \"None\"\n  \
+         call.runtime @typy_write_stdout(%7)\n  \
+         %8 = const.str \"\\n\"\n  \
+         call.runtime @typy_write_stdout(%8)\n  \
+         global.clear @flag\n  \
+         return\n\
+         }\n"
+    );
+}
