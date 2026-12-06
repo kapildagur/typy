@@ -76,16 +76,21 @@ impl Checker<'_> {
                 });
             }
         }
-        // No class of the operands declares the method: the built-ins do not have it
-        // yet, when a later release plans the operator, rather than refuse the operands.
-        let declared = attempts
+        // No method takes the operands. A method of a built-in class that a later release
+        // plans might, as CPython's does, so the operator is planned; otherwise it is
+        // CPython's `TypeError`.
+        let refusal = attempts
             .iter()
-            .any(|attempt| self.types.method(attempt.class, attempt.name).is_some());
-        let (left, right) = (self.types.display(left.ty), self.types.display(right.ty));
-        let refusal = (!declared)
-            .then(|| planned::operator(operation.op, symbol, span))
-            .flatten()
-            .unwrap_or_else(|| unsupported(symbol, &left, &right, span));
+            .find_map(|attempt| {
+                let release = self.planned_method(attempt.class, attempt.name)?;
+                let class = self.types.class(attempt.class).name();
+                let feature = format!("the operator {symbol} on '{class}' values is");
+                Some(planned::planned(&feature, release, span))
+            })
+            .unwrap_or_else(|| {
+                let (left, right) = (self.types.display(left.ty), self.types.display(right.ty));
+                unsupported(symbol, &left, &right, span)
+            });
         self.refuse(refusal)
     }
 
@@ -97,6 +102,25 @@ impl Checker<'_> {
         let boolean = self.boolean();
         let owner = self.types.instance(owner);
         boolean.is_some_and(|boolean| boolean != owner && operands.contains(&boolean))
+    }
+
+    /// Returns the release that plans the method `name` an instance of `class` would
+    /// find, on `class` or the nearest class it derives from, as `True // 3` finds
+    /// `int.__floordiv__`, or `None` when the stub declares the method it finds or no
+    /// release plans one.
+    fn planned_method(&self, class: ClassId, name: &str) -> Option<&'static str> {
+        let mut current = Some(class);
+        while let Some(id) = current {
+            let class = self.types.class(id);
+            if class.own_method(name).is_some() {
+                return None;
+            }
+            if let Some(release) = planned::method(class.name(), name) {
+                return Some(release);
+            }
+            current = class.base();
+        }
+        None
     }
 
     /// Returns the methods Python tries, in order: the right operand's reflected method

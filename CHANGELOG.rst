@@ -45,6 +45,9 @@ Added
   negative value read in two's complement as Python reads it. ``-x``, ``+x`` and ``~x``
   negate, keep and invert an ``int``; an operand whose class has no such method is
   ``TY2002`` with CPython's message, such as ``bad operand type for unary -: 'None'``.
+  An operator TyPy does not provide yet for its operands' class, such as ``/`` on an
+  ``int`` or ``+`` on a ``str``, is refused as planned, and one that no class of
+  CPython gives a result for, such as ``None / None``, is ``TY2002``.
   A built-in of Python that TyPy does not provide yet, such
   as ``len``, is refused as planned with the release that plans it, rather than as a
   name Python does not define.

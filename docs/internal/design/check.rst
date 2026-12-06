@@ -7,7 +7,7 @@ Detailed design of the type checker
    * - Document
      - Detailed design of the type checker
    * - Version
-     - 0.12
+     - 0.13
    * - Status
      - Draft
    * - Owner
@@ -328,9 +328,12 @@ order of evaluation (EXP-01).
        proper subclass of ``a``'s and overrides it, then ``a``'s method, then ``b``'s
        reflected one; the first that accepts the other operand gives the type, and
        none is ``TY2002``. So ``1 + 2.0`` is ``float.__radd__``'s ``float``. An
-       operator whose method neither operand's class declares, while the built-ins'
-       stub does not declare it yet, is ``TY7000`` with its release, "the operator /
-       is planned for TyPy 0.5", rather than a type error the program does not have
+       operator that reaches a method of a built-in class the stub does not declare
+       yet, on the operand's class or a class it derives from, such as
+       ``int.__truediv__`` or ``str.__add__``, is ``TY7000`` with its
+       release, "the operator / on 'int' values is planned for TyPy 0.5", rather
+       than a type error the program does not have; ``planned/methods.rs`` lists
+       those methods, and a test checks that the stub declares none of them
    * - ``-a``, ``+a``, ``~a``
      - The class's ``__neg__``, ``__pos__`` or ``__invert__`` that takes the operand
        alone; none is ``TY2002``, "bad operand type for unary -: 'None'". ``not a``

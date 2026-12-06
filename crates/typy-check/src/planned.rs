@@ -1,13 +1,17 @@
 //! The features the checker does not take yet, each with the release that plans it, which
 //! a program that uses one is refused with: one code for all, `TY7000` (DIA-12).
 
+mod methods;
 mod names;
+#[cfg(test)]
+mod tests;
 
 use typy_diagnostics::{Code, Diagnostic};
 
 use typy_lexer::{Number, Span};
-use typy_parser::ast::{ConstantValue, Expr, Operator, Stmt};
+use typy_parser::ast::{ConstantValue, Expr, Stmt};
 
+use methods::METHODS;
 use names::NAMES;
 
 /// Returns the refusal of the statement `statement`, whose kind the checker does not take
@@ -78,26 +82,13 @@ pub(crate) fn expression(expression: &Expr) -> Diagnostic {
     planned(feature, release, expression.span())
 }
 
-/// The binary operators whose methods the built-ins do not declare yet, with the release
-/// that plans them. `+`, `-`, `*`, `&`, `|` and `^` are declared, and `@`, which no
-/// built-in class defines, is a type error, as in CPython, when its operands' classes do
-/// not define it.
-const OPERATORS: [(Operator, &str); 6] = [
-    (Operator::Div, "0.5"),
-    (Operator::Mod, "0.5"),
-    (Operator::Pow, "0.5"),
-    (Operator::LShift, "0.5"),
-    (Operator::RShift, "0.5"),
-    (Operator::FloorDiv, "0.5"),
-];
-
-/// Returns the refusal of the binary operator `operator`, written `symbol`, at `span`,
-/// when a later release plans the methods it calls, or `None` when none does.
-pub(crate) fn operator(operator: Operator, symbol: &str, span: Span) -> Option<Diagnostic> {
-    OPERATORS
+/// Returns the release that plans the method `name` of the built-in class `class`, such
+/// as `int.__truediv__`, or `None` when no release does.
+pub(crate) fn method(class: &str, name: &str) -> Option<&'static str> {
+    METHODS
         .iter()
-        .find(|(planned, _)| *planned == operator)
-        .map(|&(_, release)| planned(&format!("the operator {symbol} is"), release, span))
+        .find(|&&(owner, method, _)| (owner, method) == (class, name))
+        .map(|&(.., release)| release)
 }
 
 /// Returns the refusal of `part`, the part of an annotation that names no type TyPy

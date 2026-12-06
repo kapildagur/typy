@@ -2,7 +2,8 @@ use crate::builtins::Builtins;
 use crate::tests::{check, refusal, stub};
 
 /// A stub with an overloaded method, a subclass that defines a reflected method anew,
-/// one that does not, a method of the wrong arity, and functions that give each type.
+/// one that does not, a method of the wrong arity, `str` without its operators, and
+/// functions that give each type.
 fn numbers() -> Builtins {
     stub(
         "class int:\n    \
@@ -16,7 +17,9 @@ fn numbers() -> Builtins {
          class small(int): ...\n\
          class float:\n    \
              def __rmul__(self, value: float, /) -> float: ...\n\
+         class str: ...\n\
          def one() -> int: ...\n\
+         def text() -> str: ...\n\
          def yes() -> bool: ...\n\
          def tiny() -> small: ...\n\
          def real() -> float: ...\n\
@@ -97,6 +100,19 @@ fn operands_no_method_takes_are_refused_with_cpython_s_message() {
             "1 @ 1\n",
             "unsupported operand type(s) for @: 'int' and 'int'",
         ),
+        // CPython's `str` has no `__sub__`, and `None` no `__truediv__`.
+        (
+            "text() - text()\n",
+            "unsupported operand type(s) for -: 'str' and 'str'",
+        ),
+        (
+            "nothing() / nothing()\n",
+            "unsupported operand type(s) for /: 'None' and 'None'",
+        ),
+        (
+            "maybe() / 1\n",
+            "unsupported operand type(s) for /: 'int | None' and 'int'",
+        ),
     ];
     for (text, message) in cases {
         assert_eq!(
@@ -108,19 +124,42 @@ fn operands_no_method_takes_are_refused_with_cpython_s_message() {
 }
 
 #[test]
-fn an_operator_whose_methods_no_operand_s_class_declares_yet_is_planned() {
+fn an_operator_that_reaches_a_method_a_later_release_plans_is_planned() {
     for symbol in ["/", "%", "**", "<<", ">>", "//"] {
         assert_eq!(
             refusal(&format!("1 {symbol} 1\n"), &numbers()),
             (
                 "TY7000".to_owned(),
-                format!("the operator {symbol} is planned for TyPy 0.5")
+                format!("the operator {symbol} on 'int' values is planned for TyPy 0.5")
             ),
             "{symbol}"
         );
     }
-    assert_eq!(
-        refusal("maybe() / 1\n", &numbers()).1,
-        "the operator / is planned for TyPy 0.5"
-    );
+    let cases = [
+        (
+            "text() + text()\n",
+            "the operator + on 'str' values is planned for TyPy 0.5",
+        ),
+        // `int.__mul__` does not take a `str`, and `str.__rmul__` is planned.
+        (
+            "2 * text()\n",
+            "the operator * on 'str' values is planned for TyPy 0.5",
+        ),
+        (
+            "text() % 1\n",
+            "the operator % on 'str' values is planned for TyPy 0.7",
+        ),
+        // `bool` finds the method of `int`, the class it derives from.
+        (
+            "yes() // 1\n",
+            "the operator // on 'bool' values is planned for TyPy 0.5",
+        ),
+    ];
+    for (text, message) in cases {
+        assert_eq!(
+            refusal(text, &numbers()),
+            ("TY7000".to_owned(), message.to_owned()),
+            "{text:?}"
+        );
+    }
 }
