@@ -7,13 +7,13 @@ Detailed design of the runtime
    * - Document
      - Detailed design of the runtime
    * - Version
-     - 0.4
+     - 0.5
    * - Status
      - Draft
    * - Owner
      - TyPy contributors
    * - Last updated
-     - 2026-12-05
+     - 2026-12-06
 
 1. Purpose and scope
 --------------------
@@ -73,8 +73,10 @@ EXC-24, NFR-10, NFR-13, NFR-17, NFR-19 and NFR-41.
    * - ``src/object.rs``
      - The header of a heap object, its reference count, and immortal objects
    * - ``src/int.rs``, ``src/int/``
-     - ``int``: the inline form, the limbs on the heap, and ``arith``, ``divide``,
-       ``power``, ``bits``, ``text`` and ``parse``
+     - ``int``: the inline form, the limbs on the heap, ``scratch``, the area a result
+       is built in, on the stack when two limbs hold it, and ``arith``, ``divide``,
+       ``power``, ``bits``, ``text`` and ``parse``; ``bits`` reads a negative value
+       in the infinite two's complement form Python gives it
    * - ``src/float.rs``, ``src/float/``
      - ``float``: Python's division, modulo and power, its ``repr`` and its parsing
    * - ``src/complex.rs``

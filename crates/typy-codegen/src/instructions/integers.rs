@@ -67,7 +67,9 @@ pub(super) fn binary(
 /// Returns the word of `operation` on the inline words `left` and `right`, and whether it
 /// overflows 63 bits. The sum or the difference of two words is the word of the sum or
 /// the difference, and a word times a value is the word of the product, so each fits
-/// exactly when LLVM's checked arithmetic does not overflow 64 bits.
+/// exactly when LLVM's checked arithmetic does not overflow 64 bits. A bitwise operation
+/// on two words is the word of its result, whose lowest bit stays 0, and never
+/// overflows.
 fn inline<'ctx>(
     generator: &Generator<'ctx>,
     operation: IntOperation,
@@ -84,6 +86,15 @@ fn inline<'ctx>(
                 .build_right_shift(right, one, true, "")
                 .expect(BUILT);
             checked(generator, "llvm.smul.with.overflow", left, value)
+        }
+        IntOperation::And | IntOperation::Or | IntOperation::Xor => {
+            let builder = &generator.builder;
+            let value = match operation {
+                IntOperation::And => builder.build_and(left, right, ""),
+                IntOperation::Or => builder.build_or(left, right, ""),
+                _ => builder.build_xor(left, right, ""),
+            };
+            (value.expect(BUILT), generator.types.bit.const_zero())
         }
     }
 }

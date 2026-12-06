@@ -119,6 +119,12 @@ pub enum IntOperation {
     Sub,
     /// `int.mul`: the product.
     Mul,
+    /// `int.and`: the bitwise and.
+    And,
+    /// `int.or`: the bitwise or.
+    Or,
+    /// `int.xor`: the bitwise exclusive or.
+    Xor,
 }
 
 impl IntOperation {
@@ -129,6 +135,9 @@ impl IntOperation {
             Self::Add => "add",
             Self::Sub => "sub",
             Self::Mul => "mul",
+            Self::And => "and",
+            Self::Or => "or",
+            Self::Xor => "xor",
         }
     }
 }

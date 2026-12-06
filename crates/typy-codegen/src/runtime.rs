@@ -81,6 +81,9 @@ pub(crate) fn int_binary(operation: IntOperation) -> Signature {
         IntOperation::Add => "typy_int_add",
         IntOperation::Sub => "typy_int_sub",
         IntOperation::Mul => "typy_int_mul",
+        IntOperation::And => "typy_int_and",
+        IntOperation::Or => "typy_int_or",
+        IntOperation::Xor => "typy_int_xor",
     };
     Signature {
         name,

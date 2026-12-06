@@ -1,16 +1,14 @@
 //! The arithmetic of `int` values the code generator cannot do inline, on their signs and
-//! magnitudes, limbs of 64 bits least significant first: each result is built in a
-//! scratch area, on the stack when two limbs hold it, then made a word by `from_limbs`.
-
-#![allow(unsafe_code, reason = "a scratch area of limbs is allocated and freed")]
+//! magnitudes, limbs of 64 bits least significant first, each result built in a scratch
+//! area.
 
 #[cfg(test)]
 mod tests;
 
 use core::cmp::Ordering;
 
-use super::{View, from_limbs, view};
-use crate::alloc;
+use super::scratch::build;
+use super::{View, view};
 
 /// Returns the sum of two `int` words, which the code generator calls when either is a
 /// big integer or their inline sum overflows.
@@ -76,28 +74,6 @@ fn compare(a: &[u64], b: &[u64]) -> Ordering {
     a.len()
         .cmp(&b.len())
         .then_with(|| a.iter().rev().cmp(b.iter().rev()))
-}
-
-/// Returns the word of the value of sign `negative` whose magnitude `fill` writes into a
-/// scratch area of `capacity` zero limbs: on the stack when two limbs hold it, else
-/// allocated and freed once the word is made.
-fn build(capacity: usize, negative: bool, fill: &dyn Fn(&mut [u64])) -> u64 {
-    let mut stack = [0_u64; 2];
-    let allocated = (capacity > stack.len()).then(|| alloc::allocate(capacity * 8));
-    let scratch: &mut [u64] = match allocated {
-        // SAFETY: the allocation holds `capacity` limbs, aligned as a limb is.
-        Some(pointer) => unsafe { core::slice::from_raw_parts_mut(pointer, capacity) },
-        None => &mut stack[..capacity],
-    };
-    scratch.fill(0);
-    fill(scratch);
-    let word = from_limbs(negative, scratch);
-    if let Some(pointer) = allocated {
-        // SAFETY: the scratch area is what `allocate` gave for its size, and is no longer
-        // read.
-        unsafe { alloc::deallocate(pointer, capacity * 8) };
-    }
-    word
 }
 
 /// Writes `larger + smaller` into `scratch`, one limb longer than `larger`.

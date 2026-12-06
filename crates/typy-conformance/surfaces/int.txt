@@ -2,7 +2,7 @@
 # named, or is planned, used by a line CPython runs and TyPy refuses as planned.
 __abs__ planned print(abs(7))
 __add__ runs expressions/addition/inline.py
-__and__ planned print(7 & 3)
+__and__ runs expressions/bitwise_and/inline.py
 __bool__ planned print(bool(7))
 __ceil__ planned import math; print(math.ceil(7))
 __class__ planned print(type(7))
@@ -34,7 +34,7 @@ __mul__ runs expressions/multiplication/inline.py
 __ne__ planned print(7 != 3)
 __neg__ planned print(-7)
 __new__ planned print(int(7))
-__or__ planned print(7 | 3)
+__or__ runs expressions/bitwise_or/inline.py
 __pos__ planned print(+7)
 __pow__ planned print(7 ** 2)
 __radd__ planned print((7).__radd__(3))
@@ -62,7 +62,7 @@ __sub__ runs expressions/subtraction/inline.py
 __subclasshook__ planned print(int.__subclasshook__(int))
 __truediv__ planned print(7 / 2)
 __trunc__ planned import math; print(math.trunc(7))
-__xor__ planned print(7 ^ 3)
+__xor__ runs expressions/bitwise_xor/inline.py
 as_integer_ratio planned print((7).as_integer_ratio())
 bit_count planned print((7).bit_count())
 bit_length planned print((7).bit_length())
