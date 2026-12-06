@@ -35,7 +35,10 @@ Added
   bound by assignment, annotated assignment and augmented assignment, each one's type
   fixed at its first binding: another type is ``TY2005``, and a read before the module
   assigns it ``TY2007``. ``check_module`` takes the module's symbol table from
-  ``typy-resolve``.
+  ``typy-resolve``. Functions take annotated parameters, positional-only,
+  positional or keyword, and keyword-only, return a value of their declared type,
+  and keep their own locals; a call matches its arguments with CPython's rules, and a
+  call the module makes before what the function reaches is bound is ``TY2007``.
 - ``typy-ir`` holds TyIR, the typed intermediate representation between the checker
   and code generation: a ``FunctionBuilder`` makes its functions, ``verify`` reports
   each rule a module breaks, and ``Module::text`` writes it as ``--emit=tyir`` will.

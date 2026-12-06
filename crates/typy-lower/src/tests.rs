@@ -127,3 +127,109 @@ fn a_value_bound_to_several_targets_gives_each_a_reference_and_the_last_its_own(
         "{text}"
     );
 }
+
+#[test]
+fn a_function_takes_its_parameters_and_returns_a_result_its_caller_owns() {
+    assert_eq!(
+        lowered(
+            "def add(left: int, right: int) -> int:\n    return left + right\nprint(add(1, 2))\n"
+        ),
+        "function @add(%0: Int, %1: Int) -> Int {\n\
+         b0:\n  \
+         %2 = int.add %0, %1\n  \
+         return %2\n\
+         }\n\
+         \n\
+         function @__main__() -> None {\n\
+         b0:\n  \
+         %0 = const.int 1\n  \
+         %1 = const.int 2\n  \
+         %2 = call @add(%0, %1)\n  \
+         %3 = str.from_int %2\n  \
+         release %2\n  \
+         call.runtime @typy_write_stdout(%3)\n  \
+         release %3\n  \
+         %4 = const.str \"\\n\"\n  \
+         call.runtime @typy_write_stdout(%4)\n  \
+         return\n\
+         }\n"
+    );
+}
+
+#[test]
+fn each_local_owns_its_value_and_the_function_releases_them_when_it_returns() {
+    let text = lowered(
+        "def keep(value: int) -> int:\n    \
+         first = value\n    \
+         second = first\n    \
+         first = 1\n    \
+         return second\n\
+         print(keep(2))\n",
+    );
+    assert!(
+        text.starts_with(
+            "function @keep(%0: Int) -> Int {\n\
+             b0:\n  \
+             retain %0\n  \
+             retain %0\n  \
+             %1 = const.int 1\n  \
+             retain %1\n  \
+             release %0\n  \
+             retain %0\n  \
+             release %1\n  \
+             release %0\n  \
+             return %0\n\
+             }\n"
+        ),
+        "{text}"
+    );
+}
+
+#[test]
+fn a_function_of_none_ends_at_its_return_or_its_end_and_skips_what_follows() {
+    let text = lowered(
+        "def show(value: None, count: int) -> None:\n    \
+         total = count\n    \
+         print(value)\n    \
+         return print()\n    \
+         print(total)\n\
+         def quiet() -> None:\n    \
+         total = 1\n\
+         show(print(), 3)\n\
+         quiet()\n",
+    );
+    assert!(
+        text.contains("function @show(%0: Int) -> None {\n"),
+        "{text}"
+    );
+    assert!(!text.contains("str.from_int"), "{text}");
+    assert!(
+        text.contains(
+            "function @quiet() -> None {\n\
+             b0:\n  \
+             %0 = const.int 1\n  \
+             retain %0\n  \
+             release %0\n  \
+             return\n\
+             }\n"
+        ),
+        "{text}"
+    );
+    assert!(text.contains("  call @show(%"), "{text}");
+}
+
+#[test]
+fn a_function_reads_a_module_variable_it_borrows() {
+    let text = lowered("base = 5\ndef get() -> int:\n    return base\nprint(get())\n");
+    assert!(
+        text.contains(
+            "function @get() -> Int {\n\
+             b0:\n  \
+             %0 = global.load @base\n  \
+             retain %0\n  \
+             return %0\n\
+             }\n"
+        ),
+        "{text}"
+    );
+}

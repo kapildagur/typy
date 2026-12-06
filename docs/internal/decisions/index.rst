@@ -218,6 +218,10 @@ accepted record is not rewritten; a later record supersedes it.
      - Commit each program's memory figures and keep its machine figures in the build
      - Accepted
      - 2026-12-05
+   * - :doc:`ADR-0049 <0049-prove-that-each-call-finds-what-it-reaches-bound>`
+     - Prove that each call finds what it reaches bound
+     - Accepted
+     - 2026-12-06
 
 .. toctree::
    :hidden:

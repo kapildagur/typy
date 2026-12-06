@@ -14,11 +14,13 @@ use typy_types::{ClassId, TypeId, TypeTable};
 // The enums of the typed tree are exhaustive, so a node a release adds fails to compile
 // wherever a later phase does not handle it yet.
 
-/// A checked module: its variables, its statements and the table of the types they use.
+/// A checked module: its variables, its functions, its statements and the table of the
+/// types they use.
 #[derive(Debug, Clone)]
 pub struct TypedModule {
     pub(crate) types: TypeTable,
     pub(crate) variables: Vec<Variable>,
+    pub(crate) functions: Vec<Function>,
     pub(crate) body: Vec<Stmt>,
 }
 
@@ -34,6 +36,13 @@ impl TypedModule {
     #[must_use]
     pub fn variables(&self) -> &[Variable] {
         &self.variables
+    }
+
+    /// Returns the module's functions, in the order of their `def`, which a call names by
+    /// its index.
+    #[must_use]
+    pub fn functions(&self) -> &[Function] {
+        &self.functions
     }
 
     /// Returns the module's statements, in order.
@@ -71,6 +80,60 @@ impl Variable {
     }
 }
 
+/// A function of the module: its name, its parameters, which are its first locals, its
+/// other locals, the type it returns and its body.
+#[derive(Debug, Clone, PartialEq)]
+pub struct Function {
+    pub(crate) name: String,
+    pub(crate) parameters: usize,
+    pub(crate) locals: Vec<Variable>,
+    pub(crate) returns: TypeId,
+    pub(crate) body: Vec<Stmt>,
+}
+
+impl Function {
+    /// Returns the function's name.
+    #[must_use]
+    pub fn name(&self) -> &str {
+        &self.name
+    }
+
+    /// Returns the function's parameters, in order, which are its first locals.
+    #[must_use]
+    pub fn parameters(&self) -> &[Variable] {
+        &self.locals[..self.parameters]
+    }
+
+    /// Returns the function's locals, its parameters first, which a `Local` names by its
+    /// index.
+    #[must_use]
+    pub fn locals(&self) -> &[Variable] {
+        &self.locals
+    }
+
+    /// Returns the type the function returns.
+    #[must_use]
+    pub const fn returns(&self) -> TypeId {
+        self.returns
+    }
+
+    /// Returns the function's statements, in order.
+    #[must_use]
+    pub fn body(&self) -> &[Stmt] {
+        &self.body
+    }
+}
+
+/// A variable an assignment binds: a module variable or a local of the function, by its
+/// index.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+pub enum Target {
+    /// A module variable.
+    Global(usize),
+    /// A local of the function.
+    Local(usize),
+}
+
 /// A statement.
 #[derive(Debug, Clone, PartialEq)]
 pub enum Stmt {
@@ -80,11 +143,14 @@ pub enum Stmt {
     /// `a = b = value` binds `a`, then `b`. An augmented assignment, such as `a += 1`, is
     /// the assignment of `a + 1`, as the built-in classes define no `__iadd__`.
     Assign {
-        /// The module variables bound, by their index.
-        targets: Vec<usize>,
+        /// The variables bound.
+        targets: Vec<Target>,
         /// The value.
         value: Expr,
     },
+    /// The end of a function, with its result, or none for `return` alone, which returns
+    /// `None`.
+    Return(Option<Expr>),
 }
 
 /// An expression, with its type and the bytes of the source it was written in.
@@ -122,6 +188,8 @@ pub enum ExprKind {
     Constant(Constant),
     /// A read of a module variable, by its index, which the module has assigned.
     Global(usize),
+    /// A read of a local of the function, by its index, which the function has assigned.
+    Local(usize),
     /// A binary operator, as the method it calls: the left operand is evaluated first,
     /// then the right, then the method is called on the left with the right, or, when
     /// `reflected`, on the right with the left.
@@ -175,6 +243,8 @@ pub enum Callee {
         /// The index of the overload, from 0.
         overload: usize,
     },
+    /// A function of the module, by its index.
+    Function(usize),
 }
 
 /// What fills a parameter of a call.

@@ -49,8 +49,9 @@ lexer = [
 
 [layers."crates/typy-lower"]
 ownership = []
-lowerer = []
+lowerer = ["ownership"]
 variables = ["lowerer", "ownership"]
+functions = ["lowerer", "ownership"]
 builtins = ["lowerer", "ownership"]
 expressions = ["builtins", "lowerer", "ownership"]
 
@@ -69,7 +70,9 @@ builtins = ["annotations"]
 typed = []
 planned = []
 program = ["builtins", "typed"]
-variables = ["planned", "program"]
+variables = ["planned", "program", "typed"]
+order = ["program"]
+functions = ["annotations", "planned", "program", "typed", "variables"]
 expressions = ["planned", "program", "typed"]
 statements = ["annotations", "planned", "program", "typed", "variables"]
 

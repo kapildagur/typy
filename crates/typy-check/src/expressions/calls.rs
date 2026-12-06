@@ -12,13 +12,15 @@ use crate::program::Checker;
 use crate::typed::{Callee, Expr, ExprKind, Fill};
 
 impl Checker<'_> {
-    /// Returns the typed form of a call of a built-in function: its arguments, positional
-    /// then keyword, checked in order, then matched to the first overload that takes them.
+    /// Returns the typed form of a call of a function of the module or a built-in one: its
+    /// arguments, positional then keyword, checked in order, then matched to the
+    /// function's parameters, or to the first overload of the built-in that takes them.
     pub(super) fn call(&mut self, call: &ast::ExprCall) -> Option<Expr> {
         let span = call.span;
-        // A name the module binds is the module variable, never the built-in it hides.
+        // A variable's name is the variable, never the built-in it hides, and a call of it
+        // calls its value.
         let name = match call.func.as_ref() {
-            ast::Expr::Name(name) if !self.binds(&name.id) => name,
+            ast::Expr::Name(name) if self.callable(&name.id) => name,
             callee => {
                 let callee = self.expression(callee)?;
                 let message = format!("'{}' object is not callable", self.types.display(callee.ty));
@@ -29,6 +31,9 @@ impl Checker<'_> {
                 ));
             }
         };
+        if let Some(function) = self.defined(&name.id) {
+            return self.function_call(call, function);
+        }
         let builtins = self.builtins;
         let Some(overloads) = builtins.function(&name.id) else {
             if builtins.class(&name.id).is_some() {
@@ -71,6 +76,42 @@ impl Checker<'_> {
             format!("no overload of {}() takes these arguments", name.id),
             span.start()..span.end(),
         ))
+    }
+
+    /// Returns whether a call of `name` calls a function by that name: a name that is
+    /// neither a local nor a module variable.
+    fn callable(&self, name: &str) -> bool {
+        !self.is_local(name) && (self.defined(name).is_some() || !self.binds(name))
+    }
+
+    /// Returns the typed form of a call of the module function `function`, whose `def`
+    /// fixed its signature; a call of one whose `def` is refused is not reported again.
+    fn function_call(&mut self, call: &ast::ExprCall, function: usize) -> Option<Expr> {
+        let span = call.span;
+        let (arguments, keywords) = self.arguments(call)?;
+        let declared = &self.functions[function];
+        let name = declared.name.clone();
+        let signature = declared.signature.clone()?;
+        let fills = match bind(&signature, call.args.len(), &keywords, &name) {
+            Ok(fills) => fills,
+            Err(message) => {
+                let span = span.start()..span.end();
+                return self.refuse(Diagnostic::error(Code::ARGUMENTS_MISMATCH, message, span));
+            }
+        };
+        if let Some(refusal) = self.argument_types(&signature, &fills, &arguments, &name) {
+            return self.refuse(refusal);
+        }
+        self.called(function, span.start()..span.end());
+        Some(Expr {
+            kind: ExprKind::Call {
+                callee: Callee::Function(function),
+                arguments,
+                fills,
+            },
+            ty: signature.returns(),
+            span: span.start()..span.end(),
+        })
     }
 
     /// Returns the arguments of `call` checked in the order Python evaluates them,

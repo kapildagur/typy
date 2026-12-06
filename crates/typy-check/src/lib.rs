@@ -22,6 +22,8 @@
 mod annotations;
 mod builtins;
 mod expressions;
+mod functions;
+mod order;
 mod planned;
 mod program;
 mod statements;
@@ -33,4 +35,7 @@ mod tests;
 
 pub use builtins::Builtins;
 pub use program::check_module;
-pub use typed::{Callee, Constant, Expr, ExprKind, Fill, MethodRef, Stmt, TypedModule, Variable};
+pub use typed::{
+    Callee, Constant, Expr, ExprKind, Fill, Function, MethodRef, Stmt, Target, TypedModule,
+    Variable,
+};

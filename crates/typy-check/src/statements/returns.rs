@@ -1,0 +1,44 @@
+//! `return`: the end of a function, with a value its declared result takes (`TY2001`),
+//! or `None` for `return` alone.
+
+use typy_diagnostics::{Code, Diagnostic};
+use typy_parser::ast;
+
+use crate::program::Checker;
+use crate::typed;
+
+impl Checker<'_> {
+    /// Checks `return value` or `return`, which the resolver lets stand only in a
+    /// function.
+    pub(super) fn ret(&mut self, ret: &ast::StmtReturn) -> Option<typed::Stmt> {
+        let Some(scope) = &self.scope else {
+            let span = ret.span.start()..ret.span.end();
+            return self.refuse(Diagnostic::error(
+                Code::SYNTAX_ERROR,
+                "'return' outside function",
+                span,
+            ));
+        };
+        let (returns, function) = (scope.returns, scope.function);
+        let value = match &ret.value {
+            Some(value) => Some(self.expression(value)?),
+            None => None,
+        };
+        let ty = value
+            .as_ref()
+            .map_or_else(|| self.instance("NoneType"), |value| value.ty);
+        if !self.types.is_assignable(ty, returns) {
+            let span = value
+                .as_ref()
+                .map_or(ret.span.start()..ret.span.end(), typed::Expr::span);
+            let message = format!(
+                "the result of {}() has type '{}', where '{}' is expected",
+                self.functions[function].name,
+                self.types.display(ty),
+                self.types.display(returns)
+            );
+            return self.refuse(Diagnostic::error(Code::NOT_ASSIGNABLE, message, span));
+        }
+        Some(typed::Stmt::Return(value))
+    }
+}

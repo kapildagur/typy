@@ -14,7 +14,7 @@ use typy_types::Type;
 
 use crate::planned;
 use crate::program::Checker;
-use crate::typed::{Constant, Expr, ExprKind};
+use crate::typed::{Constant, Expr, ExprKind, Target};
 
 impl Checker<'_> {
     /// Returns the typed form of `expression`, or nothing when it is refused, with its
@@ -37,48 +37,80 @@ impl Checker<'_> {
         }
     }
 
-    /// Returns a read of the module variable `name`, which the module has assigned, or
-    /// refuses it: read before the module assigns it, a built-in function or class, which
-    /// are values of later releases, or a name nothing binds. A variable whose binding
-    /// was refused is not reported again (DIA-07).
+    /// Returns a read of the variable `name`, which its scope has assigned, or refuses it:
+    /// read before it is assigned, a function, built-in or of the module, or a built-in
+    /// class, which are values of later releases, or a name nothing binds. A variable
+    /// whose binding was refused is not reported again (DIA-07).
     fn name(&mut self, name: &ast::ExprName) -> Option<Expr> {
         let span = name.span;
-        if let Some(index) = self.variable(&name.id) {
-            let bound = &self.variables[index];
-            if self.types.get(bound.ty) == &Type::Error {
-                return None;
-            }
-            if bound.assigned {
-                return Some(Expr {
-                    kind: ExprKind::Global(index),
-                    ty: bound.ty,
-                    span: span.start()..span.end(),
-                });
-            }
-            return self.refuse(unassigned(&name.id, span));
+        if let Some(place) = self.place(&name.id) {
+            return self.read(place, span);
+        }
+        if self.is_local(&name.id) {
+            return self.refuse(unassigned(&name.id, true, span));
+        }
+        if self.defined(&name.id).is_some() || self.builtins.function(&name.id).is_some() {
+            return self.refuse(planned::planned("functions as values are", "0.9", span));
         }
         if self.binds(&name.id) {
-            return self.refuse(unassigned(&name.id, span));
-        }
-        if self.builtins.function(&name.id).is_some() {
-            return self.refuse(planned::planned("functions as values are", "0.9", span));
+            return self.refuse(unassigned(&name.id, false, span));
         }
         if self.builtins.class(&name.id).is_some() {
             return self.refuse(planned::planned("classes as values are", "0.6", span));
         }
         self.refuse(undefined(&name.id, span))
     }
+
+    /// Returns a read of the variable at `place`. A module variable a function reads is
+    /// read whenever the function is called, which the proof of the module's calls
+    /// orders (ADR-0049); any other read follows the variable's assignment.
+    fn read(&mut self, place: Target, span: typy_lexer::Span) -> Option<Expr> {
+        let bound = self.bound(place);
+        let (ty, assigned) = (bound.ty, bound.assigned);
+        if self.types.get(ty) == &Type::Error {
+            return None;
+        }
+        let reader = self.scope.as_ref().map(|scope| scope.function);
+        let kind = match (place, reader) {
+            (Target::Global(index), Some(reader)) => {
+                self.functions[reader].reads.insert(index);
+                ExprKind::Global(index)
+            }
+            _ if !assigned => {
+                let name = bound.name.clone();
+                let local = matches!(place, Target::Local(_));
+                return self.refuse(unassigned(&name, local, span));
+            }
+            (Target::Global(index), None) => ExprKind::Global(index),
+            (Target::Local(index), _) => ExprKind::Local(index),
+        };
+        Some(Expr {
+            kind,
+            ty,
+            span: span.start()..span.end(),
+        })
+    }
 }
 
-/// Returns the refusal of a module variable read before the module assigns it, with
-/// CPython's message for the `NameError` it would raise (`TY2007`).
-fn unassigned(name: &str, span: typy_lexer::Span) -> Diagnostic {
-    Diagnostic::error(
-        Code::POSSIBLY_UNASSIGNED,
-        format!("name '{name}' is not defined"),
-        span.start()..span.end(),
-    )
-    .with_span_label("read before the module assigns it")
+/// Returns the refusal of a variable read before it is assigned, with CPython's message
+/// for what it would raise: `UnboundLocalError` for a `local`, else `NameError`
+/// (`TY2007`).
+fn unassigned(name: &str, local: bool, span: typy_lexer::Span) -> Diagnostic {
+    let (message, label) = if local {
+        (
+            format!(
+                "cannot access local variable '{name}' where it is not associated with a value"
+            ),
+            "read before the function assigns it",
+        )
+    } else {
+        (
+            format!("name '{name}' is not defined"),
+            "read before the module assigns it",
+        )
+    };
+    Diagnostic::error(Code::POSSIBLY_UNASSIGNED, message, span.start()..span.end())
+        .with_span_label(label)
 }
 
 /// Returns CPython's error for a name nothing binds (`TY2004`).

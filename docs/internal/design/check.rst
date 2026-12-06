@@ -7,7 +7,7 @@ Detailed design of the type checker
    * - Document
      - Detailed design of the type checker
    * - Version
-     - 0.7
+     - 0.8
    * - Status
      - Draft
    * - Owner
@@ -236,7 +236,7 @@ module defines later, as Python allows:
 
 1. The signature of each module-level function, from its annotations. Every parameter
    and the return carry an annotation (TYP-03); a missing one is ``TY2003``, and when
-   the function returns no value anywhere, its help adds ``-> None`` (DIA-05).
+   the function returns no value anywhere, its help names ``-> None`` (DIA-05).
 2. The module-level statements in order, which fix the type of each module variable at
    its first binding: a ``def``, an assignment or an annotation.
 3. The body of each function, in order.
@@ -279,9 +279,21 @@ not in the set (TYP-14, ``TY2007``), once for each variable:
 
 The module's own statements follow the same rule, so a module variable read before it
 is assigned on every path is refused at module level. A function reads a module
-variable whenever it is called, which the checker cannot order, so that read is
-checked when the program runs, and raises CPython's ``NameError`` if the variable is
-not yet bound.
+variable whenever it is called, so the checker records the module variables each
+function reads and the functions it calls, and proves each call a module statement
+makes: the called function, every function it reaches and every module variable they
+read must be bound by a statement before the call. A call it cannot prove so is
+``TY2007`` with CPython's message for the ``NameError`` it would raise, "name 'g' is
+not defined", and a label that says the name is bound only after the call (ADR-0049).
+A local read before its assignment is ``TY2007`` with CPython's message for
+``UnboundLocalError``, "cannot access local variable 'x' where it is not associated
+with a value".
+
+A ``def`` at module level binds its name to the function, whose type the ``def``
+fixes, so assigning or annotating the name after it, or a second ``def`` of it, is
+``TY2005``. A function's parameters are its first locals. A ``def`` in a function,
+decorators, type parameters, ``*args``, ``**kwargs`` and default values are refused as
+planned, with the release that plans each.
 
 8. Expressions
 --------------

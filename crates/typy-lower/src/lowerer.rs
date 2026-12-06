@@ -1,34 +1,62 @@
-//! The state of a lowering: the module's types and variables, and the function being
-//! built.
+//! The state of a lowering: the module's types, variables and functions, and the
+//! function being built, with the value of each of its locals and how it ends.
 
-use typy_check::Variable;
-use typy_ir::{FunctionBuilder, RuntimeFunction, Ty};
+use typy_check::{Function, Variable};
+use typy_ir::{FunctionBuilder, RuntimeFunction, Terminator, Ty};
+
+use crate::ownership::Lowered;
 use typy_types::{TypeId, TypeTable};
 
 /// The TyIR type of each class a value of TyIR holds.
 const REPRESENTATIONS: [(&str, Ty); 3] =
     [("int", Ty::Int), ("str", Ty::Str), ("NoneType", Ty::None)];
 
+/// Returns the TyIR type of a value of `ty`, of `types`, a class the checker lets a
+/// variable, a parameter or a result hold.
+pub(crate) fn representation(types: &TypeTable, ty: TypeId) -> Ty {
+    let class = types
+        .class_of(ty)
+        .expect("a variable holds a value of one class");
+    let name = types.class(class).name();
+    let (_, representation) = REPRESENTATIONS
+        .iter()
+        .find(|(held, _)| *held == name)
+        .expect("the checker lets a variable hold only these classes");
+    representation.clone()
+}
+
 /// The state of a lowering.
 pub(crate) struct Lowerer<'module> {
     pub(crate) types: &'module TypeTable,
     pub(crate) variables: &'module [Variable],
+    pub(crate) functions: &'module [Function],
     pub(crate) builder: FunctionBuilder,
+    pub(crate) locals: Vec<Lowered>,
+    pub(crate) ended: Option<Terminator>,
 }
 
-impl Lowerer<'_> {
+impl<'module> Lowerer<'module> {
+    /// Returns the lowering of a function of `module` named `name`, which returns a value
+    /// of `returns` and has `locals` locals.
+    pub(crate) fn new(
+        module: &'module typy_check::TypedModule,
+        name: &str,
+        returns: Ty,
+        locals: usize,
+    ) -> Self {
+        Self {
+            types: module.types(),
+            variables: module.variables(),
+            functions: module.functions(),
+            builder: FunctionBuilder::new(name, returns),
+            locals: vec![Lowered::NOTHING; locals],
+            ended: None,
+        }
+    }
+
     /// Returns the TyIR type of a value of `ty`, a class the checker lets a variable hold.
     pub(crate) fn representation(&self, ty: TypeId) -> Ty {
-        let class = self
-            .types
-            .class_of(ty)
-            .expect("a variable holds a value of one class");
-        let name = self.types.class(class).name();
-        let (_, representation) = REPRESENTATIONS
-            .iter()
-            .find(|(held, _)| *held == name)
-            .expect("the checker lets a variable hold only these classes");
-        representation.clone()
+        representation(self.types, ty)
     }
 
     /// Writes the constant `text` to standard output.
