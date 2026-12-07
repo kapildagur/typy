@@ -20,8 +20,9 @@ use crate::typed::{TypedModule, Variable};
 /// The state of a check: the built-ins, the resolver's table of the module's names, the
 /// table of the module's types, which starts as the built-ins' table, the module's
 /// variables and functions, the function whose body is being checked, the module
-/// statement being checked, whether the path being checked has ended in a `return`, the
-/// calls the module makes, and the diagnostics found so far.
+/// statement being checked, whether the path being checked has ended, the path at each
+/// `break` of each loop around it, the calls the module makes, and the diagnostics found
+/// so far.
 pub(crate) struct Checker<'check> {
     pub(crate) builtins: &'check Builtins,
     pub(crate) names: &'check Table,
@@ -31,6 +32,7 @@ pub(crate) struct Checker<'check> {
     pub(crate) scope: Option<Scope<'check>>,
     pub(crate) statement: usize,
     pub(crate) ended: bool,
+    pub(crate) loops: Vec<Vec<Flow>>,
     pub(crate) calls: Vec<CallSite>,
     pub(crate) diagnostics: Vec<Diagnostic>,
 }
@@ -65,6 +67,32 @@ pub(crate) struct Scope<'check> {
     pub(crate) table: &'check Table,
     pub(crate) locals: Vec<Bound>,
     pub(crate) returns: TypeId,
+}
+
+/// What the statements checked so far have done on their path: whether it ended, in a
+/// `return`, a `break` or a `continue`, and, in a function, whether each of its locals is
+/// assigned, or, at module level, whether each module variable is, with the module
+/// statement that first assigned it. A function assigns no module variable.
+#[derive(Clone)]
+pub(crate) struct Flow {
+    pub(crate) ended: bool,
+    pub(crate) locals: Vec<bool>,
+    pub(crate) globals: Vec<(bool, Option<usize>)>,
+}
+
+impl Flow {
+    /// Returns whether the path assigns the local of `index`; a path that ended assigns
+    /// every local, as nothing after its end reads one.
+    pub(crate) fn local(&self, index: usize) -> bool {
+        self.ended || self.locals.get(index).copied().unwrap_or(false)
+    }
+
+    /// Returns whether the path assigns the module variable of `index`, and where; a path
+    /// that ended assigns every one, as nothing after its end reads one.
+    pub(crate) fn global(&self, index: usize) -> (bool, Option<usize>) {
+        let (assigned, at) = self.globals.get(index).copied().unwrap_or((false, None));
+        (self.ended || assigned, at)
+    }
 }
 
 /// A call of a module function a module statement makes, by the statement's index, the
@@ -113,6 +141,7 @@ pub fn check_module(
         scope: None,
         statement: 0,
         ended: false,
+        loops: Vec::new(),
         calls: Vec::new(),
         diagnostics: Vec::new(),
     };

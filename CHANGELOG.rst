@@ -50,6 +50,10 @@ Added
   truth of a ``str`` is planned. After the statement, a variable counts as assigned
   only when every branch that reaches its end assigns it, and a function declared to
   return a value must return on every path (``TY2008``). ``pass`` does nothing.
+  ``while`` runs its body as long as its test is true, then its ``else``; ``break``
+  leaves the loop without the ``else`` and ``continue`` goes back to the test. After a
+  loop, a variable counts as assigned when every way out of it assigns it, and after
+  ``while True:`` only its ``break`` statements count.
   ``int()`` is 0 and ``int(x)`` of an ``int`` is ``x``: a call of a built-in class
   calls its ``__new__``, and one TyPy does not provide yet, such as ``int`` of a
   ``str``, ``bool()`` or ``str()``, is refused as planned.

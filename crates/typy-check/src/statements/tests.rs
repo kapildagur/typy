@@ -1,4 +1,5 @@
 mod branches;
+mod loops;
 
 use crate::builtins::Builtins;
 use crate::tests::{check, refusal, stub};

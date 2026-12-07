@@ -41,7 +41,7 @@ impl Lowerer<'_> {
     /// Joins the paths that reach their end, each the block it ends in and its locals
     /// there, in a new block, whose parameters take each local the paths do not share.
     /// When no path reaches its end, as each returned, no block is being built after it.
-    fn join(&mut self, ends: &[(BlockId, Vec<Lowered>)]) {
+    pub(crate) fn join(&mut self, ends: &[(BlockId, Vec<Lowered>)]) {
         let Some((_, first)) = ends.first() else {
             return;
         };
@@ -74,7 +74,7 @@ impl Lowerer<'_> {
     /// its value, retained when the frame borrows it, as a parameter's is, so the join
     /// owns each; or, for a local the path never assigned, a value of the type that holds
     /// nothing to release, which no statement reads (TYP-14).
-    fn given(&mut self, local: Lowered, ty: &Ty) -> Value {
+    pub(crate) fn given(&mut self, local: Lowered, ty: &Ty) -> Value {
         if let Some(value) = local.value {
             if !local.owned {
                 self.builder.retain(value);

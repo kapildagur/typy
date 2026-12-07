@@ -28,6 +28,9 @@ impl Lowerer<'_> {
                 self.ret(value);
             }
             Stmt::If { test, body, orelse } => self.branch(test, body, orelse),
+            Stmt::While { test, body, orelse } => self.repeat(test, body, orelse),
+            Stmt::Break => self.leave(),
+            Stmt::Continue => self.skip(),
         }
     }
 

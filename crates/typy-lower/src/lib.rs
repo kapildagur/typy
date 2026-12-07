@@ -27,6 +27,7 @@ mod branches;
 mod builtins;
 mod expressions;
 mod functions;
+mod loops;
 mod lowerer;
 mod ownership;
 mod variables;

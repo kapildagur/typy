@@ -7,7 +7,7 @@ Detailed design of TyIR and its lowering
    * - Document
      - Detailed design of TyIR and its lowering
    * - Version
-     - 0.18
+     - 0.19
    * - Status
      - Draft
    * - Owner
@@ -354,6 +354,11 @@ place changes; each of them is ``Union(Int, Float)``. ``x: float = 1`` then hold
   borrows it, as a parameter's, so the join owns it on every path; a branch that never
   assigned it gives a value of its type with nothing to release, which no statement
   reads (TYP-14). When every branch returns, nothing follows the statement.
+- ``while`` lowers to a header block that tests, whose parameters take each local the
+  body assigns, found before the body is lowered; a block for the body, which goes back
+  to the header at its end and at each ``continue``; and one for the ``else``, entered
+  as the test turns false. Each ``break`` goes to a block of its own, and those blocks
+  and the end of the ``else`` join after the loop, as the branches of an ``if`` do.
 - ``and``, ``or``, the conditional expression and a chain of comparisons lower to
   branches, each operand evaluated once (EXP-06, EXP-09, EXP-11).
 - ``Truth`` lowers to the test of each type: an ``int`` or a ``float`` not zero, a

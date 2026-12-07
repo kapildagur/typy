@@ -22,10 +22,8 @@ fn the_program_of_the_first_slice_checks_to_its_typed_tree() {
 }
 
 /// Each statement the checker does not take yet, and the start of its refusal.
-const PLANNED_STATEMENTS: [(&str, &str); 17] = [
+const PLANNED_STATEMENTS: [(&str, &str); 15] = [
     ("for x in y: pass\n", "for loops are planned for TyPy 0.5"),
-    ("while x: pass\n", "while loops are planned for TyPy 0.5"),
-    ("break\n", "break and continue are planned for TyPy 0.5"),
     ("class C: pass\n", "classes are planned for TyPy 0.6"),
     ("del x\n", "del statements are planned for TyPy 0.7"),
     ("with x: pass\n", "with statements are planned for TyPy 0.7"),
@@ -137,7 +135,7 @@ fn each_feature_a_later_step_or_release_plans_is_refused_with_its_release() {
 
 #[test]
 fn every_error_is_reported_in_the_order_of_the_source() {
-    let refusals = check("x\nprint(y + 1)\nbreak\n", &shipped()).expect_err("refused");
+    let refusals = check("x\nprint(y + 1)\ndel z\n", &shipped()).expect_err("refused");
     let found: Vec<(&str, std::ops::Range<u32>)> = refusals
         .iter()
         .map(|(code, _, span)| (code.as_str(), span.clone()))

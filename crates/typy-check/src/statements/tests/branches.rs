@@ -130,7 +130,7 @@ fn a_def_in_a_branch_is_planned_and_a_refused_test_still_checks_its_branches() {
         refusals("n = 1\nif n:\n    def f() -> None:\n        pass\n"),
         [(
             "TY7000".to_owned(),
-            "functions defined in an if statement are planned for TyPy 0.9".to_owned()
+            "functions defined in an if statement or a loop are planned for TyPy 0.9".to_owned()
         )]
     );
     assert_eq!(
