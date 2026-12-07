@@ -88,6 +88,20 @@ fn stmt(names: &Names<'_>, statement: &Stmt, depth: usize, out: &mut String) {
                 expr(names, value, depth + 1, out);
             }
         }
+        Stmt::If { test, body, orelse } => {
+            let _ = writeln!(out, "{indent}If");
+            expr(names, test, depth + 1, out);
+            let _ = writeln!(out, "{indent}  Then");
+            for statement in body {
+                stmt(names, statement, depth + 2, out);
+            }
+            if !orelse.is_empty() {
+                let _ = writeln!(out, "{indent}  Else");
+                for statement in orelse {
+                    stmt(names, statement, depth + 2, out);
+                }
+            }
+        }
     }
 }
 
@@ -137,6 +151,15 @@ fn expr(names: &Names<'_>, expression: &Expr, depth: usize, out: &mut String) {
             let _ = writeln!(
                 out,
                 "{indent}UnaryOp builtins.{class}.{} overload {} : {ty}",
+                method.name, method.overload
+            );
+            expr(names, operand, depth + 1, out);
+        }
+        ExprKind::Truth { method, operand } => {
+            let class = types.class(method.class).name();
+            let _ = writeln!(
+                out,
+                "{indent}Truth builtins.{class}.{} overload {} : {ty}",
                 method.name, method.overload
             );
             expr(names, operand, depth + 1, out);

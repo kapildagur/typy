@@ -20,7 +20,8 @@ use crate::typed::{TypedModule, Variable};
 /// The state of a check: the built-ins, the resolver's table of the module's names, the
 /// table of the module's types, which starts as the built-ins' table, the module's
 /// variables and functions, the function whose body is being checked, the module
-/// statement being checked, the calls the module makes, and the diagnostics found so far.
+/// statement being checked, whether the path being checked has ended in a `return`, the
+/// calls the module makes, and the diagnostics found so far.
 pub(crate) struct Checker<'check> {
     pub(crate) builtins: &'check Builtins,
     pub(crate) names: &'check Table,
@@ -29,6 +30,7 @@ pub(crate) struct Checker<'check> {
     pub(crate) functions: Vec<Declared>,
     pub(crate) scope: Option<Scope<'check>>,
     pub(crate) statement: usize,
+    pub(crate) ended: bool,
     pub(crate) calls: Vec<CallSite>,
     pub(crate) diagnostics: Vec<Diagnostic>,
 }
@@ -110,6 +112,7 @@ pub fn check_module(
         functions: Vec::new(),
         scope: None,
         statement: 0,
+        ended: false,
         calls: Vec::new(),
         diagnostics: Vec::new(),
     };

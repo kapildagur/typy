@@ -7,7 +7,7 @@ Detailed design of TyIR and its lowering
    * - Document
      - Detailed design of TyIR and its lowering
    * - Version
-     - 0.17
+     - 0.18
    * - Status
      - Draft
    * - Owner
@@ -347,6 +347,13 @@ place changes; each of them is ``Union(Int, Float)``. ``x: float = 1`` then hold
   is set, as CPython's binary exponentiation goes, each partial result released once
   used. ``x ** 0`` is the constant 1 and ``x ** 1`` is ``x``, each once ``x`` is
   evaluated.
+- ``if`` lowers to a ``branch`` on its test's truth to a block for each branch, each
+  lowered from the locals the statement started with, and a block that joins the
+  branches that reach their end. A local whose value differs between them is a
+  parameter of the join: a branch gives it the local's value, retained when the frame
+  borrows it, as a parameter's, so the join owns it on every path; a branch that never
+  assigned it gives a value of its type with nothing to release, which no statement
+  reads (TYP-14). When every branch returns, nothing follows the statement.
 - ``and``, ``or``, the conditional expression and a chain of comparisons lower to
   branches, each operand evaluated once (EXP-06, EXP-09, EXP-11).
 - ``Truth`` lowers to the test of each type: an ``int`` or a ``float`` not zero, a

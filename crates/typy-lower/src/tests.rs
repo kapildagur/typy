@@ -1,6 +1,8 @@
 //! The TyIR of each program the checker accepts, as text, and that the verifier accepts
 //! it.
 
+mod branches;
+
 use typy_check::{Builtins, check_module};
 use typy_lexer::Source;
 use typy_parser::{ParseOptions, parse_module};

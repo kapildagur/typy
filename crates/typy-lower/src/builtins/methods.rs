@@ -39,6 +39,39 @@ const UNARY: [(&str, &str, Option<IntUnaryOperation>); 3] = [
     ("int", "__invert__", Some(IntUnaryOperation::Invert)),
 ];
 
+/// How each built-in class's `__bool__` gives a value's truth.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum Truth {
+    /// `int.truth`: whether the `int` is not zero.
+    Int,
+    /// Always false, as for `None`.
+    False,
+}
+
+/// Each built-in class that defines `__bool__`, with how it gives a value's truth.
+const TRUTHS: [(&str, Truth); 2] = [("int", Truth::Int), ("NoneType", Truth::False)];
+
+/// Returns the truth of `operand` that its class's `__bool__`, `method`, gives, a
+/// `bool`, which holds no reference, once `operand` is released.
+pub(crate) fn truth(
+    types: &TypeTable,
+    builder: &mut FunctionBuilder,
+    method: &MethodRef,
+    operand: Lowered,
+) -> Lowered {
+    let class = types.class(method.class).name();
+    let &(_, truth) = TRUTHS
+        .iter()
+        .find(|&&(owner, _)| owner == class)
+        .expect("the stubs declare only methods the lowering implements");
+    let result = match truth {
+        Truth::Int => builder.int_truth(operand.value.expect("an int has a value")),
+        Truth::False => builder.const_bool(false),
+    };
+    operand.release(builder);
+    Lowered::borrowed(result)
+}
+
 /// Returns the value of the method `method` applied to `operand` alone: a new value the
 /// frame owns, once `operand` is released, or `operand` itself.
 pub(crate) fn unary(

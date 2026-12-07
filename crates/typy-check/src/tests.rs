@@ -10,6 +10,8 @@ use typy_resolve::resolve_module;
 
 use crate::builtins::Builtins;
 use crate::program::check_module;
+use crate::typed::TypedModule;
+use typy_diagnostics::Diagnostic;
 
 /// The names the crate root exports, which section 3 of the checker's design documents
 /// as they are built.
@@ -34,17 +36,7 @@ pub(crate) type Refusal = (String, String, Range<u32>);
 /// Returns the text of the typed tree of `text`, checked against `builtins`, or each of
 /// its diagnostics.
 pub(crate) fn check(text: &str, builtins: &Builtins) -> Result<String, Vec<Refusal>> {
-    let source = Source::new(text).expect("a source");
-    let parsed = parse_module(&source, ParseOptions::default()).expect("valid Python");
-    // A snippet may test a rule of the checker on what the resolver refuses before the
-    // checker sees it, such as `return` at module level; it is checked against the names
-    // of a module that binds none.
-    let table = resolve_module(parsed.module(), &source).unwrap_or_else(|_| {
-        let empty = Source::new("").expect("a source");
-        let module = parse_module(&empty, ParseOptions::default()).expect("valid Python");
-        resolve_module(module.module(), &empty).expect("an empty module resolves")
-    });
-    check_module(parsed.module(), &table, builtins)
+    checked(text, builtins)
         .map(|module| module.dump())
         .map_err(|diagnostics| {
             diagnostics
@@ -58,6 +50,22 @@ pub(crate) fn check(text: &str, builtins: &Builtins) -> Result<String, Vec<Refus
                 })
                 .collect()
         })
+}
+
+/// Returns the typed module of `text`, checked against `builtins`, or each of its
+/// diagnostics whole.
+pub(crate) fn checked(text: &str, builtins: &Builtins) -> Result<TypedModule, Vec<Diagnostic>> {
+    let source = Source::new(text).expect("a source");
+    let parsed = parse_module(&source, ParseOptions::default()).expect("valid Python");
+    // A snippet may test a rule of the checker on what the resolver refuses before the
+    // checker sees it, such as `return` at module level; it is checked against the names
+    // of a module that binds none.
+    let table = resolve_module(parsed.module(), &source).unwrap_or_else(|_| {
+        let empty = Source::new("").expect("a source");
+        let module = parse_module(&empty, ParseOptions::default()).expect("valid Python");
+        resolve_module(module.module(), &empty).expect("an empty module resolves")
+    });
+    check_module(parsed.module(), &table, builtins)
 }
 
 /// Returns the one diagnostic `text` gets against `builtins`: its code and its message.

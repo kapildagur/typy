@@ -151,6 +151,16 @@ pub enum Stmt {
     /// The end of a function, with its result, or none for `return` alone, which returns
     /// `None`.
     Return(Option<Expr>),
+    /// `if test: body else: orelse`: the test, a `bool`, then one branch; an `elif` is an
+    /// `if` alone in `orelse`, which is empty when there is no `else`.
+    If {
+        /// The test, read for its truth.
+        test: Expr,
+        /// The statements run when the test is true.
+        body: Vec<Stmt>,
+        /// The statements run when it is false.
+        orelse: Vec<Stmt>,
+    },
 }
 
 /// An expression, with its type and the bytes of the source it was written in.
@@ -209,6 +219,14 @@ pub enum ExprKind {
         /// The method called.
         method: MethodRef,
         /// The operand.
+        operand: Box<Expr>,
+    },
+    /// The truth of a value that is not a `bool`, as the `__bool__` its class finds gives
+    /// it, such as `int.__bool__` for `if count:`.
+    Truth {
+        /// The method called.
+        method: MethodRef,
+        /// The value.
         operand: Box<Expr>,
     },
     /// A call of a function.

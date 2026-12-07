@@ -3,7 +3,7 @@
 __abs__ runs library/abs/inline.py
 __add__ runs expressions/addition/inline.py
 __and__ runs expressions/bitwise_and/inline.py
-__bool__ planned print(bool(7))
+__bool__ runs statements/if/truth.py
 __ceil__ planned import math; print(math.ceil(7))
 __class__ planned print(type(7))
 __delattr__ planned (7).__delattr__

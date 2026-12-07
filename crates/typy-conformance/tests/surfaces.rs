@@ -113,7 +113,7 @@ fn a_member_the_table_lacks_or_adds_is_reported() {
     let text = changed(
         "NoneType",
         &[(
-            "__bool__ planned print(bool(None))\n",
+            "__bool__ runs statements/if/truth.py\n",
             "__len__ planned print(hash(1))\n",
         )],
     );

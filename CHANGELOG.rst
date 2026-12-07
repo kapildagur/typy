@@ -45,6 +45,11 @@ Added
   negative value read in two's complement as Python reads it. ``-x``, ``+x`` and ``~x``
   negate, keep and invert an ``int``; an operand whose class has no such method is
   ``TY2002`` with CPython's message, such as ``bad operand type for unary -: 'NoneType'``.
+  ``if``, ``elif`` and ``else`` run the branch their test's truth chooses: an ``int``
+  is true when it is not zero, a ``bool`` is its own truth, and ``None`` is false; the
+  truth of a ``str`` is planned. After the statement, a variable counts as assigned
+  only when every branch that reaches its end assigns it, and a function declared to
+  return a value must return on every path (``TY2008``).
   ``int()`` is 0 and ``int(x)`` of an ``int`` is ``x``: a call of a built-in class
   calls its ``__new__``, and one TyPy does not provide yet, such as ``int`` of a
   ``str``, ``bool()`` or ``str()``, is refused as planned.

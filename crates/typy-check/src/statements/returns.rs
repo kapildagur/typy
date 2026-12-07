@@ -8,8 +8,17 @@ use crate::program::Checker;
 use crate::typed;
 
 impl Checker<'_> {
+    /// Ends the path being checked, after which every local counts as assigned, as no
+    /// statement after the end runs to read one.
+    fn end_path(&mut self) {
+        self.ended = true;
+        for local in self.scope.iter_mut().flat_map(|scope| &mut scope.locals) {
+            local.assigned = true;
+        }
+    }
+
     /// Checks `return value` or `return`, which the resolver lets stand only in a
-    /// function.
+    /// function; it ends the path, once its value is checked.
     pub(super) fn ret(&mut self, ret: &ast::StmtReturn) -> Option<typed::Stmt> {
         let Some(scope) = &self.scope else {
             let span = ret.span.start()..ret.span.end();
@@ -20,8 +29,10 @@ impl Checker<'_> {
             ));
         };
         let (returns, function) = (scope.returns, scope.function);
-        let value = match &ret.value {
-            Some(value) => Some(self.expression(value)?),
+        let value = ret.value.as_ref().map(|value| self.expression(value));
+        self.end_path();
+        let value = match value {
+            Some(value) => Some(value?),
             None => None,
         };
         let ty = value

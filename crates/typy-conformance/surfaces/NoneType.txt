@@ -1,6 +1,6 @@
 # The members of NoneType in CPython 3.15. Each runs, in the program of the suite
 # named, or is planned, used by a line CPython runs and TyPy refuses as planned.
-__bool__ planned print(bool(None))
+__bool__ runs statements/if/truth.py
 __class__ planned print(type(None))
 __delattr__ planned (None).__delattr__
 __dir__ planned print(dir(None))

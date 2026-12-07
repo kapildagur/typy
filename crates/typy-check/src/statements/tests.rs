@@ -1,8 +1,10 @@
+mod branches;
+
 use crate::builtins::Builtins;
 use crate::tests::{check, refusal, stub};
 
 /// Returns the built-ins TyPy ships.
-fn builtins() -> Builtins {
+pub(super) fn builtins() -> Builtins {
     Builtins::load().expect("the shipped stub")
 }
 

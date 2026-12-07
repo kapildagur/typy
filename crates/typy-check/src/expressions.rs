@@ -10,6 +10,7 @@ mod overloads;
 mod power;
 #[cfg(test)]
 mod tests;
+mod truth;
 mod unary;
 
 use typy_diagnostics::{Code, Diagnostic};

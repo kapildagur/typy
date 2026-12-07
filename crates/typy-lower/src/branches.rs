@@ -1,0 +1,91 @@
+//! `if`, `elif` and `else`: a branch on the test to a block for each branch, each lowered
+//! from the locals the statement started with, and a block that joins the branches that
+//! reach their end. A local whose value differs between them enters the join as one of
+//! its parameters, owned by the frame, so it is released once whichever path ran.
+
+use typy_check::{Expr, Stmt};
+use typy_ir::{BlockId, Successor, Terminator, Ty, Value};
+
+use crate::lowerer::Lowerer;
+use crate::ownership::Lowered;
+
+impl Lowerer<'_> {
+    /// Lowers `if test: body else: orelse`.
+    pub(crate) fn branch(&mut self, test: &Expr, body: &[Stmt], orelse: &[Stmt]) {
+        let condition = self
+            .expr(test)
+            .value
+            .expect("a test is a bool, which has a value");
+        let (then, _) = self.builder.add_block(&[]);
+        let (otherwise, _) = self.builder.add_block(&[]);
+        self.builder.terminate(Terminator::Branch {
+            condition,
+            then: Successor::new(then, Vec::new()),
+            otherwise: Successor::new(otherwise, Vec::new()),
+        });
+        let before = self.locals.clone();
+        let mut ends = Vec::new();
+        for (block, statements) in [(then, body), (otherwise, orelse)] {
+            self.locals.clone_from(&before);
+            self.builder.switch_to(block);
+            for statement in statements {
+                self.statement(statement);
+            }
+            if let Some(end) = self.builder.current() {
+                ends.push((end, self.locals.clone()));
+            }
+        }
+        self.join(&ends);
+    }
+
+    /// Joins the paths that reach their end, each the block it ends in and its locals
+    /// there, in a new block, whose parameters take each local the paths do not share.
+    /// When no path reaches its end, as each returned, no block is being built after it.
+    fn join(&mut self, ends: &[(BlockId, Vec<Lowered>)]) {
+        let Some((_, first)) = ends.first() else {
+            return;
+        };
+        let differing: Vec<usize> = (0..first.len())
+            .filter(|&index| ends.iter().any(|(_, locals)| locals[index] != first[index]))
+            .collect();
+        let types: Vec<Ty> = differing
+            .iter()
+            .map(|&index| self.local_types[index].clone())
+            .collect();
+        let (join, parameters) = self.builder.add_block(&types);
+        for (block, locals) in ends {
+            self.builder.switch_to(*block);
+            let arguments = differing
+                .iter()
+                .zip(&types)
+                .map(|(&index, ty)| self.given(locals[index], ty))
+                .collect();
+            self.builder
+                .terminate(Terminator::Jump(Successor::new(join, arguments)));
+        }
+        self.builder.switch_to(join);
+        self.locals.clone_from(first);
+        for (&index, &parameter) in differing.iter().zip(&parameters) {
+            self.locals[index] = Lowered::owned(parameter);
+        }
+    }
+
+    /// Returns what a path gives the join for a local of type `ty` that holds `local`:
+    /// its value, retained when the frame borrows it, as a parameter's is, so the join
+    /// owns each; or, for a local the path never assigned, a value of the type that holds
+    /// nothing to release, which no statement reads (TYP-14).
+    fn given(&mut self, local: Lowered, ty: &Ty) -> Value {
+        if let Some(value) = local.value {
+            if !local.owned {
+                self.builder.retain(value);
+            }
+            return value;
+        }
+        match ty {
+            Ty::Int => self.builder.const_int(0_u64.into()),
+            Ty::Bool => self.builder.const_bool(false),
+            // A local of `None` holds nothing on any path, so it never differs.
+            _ => self.builder.const_str(""),
+        }
+    }
+}
