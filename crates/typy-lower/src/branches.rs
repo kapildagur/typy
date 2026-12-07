@@ -38,6 +38,36 @@ impl Lowerer<'_> {
         self.join(&ends);
     }
 
+    /// Lowers `body if test else orelse`, whose value is of type `ty`: a branch on the
+    /// test to a block for each value, each of which gives its value to a block that joins
+    /// them and owns the one it takes.
+    pub(crate) fn choose(&mut self, test: &Expr, body: &Expr, orelse: &Expr, ty: Ty) -> Lowered {
+        let condition = self
+            .expr(test)
+            .value
+            .expect("a test is a bool, which has a value");
+        let (then, _) = self.builder.add_block(&[]);
+        let (otherwise, _) = self.builder.add_block(&[]);
+        let held = (ty != Ty::None).then_some(ty);
+        let (join, parameters) = self.builder.add_block(held.as_slice());
+        self.builder.terminate(Terminator::Branch {
+            condition,
+            then: Successor::new(then, Vec::new()),
+            otherwise: Successor::new(otherwise, Vec::new()),
+        });
+        for (block, value) in [(then, body), (otherwise, orelse)] {
+            self.builder.switch_to(block);
+            let lowered = self.expr(value);
+            let arguments = held.iter().map(|ty| self.given(lowered, ty)).collect();
+            self.builder
+                .terminate(Terminator::Jump(Successor::new(join, arguments)));
+        }
+        self.builder.switch_to(join);
+        parameters
+            .first()
+            .map_or(Lowered::NOTHING, |&parameter| Lowered::owned(parameter))
+    }
+
     /// Joins the paths that reach their end, each the block it ends in and its locals
     /// there, in a new block, whose parameters take each local the paths do not share.
     /// When no path reaches its end, as each returned, no block is being built after it.

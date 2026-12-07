@@ -7,7 +7,7 @@ Detailed design of the type checker
    * - Document
      - Detailed design of the type checker
    * - Version
-     - 0.21
+     - 0.22
    * - Status
      - Draft
    * - Owner
@@ -384,7 +384,10 @@ order of evaluation (EXP-01).
      - The union of the two types; where only the truth is read, each operand's
        truth in turn (EXP-09)
    * - ``a if c else b``
-     - The join of ``a`` and ``b`` (EXP-11)
+     - The join of ``a`` and ``b`` (EXP-11), with ``c`` read for its truth. Until
+       a ``bool`` goes where an ``int`` is expected, a ``bool`` branch whose join is
+       ``int`` is refused as planned, and so is a join that is a union, for 0.6 when
+       ``None`` is a member, as ``T | None`` is, else for 0.8
    * - ``f(args)``
      - The return type of the signature the arguments match (section 8.1)
    * - ``s[i]``

@@ -71,6 +71,10 @@ impl Lowerer<'_> {
                 let operand = self.expr(operand);
                 builtins::unary(self.types, &mut self.builder, method, operand)
             }
+            ExprKind::IfExp { test, body, orelse } => {
+                let ty = self.representation(expression.ty());
+                self.choose(test, body, orelse, ty)
+            }
             ExprKind::Not(operand) => {
                 let operand = self.expr(operand);
                 let value = operand.value.expect("a bool has a value");

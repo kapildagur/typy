@@ -175,6 +175,12 @@ fn expr(names: &Names<'_>, expression: &Expr, depth: usize, out: &mut String) {
             );
             expr(names, operand, depth + 1, out);
         }
+        ExprKind::IfExp { test, body, orelse } => {
+            let _ = writeln!(out, "{indent}IfExp : {ty}");
+            for part in [test, body, orelse] {
+                expr(names, part, depth + 1, out);
+            }
+        }
         ExprKind::Not(operand) => {
             let _ = writeln!(out, "{indent}Not : {ty}");
             expr(names, operand, depth + 1, out);
