@@ -31,8 +31,13 @@ DEV_IMAGE_TAG := $(shell cat $(ROOT)/docker/dev/Dockerfile $(ROOT)/rust-toolchai
 	$(PYTHON_VERSION) $(CARGO_LLVM_COV_VERSION) $(CARGO_FUZZ_VERSION) $(LLVM_MAJOR)' | sha256sum | cut -c1-8)
 USER_ID := $(shell id -u)
 GROUP_ID := $(shell id -g)
+# The CPUs the dev service may use: all but two, never fewer than one, so builds and
+# tests that fill every CPU they are given leave the host room to run. Give DEV_CPUS to
+# use another number.
+DEV_CPUS ?= $(shell n=$$(nproc); echo $$(( n > 2 ? n - 2 : 1 )))
+
 export RUST_IMAGE UV_IMAGE NIGHTLY PYTHON_VERSION CARGO_LLVM_COV_VERSION CARGO_FUZZ_VERSION LLVM_MAJOR \
-	DEV_IMAGE_TAG \
+	DEV_IMAGE_TAG DEV_CPUS \
 	USER_ID GROUP_ID
 
 ifeq ($(HOST),1)
