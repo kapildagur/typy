@@ -7,7 +7,7 @@ Detailed design of the type checker
    * - Document
      - Detailed design of the type checker
    * - Version
-     - 0.16
+     - 0.17
    * - Status
      - Draft
    * - Owner
@@ -207,7 +207,10 @@ after ``@overload`` (ADR-0051), such as ``min`` of two ``str`` values or
 and not their results, and the checker consults them only when nothing TyPy runs
 takes a call or an operator's operands: one that a planned declaration takes is
 ``TY7000`` with its release, "calls of min() with these arguments are planned for
-TyPy 0.5", rather than an error the program does not have.
+TyPy 0.5", rather than an error the program does not have. An instance finds a
+method on its class or the nearest class it derives from that declares it, planned or
+not, so a planned method hides its bases' methods of the same name, as the method
+CPython defines on the class does; ``expressions/lookup.rs`` is that lookup.
 The runtime implements each built-in under its qualified name, such as
 ``builtins.int.__add__``.
 

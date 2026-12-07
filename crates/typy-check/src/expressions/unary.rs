@@ -29,11 +29,25 @@ impl Checker<'_> {
             return self.refuse(planned::planned("'not' is", "0.5", span));
         };
         let operand = self.expression(&operation.operand)?;
-        let found = self
-            .types
-            .class_of(operand.ty)
-            .and_then(|class| self.receiver_only(class, name));
+        let class = self.types.class_of(operand.ty);
+        let found = class.and_then(|class| self.receiver_only(class, name));
         let Some((method, ty)) = found else {
+            // A method a later release plans that takes the operand alone is planned
+            // (ADR-0051).
+            let planned = class.and_then(|class| {
+                let release = self
+                    .find_method(class, name)?
+                    .planned
+                    .iter()
+                    .find(|planned| planned.signature.parameters().len() == 1)?
+                    .release
+                    .clone();
+                Some((self.types.class(class).name().to_owned(), release))
+            });
+            if let Some((class, release)) = planned {
+                let feature = format!("the operator {symbol} on '{class}' values is");
+                return self.refuse(planned::planned(&feature, &release, span));
+            }
             let message = format!(
                 "bad operand type for unary {symbol}: '{}'",
                 self.class_name(operand.ty)
@@ -64,13 +78,14 @@ impl Checker<'_> {
     /// Returns the overload of the method `name` of `class` that takes its receiver alone,
     /// and the type it returns.
     fn receiver_only(&self, class: ClassId, name: &str) -> Option<(MethodRef, TypeId)> {
-        let (owner, overloads) = self.types.method(class, name)?;
-        let (overload, signature) = overloads
+        let found = self.find_method(class, name)?;
+        let (overload, signature) = found
+            .overloads
             .iter()
             .enumerate()
             .find(|(_, signature)| signature.parameters().len() == 1)?;
         let method = MethodRef {
-            class: owner,
+            class: found.owner,
             name: name.to_owned(),
             overload,
         };
