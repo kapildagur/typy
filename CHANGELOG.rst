@@ -76,7 +76,10 @@ Added
   holds the operations on two ``int`` values that cannot raise, each an
   ``IntBinaryOperation``, such as ``int.add``, ``int.mul`` and ``int.xor``, and
   ``IntUnary`` those on one, ``int.neg``, ``int.invert`` and ``int.abs``;
-  ``int.min`` and ``int.max`` give one of two values. ``IntCompare`` compares
+  ``int.min`` and ``int.max`` give one of two values. A function has blocks, added
+  with ``FunctionBuilder::add_block``, each with parameters in place of phi nodes, and
+  ``jump`` and ``branch`` go from one to another; ``verify`` checks that each use is
+  dominated by its definition and that each jump gives its block's parameters. ``IntCompare`` compares
   two ``int`` values into a ``Bool``, each comparison an ``IntComparison``, such as
   ``int.lt``.
 - ``typy-lower`` lowers a checked module into TyIR with ``lower``: each value it makes

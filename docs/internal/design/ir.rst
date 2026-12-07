@@ -7,7 +7,7 @@ Detailed design of TyIR and its lowering
    * - Document
      - Detailed design of TyIR and its lowering
    * - Version
-     - 0.15
+     - 0.16
    * - Status
      - Draft
    * - Owner
@@ -85,8 +85,8 @@ constant as code generation emits it (ADR-0021). ``typy-lower`` depends on
 
    * - Name
      - What it is
-   * - ``typy_ir::{Module, Function, Block, Value, Ty, Instruction,
-       IntBinaryOperation, IntUnaryOperation, IntComparison, Terminator,
+   * - ``typy_ir::{Module, Function, Block, BlockId, Value, Ty, Instruction,
+       IntBinaryOperation, IntUnaryOperation, IntComparison, Terminator, Successor,
        RuntimeFunction, FunctionBuilder}``
      - The representation of sections 4 and 5; a ``FunctionBuilder`` adds each
        instruction and numbers the value it defines, so each value is defined once
@@ -270,13 +270,18 @@ first, so a function of small numbers touches no count.
 generation (architecture, section 7.4):
 
 1. Each block ends with one terminator, and no terminator stands inside a block.
-2. Each value is defined once and before each use on every path to it.
+2. Each value is defined once and before each use on every path to it: in the use's
+   block before it, or in a block that dominates the use's block. A block no path
+   reaches may use any value, as LLVM's verifier allows.
 3. Each operand has the type its operation takes, and each block's arguments the types
    of its parameters.
 4. Each ``return`` gives the function's return type; ``propagate`` and ``raise`` stand
    only where an exception can be raised.
 5. ``retain`` and ``release`` take only a type that may hold a reference.
 6. Each function and global a call or a load names exists.
+7. A ``jump`` or a ``branch`` goes to a block of the function other than its entry, a
+   ``branch`` to two different blocks, as LLVM's phi takes one value from each block
+   that goes to it, and no block parameter is ``None``.
 
 A rule it breaks is reported with the function, the block and the instruction, as an
 internal error.
@@ -290,11 +295,20 @@ program:
 
 .. code-block:: text
 
-   function @area(%0: Float) -> Float {
-   b0(%0: Float):
-     %1 = float.mul %0, %0
-     return %1
+   function @larger(%0: Int, %1: Int) -> Int {
+   b0:
+     %3 = int.gt %0, %1
+     branch %3, b1(), b2()
+   b1:
+     jump b3(%0)
+   b2:
+     jump b3(%1)
+   b3(%2: Int):
+     return %2
    }
+
+The entry block takes no parameters, as the function's parameters are defined when it
+is called; another block lists its parameters, each with its type.
 
 The form is the same on every run (NFR-11), and ``--emit=tyir`` writes it.
 

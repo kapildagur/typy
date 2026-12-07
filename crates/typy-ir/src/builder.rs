@@ -1,5 +1,6 @@
 //! The builder of a function, which numbers each value as it adds the instruction that
-//! defines it, so a value is defined once.
+//! defines it, so a value is defined once, and each block as it adds it; instructions go
+//! into one block at a time, until a terminator ends it.
 
 use typy_lexer::Integer;
 
@@ -7,7 +8,7 @@ use crate::instructions::{
     Instruction, IntBinaryOperation, IntComparison, IntUnaryOperation, RuntimeFunction, Terminator,
 };
 use crate::module::{Block, Function};
-use crate::types::{Ty, Value};
+use crate::types::{BlockId, Ty, Value};
 
 /// A function being built, one instruction after another.
 #[derive(Debug, Clone)]
@@ -16,7 +17,17 @@ pub struct FunctionBuilder {
     parameters: Vec<Value>,
     returns: Ty,
     values: Vec<Ty>,
+    blocks: Vec<Building>,
+    current: Option<usize>,
+}
+
+/// A block being built: its parameters, its instructions, and its terminator once one
+/// ends it.
+#[derive(Debug, Clone, Default)]
+struct Building {
+    parameters: Vec<Value>,
     instructions: Vec<Instruction>,
+    terminator: Option<Terminator>,
 }
 
 impl FunctionBuilder {
@@ -28,8 +39,64 @@ impl FunctionBuilder {
             parameters: Vec::new(),
             returns,
             values: Vec::new(),
-            instructions: Vec::new(),
+            blocks: vec![Building::default()],
+            current: Some(0),
         }
+    }
+
+    /// Adds `instruction` to the block being built.
+    fn push(&mut self, instruction: Instruction) {
+        let current = self
+            .current
+            .expect("an instruction goes into a block no terminator has ended");
+        self.blocks[current].instructions.push(instruction);
+    }
+
+    /// Adds a block whose parameters are of the types `parameters`, and returns it with
+    /// its parameters. Instructions go on into the block being built until `switch_to`.
+    ///
+    /// # Panics
+    ///
+    /// Panics when the function has 2^32 blocks already.
+    pub fn add_block(&mut self, parameters: &[Ty]) -> (BlockId, Vec<Value>) {
+        let block = BlockId(u32::try_from(self.blocks.len()).expect("fewer than 2^32 blocks"));
+        let values: Vec<Value> = parameters
+            .iter()
+            .map(|ty| self.define(ty.clone()))
+            .collect();
+        self.blocks.push(Building {
+            parameters: values.clone(),
+            ..Building::default()
+        });
+        (block, values)
+    }
+
+    /// Adds the instructions that follow to `block`, unless a terminator has ended it,
+    /// which leaves no block to add them to.
+    pub fn switch_to(&mut self, block: BlockId) {
+        let index = block.0 as usize;
+        self.current = self.blocks[index].terminator.is_none().then_some(index);
+    }
+
+    /// Ends the block being built with `terminator`; the instructions that follow go into
+    /// the block `switch_to` names next.
+    ///
+    /// # Panics
+    ///
+    /// Panics when no block is being built, as a terminator has ended the last one.
+    pub fn terminate(&mut self, terminator: Terminator) {
+        let current = self
+            .current
+            .take()
+            .expect("a terminator ends a block no terminator has ended");
+        self.blocks[current].terminator = Some(terminator);
+    }
+
+    /// Returns whether a terminator has ended the block being built, so what follows it
+    /// cannot run.
+    #[must_use]
+    pub const fn is_ended(&self) -> bool {
+        self.current.is_none()
     }
 
     /// Returns a new value of type `ty`.
@@ -55,7 +122,7 @@ impl FunctionBuilder {
         returns: Ty,
     ) -> Option<Value> {
         let result = (returns != Ty::None).then(|| self.define(returns));
-        self.instructions.push(Instruction::Call {
+        self.push(Instruction::Call {
             result,
             function: function.into(),
             arguments,
@@ -66,15 +133,14 @@ impl FunctionBuilder {
     /// Adds `const.int value` and returns its value.
     pub fn const_int(&mut self, value: Integer) -> Value {
         let result = self.define(Ty::Int);
-        self.instructions
-            .push(Instruction::ConstInt { result, value });
+        self.push(Instruction::ConstInt { result, value });
         result
     }
 
     /// Adds `const.str text` and returns its value.
     pub fn const_str(&mut self, text: impl Into<String>) -> Value {
         let result = self.define(Ty::Str);
-        self.instructions.push(Instruction::ConstStr {
+        self.push(Instruction::ConstStr {
             result,
             text: text.into(),
         });
@@ -84,8 +150,7 @@ impl FunctionBuilder {
     /// Adds `const.bool value` and returns its value.
     pub fn const_bool(&mut self, value: bool) -> Value {
         let result = self.define(Ty::Bool);
-        self.instructions
-            .push(Instruction::ConstBool { result, value });
+        self.push(Instruction::ConstBool { result, value });
         result
     }
 
@@ -97,7 +162,7 @@ impl FunctionBuilder {
         right: Value,
     ) -> Value {
         let result = self.define(Ty::Int);
-        self.instructions.push(Instruction::IntBinary {
+        self.push(Instruction::IntBinary {
             operation,
             result,
             left,
@@ -109,7 +174,7 @@ impl FunctionBuilder {
     /// Adds `int.OPERATION operand`, such as `int.neg`, and returns its result.
     pub fn int_unary(&mut self, operation: IntUnaryOperation, operand: Value) -> Value {
         let result = self.define(Ty::Int);
-        self.instructions.push(Instruction::IntUnary {
+        self.push(Instruction::IntUnary {
             operation,
             result,
             operand,
@@ -120,7 +185,7 @@ impl FunctionBuilder {
     /// Adds `int.COMPARISON left, right`, such as `int.lt`, and returns its `bool`.
     pub fn int_compare(&mut self, comparison: IntComparison, left: Value, right: Value) -> Value {
         let result = self.define(Ty::Bool);
-        self.instructions.push(Instruction::IntCompare {
+        self.push(Instruction::IntCompare {
             comparison,
             result,
             left,
@@ -132,22 +197,20 @@ impl FunctionBuilder {
     /// Adds `str.from_int value` and returns the `str`.
     pub fn str_from_int(&mut self, value: Value) -> Value {
         let result = self.define(Ty::Str);
-        self.instructions
-            .push(Instruction::StrFromInt { result, value });
+        self.push(Instruction::StrFromInt { result, value });
         result
     }
 
     /// Adds `str.from_bool value` and returns the `str`.
     pub fn str_from_bool(&mut self, value: Value) -> Value {
         let result = self.define(Ty::Str);
-        self.instructions
-            .push(Instruction::StrFromBool { result, value });
+        self.push(Instruction::StrFromBool { result, value });
         result
     }
 
     /// Adds a call of `function` with `arguments`.
     pub fn call_runtime(&mut self, function: RuntimeFunction, arguments: Vec<Value>) {
-        self.instructions.push(Instruction::CallRuntime {
+        self.push(Instruction::CallRuntime {
             function,
             arguments,
         });
@@ -155,18 +218,18 @@ impl FunctionBuilder {
 
     /// Adds `retain value`.
     pub fn retain(&mut self, value: Value) {
-        self.instructions.push(Instruction::Retain { value });
+        self.push(Instruction::Retain { value });
     }
 
     /// Adds `release value`.
     pub fn release(&mut self, value: Value) {
-        self.instructions.push(Instruction::Release { value });
+        self.push(Instruction::Release { value });
     }
 
     /// Adds `global.load @global` of a global of type `ty`, and returns its value.
     pub fn global_load(&mut self, global: impl Into<String>, ty: Ty) -> Value {
         let result = self.define(ty);
-        self.instructions.push(Instruction::GlobalLoad {
+        self.push(Instruction::GlobalLoad {
             result,
             global: global.into(),
         });
@@ -175,7 +238,7 @@ impl FunctionBuilder {
 
     /// Adds `global.store @global, value`.
     pub fn global_store(&mut self, global: impl Into<String>, value: Value) {
-        self.instructions.push(Instruction::GlobalStore {
+        self.push(Instruction::GlobalStore {
             global: global.into(),
             value,
         });
@@ -183,23 +246,35 @@ impl FunctionBuilder {
 
     /// Adds `global.clear @global`.
     pub fn global_clear(&mut self, global: impl Into<String>) {
-        self.instructions.push(Instruction::GlobalClear {
+        self.push(Instruction::GlobalClear {
             global: global.into(),
         });
     }
 
-    /// Returns the function, its block ended by `terminator`.
+    /// Returns the function, the block being built ended by `terminator`, and every other
+    /// block ended before.
+    ///
+    /// # Panics
+    ///
+    /// Panics when no block is being built, or when a block was never ended.
     #[must_use]
-    pub fn finish(self, terminator: Terminator) -> Function {
+    pub fn finish(mut self, terminator: Terminator) -> Function {
+        self.terminate(terminator);
+        let blocks = self
+            .blocks
+            .into_iter()
+            .map(|block| Block {
+                parameters: block.parameters,
+                instructions: block.instructions,
+                terminator: block.terminator.expect("a terminator ends each block"),
+            })
+            .collect();
         Function {
             name: self.name,
             parameters: self.parameters,
             returns: self.returns,
             values: self.values,
-            blocks: vec![Block {
-                instructions: self.instructions,
-                terminator,
-            }],
+            blocks,
         }
     }
 }

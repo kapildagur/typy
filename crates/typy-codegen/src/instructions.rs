@@ -3,6 +3,7 @@
 
 mod calls;
 mod constants;
+pub(crate) mod flow;
 mod globals;
 mod integers;
 pub(crate) mod ownership;
@@ -10,9 +11,9 @@ mod strings;
 #[cfg(test)]
 mod tests;
 
-use typy_ir::{Function, Instruction, Terminator};
+use typy_ir::{Function, Instruction};
 
-use crate::generator::{BUILT, Generator};
+use crate::generator::Generator;
 use crate::instructions::ownership::Change;
 
 /// Generates `instruction` of `function`.
@@ -68,20 +69,5 @@ pub(crate) fn instruction(
         Instruction::GlobalLoad { result, global } => globals::load(generator, *result, global),
         Instruction::GlobalStore { global, value } => globals::store(generator, global, *value),
         Instruction::GlobalClear { global } => globals::clear(generator, global),
-    }
-}
-
-/// Generates `terminator`.
-pub(crate) fn terminator(generator: &Generator<'_>, terminator: &Terminator) {
-    let builder = &generator.builder;
-    match terminator {
-        Terminator::Return(Some(value)) => {
-            builder
-                .build_return(Some(&generator.value(*value)))
-                .expect(BUILT);
-        }
-        Terminator::Return(None) => {
-            builder.build_return(None).expect(BUILT);
-        }
     }
 }

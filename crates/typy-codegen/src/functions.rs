@@ -9,6 +9,7 @@ use typy_ir::Function;
 
 use crate::generator::Generator;
 use crate::instructions;
+use crate::instructions::flow::{self, Flow};
 
 /// Declares `function`.
 pub(crate) fn declare(generator: &Generator<'_>, function: &Function) {
@@ -29,11 +30,13 @@ pub(crate) fn define(generator: &mut Generator<'_>, function: &Function) {
     for (&parameter, value) in function.parameters().iter().zip(llvm.get_param_iter()) {
         generator.define(parameter, value);
     }
-    for block in function.blocks() {
+    let flow = Flow::new(generator, function);
+    for (index, block) in function.blocks().iter().enumerate() {
+        generator.builder.position_at_end(flow.block(index));
         for instruction in block.instructions() {
             instructions::instruction(generator, function, instruction);
         }
-        instructions::terminator(generator, block.terminator());
+        flow::terminator(generator, &flow, block.terminator());
     }
 }
 

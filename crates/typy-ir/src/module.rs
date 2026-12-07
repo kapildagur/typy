@@ -120,14 +120,23 @@ impl Function {
     }
 }
 
-/// A block of a function: its instructions and the terminator that ends it.
+/// A block of a function: its parameters, which take the place of phi nodes, its
+/// instructions and the terminator that ends it.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Block {
+    pub(crate) parameters: Vec<Value>,
     pub(crate) instructions: Vec<Instruction>,
     pub(crate) terminator: Terminator,
 }
 
 impl Block {
+    /// Returns the block's parameters, values each jump to it gives; the entry block has
+    /// none.
+    #[must_use]
+    pub fn parameters(&self) -> &[Value] {
+        &self.parameters
+    }
+
     /// Returns the block's instructions, in order.
     #[must_use]
     pub fn instructions(&self) -> &[Instruction] {
