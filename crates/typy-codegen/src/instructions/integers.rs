@@ -5,7 +5,7 @@
 use inkwell::IntPredicate;
 use inkwell::basic_block::BasicBlock;
 use inkwell::intrinsics::Intrinsic;
-use inkwell::values::{BasicValueEnum, IntValue};
+use inkwell::values::{BasicMetadataValueEnum, BasicValueEnum, IntValue};
 use typy_ir::{IntBinaryOperation, IntComparison, IntUnaryOperation, Value};
 
 use crate::generator::{BUILT, Generator};
@@ -196,19 +196,12 @@ fn inline_unary<'ctx>(
             (value, generator.types.bit.const_zero())
         }
         IntUnaryOperation::Abs => {
-            let declaration = Intrinsic::find("llvm.abs")
-                .and_then(|abs| abs.get_declaration(&generator.module, &[word.into()]))
-                .expect("LLVM has llvm.abs for i64");
-            let builder = &generator.builder;
             // The smallest 64-bit integer gives itself rather than poison.
             let poison = generator.types.bit.const_zero();
-            let value = builder
-                .build_call(declaration, &[operand.into(), poison.into()], "")
-                .expect(BUILT)
-                .try_as_basic_value()
-                .expect_basic("llvm.abs returns the absolute value")
-                .into_int_value();
-            let overflow = builder
+            let value =
+                intrinsic(generator, "llvm.abs", &[operand.into(), poison.into()]).into_int_value();
+            let overflow = generator
+                .builder
                 .build_int_compare(IntPredicate::SLT, value, word.const_zero(), "")
                 .expect(BUILT);
             (value, overflow)
@@ -221,7 +214,8 @@ fn inline_unary<'ctx>(
 /// the difference, and a word times a value is the word of the product, so each fits
 /// exactly when LLVM's checked arithmetic does not overflow 64 bits. A bitwise operation
 /// on two words is the word of its result, whose lowest bit stays 0, and never
-/// overflows.
+/// overflows; nor does the smaller or the larger of two words, which order as their
+/// values do, and which equal values share.
 fn inline<'ctx>(
     generator: &Generator<'ctx>,
     operation: IntBinaryOperation,
@@ -239,6 +233,15 @@ fn inline<'ctx>(
                 .expect(BUILT);
             checked(generator, "llvm.smul.with.overflow", left, value)
         }
+        IntBinaryOperation::Min | IntBinaryOperation::Max => {
+            let name = if operation == IntBinaryOperation::Min {
+                "llvm.smin"
+            } else {
+                "llvm.smax"
+            };
+            let value = intrinsic(generator, name, &[left.into(), right.into()]).into_int_value();
+            (value, generator.types.bit.const_zero())
+        }
         IntBinaryOperation::And | IntBinaryOperation::Or | IntBinaryOperation::Xor => {
             let builder = &generator.builder;
             let value = match operation {
@@ -251,30 +254,40 @@ fn inline<'ctx>(
     }
 }
 
-/// Returns the result of LLVM's checked arithmetic `intrinsic` on `left` and `right`, and
+/// Returns the result of LLVM's checked arithmetic `name` on `left` and `right`, and
 /// whether it overflows.
 fn checked<'ctx>(
     generator: &Generator<'ctx>,
-    intrinsic: &str,
+    name: &str,
     left: IntValue<'ctx>,
     right: IntValue<'ctx>,
 ) -> (IntValue<'ctx>, IntValue<'ctx>) {
-    let word = generator.types.word;
-    let builder = &generator.builder;
-    let declaration = Intrinsic::find(intrinsic)
-        .and_then(|intrinsic| intrinsic.get_declaration(&generator.module, &[word.into()]))
-        .expect("LLVM has its checked arithmetic for i64");
-    let pair = builder
-        .build_call(declaration, &[left.into(), right.into()], "")
-        .expect(BUILT)
-        .try_as_basic_value()
-        .expect_basic("the intrinsic returns the result and the overflow")
-        .into_struct_value();
+    let pair = intrinsic(generator, name, &[left.into(), right.into()]).into_struct_value();
     let [value, overflow] = [0, 1].map(|index| {
-        builder
+        generator
+            .builder
             .build_extract_value(pair, index, "")
             .expect(BUILT)
             .into_int_value()
     });
     (value, overflow)
+}
+
+/// Returns the result of LLVM's intrinsic `name` over 64-bit words, such as `llvm.smin`,
+/// called with `arguments`.
+fn intrinsic<'ctx>(
+    generator: &Generator<'ctx>,
+    name: &str,
+    arguments: &[BasicMetadataValueEnum<'ctx>],
+) -> BasicValueEnum<'ctx> {
+    let word = generator.types.word;
+    let declaration = Intrinsic::find(name)
+        .and_then(|intrinsic| intrinsic.get_declaration(&generator.module, &[word.into()]))
+        .expect("LLVM has the intrinsic for i64");
+    generator
+        .builder
+        .build_call(declaration, arguments, "")
+        .expect(BUILT)
+        .try_as_basic_value()
+        .expect_basic("each intrinsic used returns a value")
 }

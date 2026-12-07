@@ -1,8 +1,8 @@
-//! What each built-in function lowers to: `abs` as an operation of TyIR, and `print` as
-//! the `str` of each value written with the separator and the end.
+//! What each built-in function lowers to: `abs`, `min` and `max` as operations of TyIR,
+//! and `print` as the `str` of each value written with the separator and the end.
 
 use typy_check::{Expr, Fill};
-use typy_ir::{IntUnaryOperation, RuntimeFunction};
+use typy_ir::{IntBinaryOperation, IntUnaryOperation, RuntimeFunction};
 
 use crate::lowerer::Lowerer;
 use crate::ownership::Lowered;
@@ -30,7 +30,8 @@ const TEXTS: [(&str, Text); 3] = [
 type Lowering = fn(&mut Lowerer<'_>, &[Expr], &[Fill]) -> Lowered;
 
 /// Each built-in function with its lowering.
-const FUNCTIONS: [(&str, Lowering); 2] = [("print", print), ("abs", abs)];
+const FUNCTIONS: [(&str, Lowering); 4] =
+    [("print", print), ("abs", abs), ("min", min), ("max", max)];
 
 /// Lowers a call of the built-in function `name`.
 pub(crate) fn call(
@@ -54,6 +55,51 @@ fn abs(lowerer: &mut Lowerer<'_>, arguments: &[Expr], fills: &[Fill]) -> Lowered
     let result = lowerer.builder.int_unary(IntUnaryOperation::Abs, value);
     operand.release(&mut lowerer.builder);
     Lowered::owned(result)
+}
+
+/// Lowers a call of `min`: the smallest of its values, as `extreme` gives it.
+fn min(lowerer: &mut Lowerer<'_>, arguments: &[Expr], fills: &[Fill]) -> Lowered {
+    extreme(lowerer, arguments, fills, IntBinaryOperation::Min)
+}
+
+/// Lowers a call of `max`: the largest of its values, as `extreme` gives it.
+fn max(lowerer: &mut Lowerer<'_>, arguments: &[Expr], fills: &[Fill]) -> Lowered {
+    extreme(lowerer, arguments, fills, IntBinaryOperation::Max)
+}
+
+/// Lowers a call of `min` or `max` with `arguments` and what fills its parameters
+/// `arg1`, `arg2`, `*args` and `key`: each argument evaluated in order, then `operation`,
+/// `int.min` or `int.max`, of the result so far and each value in turn, so the first of
+/// equal values is kept, as in CPython. Each partial result is released once used, and
+/// the arguments at the end. `key` is `None`, the only value it takes, and changes
+/// nothing.
+fn extreme(
+    lowerer: &mut Lowerer<'_>,
+    arguments: &[Expr],
+    fills: &[Fill],
+    operation: IntBinaryOperation,
+) -> Lowered {
+    let values: Vec<Lowered> = arguments
+        .iter()
+        .map(|argument| lowerer.expr(argument))
+        .collect();
+    let mut order = fills[..3].iter().flat_map(Fill::indexes);
+    let first = order.next().expect("min and max take two values or more");
+    let mut result = Lowered {
+        owned: false,
+        ..values[*first]
+    };
+    for &index in order {
+        let so_far = result.value.expect("an int has a value");
+        let value = values[index].value.expect("an int has a value");
+        let next = lowerer.builder.int_binary(operation, so_far, value);
+        result.release(&mut lowerer.builder);
+        result = Lowered::owned(next);
+    }
+    for value in values {
+        value.release(&mut lowerer.builder);
+    }
+    result
 }
 
 /// Lowers a call of `print` with `arguments` and what fills its parameters `values`,

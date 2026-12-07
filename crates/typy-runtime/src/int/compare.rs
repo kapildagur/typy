@@ -1,13 +1,13 @@
-//! How two `int` values order, for the comparisons the code generator cannot make on the
-//! words alone: by sign first, then by magnitude, larger for a positive value and
-//! smaller for a negative one.
+//! How two `int` values order, for the comparisons, `min` and `max` the code generator
+//! cannot make on the words alone: by sign first, then by magnitude, larger for a
+//! positive value and smaller for a negative one.
 
 #[cfg(test)]
 mod tests;
 
 use core::cmp::Ordering;
 
-use super::view;
+use super::{typy_int_retain, view};
 
 /// Returns how the `int` words `left` and `right` order, as C's `memcmp` does: below
 /// zero when `left` is the smaller value, zero when they are equal, and above zero when
@@ -23,6 +23,33 @@ pub(crate) extern "C" fn typy_int_compare(left: u64, right: u64) -> i32 {
         (true, true) => magnitudes(b, a),
     };
     i32::from(ordering as i8)
+}
+
+/// Returns the smaller of the `int` words `left` and `right`, the left when they are
+/// equal, as `min` keeps the first of equal values, with a new reference. The code
+/// generator calls it when either word is a big integer, so it allocates nothing.
+#[unsafe(no_mangle)]
+pub(crate) extern "C" fn typy_int_min(left: u64, right: u64) -> u64 {
+    let chosen = if typy_int_compare(right, left) < 0 {
+        right
+    } else {
+        left
+    };
+    typy_int_retain(chosen);
+    chosen
+}
+
+/// Returns the larger of the `int` words `left` and `right`, the left when they are
+/// equal, as `max` keeps the first of equal values, with a new reference.
+#[unsafe(no_mangle)]
+pub(crate) extern "C" fn typy_int_max(left: u64, right: u64) -> u64 {
+    let chosen = if typy_int_compare(right, left) > 0 {
+        right
+    } else {
+        left
+    };
+    typy_int_retain(chosen);
+    chosen
 }
 
 /// Returns how two magnitudes compare, their high zero limbs ignored.

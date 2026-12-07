@@ -213,3 +213,27 @@ fn each_comparison_compares_the_words_and_the_order_with_its_signed_predicate() 
         }
     }
 }
+
+#[test]
+fn min_and_max_pick_an_inline_word_and_call_the_runtime_otherwise() {
+    for (operation, intrinsic, runtime) in [
+        (IntBinaryOperation::Min, "smin", "typy_int_min"),
+        (IntBinaryOperation::Max, "smax", "typy_int_max"),
+    ] {
+        let mut function = FunctionBuilder::new("pick", Ty::Int);
+        let left = function.parameter(Ty::Int);
+        let right = function.parameter(Ty::Int);
+        let result = function.int_binary(operation, left, right);
+        let functions = module(vec![function.finish(Terminator::Return(Some(result)))]);
+        let ir = ir(&functions, Mode::Debug);
+        let body = definition(&ir, "typy.pick");
+        let name = operation.name();
+        for line in [
+            format!("%5 = call i64 @llvm.{intrinsic}.i64(i64 %0, i64 %1)\n"),
+            format!("br i1 false, label %int.{name}.runtime, label %int.{name}.done\n"),
+            format!("%6 = call i64 @{runtime}(i64 %0, i64 %1)\n"),
+        ] {
+            assert!(body.contains(&line), "{line}{body}");
+        }
+    }
+}
