@@ -1,7 +1,7 @@
 //! The references a frame owns: a value an operation made is owned and released once it
 //! is used, and a constant, which is never freed, is not.
 
-use typy_ir::{FunctionBuilder, Value};
+use typy_ir::{FunctionBuilder, Ty, Value};
 
 /// An expression lowered: its TyIR value, none for `None`, and whether the frame owns it
 /// and must release it.
@@ -34,10 +34,27 @@ impl Lowered {
         }
     }
 
+    /// Returns the value `value` of type `ty`, which the frame owns when the type may hold
+    /// a reference, an `int` or a `str`; a value of another type, such as a `bool`, holds
+    /// none, so the frame has nothing to release.
+    pub(crate) fn of(value: Value, ty: &Ty) -> Self {
+        if holds_reference(ty) {
+            Self::owned(value)
+        } else {
+            Self::borrowed(value)
+        }
+    }
+
     /// Releases the value when the frame owns it.
     pub(crate) fn release(self, builder: &mut FunctionBuilder) {
         if self.owned {
             builder.release(self.value.expect("an owned value exists"));
         }
     }
+}
+
+/// Returns whether a value of `ty` may hold a reference, which `retain` and `release`
+/// count: an `int` or a `str`.
+pub(crate) const fn holds_reference(ty: &Ty) -> bool {
+    matches!(ty, Ty::Int | Ty::Str)
 }

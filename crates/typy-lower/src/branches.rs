@@ -8,7 +8,7 @@ use typy_ir::{BlockId, Successor, Terminator, Ty, Value};
 
 use crate::builtins;
 use crate::lowerer::Lowerer;
-use crate::ownership::Lowered;
+use crate::ownership::{Lowered, holds_reference};
 
 impl Lowerer<'_> {
     /// Lowers `if test: body else: orelse`.
@@ -62,9 +62,11 @@ impl Lowerer<'_> {
             self.give(join, lowered, held.as_ref());
         }
         self.builder.switch_to(join);
-        parameters
-            .first()
-            .map_or(Lowered::NOTHING, |&parameter| Lowered::owned(parameter))
+        held.as_ref()
+            .zip(parameters.first())
+            .map_or(Lowered::NOTHING, |(ty, &parameter)| {
+                Lowered::of(parameter, ty)
+            })
     }
 
     /// Lowers `a and b` or, when `and` is false, `a or b`, of `values` of type `ty`, each
@@ -111,9 +113,54 @@ impl Lowerer<'_> {
         let lowered = self.expr(last);
         self.give(join, lowered, held.as_ref());
         self.builder.switch_to(join);
-        parameters
-            .first()
-            .map_or(Lowered::NOTHING, |&parameter| Lowered::owned(parameter))
+        held.as_ref()
+            .zip(parameters.first())
+            .map_or(Lowered::NOTHING, |(ty, &parameter)| {
+                Lowered::of(parameter, ty)
+            })
+    }
+
+    /// Lowers a chain of comparisons, `a < b < c`, of `operands` and the method of each
+    /// pair of neighbours, `links`, whose result is of type `ty`: each comparison in turn,
+    /// once its right operand is evaluated, with its left one released after it; a false
+    /// comparison goes to a block that joins the result, with its right operand released,
+    /// and the last comparison goes there whatever it gives.
+    pub(crate) fn chain(
+        &mut self,
+        operands: &[Expr],
+        links: &[(MethodRef, bool)],
+        ty: &Ty,
+    ) -> Lowered {
+        let (join, parameters) = self.builder.add_block(std::slice::from_ref(ty));
+        let mut left = self.expr(&operands[0]);
+        for (index, (method, reflected)) in links.iter().enumerate() {
+            let right = self.expr(&operands[index + 1]);
+            let pair = (
+                left.value.expect("an int has a value"),
+                right.value.expect("an int has a value"),
+            );
+            let result = builtins::method(self.types, &mut self.builder, method, *reflected, pair);
+            left.release(&mut self.builder);
+            if index + 1 == links.len() {
+                right.release(&mut self.builder);
+                self.give(join, result, Some(ty));
+                break;
+            }
+            let (more, _) = self.builder.add_block(&[]);
+            let (stop, _) = self.builder.add_block(&[]);
+            self.builder.terminate(Terminator::Branch {
+                condition: result.value.expect("a comparison gives a bool"),
+                then: Successor::new(more, Vec::new()),
+                otherwise: Successor::new(stop, Vec::new()),
+            });
+            self.builder.switch_to(stop);
+            right.release(&mut self.builder);
+            self.give(join, result, Some(ty));
+            self.builder.switch_to(more);
+            left = right;
+        }
+        self.builder.switch_to(join);
+        Lowered::of(parameters[0], ty)
     }
 
     /// Ends the block being built with a jump to `join`, giving it `value`, which the join
@@ -162,7 +209,7 @@ impl Lowerer<'_> {
     /// nothing to release, which no statement reads (TYP-14).
     pub(crate) fn given(&mut self, local: Lowered, ty: &Ty) -> Value {
         if let Some(value) = local.value {
-            if !local.owned {
+            if !local.owned && holds_reference(ty) {
                 self.builder.retain(value);
             }
             return value;

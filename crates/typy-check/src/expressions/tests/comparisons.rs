@@ -132,12 +132,8 @@ fn comparisons_no_method_takes_are_refused_as_cpython_refuses_or_runs_them() {
 }
 
 #[test]
-fn chains_identity_and_membership_are_planned_once_every_operand_is_checked() {
+fn identity_and_membership_are_planned_once_every_operand_is_checked() {
     let cases = [
-        (
-            "1 < 2 < 3\n",
-            "chained comparisons are planned for TyPy 0.5",
-        ),
         (
             "one() is None\n",
             "'is' and 'is not' are planned for TyPy 0.5",
@@ -161,4 +157,25 @@ fn chains_identity_and_membership_are_planned_once_every_operand_is_checked() {
     }
     assert_eq!(refusal("1 < x < 3\n", &orders()).0, "TY2004");
     assert_eq!(refusal("x < 1\n", &orders()).0, "TY2004");
+    assert_eq!(refusal("1 < 2 is one()\n", &orders()).0, "TY7000");
+}
+
+#[test]
+fn a_chain_compares_each_pair_of_neighbours_and_gives_the_last_comparison_s_type() {
+    let dump = check("one() < 2 == 2 > tiny()\n", &orders()).expect("accepted");
+    assert!(
+        dump.contains(
+            "Expr\n  Chain builtins.int.__lt__ overload 0, builtins.int.__eq__ overload 0, \
+             builtins.int.__lt__ overload 0 reflected : bool\n    \
+             Call builtins.one overload 0 : int\n"
+        ),
+        "{dump}"
+    );
+    assert_eq!(
+        refusal("1 < 2 < nothing()\n", &orders()),
+        (
+            "TY2002".to_owned(),
+            "'<' not supported between instances of 'int' and 'NoneType'".to_owned()
+        )
+    );
 }

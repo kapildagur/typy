@@ -165,6 +165,19 @@ fn expr(names: &Names<'_>, expression: &Expr, depth: usize, out: &mut String) {
             expr(names, left, depth + 1, out);
             expr(names, right, depth + 1, out);
         }
+        ExprKind::Chain { operands, links } => {
+            let links: Vec<String> = links
+                .iter()
+                .map(|(method, reflected)| {
+                    let reflected = if *reflected { " reflected" } else { "" };
+                    format!("{}{reflected}", qualified(types, method))
+                })
+                .collect();
+            let _ = writeln!(out, "{indent}Chain {} : {ty}", links.join(", "));
+            for operand in operands {
+                expr(names, operand, depth + 1, out);
+            }
+        }
         ExprKind::UnaryOp { method, operand } => {
             let _ = writeln!(out, "{indent}UnaryOp {} : {ty}", qualified(types, method));
             expr(names, operand, depth + 1, out);
