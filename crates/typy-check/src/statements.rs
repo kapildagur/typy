@@ -1,6 +1,6 @@
 //! The statements the checker takes, each family in a module of its own: an expression
-//! evaluated for its effect, assignments, `def`, `return` and `if`; the others are
-//! refused as planned.
+//! evaluated for its effect, assignments, `def`, `return`, `if` and `pass`; the others
+//! are refused as planned.
 
 mod assignments;
 mod branches;
@@ -31,6 +31,8 @@ impl Checker<'_> {
             }
             ast::Stmt::Return(ret) => self.ret(ret),
             ast::Stmt::If(statement) => self.branch(statement),
+            // `pass` does nothing, so it leaves nothing to lower.
+            ast::Stmt::Pass(_) => None,
             other => self.refuse(planned::statement(other)),
         }
     }

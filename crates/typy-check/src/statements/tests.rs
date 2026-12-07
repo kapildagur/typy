@@ -214,3 +214,11 @@ fn an_augmented_assignment_whose_result_has_another_type_is_refused() {
         )
     );
 }
+
+#[test]
+fn pass_does_nothing_and_leaves_no_statement() {
+    assert_eq!(
+        check("def f() -> None:\n    pass\n\npass\n", &builtins()),
+        Ok("Function f -> None\n".to_owned())
+    );
+}
