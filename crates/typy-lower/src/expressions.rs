@@ -77,6 +77,11 @@ impl Lowerer<'_> {
                 arguments,
                 fills,
             } => self.call(*index, arguments, fills),
+            ExprKind::Call {
+                callee: Callee::New(method),
+                arguments,
+                fills,
+            } => builtins::construct(self, method, arguments, fills),
         }
     }
 

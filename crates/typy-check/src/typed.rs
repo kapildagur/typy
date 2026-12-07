@@ -257,6 +257,9 @@ pub enum Callee {
     },
     /// A function of the module, by its index.
     Function(usize),
+    /// A built-in class called to make a value, as the overload of its `__new__` the call
+    /// takes, such as `int.__new__` for `int(7)`, whose parameter `cls` the class fills.
+    New(MethodRef),
 }
 
 /// What fills a parameter of a call.

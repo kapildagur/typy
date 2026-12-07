@@ -1,6 +1,6 @@
 //! Calls: arguments matched to parameters as Python matches them (EXP-16), with CPython's
-//! messages, each argument checked against its parameter, and the first overload that
-//! takes them.
+//! messages, and each argument checked against its parameter; calls of the built-ins
+//! take an overload, as `overloads` finds it.
 
 use typy_diagnostics::{Code, Diagnostic};
 use typy_parser::ast;
@@ -35,61 +35,15 @@ impl Checker<'_> {
             return self.function_call(call, function);
         }
         let builtins = self.builtins;
-        let Some(overloads) = builtins.function(&name.id) else {
-            if builtins.class(&name.id).is_some() {
-                return self.refuse(planned::planned("calls of classes are", "0.5", name.span));
-            }
-            let refusal = planned::name(&name.id, name.span)
-                .unwrap_or_else(|| undefined(&name.id, name.span));
-            return self.refuse(refusal);
-        };
-        let (arguments, keywords) = self.arguments(call)?;
-        let mut refusals = Vec::new();
-        for (overload, signature) in overloads.iter().enumerate() {
-            let refusal = match bind(signature, call.args.len(), &keywords, &name.id) {
-                Ok(fills) => match self.argument_types(signature, &fills, &arguments, &name.id) {
-                    None => {
-                        return Some(Expr {
-                            kind: ExprKind::Call {
-                                callee: Callee::Builtin {
-                                    name: name.id.clone(),
-                                    overload,
-                                },
-                                arguments,
-                                fills,
-                            },
-                            ty: signature.returns(),
-                            span: span.start()..span.end(),
-                        });
-                    }
-                    Some(refusal) => refusal,
-                },
-                Err(message) => {
-                    Diagnostic::error(Code::ARGUMENTS_MISMATCH, message, span.start()..span.end())
-                }
-            };
-            refusals.push(refusal);
+        if let Some(overloads) = builtins.function(&name.id) {
+            return self.builtin_call(call, &name.id, overloads);
         }
-        // Arguments that only an overload a later release plans takes are refused as
-        // planned (ADR-0051), not as an error CPython does not raise.
-        let planned = builtins.planned_function(&name.id).iter().find(|planned| {
-            bind(&planned.signature, call.args.len(), &keywords, &name.id).is_ok_and(|fills| {
-                self.argument_types(&planned.signature, &fills, &arguments, &name.id)
-                    .is_none()
-            })
-        });
-        if let Some(planned) = planned {
-            let feature = format!("calls of {}() with these arguments are", name.id);
-            return self.refuse(planned::planned(&feature, &planned.release, span));
+        if let Some(class) = builtins.class(&name.id) {
+            return self.construct(call, class, name);
         }
-        if let [refusal] = refusals.as_slice() {
-            return self.refuse(refusal.clone());
-        }
-        self.refuse(Diagnostic::error(
-            Code::NOT_ASSIGNABLE,
-            format!("no overload of {}() takes these arguments", name.id),
-            span.start()..span.end(),
-        ))
+        let refusal =
+            planned::name(&name.id, name.span).unwrap_or_else(|| undefined(&name.id, name.span));
+        self.refuse(refusal)
     }
 
     /// Returns whether a call of `name` calls a function by that name: a name that is
@@ -131,7 +85,7 @@ impl Checker<'_> {
     /// Returns the arguments of `call` checked in the order Python evaluates them,
     /// positional then keyword, with the names of the keywords, or nothing when one is
     /// refused.
-    fn arguments(&mut self, call: &ast::ExprCall) -> Option<(Vec<Expr>, Vec<String>)> {
+    pub(super) fn arguments(&mut self, call: &ast::ExprCall) -> Option<(Vec<Expr>, Vec<String>)> {
         let mut arguments = Vec::new();
         let mut keywords = Vec::new();
         let mut refused = false;
@@ -161,7 +115,7 @@ impl Checker<'_> {
 
     /// Returns the refusal of the first argument whose type its parameter does not take,
     /// if one does not.
-    fn argument_types(
+    pub(super) fn argument_types(
         &mut self,
         signature: &Signature,
         fills: &[Fill],
@@ -197,7 +151,7 @@ impl Checker<'_> {
 /// and the keyword arguments `keywords`, or CPython's message of why they do not match,
 /// checked in CPython's order: keywords, then too many positional arguments, then those
 /// missing.
-fn bind(
+pub(super) fn bind(
     signature: &Signature,
     positional: usize,
     keywords: &[String],

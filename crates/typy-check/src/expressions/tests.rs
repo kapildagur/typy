@@ -1,6 +1,7 @@
 mod calls;
 mod comparisons;
 mod constants;
+mod constructors;
 mod operators;
 mod power;
 mod unary;
@@ -9,7 +10,7 @@ use crate::builtins::Builtins;
 use crate::tests::{check, refusal};
 
 /// Returns the built-ins TyPy ships.
-fn shipped() -> Builtins {
+pub(super) fn shipped() -> Builtins {
     Builtins::load().expect("the shipped stub")
 }
 
@@ -29,14 +30,14 @@ fn a_name_nothing_binds_is_refused_with_cpython_s_message() {
 }
 
 #[test]
-fn a_built_in_used_as_a_value_or_a_class_called_is_planned() {
+fn a_built_in_used_as_a_value_or_a_class_without_new_called_is_planned() {
     let cases = [
         (
             "print(print)\n",
             "functions as values are planned for TyPy 0.9",
         ),
         ("print(int)\n", "classes as values are planned for TyPy 0.6"),
-        ("int(1)\n", "calls of classes are planned for TyPy 0.5"),
+        ("object()\n", "calls of classes are planned for TyPy 0.5"),
     ];
     for (text, message) in cases {
         assert_eq!(
