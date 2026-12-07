@@ -4,7 +4,7 @@
 
 use std::fmt::Write as _;
 
-use crate::instructions::{Instruction, Terminator};
+use crate::instructions::{Instruction, Successor, Terminator};
 use crate::module::{Function, Module};
 
 impl Module {
@@ -40,19 +40,54 @@ fn function(function: &Function) -> String {
         function.returns
     );
     for (index, block) in function.blocks.iter().enumerate() {
-        let _ = writeln!(out, "b{index}:");
+        let parameters: Vec<String> = block
+            .parameters
+            .iter()
+            .map(|&parameter| format!("{parameter}: {}", function.ty(parameter)))
+            .collect();
+        match parameters.as_slice() {
+            [] => {
+                let _ = writeln!(out, "b{index}:");
+            }
+            _ => {
+                let _ = writeln!(out, "b{index}({}):", parameters.join(", "));
+            }
+        }
         for instruction in &block.instructions {
             let _ = writeln!(out, "  {}", text(instruction));
         }
-        match &block.terminator {
-            Terminator::Return(Some(value)) => {
-                let _ = writeln!(out, "  return {value}");
-            }
-            Terminator::Return(None) => out.push_str("  return\n"),
-        }
+        let _ = writeln!(out, "  {}", terminator(&block.terminator));
     }
     out.push_str("}\n");
     out
+}
+
+/// Returns `terminator` as text.
+fn terminator(terminator: &Terminator) -> String {
+    match terminator {
+        Terminator::Return(Some(value)) => format!("return {value}"),
+        Terminator::Return(None) => "return".to_owned(),
+        Terminator::Jump(target) => format!("jump {}", successor(target)),
+        Terminator::Branch {
+            condition,
+            then,
+            otherwise,
+        } => format!(
+            "branch {condition}, {}, {}",
+            successor(then),
+            successor(otherwise)
+        ),
+    }
+}
+
+/// Returns `successor` as text: its block, and its arguments in brackets.
+fn successor(successor: &Successor) -> String {
+    let arguments: Vec<String> = successor
+        .arguments
+        .iter()
+        .map(ToString::to_string)
+        .collect();
+    format!("{}({})", successor.block, arguments.join(", "))
 }
 
 /// Returns `instruction` as text.

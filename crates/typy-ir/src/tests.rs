@@ -1,6 +1,8 @@
 //! Tests of the crate: the public API is exactly the names the design documents; the
 //! builder, the verifier and the text form, through the public API.
 
+mod blocks;
+
 use crate::builder::FunctionBuilder;
 use crate::instructions::{
     Instruction, IntBinaryOperation, IntComparison, IntUnaryOperation, RuntimeFunction, Terminator,
@@ -12,9 +14,9 @@ use crate::verify::verify;
 /// The names the crate root exports, which section 3 of TyIR's design documents.
 const PUBLIC_NAMES: [&str; 5] = [
     "builder::FunctionBuilder",
-    "instructions::{Instruction, IntBinaryOperation, IntComparison, IntUnaryOperation, RuntimeFunction, Terminator}",
+    "instructions::{Instruction, IntBinaryOperation, IntComparison, IntUnaryOperation, RuntimeFunction, Successor, Terminator}",
     "module::{Block, Function, Global, Module}",
-    "types::{Ty, Value}",
+    "types::{BlockId, Ty, Value}",
     "verify::verify",
 ];
 

@@ -14,6 +14,26 @@ impl fmt::Display for Value {
     }
 }
 
+/// A block of a function, numbered in the order the builder adds it; the first, `b0`, is
+/// the function's entry.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
+pub struct BlockId(pub(crate) u32);
+
+impl BlockId {
+    /// Returns the block's index among the function's blocks, from 0 for the entry.
+    #[must_use]
+    pub const fn index(self) -> usize {
+        self.0 as usize
+    }
+}
+
+/// Writes the block as the text form names it, such as `b1`.
+impl fmt::Display for BlockId {
+    fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
+        write!(formatter, "b{}", self.0)
+    }
+}
+
 /// The type of a TyIR value, as the runtime lays it out.
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]
 pub enum Ty {

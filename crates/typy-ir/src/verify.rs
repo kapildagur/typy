@@ -1,12 +1,17 @@
 //! The verifier of TyIR, which the driver runs on every module before code generation:
 //! each global named once and of a type that takes storage, each value defined before
-//! it is used, each operand of the type its operation takes, each global an instruction
-//! names in the module, and each return of the function's type. A rule broken is an
-//! internal error.
+//! it is used on every path to the use, each operand of the type its operation takes,
+//! each global an instruction names in the module, each return of the function's type,
+//! and each jump and branch to a block other than the entry, with an argument of each
+//! of its parameters' types. A rule broken is an internal error.
 
-use crate::instructions::{Instruction, Terminator};
+mod dominance;
+
+use crate::instructions::{Instruction, Successor, Terminator};
 use crate::module::{Function, Module};
 use crate::types::{Ty, Value};
+
+use dominance::{dominators, immediate_dominator};
 
 /// Returns a line for each rule `module` breaks, naming the function, the block and the
 /// instruction, or none.
@@ -47,30 +52,68 @@ pub fn verify(module: &Module) -> Vec<String> {
         }
     }
     for function in &module.functions {
-        for (index, block) in function.blocks.iter().enumerate() {
+        blocks(module, function, &mut found);
+    }
+    found
+}
+
+/// Checks the blocks of `function`, each where the values it may use are known: those
+/// its entry gives, and those of every block each path to it goes through.
+fn blocks(module: &Module, function: &Function, found: &mut Vec<String>) {
+    let dominators = dominators(function);
+    let count = function.blocks.len();
+    // A block comes after the blocks that dominate it, which have fewer dominators.
+    let mut order: Vec<usize> = (0..count).collect();
+    order.sort_by_key(|&index| {
+        dominators[index]
+            .iter()
+            .filter(|&&dominates| dominates)
+            .count()
+    });
+    let mut defined_at_end: Vec<Vec<bool>> = vec![Vec::new(); count];
+    for index in order {
+        let block = &function.blocks[index];
+        let mut defined = if index == 0 {
             let mut defined = vec![false; function.values.len()];
             for &parameter in &function.parameters {
                 defined[parameter.0 as usize] = true;
             }
-            let mut checker = Checker {
-                module,
-                function,
-                defined,
-                found: &mut found,
-                place: String::new(),
-            };
-            for (position, instruction) in block.instructions.iter().enumerate() {
-                checker.place = format!(
-                    "function @{}, block b{index}, instruction {position}",
-                    function.name
-                );
-                checker.instruction(instruction);
+            defined
+        } else {
+            match immediate_dominator(&dominators, index) {
+                Some(dominator) => defined_at_end[dominator].clone(),
+                // No path reaches the block, so it may use any value, as LLVM allows.
+                None => vec![true; function.values.len()],
             }
-            checker.place = format!("function @{}, block b{index}, terminator", function.name);
-            checker.terminator(&block.terminator);
+        };
+        for &parameter in &block.parameters {
+            defined[parameter.0 as usize] = true;
+            if *function.ty(parameter) == Ty::None {
+                found.push(format!(
+                    "function @{}, block b{index}: parameter {parameter} is None, which takes \
+                     no storage",
+                    function.name
+                ));
+            }
         }
+        let mut checker = Checker {
+            module,
+            function,
+            defined,
+            found,
+            place: String::new(),
+        };
+        for (position, instruction) in block.instructions.iter().enumerate() {
+            checker.place = format!(
+                "function @{}, block b{index}, instruction {position}",
+                function.name
+            );
+            checker.instruction(instruction);
+        }
+        checker.place = format!("function @{}, block b{index}, terminator", function.name);
+        checker.terminator(&block.terminator);
+        defined_at_end[index] = checker.defined;
     }
-    found
 }
 
 /// The values a block has defined so far, and where the walk stands.
@@ -182,6 +225,49 @@ impl<'walk> Checker<'walk> {
                 ));
             }
             Terminator::Return(None) => {}
+            Terminator::Jump(successor) => self.successor("jump", successor),
+            Terminator::Branch {
+                condition,
+                then,
+                otherwise,
+            } => {
+                self.operand("branch", *condition, &Ty::Bool);
+                if then.block == otherwise.block {
+                    // LLVM's phi takes one value from each block that goes to it.
+                    self.report(format!("branch goes to {} both ways", then.block));
+                }
+                self.successor("branch", then);
+                self.successor("branch", otherwise);
+            }
+        }
+    }
+
+    /// Checks that `terminator` goes to a block of the function other than its entry,
+    /// with one argument of each of its parameters' types.
+    fn successor(&mut self, terminator: &str, successor: &Successor) {
+        let block = successor.block;
+        let Some(target) = self.function.blocks.get(block.0 as usize) else {
+            self.report(format!(
+                "{terminator} goes to {block}, which the function lacks"
+            ));
+            return;
+        };
+        if block.0 == 0 {
+            self.report(format!(
+                "{terminator} goes to {block}, the entry, which no block goes to"
+            ));
+        }
+        let parameters = &target.parameters;
+        if successor.arguments.len() != parameters.len() {
+            self.report(format!(
+                "{terminator} gives {block} {} arguments, and it takes {}",
+                successor.arguments.len(),
+                parameters.len()
+            ));
+        }
+        for (&argument, &parameter) in successor.arguments.iter().zip(parameters) {
+            let ty = self.function.ty(parameter).clone();
+            self.operand(terminator, argument, &ty);
         }
     }
 

@@ -6,7 +6,7 @@
 
 use typy_lexer::Integer;
 
-use crate::types::{Ty, Value};
+use crate::types::{BlockId, Ty, Value};
 
 /// An operation that cannot raise, inside a block.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -232,6 +232,45 @@ pub enum Terminator {
     /// `return`: the end of the function, with its result, owned by the caller, or none
     /// for a function that returns `None`.
     Return(Option<Value>),
+    /// `jump b(args)`: go to a block of the function.
+    Jump(Successor),
+    /// `branch v, b1(args), b2(args)`: go to `then` when the `Bool` `condition` is true,
+    /// else to `otherwise`.
+    Branch {
+        /// The `Bool` that chooses the block.
+        condition: Value,
+        /// The block gone to when the condition is true.
+        then: Successor,
+        /// The block gone to when it is false.
+        otherwise: Successor,
+    },
+}
+
+/// A block a terminator goes to, with the arguments its parameters take, in order.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Successor {
+    pub(crate) block: BlockId,
+    pub(crate) arguments: Vec<Value>,
+}
+
+impl Successor {
+    /// Returns the successor `block`, whose parameters take `arguments`.
+    #[must_use]
+    pub const fn new(block: BlockId, arguments: Vec<Value>) -> Self {
+        Self { block, arguments }
+    }
+
+    /// Returns the block gone to.
+    #[must_use]
+    pub const fn block(&self) -> BlockId {
+        self.block
+    }
+
+    /// Returns the arguments of the block's parameters, in order.
+    #[must_use]
+    pub fn arguments(&self) -> &[Value] {
+        &self.arguments
+    }
 }
 
 /// A function of the runtime that generated code calls, by its C name.

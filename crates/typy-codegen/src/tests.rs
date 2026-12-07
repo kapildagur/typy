@@ -5,6 +5,7 @@ use typy_lexer::{Integer, Number, decode_number};
 
 use crate::{Emit, Mode, compile};
 
+mod flow;
 mod integers;
 
 /// Returns a module of the functions `functions`.

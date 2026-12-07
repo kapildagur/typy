@@ -7,7 +7,7 @@ Detailed design of the back end
    * - Document
      - Detailed design of the back end
    * - Version
-     - 0.7
+     - 0.8
    * - Status
      - Draft
    * - Owner
@@ -141,6 +141,13 @@ overflow or a big operand; ``int`` comparisons compare words when both are inlin
 ``float`` arithmetic is LLVM's, with the division by zero tested before. Every other
 operation calls its runtime function. ``retain`` and ``release`` test the
 representation and touch the count only of a reference.
+
+Each TyIR block is an LLVM block, the entry the function's own, and each block
+parameter a phi at its start. A ``jump`` or a ``branch`` gives each phi of its target
+the value of its argument from the LLVM block it ends, which is not the TyIR block's
+own when an operation's fast path split it: ``int.add`` ends in ``int.add.done``.
+``instructions/flow.rs`` makes the blocks and the phis before any instruction, so a
+jump back to a loop's header finds its phis.
 
 A ``call`` or a raising operation tests the flag and branches. Its error successor
 first calls ``typy_traceback_add`` with the site's path, line and function, then
