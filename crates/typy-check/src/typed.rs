@@ -151,6 +151,20 @@ pub enum Stmt {
     /// The end of a function, with its result, or none for `return` alone, which returns
     /// `None`.
     Return(Option<Expr>),
+    /// `while test: body else: orelse`: the test, a `bool`, before each run of the body;
+    /// the `else` runs when the test turns false, and not after a `break`.
+    While {
+        /// The test, read for its truth.
+        test: Expr,
+        /// The statements run while the test is true.
+        body: Vec<Stmt>,
+        /// The statements run when it turns false.
+        orelse: Vec<Stmt>,
+    },
+    /// `break`: the end of the loop around it, without its `else`.
+    Break,
+    /// `continue`: the end of this run of the body of the loop around it.
+    Continue,
     /// `if test: body else: orelse`: the test, a `bool`, then one branch; an `elif` is an
     /// `if` alone in `orelse`, which is empty when there is no `else`.
     If {

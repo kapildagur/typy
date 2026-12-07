@@ -7,7 +7,7 @@ Detailed design of the type checker
    * - Document
      - Detailed design of the type checker
    * - Version
-     - 0.19
+     - 0.20
    * - Status
      - Draft
    * - Owner
@@ -69,9 +69,10 @@ classes, containers, generics and narrowing without changing what 0.5 defines.
      - Each statement, and the type of each variable it binds
    * - ``crates/typy-check/src/expressions.rs``, ``src/expressions/``
      - Each expression: ``operators``, ``comparisons``, ``calls``, ``truth``
-   * - ``crates/typy-check/src/statements/branches.rs``
-     - ``if``, ``elif`` and ``else``, and definite assignment across their branches
-       (TYP-14)
+   * - ``crates/typy-check/src/statements/flow.rs``, ``branches.rs``, ``loops.rs``
+     - The state of each path, taken and joined around compound statements, for
+       definite assignment (TYP-14); ``if``, ``elif`` and ``else``; ``while``,
+       ``break`` and ``continue``
    * - ``crates/typy-check/src/annotations.rs``
      - An annotation read as a type
    * - ``crates/typy-check/src/planned.rs``
@@ -293,10 +294,12 @@ accepted.
 **Definite assignment.** The checker follows each function's statements with the set
 of its locals that are assigned on every path so far, and whether the path has ended,
 and refuses a read of a local not in the set (TYP-14, ``TY2007``), once for each
-variable. ``statements/branches.rs`` checks each branch of an ``if`` from the state
-before it and joins the branches after it; a function whose path has not ended after
-its last statement can reach its end, which ``TY2008`` refuses when ``None`` is not
-its result:
+variable. Each branch of an ``if`` and each loop's body is checked from the state
+before the statement, and the paths that reach its end are joined after it
+(``statements/flow.rs``); ``return``, ``break`` and ``continue`` end a path, and a
+``break`` outside a loop is CPython's ``SyntaxError``. A function whose path has not
+ended after its last statement can reach its end, which ``TY2008`` refuses when
+``None`` is not its result:
 
 - an assignment adds its targets; ``return``, ``break`` and ``continue`` end the path,
   after which every local counts as assigned;

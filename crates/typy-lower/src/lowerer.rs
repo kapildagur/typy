@@ -2,7 +2,7 @@
 //! function being built, with the value of each of its locals and how it ends.
 
 use typy_check::{Function, Variable};
-use typy_ir::{FunctionBuilder, RuntimeFunction, Ty};
+use typy_ir::{BlockId, FunctionBuilder, RuntimeFunction, Ty};
 
 use crate::ownership::Lowered;
 use typy_types::{TypeId, TypeTable};
@@ -37,6 +37,16 @@ pub(crate) struct Lowerer<'module> {
     pub(crate) builder: FunctionBuilder,
     pub(crate) locals: Vec<Lowered>,
     pub(crate) local_types: Vec<Ty>,
+    pub(crate) loops: Vec<Loop>,
+}
+
+/// A loop being lowered: the block its test is in, the locals its body assigns, which
+/// that block takes as its parameters, in order, and the block each `break` leaves
+/// through, with the locals there.
+pub(crate) struct Loop {
+    pub(crate) header: BlockId,
+    pub(crate) carried: Vec<usize>,
+    pub(crate) breaks: Vec<(BlockId, Vec<Lowered>)>,
 }
 
 impl<'module> Lowerer<'module> {
@@ -55,6 +65,7 @@ impl<'module> Lowerer<'module> {
             builder: FunctionBuilder::new(name, returns),
             locals: vec![Lowered::NOTHING; locals.len()],
             local_types: locals,
+            loops: Vec::new(),
         }
     }
 

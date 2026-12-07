@@ -88,6 +88,26 @@ fn stmt(names: &Names<'_>, statement: &Stmt, depth: usize, out: &mut String) {
                 expr(names, value, depth + 1, out);
             }
         }
+        Stmt::While { test, body, orelse } => {
+            let _ = writeln!(out, "{indent}While");
+            expr(names, test, depth + 1, out);
+            let _ = writeln!(out, "{indent}  Do");
+            for statement in body {
+                stmt(names, statement, depth + 2, out);
+            }
+            if !orelse.is_empty() {
+                let _ = writeln!(out, "{indent}  Else");
+                for statement in orelse {
+                    stmt(names, statement, depth + 2, out);
+                }
+            }
+        }
+        Stmt::Break => {
+            let _ = writeln!(out, "{indent}Break");
+        }
+        Stmt::Continue => {
+            let _ = writeln!(out, "{indent}Continue");
+        }
         Stmt::If { test, body, orelse } => {
             let _ = writeln!(out, "{indent}If");
             expr(names, test, depth + 1, out);

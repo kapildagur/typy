@@ -2,6 +2,7 @@
 //! it.
 
 mod branches;
+mod loops;
 
 use typy_check::{Builtins, check_module};
 use typy_lexer::Source;
