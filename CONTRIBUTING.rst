@@ -15,7 +15,10 @@ container, which ``make`` builds from ``docker/dev/Dockerfile`` the first time:
 ``make hooks`` runs ``make check`` before each commit.
 
 The image holds only the tools the tasks use, at the versions ``make versions``
-lists, and is built again when one of them or the Dockerfile changes. ``make shell``
+lists, and is built again when one of them or the Dockerfile changes. The container
+may use all of the host's CPUs but two, so a build or a test run that fills every CPU
+it is given leaves the host room to run; ``make DEV_CPUS=4 dev`` gives it another
+number. ``make shell``
 opens a shell in the container; an editor can attach to the running container,
 ``typy-dev-1``. Settings of your own, such as a ``.devcontainer`` folder, stay out of
 the repository: Git ignores it.
