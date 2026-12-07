@@ -49,7 +49,7 @@ Added
   is true when it is not zero, a ``bool`` is its own truth, and ``None`` is false; the
   truth of a ``str`` is planned. After the statement, a variable counts as assigned
   only when every branch that reaches its end assigns it, and a function declared to
-  return a value must return on every path (``TY2008``).
+  return a value must return on every path (``TY2008``). ``pass`` does nothing.
   ``int()`` is 0 and ``int(x)`` of an ``int`` is ``x``: a call of a built-in class
   calls its ``__new__``, and one TyPy does not provide yet, such as ``int`` of a
   ``str``, ``bool()`` or ``str()``, is refused as planned.

@@ -22,7 +22,7 @@ fn an_if_reads_its_test_for_its_truth_and_checks_each_branch() {
              elif flag:\n        \
                  print(1)\n    \
              else:\n        \
-                 pass_ = None\n    \
+                 pass\n    \
              if None:\n        \
                  print(2)\n",
         &builtins(),
@@ -75,6 +75,14 @@ fn a_variable_assigned_on_every_path_is_assigned_after_the_if() {
 
 #[test]
 fn a_variable_a_branch_leaves_unassigned_is_refused_where_it_is_read() {
+    assert_eq!(
+        refusals(
+            "def f(n: int) -> int:\n    if n:\n        print(n)\n    else:\n        x = 1\n    \
+             return x\n"
+        )
+        .len(),
+        1
+    );
     assert_eq!(
         refusals("def f(n: int) -> int:\n    if n:\n        x = 1\n    return x\n"),
         [(
