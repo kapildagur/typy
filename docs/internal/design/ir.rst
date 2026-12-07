@@ -7,7 +7,7 @@ Detailed design of TyIR and its lowering
    * - Document
      - Detailed design of TyIR and its lowering
    * - Version
-     - 0.21
+     - 0.22
    * - Status
      - Draft
    * - Owner
@@ -366,8 +366,11 @@ place changes; each of them is ``Union(Int, Float)``. ``x: float = 1`` then hold
 - The conditional expression lowers to a ``branch`` on its test's truth to a block for
   each value, each of which gives its value to a block that joins them in a parameter,
   retained where the frame borrows it, so the join owns the value either way (EXP-11).
-- ``and``, ``or`` and a chain of comparisons lower to branches, each operand evaluated
-  once (EXP-06, EXP-09).
+- ``and`` and ``or`` lower to each operand in turn and a ``branch`` on its truth: the
+  operand whose truth decides, false for ``and`` and true for ``or``, goes to a block
+  that joins the result, and an operand that does not decide is released before the
+  next is evaluated; the last operand goes to the join when none decides (EXP-09).
+- A chain of comparisons lowers to branches, each operand evaluated once (EXP-06).
 - ``Truth`` lowers to the test of each type: an ``int`` or a ``float`` not zero, a
   ``str`` not empty, ``None`` false.
 - ``for`` over ``range`` lowers to a loop over an ``int`` counter, with ``range``'s

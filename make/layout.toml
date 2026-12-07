@@ -53,7 +53,7 @@ lowerer = ["ownership"]
 variables = ["lowerer", "ownership"]
 functions = ["lowerer", "ownership"]
 builtins = ["lowerer", "ownership"]
-branches = ["lowerer", "ownership"]
+branches = ["builtins", "lowerer", "ownership"]
 loops = ["lowerer", "ownership"]
 expressions = ["builtins", "lowerer", "ownership"]
 

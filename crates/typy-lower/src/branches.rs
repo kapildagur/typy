@@ -3,9 +3,10 @@
 //! reach their end. A local whose value differs between them enters the join as one of
 //! its parameters, owned by the frame, so it is released once whichever path ran.
 
-use typy_check::{Expr, Stmt};
+use typy_check::{Expr, MethodRef, Stmt};
 use typy_ir::{BlockId, Successor, Terminator, Ty, Value};
 
+use crate::builtins;
 use crate::lowerer::Lowerer;
 use crate::ownership::Lowered;
 
@@ -58,14 +59,69 @@ impl Lowerer<'_> {
         for (block, value) in [(then, body), (otherwise, orelse)] {
             self.builder.switch_to(block);
             let lowered = self.expr(value);
-            let arguments = held.iter().map(|ty| self.given(lowered, ty)).collect();
-            self.builder
-                .terminate(Terminator::Jump(Successor::new(join, arguments)));
+            self.give(join, lowered, held.as_ref());
         }
         self.builder.switch_to(join);
         parameters
             .first()
             .map_or(Lowered::NOTHING, |&parameter| Lowered::owned(parameter))
+    }
+
+    /// Lowers `a and b` or, when `and` is false, `a or b`, of `values` of type `ty`, each
+    /// tested by `truth`, none for `bool` values: each value in turn, which goes to a block
+    /// that joins the result when its truth decides, false for `and` and true for `or`,
+    /// and is released when it does not; the last value goes there when none decides.
+    pub(crate) fn either(
+        &mut self,
+        and: bool,
+        values: &[Expr],
+        truth: Option<&MethodRef>,
+        ty: Ty,
+    ) -> Lowered {
+        let held = (ty != Ty::None).then_some(ty);
+        let (join, parameters) = self.builder.add_block(held.as_slice());
+        let (last, rest) = values
+            .split_last()
+            .expect("and and or take two values or more");
+        for value in rest {
+            let lowered = self.expr(value);
+            let test = match truth {
+                Some(method) => {
+                    builtins::test(self.types, &mut self.builder, method, lowered.value)
+                }
+                None => lowered.value.expect("a bool has a value"),
+            };
+            let (decided, _) = self.builder.add_block(&[]);
+            let (undecided, _) = self.builder.add_block(&[]);
+            let (then, otherwise) = if and {
+                (undecided, decided)
+            } else {
+                (decided, undecided)
+            };
+            self.builder.terminate(Terminator::Branch {
+                condition: test,
+                then: Successor::new(then, Vec::new()),
+                otherwise: Successor::new(otherwise, Vec::new()),
+            });
+            self.builder.switch_to(decided);
+            self.give(join, lowered, held.as_ref());
+            self.builder.switch_to(undecided);
+            lowered.release(&mut self.builder);
+        }
+        let lowered = self.expr(last);
+        self.give(join, lowered, held.as_ref());
+        self.builder.switch_to(join);
+        parameters
+            .first()
+            .map_or(Lowered::NOTHING, |&parameter| Lowered::owned(parameter))
+    }
+
+    /// Ends the block being built with a jump to `join`, giving it `value`, which the join
+    /// owns, when the value is of a type that is held, `held`.
+    fn give(&mut self, join: BlockId, value: Lowered, held: Option<&Ty>) {
+        let arguments = held.iter().map(|ty| self.given(value, ty)).collect();
+        self.builder
+            .terminate(Terminator::Jump(Successor::new(join, arguments)));
     }
 
     /// Joins the paths that reach their end, each the block it ends in and its locals

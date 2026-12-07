@@ -135,3 +135,23 @@ fn a_conditional_expression_joins_its_values_in_a_parameter_it_owns() {
         assert!(text.contains(part), "{part}{text}");
     }
 }
+
+#[test]
+fn and_and_or_join_the_value_whose_truth_decides_and_release_the_others() {
+    let text = lowered("def both(a: int, b: int) -> int:\n    return a and b + 1\n");
+    for part in [
+        "  %3 = int.truth %0\n  branch %3, b3(), b2()\n",
+        "b1(%2: Int):\n  return %2\nb2:\n  retain %0\n  jump b1(%0)\n",
+        "b3:\n  %4 = const.int 1\n  %5 = int.add %1, %4\n  jump b1(%5)\n",
+    ] {
+        assert!(text.contains(part), "{part}{text}");
+    }
+    let text = lowered("print((1 + 2) or 3, True or False, None and None)\n");
+    for part in [
+        "b2:\n  jump b1(%3)\nb3:\n  release %3\n  %5 = const.int 3\n",
+        "b4(%6: Bool):\n",
+        "b8:\n  jump b7()\nb9:\n  jump b7()\n",
+    ] {
+        assert!(text.contains(part), "{part}{text}");
+    }
+}

@@ -235,6 +235,17 @@ pub enum ExprKind {
         /// The operand.
         operand: Box<Expr>,
     },
+    /// `a and b` or `a or b`: each value in turn, whose truth decides whether it is the
+    /// result, as a false one is for `and` and a true one for `or`; the last value is the
+    /// result when none decides. The values share the expression's type.
+    BoolOp {
+        /// Whether the operation is `and`, else `or`.
+        and: bool,
+        /// The values, in order.
+        values: Vec<Expr>,
+        /// The `__bool__` that tests each value, or none for values that are `bool`.
+        truth: Option<MethodRef>,
+    },
     /// `body if test else orelse`: the test, a `bool`, then the one value it chooses.
     IfExp {
         /// The test, read for its truth.
