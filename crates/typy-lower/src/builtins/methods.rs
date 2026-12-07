@@ -59,17 +59,28 @@ pub(crate) fn truth(
     method: &MethodRef,
     operand: Lowered,
 ) -> Lowered {
+    let result = test(types, builder, method, operand.value);
+    operand.release(builder);
+    Lowered::borrowed(result)
+}
+
+/// Returns the truth that the `__bool__` of its class, `method`, gives the value `value`,
+/// none for `None`, leaving the value as it is.
+pub(crate) fn test(
+    types: &TypeTable,
+    builder: &mut FunctionBuilder,
+    method: &MethodRef,
+    value: Option<Value>,
+) -> Value {
     let class = types.class(method.class).name();
     let &(_, truth) = TRUTHS
         .iter()
         .find(|&&(owner, _)| owner == class)
         .expect("the stubs declare only methods the lowering implements");
-    let result = match truth {
-        Truth::Int => builder.int_truth(operand.value.expect("an int has a value")),
+    match truth {
+        Truth::Int => builder.int_truth(value.expect("an int has a value")),
         Truth::False => builder.const_bool(false),
-    };
-    operand.release(builder);
-    Lowered::borrowed(result)
+    }
 }
 
 /// Returns the value of the method `method` applied to `operand` alone: a new value the

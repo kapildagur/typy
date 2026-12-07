@@ -56,7 +56,9 @@ Added
   ``while True:`` only its ``break`` statements count. ``not x`` is the other
   ``bool`` than the truth of ``x``. ``a if c else b`` gives ``a`` or ``b`` by the
   truth of ``c``; branches of different types, such as ``1 if c else None``, are
-  refused as planned until values of their joined type are.
+  refused as planned until values of their joined type are. ``a and b`` and ``a or
+  b`` give the operand whose truth decides, as values when their operands share a
+  type, and in a test of ``if``, ``while`` or ``not`` for operands of any types.
   ``int()`` is 0 and ``int(x)`` of an ``int`` is ``x``: a call of a built-in class
   calls its ``__new__``, and one TyPy does not provide yet, such as ``int`` of a
   ``str``, ``bool()`` or ``str()``, is refused as planned.

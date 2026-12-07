@@ -1,0 +1,3 @@
+# Recorded by `make -C crates/typy-conformance record`.
+allocations 4
+peak-heap-bytes 240

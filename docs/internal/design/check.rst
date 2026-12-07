@@ -7,7 +7,7 @@ Detailed design of the type checker
    * - Document
      - Detailed design of the type checker
    * - Version
-     - 0.22
+     - 0.23
    * - Status
      - Draft
    * - Owner
@@ -381,8 +381,10 @@ order of evaluation (EXP-01).
    * - ``not a``
      - ``bool``, from the truth of ``a``
    * - ``a and b``, ``a or b``
-     - The union of the two types; where only the truth is read, each operand's
-       truth in turn (EXP-09)
+     - The join of the operands' types, as the conditional expression takes it, with
+       the ``__bool__`` of that type testing each operand; where only the truth is
+       read, in a test or under ``not``, each operand's truth in turn, so operands of
+       any types may meet (EXP-09)
    * - ``a if c else b``
      - The join of ``a`` and ``b`` (EXP-11), with ``c`` read for its truth. Until
        a ``bool`` goes where an ``int`` is expected, a ``bool`` branch whose join is

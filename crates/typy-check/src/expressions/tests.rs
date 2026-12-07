@@ -1,3 +1,4 @@
+mod boolean;
 mod calls;
 mod comparisons;
 mod conditional;

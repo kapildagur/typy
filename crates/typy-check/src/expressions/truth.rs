@@ -10,8 +10,11 @@ use crate::typed::{Expr, ExprKind};
 
 impl Checker<'_> {
     /// Returns the typed form of `expression` read for its truth, a `bool`, or nothing
-    /// when it is refused.
+    /// when it is refused; `and` and `or` take the truth of each operand.
     pub(crate) fn truth(&mut self, expression: &ast::Expr) -> Option<Expr> {
+        if let ast::Expr::BoolOp(operation) = expression {
+            return self.either_truth(operation);
+        }
         let operand = self.expression(expression)?;
         if self.boolean() == Some(operand.ty) {
             return Some(operand);

@@ -1,7 +1,9 @@
 //! The type of each expression the checker takes, in the order Python evaluates them
 //! (EXP-01): integer, bool and None constants, names, binary and unary operators,
-//! comparisons, conditional expressions and calls; the others are refused as planned.
+//! comparisons, `and` and `or`, conditional expressions and calls; the others are
+//! refused as planned.
 
+mod boolean;
 mod calls;
 mod comparisons;
 mod conditional;
@@ -49,6 +51,7 @@ impl Checker<'_> {
             ast::Expr::UnaryOp(operation) => self.unary(operation),
             ast::Expr::Compare(comparison) => self.compare(comparison),
             ast::Expr::IfExp(expression) => self.conditional(expression),
+            ast::Expr::BoolOp(operation) => self.either(operation),
             ast::Expr::Call(call) => self.call(call),
             ast::Expr::Name(name) => self.name(name),
             other => self.refuse(planned::expression(other)),

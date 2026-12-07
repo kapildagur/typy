@@ -4,8 +4,11 @@
 
 use std::fmt::Write as _;
 
+use typy_types::TypeTable;
+
 use super::{
-    Callee, Constant, Expr, ExprKind, Fill, Function, Stmt, Target, TypedModule, Variable,
+    Callee, Constant, Expr, ExprKind, Fill, Function, MethodRef, Stmt, Target, TypedModule,
+    Variable,
 };
 
 /// The names an expression's reads and targets name: the module's, and the locals of the
@@ -156,24 +159,25 @@ fn expr(names: &Names<'_>, expression: &Expr, depth: usize, out: &mut String) {
             left,
             right,
         } => {
-            let class = types.class(method.class).name();
+            let method = qualified(types, method);
             let reflected = if *reflected { " reflected" } else { "" };
-            let _ = writeln!(
-                out,
-                "{indent}BinaryOp builtins.{class}.{} overload {}{reflected} : {ty}",
-                method.name, method.overload
-            );
+            let _ = writeln!(out, "{indent}BinaryOp {method}{reflected} : {ty}");
             expr(names, left, depth + 1, out);
             expr(names, right, depth + 1, out);
         }
         ExprKind::UnaryOp { method, operand } => {
-            let class = types.class(method.class).name();
-            let _ = writeln!(
-                out,
-                "{indent}UnaryOp builtins.{class}.{} overload {} : {ty}",
-                method.name, method.overload
-            );
+            let _ = writeln!(out, "{indent}UnaryOp {} : {ty}", qualified(types, method));
             expr(names, operand, depth + 1, out);
+        }
+        ExprKind::BoolOp { and, values, truth } => {
+            let word = if *and { "And" } else { "Or" };
+            let test = truth.as_ref().map_or_else(String::new, |method| {
+                format!(" by {}", qualified(types, method))
+            });
+            let _ = writeln!(out, "{indent}{word}{test} : {ty}");
+            for value in values {
+                expr(names, value, depth + 1, out);
+            }
         }
         ExprKind::IfExp { test, body, orelse } => {
             let _ = writeln!(out, "{indent}IfExp : {ty}");
@@ -186,12 +190,7 @@ fn expr(names: &Names<'_>, expression: &Expr, depth: usize, out: &mut String) {
             expr(names, operand, depth + 1, out);
         }
         ExprKind::Truth { method, operand } => {
-            let class = types.class(method.class).name();
-            let _ = writeln!(
-                out,
-                "{indent}Truth builtins.{class}.{} overload {} : {ty}",
-                method.name, method.overload
-            );
+            let _ = writeln!(out, "{indent}Truth {} : {ty}", qualified(types, method));
             expr(names, operand, depth + 1, out);
         }
         ExprKind::Call {
@@ -204,12 +203,7 @@ fn expr(names: &Names<'_>, expression: &Expr, depth: usize, out: &mut String) {
                     format!("builtins.{name} overload {overload}")
                 }
                 Callee::Function(index) => module.functions[*index].name.clone(),
-                Callee::New(method) => format!(
-                    "builtins.{}.{} overload {}",
-                    types.class(method.class).name(),
-                    method.name,
-                    method.overload
-                ),
+                Callee::New(method) => qualified(types, method),
             };
             let _ = writeln!(out, "{indent}Call {callee} : {ty}");
             for argument in arguments {
@@ -219,6 +213,16 @@ fn expr(names: &Names<'_>, expression: &Expr, depth: usize, out: &mut String) {
             let _ = writeln!(out, "{indent}  fills {}", fills.join(", "));
         }
     }
+}
+
+/// Returns `method` as the text form writes it, such as `builtins.int.__add__ overload 0`.
+fn qualified(types: &TypeTable, method: &MethodRef) -> String {
+    format!(
+        "builtins.{}.{} overload {}",
+        types.class(method.class).name(),
+        method.name,
+        method.overload
+    )
 }
 
 /// Returns what fills a parameter, as the text form writes it: an argument's index, a

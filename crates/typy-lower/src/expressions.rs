@@ -71,6 +71,10 @@ impl Lowerer<'_> {
                 let operand = self.expr(operand);
                 builtins::unary(self.types, &mut self.builder, method, operand)
             }
+            ExprKind::BoolOp { and, values, truth } => {
+                let ty = self.representation(expression.ty());
+                self.either(*and, values, truth.as_ref(), ty)
+            }
             ExprKind::IfExp { test, body, orelse } => {
                 let ty = self.representation(expression.ty());
                 self.choose(test, body, orelse, ty)
