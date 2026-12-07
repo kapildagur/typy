@@ -235,6 +235,8 @@ pub enum ExprKind {
         /// The operand.
         operand: Box<Expr>,
     },
+    /// `not`: the other `bool` than its operand, whose truth the operand reads.
+    Not(Box<Expr>),
     /// The truth of a value that is not a `bool`, as the `__bool__` its class finds gives
     /// it, such as `int.__bool__` for `if count:`.
     Truth {

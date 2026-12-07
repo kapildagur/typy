@@ -75,6 +75,13 @@ pub enum Instruction {
         /// The `int`.
         operand: Value,
     },
+    /// `bool.not`: the other `bool`, as `not` gives it.
+    BoolNot {
+        /// The `bool` defined.
+        result: Value,
+        /// The `bool` turned.
+        operand: Value,
+    },
     /// `str.from_int`: the `str` of an `int`, in decimal, as `str()` writes it.
     StrFromInt {
         /// The value defined.

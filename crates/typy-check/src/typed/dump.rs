@@ -175,6 +175,10 @@ fn expr(names: &Names<'_>, expression: &Expr, depth: usize, out: &mut String) {
             );
             expr(names, operand, depth + 1, out);
         }
+        ExprKind::Not(operand) => {
+            let _ = writeln!(out, "{indent}Not : {ty}");
+            expr(names, operand, depth + 1, out);
+        }
         ExprKind::Truth { method, operand } => {
             let class = types.class(method.class).name();
             let _ = writeln!(

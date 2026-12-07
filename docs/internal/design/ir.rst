@@ -7,7 +7,7 @@ Detailed design of TyIR and its lowering
    * - Document
      - Detailed design of TyIR and its lowering
    * - Version
-     - 0.19
+     - 0.20
    * - Status
      - Draft
    * - Owner
@@ -157,7 +157,8 @@ with an ``IntUnaryOperation``, ``int.neg``, ``int.invert`` or ``int.abs``; and
 with an ``IntComparison``, ``int.eq``, ``int.ne``, ``int.lt``, ``int.le``,
 ``int.gt`` or ``int.ge``, which gives a ``Bool``; and ``IntTruth``, ``int.truth``,
 whether an ``int`` is not zero, which is one test of its word, as a big integer is
-never zero. ``+x`` on an ``int`` is
+never zero. ``BoolNot``, ``bool.not``, is the other ``bool``, as ``not`` gives it.
+``+x`` on an ``int`` is
 ``x`` itself, as in CPython, so it lowers to no instruction. Families in 0.5:
 
 .. list-table::
@@ -171,7 +172,10 @@ never zero. ``+x`` on an ``int`` is
        large ``int`` and a long ``str`` refer to a static text or limbs of the module,
        which are never freed
    * - ``int``
-     - Arithmetic, bitwise operations, shifts, comparisons and ``to_float``
+     - Arithmetic, bitwise operations, shifts, comparisons, ``truth`` and
+       ``to_float``
+   * - ``bool``
+     - ``not``
    * - ``float``
      - Arithmetic, comparisons and ``to_complex``
    * - ``str``

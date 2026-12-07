@@ -1,3 +1,4 @@
+use super::shipped;
 use crate::builtins::Builtins;
 use crate::tests::{check, refusal, stub};
 
@@ -82,20 +83,31 @@ fn an_operand_no_method_takes_is_refused_with_cpython_s_message() {
 }
 
 #[test]
-fn a_bool_operand_and_not_are_planned() {
-    for (text, message) in [
+fn a_bool_operand_is_planned() {
+    assert_eq!(
+        refusal("-yes()\n", &signs()),
         (
-            "-yes()\n",
-            "arithmetic on bool values is planned for TyPy 0.5",
+            "TY7000".to_owned(),
+            "arithmetic on bool values is planned for TyPy 0.5".to_owned()
+        )
+    );
+}
+
+#[test]
+fn not_is_the_other_bool_than_its_operand_s_truth() {
+    let dump = check("not 7\nnot True\n", &shipped()).expect("accepted");
+    assert!(
+        dump.contains(
+            "Expr\n  Not : bool\n    Truth builtins.int.__bool__ overload 0 : bool\n      \
+             Constant 7 : int\n"
         ),
-        ("not one()\n", "'not' is planned for TyPy 0.5"),
-    ] {
-        assert_eq!(
-            refusal(text, &signs()),
-            ("TY7000".to_owned(), message.to_owned()),
-            "{text:?}"
-        );
-    }
+        "{dump}"
+    );
+    assert!(
+        dump.contains("Expr\n  Not : bool\n    Constant True : bool\n"),
+        "{dump}"
+    );
+    assert_eq!(refusal("not x\n", &shipped()).0, "TY2004");
 }
 
 #[test]

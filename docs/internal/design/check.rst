@@ -7,7 +7,7 @@ Detailed design of the type checker
    * - Document
      - Detailed design of the type checker
    * - Version
-     - 0.20
+     - 0.21
    * - Status
      - Draft
    * - Owner
@@ -355,7 +355,7 @@ order of evaluation (EXP-01).
    * - ``-a``, ``+a``, ``~a``
      - The class's ``__neg__``, ``__pos__`` or ``__invert__`` that takes the operand
        alone; none is ``TY2002``, "bad operand type for unary -: 'NoneType'". ``not a``
-       reads the operand's truth and is refused as planned until truth is
+       is a ``Not`` of the operand's truth, a ``bool``
    * - ``a ** b`` on numbers
      - EXP-04: ``int`` when both are ``int`` and the exponent a non-negative integer
        literal, ``int | float`` for other ``int`` exponents; a ``float`` operand as

@@ -1,5 +1,6 @@
 //! Unary operators, as Python calls them: `-a`, `+a` and `~a` as the method of the
-//! operand's class, `__neg__`, `__pos__` or `__invert__`, which gives the result's type.
+//! operand's class, `__neg__`, `__pos__` or `__invert__`, which gives the result's type,
+//! and `not a` as the other `bool` than the operand's truth.
 
 use typy_diagnostics::{Code, Diagnostic};
 use typy_parser::ast::{self, Unaryop};
@@ -18,15 +19,20 @@ const OPERATORS: [(Unaryop, &str, &str); 3] = [
 
 impl Checker<'_> {
     /// Returns the typed form of `OP operand`: the operand checked first, then the method
-    /// of its class Python calls. `not`, which reads the operand's truth, is refused as
-    /// planned until truth is.
+    /// of its class Python calls; or, for `not`, the other `bool` than the operand's
+    /// truth, which is the language's own rule (EXP-10).
     pub(super) fn unary(&mut self, operation: &ast::ExprUnaryOp) -> Option<Expr> {
         let span = operation.span;
         let Some(&(_, symbol, name)) = OPERATORS
             .iter()
             .find(|(operator, ..)| *operator == operation.op)
         else {
-            return self.refuse(planned::planned("'not' is", "0.5", span));
+            let truth = self.truth(&operation.operand)?;
+            return Some(Expr {
+                ty: truth.ty,
+                kind: ExprKind::Not(Box::new(truth)),
+                span: span.start()..span.end(),
+            });
         };
         let operand = self.expression(&operation.operand)?;
         let class = self.types.class_of(operand.ty);

@@ -53,7 +53,8 @@ Added
   ``while`` runs its body as long as its test is true, then its ``else``; ``break``
   leaves the loop without the ``else`` and ``continue`` goes back to the test. After a
   loop, a variable counts as assigned when every way out of it assigns it, and after
-  ``while True:`` only its ``break`` statements count.
+  ``while True:`` only its ``break`` statements count. ``not x`` is the other
+  ``bool`` than the truth of ``x``.
   ``int()`` is 0 and ``int(x)`` of an ``int`` is ``x``: a call of a built-in class
   calls its ``__new__``, and one TyPy does not provide yet, such as ``int`` of a
   ``str``, ``bool()`` or ``str()``, is refused as planned.
@@ -89,7 +90,8 @@ Added
   with ``FunctionBuilder::add_block``, each with parameters in place of phi nodes, and
   ``jump`` and ``branch`` go from one to another; ``verify`` checks that each use is
   dominated by its definition and that each jump gives its block's parameters.
-  ``int.truth`` tells whether an ``int`` is not zero. ``IntCompare`` compares
+  ``int.truth`` tells whether an ``int`` is not zero, and ``bool.not`` turns a
+  ``bool``. ``IntCompare`` compares
   two ``int`` values into a ``Bool``, each comparison an ``IntComparison``, such as
   ``int.lt``.
 - ``typy-lower`` lowers a checked module into TyIR with ``lower``: each value it makes

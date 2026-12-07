@@ -203,6 +203,13 @@ impl FunctionBuilder {
         result
     }
 
+    /// Adds `bool.not operand` and returns its `bool`.
+    pub fn bool_not(&mut self, operand: Value) -> Value {
+        let result = self.define(Ty::Bool);
+        self.push(Instruction::BoolNot { result, operand });
+        result
+    }
+
     /// Adds `str.from_int value` and returns the `str`.
     pub fn str_from_int(&mut self, value: Value) -> Value {
         let result = self.define(Ty::Str);
