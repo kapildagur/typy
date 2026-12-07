@@ -107,3 +107,15 @@ fn the_truth_of_none_is_false_and_a_bool_test_is_its_own() {
         "{text}"
     );
 }
+
+#[test]
+fn not_turns_its_operand_s_truth() {
+    let text = lowered("print(not 7, not None, not (1 < 2))\n");
+    for part in [
+        "  %0 = const.int 7\n  %1 = int.truth %0\n  %2 = bool.not %1\n",
+        "  %3 = const.bool False\n  %4 = bool.not %3\n",
+        "  %7 = int.lt %5, %6\n  %8 = bool.not %7\n",
+    ] {
+        assert!(text.contains(part), "{part}{text}");
+    }
+}

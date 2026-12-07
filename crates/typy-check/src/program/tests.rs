@@ -56,7 +56,7 @@ const PLANNED_STATEMENTS: [(&str, &str); 15] = [
 ];
 
 /// Each expression the checker does not take yet, and its refusal.
-const PLANNED_EXPRESSIONS: [(&str, &str); 27] = [
+const PLANNED_EXPRESSIONS: [(&str, &str); 26] = [
     ("1.5\n", "float and str constants are planned for TyPy 0.5"),
     (
         "'text'\n",
@@ -66,7 +66,6 @@ const PLANNED_EXPRESSIONS: [(&str, &str); 27] = [
     ("...\n", "the ellipsis is planned for TyPy 0.11"),
     ("2j\n", "imaginary numbers are planned for TyPy 0.11"),
     ("1 and 2\n", "'and' and 'or' are planned for TyPy 0.5"),
-    ("not 1\n", "'not' is planned for TyPy 0.5"),
     (
         "1 if 2 else 3\n",
         "conditional expressions are planned for TyPy 0.5",

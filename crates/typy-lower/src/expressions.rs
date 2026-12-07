@@ -71,6 +71,14 @@ impl Lowerer<'_> {
                 let operand = self.expr(operand);
                 builtins::unary(self.types, &mut self.builder, method, operand)
             }
+            ExprKind::Not(operand) => {
+                let operand = self.expr(operand);
+                let value = operand.value.expect("a bool has a value");
+                let turned = self.builder.bool_not(value);
+                operand.release(&mut self.builder);
+                // A `bool` holds no reference, so the frame has nothing to release.
+                Lowered::borrowed(turned)
+            }
             ExprKind::Truth { method, operand } => {
                 let operand = self.expr(operand);
                 builtins::truth(self.types, &mut self.builder, method, operand)

@@ -205,3 +205,22 @@ fn the_truth_of_an_int_takes_an_int() {
         ["function @f, block b0, instruction 1: int.truth takes Int for %0, and %0 is Bool"]
     );
 }
+
+#[test]
+fn not_turns_a_bool_and_takes_only_a_bool() {
+    let mut builder = FunctionBuilder::new("f", Ty::Bool);
+    let flag = builder.const_bool(true);
+    let turned = builder.bool_not(flag);
+    let number = builder.const_int(1.into());
+    builder.bool_not(number);
+    let module = module(builder.finish(Terminator::Return(Some(turned))));
+    assert!(
+        module.text().contains("  %1 = bool.not %0\n"),
+        "{}",
+        module.text()
+    );
+    assert_eq!(
+        verify(&module),
+        ["function @f, block b0, instruction 3: bool.not takes Bool for %2, and %2 is Int"]
+    );
+}

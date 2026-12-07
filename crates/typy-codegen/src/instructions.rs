@@ -1,6 +1,7 @@
 //! The LLVM IR of each TyIR instruction and terminator, one module for each family of
 //! TyIR's design, section 5.
 
+mod booleans;
 mod calls;
 mod constants;
 pub(crate) mod flow;
@@ -48,6 +49,9 @@ pub(crate) fn instruction(
         } => integers::compare(generator, *comparison, *result, *left, *right),
         Instruction::IntTruth { result, operand } => {
             integers::truth(generator, *result, *operand);
+        }
+        Instruction::BoolNot { result, operand } => {
+            booleans::not(generator, *result, *operand);
         }
         Instruction::StrFromInt { result, value } => {
             strings::from_int(generator, *result, *value);
