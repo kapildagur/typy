@@ -45,6 +45,9 @@ Added
   negative value read in two's complement as Python reads it. ``-x``, ``+x`` and ``~x``
   negate, keep and invert an ``int``; an operand whose class has no such method is
   ``TY2002`` with CPython's message, such as ``bad operand type for unary -: 'NoneType'``.
+  ``int()`` is 0 and ``int(x)`` of an ``int`` is ``x``: a call of a built-in class
+  calls its ``__new__``, and one TyPy does not provide yet, such as ``int`` of a
+  ``str``, ``bool()`` or ``str()``, is refused as planned.
   ``abs`` gives the absolute value of an ``int`` of any size, and ``min`` and ``max``
   the smallest and the largest of two or more ``int`` values, keeping the first of
   equal ones; ``key=None`` is accepted, and a ``key`` function is refused as planned.

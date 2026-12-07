@@ -151,6 +151,12 @@ fn expr(names: &Names<'_>, expression: &Expr, depth: usize, out: &mut String) {
                     format!("builtins.{name} overload {overload}")
                 }
                 Callee::Function(index) => module.functions[*index].name.clone(),
+                Callee::New(method) => format!(
+                    "builtins.{}.{} overload {}",
+                    types.class(method.class).name(),
+                    method.name,
+                    method.overload
+                ),
             };
             let _ = writeln!(out, "{indent}Call {callee} : {ty}");
             for argument in arguments {

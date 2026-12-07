@@ -7,7 +7,7 @@ Detailed design of the type checker
    * - Document
      - Detailed design of the type checker
    * - Version
-     - 0.17
+     - 0.18
    * - Status
      - Draft
    * - Owner
@@ -395,8 +395,14 @@ arguments in order, then keywords by name, then defaults; a missing, a repeated 
 unknown argument is ``TY2006``, with CPython's words, such as "area() missing 1
 required positional argument: 'side'". Each argument must be assignable to its
 parameter (``TY2001``). A default is evaluated once, when the ``def`` runs, so the
-typed tree keeps it with the function. Calling a class calls its ``__new__``. A
-module variable of a function type is called through its signature.
+typed tree keeps it with the function. Calling a class calls its ``__new__``: the
+one the class finds, on itself or the nearest class it derives from that declares it,
+without its first parameter, ``cls``, which the class fills, and of its overloads the
+first that takes the arguments, as for a built-in function. So ``int(7)`` calls
+``int.__new__``; ``bool`` declares a planned ``__new__`` of its own, which hides
+``int``'s, and a class that declares none, such as ``object``, is refused as planned.
+``expressions/overloads.rs`` matches the overloads of both kinds of call. A module
+variable of a function type is called through its signature.
 
 9. The typed tree
 -----------------
@@ -419,9 +425,10 @@ arguments matched to parameters, and each place a value changes class marked:
      - A read of a local by its index, of a module variable by its index, or of a
        built-in by its qualified name
    * - ``Call``
-     - The callee: a function, a built-in or a method, with the arguments in the
-       order they are evaluated and, for each parameter, the argument or the default
-       that fills it
+     - The callee: a function, a built-in, a method, or the ``__new__`` of a
+       built-in class called, written ``builtins.int.__new__ overload 0``, with the
+       arguments in the order they are evaluated and, for each parameter, the argument
+       or the default that fills it
    * - ``MethodCall``
      - An operator as the method it calls, such as ``builtins.int.__add__``; on a union
        operand, the method of each member, which the lowering picks by the member the

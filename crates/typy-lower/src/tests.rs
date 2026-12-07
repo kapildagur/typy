@@ -161,6 +161,28 @@ fn min_and_max_fold_their_values_in_order_and_release_each_partial_result() {
 }
 
 #[test]
+fn int_of_nothing_is_zero_and_of_an_int_is_the_int_itself() {
+    let cases = [
+        (
+            "print(int())\n",
+            "  %0 = const.int 0\n  %1 = str.from_int %0\n",
+        ),
+        (
+            "print(int(7))\n",
+            "  %0 = const.int 7\n  %1 = str.from_int %0\n",
+        ),
+        (
+            "print(int(1 + 2))\n",
+            "  %2 = int.add %0, %1\n  %3 = str.from_int %2\n  release %2\n",
+        ),
+    ];
+    for (source, expected) in cases {
+        let text = lowered(source);
+        assert!(text.contains(expected), "{source:?}: {text}");
+    }
+}
+
+#[test]
 fn a_unary_operator_lowers_to_its_operation_and_plus_to_its_operand() {
     assert!(lowered("print(-7)\n").contains("  %0 = const.int 7\n  %1 = int.neg %0\n"));
     assert!(lowered("print(~7)\n").contains("  %0 = const.int 7\n  %1 = int.invert %0\n"));

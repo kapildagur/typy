@@ -7,7 +7,7 @@ Detailed design of TyIR and its lowering
    * - Document
      - Detailed design of TyIR and its lowering
    * - Version
-     - 0.14
+     - 0.15
    * - Status
      - Draft
    * - Owner
@@ -62,10 +62,10 @@ the lowering's TyIR goes straight to the code generator.
        ``src/expressions.rs``, ``src/expressions/``
      - The lowering of each node of the typed tree
    * - ``crates/typy-lower/src/builtins.rs``, ``src/builtins/``
-     - The operation or runtime function each built-in method, in ``methods``, and
-       each built-in function, in ``functions``, lowers to, found in a table by class
-       and name, so a built-in the stubs add before the lowering implements it fails
-       loudly in the tests
+     - The operation or runtime function each built-in method, in ``methods``, each
+       built-in function, in ``functions``, and each call of a built-in class, in
+       ``classes``, lowers to, found in a table by class and name, so a built-in
+       the stubs add before the lowering implements it fails loudly in the tests
    * - ``crates/typy-lower/src/lowerer.rs``
      - ``Lowerer``, the state of a lowering: the module's types and the function's
        builder
@@ -319,6 +319,9 @@ place changes; each of them is ``Union(Int, Float)``. ``x: float = 1`` then hold
   for it, such as ``builtins.int.__add__`` to ``int.add``; on a union operand, to a
   ``switch`` on the tag, the member's operation in each arm, and a block that joins
   their results.
+- A call of a built-in class lowers by the overload of its ``__new__`` it takes, as
+  ``builtins/classes.rs`` names it: ``int()`` is the constant 0, and ``int(x)`` of an
+  ``int`` is ``x`` itself, as CPython gives it back.
 - ``min`` and ``max`` of ``int`` values lower to ``int.min`` or ``int.max`` of the
   result so far and each value in turn, once every argument is evaluated, so the first
   of equal values is kept, as in CPython; each partial result is released once used.

@@ -6,6 +6,7 @@ mod calls;
 mod comparisons;
 mod lookup;
 mod operators;
+mod overloads;
 mod power;
 #[cfg(test)]
 mod tests;
