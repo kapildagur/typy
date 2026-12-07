@@ -6,7 +6,6 @@ use typy_diagnostics::{Code, Diagnostic};
 use typy_parser::ast::{self, Operator};
 use typy_types::{ClassId, Signature, TypeId};
 
-use crate::builtins::Planned;
 use crate::planned;
 use crate::program::Checker;
 use crate::typed::{Expr, ExprKind, MethodRef};
@@ -112,31 +111,15 @@ impl Checker<'_> {
     ) -> Option<Diagnostic> {
         attempts.iter().find_map(|attempt| {
             let other = if attempt.reflected { left } else { right };
-            let planned = self
-                .planned_method(attempt.class, attempt.name)
+            let found = self.find_method(attempt.class, attempt.name)?;
+            let planned = found
+                .planned
                 .iter()
                 .find(|planned| self.takes(&planned.signature, other))?;
             let class = self.types.class(attempt.class).name();
             let feature = format!("the operator {symbol} on '{class}' values is");
             Some(planned::planned(&feature, &planned.release, span))
         })
-    }
-
-    /// Returns the planned overloads of the method `name` an instance of `class` finds,
-    /// on `class` or the nearest class it derives from that declares the method, as
-    /// `True // 3` finds `int.__floordiv__`; none when that class declares only overloads
-    /// TyPy runs.
-    fn planned_method(&self, class: ClassId, name: &str) -> &[Planned] {
-        let mut current = Some(class);
-        while let Some(id) = current {
-            let planned = self.builtins.planned_method(id, name);
-            let class = self.types.class(id);
-            if !planned.is_empty() || class.own_method(name).is_some() {
-                return planned;
-            }
-            current = class.base();
-        }
-        &[]
     }
 
     /// Returns the methods Python tries, in order: the right operand's reflected method
@@ -163,9 +146,8 @@ impl Checker<'_> {
             name: reflected,
             reflected: true,
         };
-        let overrides = self.types.is_subclass(right, left)
-            && self.types.method(right, reflected).map(|(owner, _)| owner)
-                != self.types.method(left, reflected).map(|(owner, _)| owner);
+        let owner = |class| self.find_method(class, reflected).map(|found| found.owner);
+        let overrides = self.types.is_subclass(right, left) && owner(right) != owner(left);
         if overrides {
             vec![backward, forward]
         } else {
@@ -181,8 +163,10 @@ impl Checker<'_> {
         name: &str,
         other: TypeId,
     ) -> Option<(MethodRef, TypeId)> {
-        let (owner, overloads) = self.types.method(class, name)?;
-        overloads
+        let found = self.find_method(class, name)?;
+        let owner = found.owner;
+        found
+            .overloads
             .iter()
             .enumerate()
             .find_map(|(overload, signature)| {

@@ -2,8 +2,8 @@ use crate::builtins::Builtins;
 use crate::tests::{check, refusal, stub};
 
 /// A stub with an overloaded method, a subclass that defines a reflected method anew,
-/// one that does not, a method of the wrong arity, methods a later release plans on
-/// `int` and on `str`, and functions that give each type.
+/// one that plans a method its base has, a method of the wrong arity, methods a later
+/// release plans on `int` and on `str`, and functions that give each type.
 fn numbers() -> Builtins {
     stub(
         "class int:\n    \
@@ -24,7 +24,9 @@ fn numbers() -> Builtins {
              def __floordiv__(self, value: int, /) -> int: ...\n\
          class bool(int):\n    \
              def __radd__(self, value: int, /) -> bool: ...\n\
-         class small(int): ...\n\
+         class small(int):\n    \
+             @planned(\"0.6\")\n    \
+             def __add__(self, value: int, /) -> small: ...\n\
          class float:\n    \
              def __rmul__(self, value: float, /) -> float: ...\n\
          class str:\n    \
@@ -173,6 +175,11 @@ fn an_operator_that_reaches_a_method_a_later_release_plans_is_planned() {
         (
             "text() % 1\n",
             "the operator % on 'str' values is planned for TyPy 0.7",
+        ),
+        // `small` plans an `__add__` of its own, which hides the one of `int`.
+        (
+            "tiny() + 1\n",
+            "the operator + on 'small' values is planned for TyPy 0.6",
         ),
         // `bool` finds the method of `int`, the class it derives from.
         (

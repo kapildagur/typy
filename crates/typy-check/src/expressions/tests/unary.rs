@@ -1,8 +1,9 @@
 use crate::builtins::Builtins;
 use crate::tests::{check, refusal, stub};
 
-/// A stub whose `int` has a negation and an inversion, a `__pos__` of the wrong arity, and
-/// a subclass with a negation of its own, with functions that give each type.
+/// A stub whose `int` has a negation and an inversion, a `__pos__` of the wrong arity, a
+/// subclass with a negation of its own, and one with an inversion a later release plans
+/// and a `__pos__` it plans of the wrong arity, with functions that give each type.
 fn signs() -> Builtins {
     stub(
         "class int:\n    \
@@ -12,6 +13,12 @@ fn signs() -> Builtins {
          class bool(int): ...\n\
          class small(int):\n    \
              def __neg__(self) -> small: ...\n\
+         class wide(int):\n    \
+             @planned(\"0.6\")\n    \
+             def __invert__(self) -> wide: ...\n    \
+             @planned(\"0.6\")\n    \
+             def __pos__(self, value: int, /) -> wide: ...\n\
+         def broad() -> wide: ...\n\
          def one() -> int: ...\n\
          def yes() -> bool: ...\n\
          def tiny() -> small: ...\n\
@@ -99,5 +106,25 @@ fn a_refused_operand_is_reported_alone() {
             "TY2004".to_owned(),
             "name 'total' is not defined".to_owned()
         )
+    );
+}
+
+#[test]
+fn a_planned_method_hides_its_base_s_and_is_refused_as_planned() {
+    assert_eq!(
+        refusal("~broad()\n", &signs()),
+        (
+            "TY7000".to_owned(),
+            "the operator ~ on 'wide' values is planned for TyPy 0.6".to_owned()
+        )
+    );
+    // The planned `__pos__` takes an argument, so the operand alone is CPython's error.
+    assert_eq!(
+        refusal("+broad()\n", &signs()).1,
+        "bad operand type for unary +: 'wide'"
+    );
+    assert_eq!(
+        operator("-broad()\n"),
+        "UnaryOp builtins.int.__neg__ overload 0 : int"
     );
 }
