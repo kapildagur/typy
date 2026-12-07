@@ -66,8 +66,8 @@ every crate. A crate's own tasks are in its ``Makefile``: run
        regions or branches, ``COVERAGE_FLOOR`` in ``make/common.mk``, which a
        crate's Makefile may raise, as the lexer's and the resolver's raise it to 100.
        Each crate is measured by its own tests alone: its run first removes the
-       profiles earlier runs left, so another crate's tests that run its code never
-       count
+       profiles and the workspace's builds earlier runs left, so neither another
+       crate's tests that run its code nor an earlier build of it counts
    * - ``make bench``
      - The benchmarks, against their budgets
    * - ``make fuzz``

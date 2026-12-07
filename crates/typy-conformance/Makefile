@@ -28,7 +28,7 @@ record: dev runtimes ## Measure every program and write the figures beside it ag
 	@$(EXEC) $(SUITE) TYPY_CONFORMANCE_RECORD=1 cargo test -p typy-conformance --locked --test programs
 
 coverage: dev runtimes ## Measure coverage of every test; fail under COVERAGE_FLOOR percent of lines, functions, regions or branches
-	@$(CLEAR_PROFILES)
+	@$(FRESH_COVERAGE)
 	@$(EXEC) $(SUITE) cargo +$(NIGHTLY) llvm-cov -p typy-conformance --locked --branch --no-report
 	@$(EXEC) cargo +$(NIGHTLY) llvm-cov report -p typy-conformance --branch --summary-only \
 		--fail-under-lines $(COVERAGE_FLOOR) --fail-under-functions $(COVERAGE_FLOOR) \

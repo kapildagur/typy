@@ -26,7 +26,7 @@ archive: dev ## Build the runtime's static archive into the TyPy home in build/h
 	@$(EXEC) sh -c 'mkdir -p $(dir $(ARCHIVE)) && cp "$${CARGO_TARGET_DIR:-target}/release/libtypy_runtime.a" $(ARCHIVE)'
 
 coverage: dev ## Measure coverage of every test; fail under COVERAGE_FLOOR percent of lines, functions, regions or branches
-	@$(CLEAR_PROFILES)
+	@$(FRESH_COVERAGE)
 	@$(EXEC) cargo +$(NIGHTLY) llvm-cov -p typy-runtime --locked --branch --no-report
 	@$(EXEC) cargo +$(NIGHTLY) llvm-cov report -p typy-runtime --branch --summary-only \
 		--fail-under-lines $(COVERAGE_FLOOR) --fail-under-functions $(COVERAGE_FLOOR) \
