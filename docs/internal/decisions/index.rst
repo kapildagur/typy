@@ -7,13 +7,13 @@ Architecture decision records
    * - Document
      - Architecture decision records
    * - Version
-     - 0.12
+     - 0.13
    * - Status
      - Draft
    * - Owner
      - TyPy contributors
    * - Last updated
-     - 2026-12-05
+     - 2026-12-07
 
 Each record states one decision, the options weighed, and why one was chosen. An
 accepted record is not rewritten; a later record supersedes it.
@@ -226,6 +226,10 @@ accepted record is not rewritten; a later record supersedes it.
      - Hold each built-in class to its whole Python 3.15 surface
      - Accepted
      - 2026-12-06
+   * - :doc:`ADR-0051 <0051-declare-what-the-built-ins-plan-in-the-stub-with-its-release>`
+     - Declare what the built-ins plan in the stub, with its release
+     - Accepted
+     - 2026-12-07
 
 .. toctree::
    :hidden:

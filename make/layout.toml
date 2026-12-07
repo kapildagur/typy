@@ -73,7 +73,7 @@ program = ["builtins", "typed"]
 variables = ["planned", "program", "typed"]
 order = ["program"]
 functions = ["annotations", "planned", "program", "typed", "variables"]
-expressions = ["planned", "program", "typed"]
+expressions = ["builtins", "planned", "program", "typed"]
 statements = ["annotations", "planned", "program", "typed", "variables"]
 
 [layers."crates/typy-diagnostics"]

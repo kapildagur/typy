@@ -1,11 +1,18 @@
 use crate::builtins::Builtins;
 use crate::tests::{check, refusal, stub};
 
-/// A stub with functions of each kind of parameter, an overloaded one, and functions
-/// that give an `int` and `None`.
+/// A stub with functions of each kind of parameter, an overloaded one, one with an
+/// overload a later release plans, and functions that give an `int`, a `str` and `None`.
 fn functions() -> Builtins {
     stub(
         "class int: ...\n\
+         class str: ...\n\
+         @overload\n\
+         def low(x: int, /) -> int: ...\n\
+         @overload\n\
+         @planned(\"0.5\")\n\
+         def low(x: str, /) -> str: ...\n\
+         def text() -> str: ...\n\
          @overload\n\
          def pick(x: int, /) -> int: ...\n\
          @overload\n\
@@ -119,6 +126,26 @@ fn a_call_takes_the_first_overload_that_takes_its_arguments() {
             "no overload of pick() takes these arguments".to_owned()
         )
     );
+}
+
+#[test]
+fn arguments_only_a_planned_overload_takes_are_refused_as_planned() {
+    assert!(check("low(1)\n", &functions()).is_ok());
+    assert_eq!(
+        refusal("low(text())\n", &functions()),
+        (
+            "TY7000".to_owned(),
+            "calls of low() with these arguments are planned for TyPy 0.5".to_owned()
+        )
+    );
+    assert_eq!(
+        refusal("low(nothing())\n", &functions()),
+        (
+            "TY2001".to_owned(),
+            "argument 'x' of low() has type 'None', where 'int' is expected".to_owned()
+        )
+    );
+    assert_eq!(refusal("low(1, 2)\n", &functions()).0, "TY2006");
 }
 
 #[test]

@@ -70,6 +70,18 @@ impl Checker<'_> {
             };
             refusals.push(refusal);
         }
+        // Arguments that only an overload a later release plans takes are refused as
+        // planned (ADR-0051), not as an error CPython does not raise.
+        let planned = builtins.planned_function(&name.id).iter().find(|planned| {
+            bind(&planned.signature, call.args.len(), &keywords, &name.id).is_ok_and(|fills| {
+                self.argument_types(&planned.signature, &fills, &arguments, &name.id)
+                    .is_none()
+            })
+        });
+        if let Some(planned) = planned {
+            let feature = format!("calls of {}() with these arguments are", name.id);
+            return self.refuse(planned::planned(&feature, &planned.release, span));
+        }
         if let [refusal] = refusals.as_slice() {
             return self.refuse(refusal.clone());
         }

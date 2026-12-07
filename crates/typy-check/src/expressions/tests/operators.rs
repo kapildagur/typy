@@ -2,8 +2,8 @@ use crate::builtins::Builtins;
 use crate::tests::{check, refusal, stub};
 
 /// A stub with an overloaded method, a subclass that defines a reflected method anew,
-/// one that does not, a method of the wrong arity, `str` without its operators, and
-/// functions that give each type.
+/// one that does not, a method of the wrong arity, methods a later release plans on
+/// `int` and on `str`, and functions that give each type.
 fn numbers() -> Builtins {
     stub(
         "class int:\n    \
@@ -11,13 +11,29 @@ fn numbers() -> Builtins {
              def __add__(self, value: int, /) -> int: ...\n    \
              @overload\n    \
              def __add__(self, value: float, /) -> float: ...\n    \
-             def __sub__(self) -> int: ...\n\
+             def __sub__(self) -> int: ...\n    \
+             @planned(\"0.5\")\n    \
+             def __truediv__(self, value: int, /) -> float: ...\n    \
+             @planned(\"0.5\")\n    \
+             def __mod__(self, value: int, /) -> int: ...\n    \
+             @planned(\"0.5\")\n    \
+             def __lshift__(self, value: int, /) -> int: ...\n    \
+             @planned(\"0.5\")\n    \
+             def __rshift__(self, value: int, /) -> int: ...\n    \
+             @planned(\"0.5\")\n    \
+             def __floordiv__(self, value: int, /) -> int: ...\n\
          class bool(int):\n    \
              def __radd__(self, value: int, /) -> bool: ...\n\
          class small(int): ...\n\
          class float:\n    \
              def __rmul__(self, value: float, /) -> float: ...\n\
-         class str: ...\n\
+         class str:\n    \
+             @planned(\"0.5\")\n    \
+             def __add__(self, value: str, /) -> str: ...\n    \
+             @planned(\"0.5\")\n    \
+             def __rmul__(self, value: int, /) -> str: ...\n    \
+             @planned(\"0.7\")\n    \
+             def __mod__(self, value: object, /) -> str: ...\n\
          def one() -> int: ...\n\
          def text() -> str: ...\n\
          def yes() -> bool: ...\n\
@@ -100,7 +116,8 @@ fn operands_no_method_takes_are_refused_with_cpython_s_message() {
             "1 @ 1\n",
             "unsupported operand type(s) for @: 'int' and 'int'",
         ),
-        // CPython's `str` has no `__sub__`, and `None` no `__truediv__`.
+        // CPython's `str` has no `__sub__`, and `None` no `__truediv__`; the planned
+        // `int.__truediv__` takes no `None`, and `str.__add__` no `int`.
         (
             "text() - text()\n",
             "unsupported operand type(s) for -: 'str' and 'str'",
@@ -112,6 +129,14 @@ fn operands_no_method_takes_are_refused_with_cpython_s_message() {
         (
             "maybe() / 1\n",
             "unsupported operand type(s) for /: 'int | None' and 'int'",
+        ),
+        (
+            "1 / nothing()\n",
+            "unsupported operand type(s) for /: 'int' and 'NoneType'",
+        ),
+        (
+            "text() + 1\n",
+            "unsupported operand type(s) for +: 'str' and 'int'",
         ),
     ];
     for (text, message) in cases {

@@ -1,17 +1,13 @@
 //! The features the checker does not take yet, each with the release that plans it, which
 //! a program that uses one is refused with: one code for all, `TY7000` (DIA-12).
 
-mod methods;
 mod names;
-#[cfg(test)]
-mod tests;
 
 use typy_diagnostics::{Code, Diagnostic};
 
 use typy_lexer::{Number, Span};
 use typy_parser::ast::{ConstantValue, Expr, Stmt};
 
-use methods::METHODS;
 use names::NAMES;
 
 /// Returns the refusal of the statement `statement`, whose kind the checker does not take
@@ -79,15 +75,6 @@ pub(crate) fn expression(expression: &Expr) -> Diagnostic {
         _ => ("float and str constants are", "0.5"),
     };
     planned(feature, release, expression.span())
-}
-
-/// Returns the release that plans the method `name` of the built-in class `class`, such
-/// as `int.__truediv__`, or `None` when no release does.
-pub(crate) fn method(class: &str, name: &str) -> Option<&'static str> {
-    METHODS
-        .iter()
-        .find(|&&(owner, method, _)| (owner, method) == (class, name))
-        .map(|&(.., release)| release)
 }
 
 /// Returns the refusal of `part`, the part of an annotation that names no type TyPy

@@ -7,7 +7,7 @@ Detailed design of the type checker
    * - Document
      - Detailed design of the type checker
    * - Version
-     - 0.15
+     - 0.16
    * - Status
      - Draft
    * - Owner
@@ -200,6 +200,14 @@ methods of DAT-23, and the functions of LIB-01. For example:
 ``Signature``. The stubs may use what user code cannot yet: ``@overload`` (TYP-31
 opens it to programs in 0.11) and ``object`` as a parameter type (TYP-25, 0.11). A
 call of an overloaded function takes the first signature that accepts its arguments.
+
+What a later release provides is declared too, with ``@planned("RELEASE")``, alone or
+after ``@overload`` (ADR-0051), such as ``min`` of two ``str`` values or
+``str.__add__``. ``Builtins`` keeps those declarations apart, reads their parameters
+and not their results, and the checker consults them only when nothing TyPy runs
+takes a call or an operator's operands: one that a planned declaration takes is
+``TY7000`` with its release, "calls of min() with these arguments are planned for
+TyPy 0.5", rather than an error the program does not have.
 The runtime implements each built-in under its qualified name, such as
 ``builtins.int.__add__``.
 
@@ -328,12 +336,11 @@ order of evaluation (EXP-01).
        proper subclass of ``a``'s and overrides it, then ``a``'s method, then ``b``'s
        reflected one; the first that accepts the other operand gives the type, and
        none is ``TY2002``. So ``1 + 2.0`` is ``float.__radd__``'s ``float``. An
-       operator that reaches a method of a built-in class the stub does not declare
-       yet, on the operand's class or a class it derives from, such as
-       ``int.__truediv__`` or ``str.__add__``, is ``TY7000`` with its
-       release, "the operator / on 'int' values is planned for TyPy 0.5", rather
-       than a type error the program does not have; ``planned/methods.rs`` lists
-       those methods, and a test checks that the stub declares none of them
+       operator whose operands a planned method takes, on the operand's class or a
+       class it derives from, such as ``int.__truediv__`` or ``str.__add__``, is
+       ``TY7000`` with its release, "the operator / on 'int' values is planned for
+       TyPy 0.5" (ADR-0051), while ``s + 1``, which CPython refuses too, stays
+       ``TY2002``
    * - ``-a``, ``+a``, ``~a``
      - The class's ``__neg__``, ``__pos__`` or ``__invert__`` that takes the operand
        alone; none is ``TY2002``, "bad operand type for unary -: 'NoneType'". ``not a``
