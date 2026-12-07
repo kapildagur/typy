@@ -133,6 +133,8 @@ fn each_int_operation_is_written_with_its_name() {
         (IntBinaryOperation::And, "and"),
         (IntBinaryOperation::Or, "or"),
         (IntBinaryOperation::Xor, "xor"),
+        (IntBinaryOperation::Min, "min"),
+        (IntBinaryOperation::Max, "max"),
     ] {
         let mut builder = FunctionBuilder::new("f", Ty::Int);
         let seven = builder.const_int(7.into());

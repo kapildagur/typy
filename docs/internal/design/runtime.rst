@@ -7,7 +7,7 @@ Detailed design of the runtime
    * - Document
      - Detailed design of the runtime
    * - Version
-     - 0.7
+     - 0.8
    * - Status
      - Draft
    * - Owner
@@ -209,7 +209,9 @@ does. The runtime takes the rest:
   object with a new reference, as CPython gives it, so only a negative one is copied;
 - the order of two ints when either is a big integer: ``typy_int_compare`` returns a
   C ``int`` below, at or above zero, as ``memcmp`` does, which the code generator
-  compares with zero, so one function serves the six comparisons;
+  compares with zero, so one function serves the six comparisons; and
+  ``typy_int_min`` and ``typy_int_max``, which give the chosen operand itself with a
+  new reference, the left of equal values, and so never allocate;
 - big integers: the four operations, floor division and modulo with Python's rounding
   toward negative infinity, power, shifts and the bitwise operations on the two's
   complement of a negative number, with schoolbook and Karatsuba multiplication;

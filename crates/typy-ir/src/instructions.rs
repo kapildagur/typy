@@ -33,7 +33,8 @@ pub enum Instruction {
         value: bool,
     },
     /// `int.OPERATION`: an operation on two `int` values that cannot raise, such as
-    /// `int.add`, whose result may be a big one it allocates.
+    /// `int.add`, whose result, a new reference the frame owns, may be a big one it
+    /// allocates.
     IntBinary {
         /// The operation.
         operation: IntBinaryOperation,
@@ -147,6 +148,10 @@ pub enum IntBinaryOperation {
     Or,
     /// `int.xor`: the bitwise exclusive or.
     Xor,
+    /// `int.min`: the smaller operand, the left when they are equal, as `min` gives it.
+    Min,
+    /// `int.max`: the larger operand, the left when they are equal, as `max` gives it.
+    Max,
 }
 
 impl IntBinaryOperation {
@@ -160,6 +165,8 @@ impl IntBinaryOperation {
             Self::And => "and",
             Self::Or => "or",
             Self::Xor => "xor",
+            Self::Min => "min",
+            Self::Max => "max",
         }
     }
 }

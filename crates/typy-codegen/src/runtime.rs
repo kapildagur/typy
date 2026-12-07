@@ -94,6 +94,8 @@ pub(crate) fn int_binary(operation: IntBinaryOperation) -> Signature {
         IntBinaryOperation::And => "typy_int_and",
         IntBinaryOperation::Or => "typy_int_or",
         IntBinaryOperation::Xor => "typy_int_xor",
+        IntBinaryOperation::Min => "typy_int_min",
+        IntBinaryOperation::Max => "typy_int_max",
     };
     Signature {
         name,

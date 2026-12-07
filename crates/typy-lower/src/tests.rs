@@ -143,6 +143,24 @@ fn abs_lowers_to_int_abs_of_its_argument_which_it_releases() {
 }
 
 #[test]
+fn min_and_max_fold_their_values_in_order_and_release_each_partial_result() {
+    let text = lowered("print(min(3, 1 + 1, 7, key=None))\n");
+    assert!(
+        text.contains(
+            "  %0 = const.int 3\n  %1 = const.int 1\n  %2 = const.int 1\n  \
+             %3 = int.add %1, %2\n  %4 = const.int 7\n  %5 = int.min %0, %3\n  \
+             %6 = int.min %5, %4\n  release %5\n  release %3\n  %7 = str.from_int %6\n"
+        ),
+        "{text}"
+    );
+    let text = lowered("print(max(3, 4))\n");
+    assert!(
+        text.contains("  %2 = int.max %0, %1\n  %3 = str.from_int %2\n"),
+        "{text}"
+    );
+}
+
+#[test]
 fn a_unary_operator_lowers_to_its_operation_and_plus_to_its_operand() {
     assert!(lowered("print(-7)\n").contains("  %0 = const.int 7\n  %1 = int.neg %0\n"));
     assert!(lowered("print(~7)\n").contains("  %0 = const.int 7\n  %1 = int.invert %0\n"));

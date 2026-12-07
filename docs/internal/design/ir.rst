@@ -7,7 +7,7 @@ Detailed design of TyIR and its lowering
    * - Document
      - Detailed design of TyIR and its lowering
    * - Version
-     - 0.13
+     - 0.14
    * - Status
      - Draft
    * - Owner
@@ -319,6 +319,9 @@ place changes; each of them is ``Union(Int, Float)``. ``x: float = 1`` then hold
   for it, such as ``builtins.int.__add__`` to ``int.add``; on a union operand, to a
   ``switch`` on the tag, the member's operation in each arm, and a block that joins
   their results.
+- ``min`` and ``max`` of ``int`` values lower to ``int.min`` or ``int.max`` of the
+  result so far and each value in turn, once every argument is evaluated, so the first
+  of equal values is kept, as in CPython; each partial result is released once used.
 - ``x ** n`` on an ``int``, whose exponent ``n`` the checker takes only as a
   non-negative integer literal, lowers to ``int.mul``: from the highest bit of ``n``
   down, the result is squared at each further bit and multiplied by ``x`` where the bit

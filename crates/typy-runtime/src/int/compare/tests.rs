@@ -1,7 +1,8 @@
 use core::cmp::Ordering;
 
-use super::{magnitudes, typy_int_compare};
+use super::{magnitudes, typy_int_compare, typy_int_max, typy_int_min};
 use crate::alloc::live;
+use crate::int::tests::text;
 use crate::int::{from_limbs, inline, typy_int_release};
 use crate::tests::serial;
 
@@ -87,4 +88,39 @@ fn magnitudes_ignore_their_high_zero_limbs() {
     assert_eq!(magnitudes(&[1, 0, 0], &[1]), Ordering::Equal);
     assert_eq!(magnitudes(&[0], &[]), Ordering::Equal);
     assert_eq!(magnitudes(&[2, 0], &[1, 0, 0]), Ordering::Greater);
+}
+
+#[test]
+fn min_and_max_give_one_operand_with_a_new_reference_the_left_of_equal_values() {
+    let _state = serial();
+    let before = live();
+    let big = from_limbs(false, &[0, 1]);
+    let negative = from_limbs(true, &[0, 1]);
+    let equal = from_limbs(false, &[0, 1]);
+    let cases: [(u64, u64, u64, u64); 5] = [
+        (inline(3), big, inline(3), big),
+        (big, inline(3), inline(3), big),
+        (negative, big, negative, big),
+        (big, negative, negative, big),
+        (big, equal, big, big),
+    ];
+    for (left, right, smaller, larger) in cases {
+        let (min, max) = (typy_int_min(left, right), typy_int_max(left, right));
+        assert_eq!(
+            (min, max),
+            (smaller, larger),
+            "{} and {}",
+            text(left),
+            text(right)
+        );
+        typy_int_release(min);
+        typy_int_release(max);
+    }
+    assert_eq!(typy_int_max(equal, big), equal);
+    typy_int_release(equal);
+    assert_eq!(live(), before + 3);
+    for word in [big, negative, equal] {
+        typy_int_release(word);
+    }
+    assert_eq!(live(), before);
 }
