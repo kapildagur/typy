@@ -7,7 +7,7 @@ Detailed design of TyIR and its lowering
    * - Document
      - Detailed design of TyIR and its lowering
    * - Version
-     - 0.16
+     - 0.17
    * - Status
      - Draft
    * - Owner
@@ -155,7 +155,9 @@ field, so the verifier, the text form and the code generator treat them alike:
 with an ``IntUnaryOperation``, ``int.neg``, ``int.invert`` or ``int.abs``; and
 ``IntCompare``
 with an ``IntComparison``, ``int.eq``, ``int.ne``, ``int.lt``, ``int.le``,
-``int.gt`` or ``int.ge``, which gives a ``Bool``. ``+x`` on an ``int`` is
+``int.gt`` or ``int.ge``, which gives a ``Bool``; and ``IntTruth``, ``int.truth``,
+whether an ``int`` is not zero, which is one test of its word, as a big integer is
+never zero. ``+x`` on an ``int`` is
 ``x`` itself, as in CPython, so it lowers to no instruction. Families in 0.5:
 
 .. list-table::

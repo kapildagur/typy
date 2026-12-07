@@ -67,6 +67,14 @@ pub enum Instruction {
         /// The right operand.
         right: Value,
     },
+    /// `int.truth`: whether an `int` is true, which is whether it is not zero, as
+    /// `int.__bool__` gives it.
+    IntTruth {
+        /// The `bool` defined.
+        result: Value,
+        /// The `int`.
+        operand: Value,
+    },
     /// `str.from_int`: the `str` of an `int`, in decimal, as `str()` writes it.
     StrFromInt {
         /// The value defined.

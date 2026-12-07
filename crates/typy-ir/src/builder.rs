@@ -18,7 +18,7 @@ pub struct FunctionBuilder {
     returns: Ty,
     values: Vec<Ty>,
     blocks: Vec<Building>,
-    current: Option<usize>,
+    current: Option<BlockId>,
 }
 
 /// A block being built: its parameters, its instructions, and its terminator once one
@@ -40,7 +40,7 @@ impl FunctionBuilder {
             returns,
             values: Vec::new(),
             blocks: vec![Building::default()],
-            current: Some(0),
+            current: Some(BlockId(0)),
         }
     }
 
@@ -49,7 +49,7 @@ impl FunctionBuilder {
         let current = self
             .current
             .expect("an instruction goes into a block no terminator has ended");
-        self.blocks[current].instructions.push(instruction);
+        self.blocks[current.index()].instructions.push(instruction);
     }
 
     /// Adds a block whose parameters are of the types `parameters`, and returns it with
@@ -74,8 +74,10 @@ impl FunctionBuilder {
     /// Adds the instructions that follow to `block`, unless a terminator has ended it,
     /// which leaves no block to add them to.
     pub fn switch_to(&mut self, block: BlockId) {
-        let index = block.0 as usize;
-        self.current = self.blocks[index].terminator.is_none().then_some(index);
+        self.current = self.blocks[block.index()]
+            .terminator
+            .is_none()
+            .then_some(block);
     }
 
     /// Ends the block being built with `terminator`; the instructions that follow go into
@@ -89,14 +91,14 @@ impl FunctionBuilder {
             .current
             .take()
             .expect("a terminator ends a block no terminator has ended");
-        self.blocks[current].terminator = Some(terminator);
+        self.blocks[current.index()].terminator = Some(terminator);
     }
 
-    /// Returns whether a terminator has ended the block being built, so what follows it
-    /// cannot run.
+    /// Returns the block being built, or none when a terminator has ended it, so what
+    /// follows cannot run.
     #[must_use]
-    pub const fn is_ended(&self) -> bool {
-        self.current.is_none()
+    pub const fn current(&self) -> Option<BlockId> {
+        self.current
     }
 
     /// Returns a new value of type `ty`.
@@ -194,6 +196,13 @@ impl FunctionBuilder {
         result
     }
 
+    /// Adds `int.truth operand` and returns its `bool`.
+    pub fn int_truth(&mut self, operand: Value) -> Value {
+        let result = self.define(Ty::Bool);
+        self.push(Instruction::IntTruth { result, operand });
+        result
+    }
+
     /// Adds `str.from_int value` and returns the `str`.
     pub fn str_from_int(&mut self, value: Value) -> Value {
         let result = self.define(Ty::Str);
@@ -260,6 +269,17 @@ impl FunctionBuilder {
     #[must_use]
     pub fn finish(mut self, terminator: Terminator) -> Function {
         self.terminate(terminator);
+        self.build()
+    }
+
+    /// Returns the function, each of whose blocks a terminator has ended, as when every
+    /// path of its body returns.
+    ///
+    /// # Panics
+    ///
+    /// Panics when a block was never ended.
+    #[must_use]
+    pub fn build(self) -> Function {
         let blocks = self
             .blocks
             .into_iter()

@@ -36,10 +36,11 @@ fn pick(returned: fn(Value, Value) -> Value) -> Function {
     let (then, _) = builder.add_block(&[]);
     let (otherwise, _) = builder.add_block(&[]);
     let (join, joined) = builder.add_block(&[Ty::Int]);
+    assert_eq!(builder.current(), Some(BlockId(0)));
     builder.terminate(branch(flag, then, otherwise));
-    assert!(builder.is_ended());
+    assert_eq!(builder.current(), None);
     builder.switch_to(then);
-    assert!(!builder.is_ended());
+    assert_eq!(builder.current(), Some(then));
     builder.terminate(jump(join, vec![one]));
     builder.switch_to(otherwise);
     let two = builder.const_int(2.into());
@@ -167,5 +168,40 @@ fn a_jump_or_a_branch_that_breaks_a_rule_is_reported_with_its_place() {
             "function @f, block b2: parameter %2 is None, which takes no storage",
             "function @f, block b2, terminator: jump takes Int for %3, and %3 is Bool",
         ]
+    );
+}
+
+#[test]
+fn a_function_whose_every_path_returns_is_built_with_no_block_left_open() {
+    let mut builder = FunctionBuilder::new("sign", Ty::Bool);
+    let number = builder.parameter(Ty::Int);
+    let truth = builder.int_truth(number);
+    let (yes, _) = builder.add_block(&[]);
+    let (no, _) = builder.add_block(&[]);
+    builder.terminate(branch(truth, yes, no));
+    builder.switch_to(yes);
+    builder.terminate(Terminator::Return(Some(truth)));
+    builder.switch_to(no);
+    let text = builder.const_int(0.into());
+    builder.int_truth(text);
+    builder.terminate(Terminator::Return(Some(truth)));
+    let module = module(builder.build());
+    assert!(
+        module.text().contains("  %1 = int.truth %0\n"),
+        "{}",
+        module.text()
+    );
+    assert_eq!(verify(&module), Vec::<String>::new());
+}
+
+#[test]
+fn the_truth_of_an_int_takes_an_int() {
+    let mut builder = FunctionBuilder::new("f", Ty::Bool);
+    let flag = builder.const_bool(true);
+    let truth = builder.int_truth(flag);
+    let function = builder.finish(Terminator::Return(Some(truth)));
+    assert_eq!(
+        verify(&module(function)),
+        ["function @f, block b0, instruction 1: int.truth takes Int for %0, and %0 is Bool"]
     );
 }

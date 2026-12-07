@@ -79,7 +79,8 @@ Added
   ``int.min`` and ``int.max`` give one of two values. A function has blocks, added
   with ``FunctionBuilder::add_block``, each with parameters in place of phi nodes, and
   ``jump`` and ``branch`` go from one to another; ``verify`` checks that each use is
-  dominated by its definition and that each jump gives its block's parameters. ``IntCompare`` compares
+  dominated by its definition and that each jump gives its block's parameters.
+  ``int.truth`` tells whether an ``int`` is not zero. ``IntCompare`` compares
   two ``int`` values into a ``Bool``, each comparison an ``IntComparison``, such as
   ``int.lt``.
 - ``typy-lower`` lowers a checked module into TyIR with ``lower``: each value it makes
