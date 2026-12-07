@@ -4,8 +4,9 @@
 
 use typy_diagnostics::{Code, Diagnostic};
 use typy_parser::ast::{self, Operator};
-use typy_types::{ClassId, TypeId};
+use typy_types::{ClassId, Signature, TypeId};
 
+use crate::builtins::Planned;
 use crate::planned;
 use crate::program::Checker;
 use crate::typed::{Expr, ExprKind, MethodRef};
@@ -80,7 +81,7 @@ impl Checker<'_> {
             }
         }
         let refusal = self
-            .planned_operator(&attempts, symbol, span)
+            .planned_operator(&attempts, (left.ty, right.ty), symbol, span)
             .unwrap_or_else(|| {
                 let (left, right) = (self.class_name(left.ty), self.class_name(right.ty));
                 unsupported(symbol, &left, &right, span)
@@ -98,41 +99,44 @@ impl Checker<'_> {
         boolean.is_some_and(|boolean| boolean != owner && operands.contains(&boolean))
     }
 
-    /// Returns the refusal of the operator written `symbol`, at `span`, whose `attempts`
-    /// no method takes, when one reaches a method of a built-in class that a later
-    /// release plans, which might take them, as CPython's does; or `None`, when the
-    /// operator is CPython's `TypeError`.
+    /// Returns the refusal of the operator written `symbol`, at `span`, on operands of the
+    /// types `operands`, which no method its `attempts` reach takes, when a method a later
+    /// release plans does (ADR-0051), or `None`, when the operator is CPython's
+    /// `TypeError`.
     pub(super) fn planned_operator(
         &self,
         attempts: &[Attempt<'_>],
+        (left, right): (TypeId, TypeId),
         symbol: &str,
         span: typy_lexer::Span,
     ) -> Option<Diagnostic> {
         attempts.iter().find_map(|attempt| {
-            let release = self.planned_method(attempt.class, attempt.name)?;
+            let other = if attempt.reflected { left } else { right };
+            let planned = self
+                .planned_method(attempt.class, attempt.name)
+                .iter()
+                .find(|planned| self.takes(&planned.signature, other))?;
             let class = self.types.class(attempt.class).name();
             let feature = format!("the operator {symbol} on '{class}' values is");
-            Some(planned::planned(&feature, release, span))
+            Some(planned::planned(&feature, &planned.release, span))
         })
     }
 
-    /// Returns the release that plans the method `name` an instance of `class` would
-    /// find, on `class` or the nearest class it derives from, as `True // 3` finds
-    /// `int.__floordiv__`, or `None` when the stub declares the method it finds or no
-    /// release plans one.
-    fn planned_method(&self, class: ClassId, name: &str) -> Option<&'static str> {
+    /// Returns the planned overloads of the method `name` an instance of `class` finds,
+    /// on `class` or the nearest class it derives from that declares the method, as
+    /// `True // 3` finds `int.__floordiv__`; none when that class declares only overloads
+    /// TyPy runs.
+    fn planned_method(&self, class: ClassId, name: &str) -> &[Planned] {
         let mut current = Some(class);
         while let Some(id) = current {
+            let planned = self.builtins.planned_method(id, name);
             let class = self.types.class(id);
-            if class.own_method(name).is_some() {
-                return None;
-            }
-            if let Some(release) = planned::method(class.name(), name) {
-                return Some(release);
+            if !planned.is_empty() || class.own_method(name).is_some() {
+                return planned;
             }
             current = class.base();
         }
-        None
+        &[]
     }
 
     /// Returns the methods Python tries, in order: the right operand's reflected method
@@ -182,10 +186,7 @@ impl Checker<'_> {
             .iter()
             .enumerate()
             .find_map(|(overload, signature)| {
-                let [_, parameter] = signature.parameters() else {
-                    return None;
-                };
-                self.types.is_assignable(other, parameter.ty()).then(|| {
+                self.takes(signature, other).then(|| {
                     let method = MethodRef {
                         class: owner,
                         name: name.to_owned(),
@@ -194,6 +195,15 @@ impl Checker<'_> {
                     (method, signature.returns())
                 })
             })
+    }
+
+    /// Returns whether a method of `signature`, which takes its receiver and one argument,
+    /// takes a value of type `other` as the argument.
+    fn takes(&self, signature: &Signature, other: TypeId) -> bool {
+        matches!(
+            signature.parameters(),
+            [_, parameter] if self.types.is_assignable(other, parameter.ty())
+        )
     }
 }
 

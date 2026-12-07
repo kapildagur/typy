@@ -28,6 +28,61 @@ fn the_stub_typy_ships_declares_the_classes_and_functions_of_its_release() {
 }
 
 #[test]
+fn a_planned_declaration_is_kept_apart_with_its_release_and_its_result_unread() {
+    let builtins = stub(
+        "class str: ...\n\
+         class int:\n    \
+             @overload\n    \
+             def __add__(self, value: int, /) -> int: ...\n    \
+             @overload\n    \
+             @planned(\"0.5\")\n    \
+             def __add__(self, value: str, /) -> str: ...\n    \
+             @planned(\"0.6\")\n    \
+             def __truediv__(self, value: int, /) -> float: ...\n\
+         @overload\n\
+         def f(x: int, /) -> int: ...\n\
+         @overload\n\
+         @planned(\"0.7\")\n\
+         def f(x: str, /) -> float: ...\n",
+    );
+    let int = builtins.class("int").expect("int");
+    let types = builtins.types();
+    let (_, add) = types.method(int, "__add__").expect("__add__");
+    assert_eq!(add.len(), 1);
+    let planned = builtins.planned_method(int, "__add__");
+    assert_eq!(planned.len(), 1);
+    assert_eq!(planned[0].release, "0.5");
+    assert_eq!(
+        types.display_signature(&planned[0].signature),
+        "(self: int, value: str, /) -> Never"
+    );
+    assert_eq!(types.method(int, "__truediv__"), None);
+    assert_eq!(
+        builtins.planned_method(int, "__truediv__")[0].release,
+        "0.6"
+    );
+    assert_eq!(builtins.function("f").map(<[_]>::len), Some(1));
+    assert_eq!(builtins.planned_function("f")[0].release, "0.7");
+    assert!(builtins.planned_function("g").is_empty());
+    assert!(builtins.planned_method(int, "__sub__").is_empty());
+}
+
+#[test]
+fn the_stub_typy_ships_plans_str_operators_and_min_of_str() {
+    let builtins = Builtins::load().expect("the shipped stub");
+    let str_class = builtins.class("str").expect("str");
+    assert_eq!(
+        builtins.planned_method(str_class, "__add__")[0].release,
+        "0.5"
+    );
+    assert_eq!(
+        builtins.planned_method(str_class, "__mod__")[0].release,
+        "0.7"
+    );
+    assert_eq!(builtins.planned_function("min")[0].release, "0.5");
+}
+
+#[test]
 fn a_class_derives_from_object_or_from_the_class_it_names() {
     let builtins = stub("class int:\n    pass\n\nclass bool(int):\n    pass\n");
     let types = builtins.types();
@@ -90,7 +145,7 @@ fn overloads_keep_their_order() {
 }
 
 /// Each stub the reader refuses, and what its message says of the reason.
-const REFUSALS: [(&str, &str); 28] = [
+const REFUSALS: [(&str, &str); 37] = [
     (
         "class object\n",
         "line 1 of the built-ins' stub: expected ':'",
@@ -159,7 +214,7 @@ const REFUSALS: [(&str, &str); 28] = [
     ),
     (
         "@staticmethod\ndef f() -> None: ...\n",
-        "a decorator other than @overload",
+        "decorators other than @overload, @planned(\"RELEASE\") or both in that order",
     ),
     (
         "class object: ...\ndef f() -> object: ...\ndef f() -> object: ...\n",
@@ -185,11 +240,47 @@ const REFUSALS: [(&str, &str); 28] = [
     ),
     (
         "class object:\n    @staticmethod\n    def f(self) -> object: ...\n",
-        "a decorator other than @overload",
+        "decorators other than @overload",
     ),
     (
         "class object:\n    def f(self) -> object: ...\n    def f(self) -> object: ...\n",
         "a name defined twice without @overload",
+    ),
+    (
+        "@planned(\"0.5\")\n@overload\ndef f() -> None: ...\n",
+        "decorators other than @overload",
+    ),
+    (
+        "@planned(5)\ndef f() -> None: ...\n",
+        "decorators other than @overload",
+    ),
+    (
+        "@overload\n@staticmethod\ndef f() -> None: ...\n",
+        "decorators other than @overload",
+    ),
+    (
+        "@planned(\"0.5\", \"0.6\")\ndef f() -> None: ...\n",
+        "decorators other than @overload",
+    ),
+    (
+        "@planned(release=\"0.5\")\ndef f() -> None: ...\n",
+        "decorators other than @overload",
+    ),
+    (
+        "@later(\"0.5\")\ndef f() -> None: ...\n",
+        "decorators other than @overload",
+    ),
+    (
+        "@typing.planned(\"0.5\")\ndef f() -> None: ...\n",
+        "decorators other than @overload",
+    ),
+    (
+        "@planned(\"0.5\")\ndef f(x: float) -> float: ...\n",
+        "an annotation that names no class of the stub",
+    ),
+    (
+        "class object: ...\n@planned(\"0.5\")\ndef f() -> object: ...\n",
+        "line 1 of the built-ins' stub: 'f' is planned without an overload TyPy runs",
     ),
 ];
 

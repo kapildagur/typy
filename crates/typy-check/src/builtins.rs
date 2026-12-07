@@ -9,12 +9,24 @@ use typy_diagnostics::Diagnostic;
 use typy_types::{ClassId, Signature, TypeTable};
 
 /// The built-in classes, with their methods, and the built-in functions, each function
-/// with the signatures of its overloads.
+/// with the signatures of its overloads; and apart from them, the overloads and methods
+/// the stub declares for a later release (ADR-0051).
 #[derive(Debug, Clone)]
 pub struct Builtins {
     types: TypeTable,
     classes: Vec<(String, ClassId)>,
     functions: Vec<(String, Vec<Signature>)>,
+    planned_functions: Vec<(String, Vec<Planned>)>,
+    planned_methods: Vec<(ClassId, String, Vec<Planned>)>,
+}
+
+/// An overload or a method the stub declares with `@planned("RELEASE")`: the signature
+/// its parameters give, whose result is typed `Never`, as a call of it is refused rather
+/// than run, and the release that plans it.
+#[derive(Debug, Clone)]
+pub(crate) struct Planned {
+    pub(crate) signature: Signature,
+    pub(crate) release: String,
 }
 
 impl Builtins {
@@ -52,5 +64,22 @@ impl Builtins {
             .iter()
             .find(|(function, _)| function == name)
             .map(|(_, overloads)| overloads.as_slice())
+    }
+
+    /// Returns the overloads of the built-in function `name` a later release plans.
+    pub(crate) fn planned_function(&self, name: &str) -> &[Planned] {
+        self.planned_functions
+            .iter()
+            .find(|(function, _)| function == name)
+            .map_or(&[], |(_, overloads)| overloads.as_slice())
+    }
+
+    /// Returns the overloads of the method `name` that `class` itself declares for a
+    /// later release.
+    pub(crate) fn planned_method(&self, class: ClassId, name: &str) -> &[Planned] {
+        self.planned_methods
+            .iter()
+            .find(|(owner, method, _)| (*owner, method.as_str()) == (class, name))
+            .map_or(&[], |(.., overloads)| overloads.as_slice())
     }
 }

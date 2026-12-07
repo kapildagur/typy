@@ -54,9 +54,12 @@ Added
   size and give a ``bool``; ordering values no method orders, such as ``1 < None``, is
   ``TY2002`` with CPython's message, and a chain such as ``a < b < c``, ``is`` and
   ``in`` are refused as planned.
-  An operator TyPy does not provide yet for its operands' class, such as ``/`` on an
-  ``int`` or ``+`` on a ``str``, is refused as planned, and one that no class of
-  CPython gives a result for, such as ``None / None``, is ``TY2002``.
+  An operator TyPy does not provide yet for its operands, such as ``/`` on two
+  ``int`` values or ``+`` on two ``str`` values, is refused as planned, and so is a
+  call of a built-in function that only a later release takes, such as ``min`` of two
+  ``str`` values; the built-ins' stub declares each with ``@planned`` and its release.
+  One that CPython also refuses, such as ``None / None`` or ``'a' + 1``, is
+  ``TY2002``.
   A built-in of Python that TyPy does not provide yet, such
   as ``len``, is refused as planned with the release that plans it, rather than as a
   name Python does not define.

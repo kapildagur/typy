@@ -81,22 +81,21 @@ impl Checker<'_> {
                 });
             }
         }
+        let planned = self.planned_operator(&attempts, (left.ty, right.ty), symbol, span);
         let (left, right) = (self.class_name(left.ty), self.class_name(right.ty));
-        let refusal = self
-            .planned_operator(&attempts, symbol, span)
-            .unwrap_or_else(|| match operator {
-                // CPython compares the identity of operands no method takes.
-                Cmpop::Eq | Cmpop::NotEq => planned::planned(
-                    &format!("comparing '{left}' and '{right}' with {symbol} is"),
-                    "0.5",
-                    span,
-                ),
-                _ => Diagnostic::error(
-                    Code::UNSUPPORTED_OPERATION,
-                    format!("'{symbol}' not supported between instances of '{left}' and '{right}'"),
-                    span.start()..span.end(),
-                ),
-            });
+        let refusal = planned.unwrap_or_else(|| match operator {
+            // CPython compares the identity of operands no method takes.
+            Cmpop::Eq | Cmpop::NotEq => planned::planned(
+                &format!("comparing '{left}' and '{right}' with {symbol} is"),
+                "0.5",
+                span,
+            ),
+            _ => Diagnostic::error(
+                Code::UNSUPPORTED_OPERATION,
+                format!("'{symbol}' not supported between instances of '{left}' and '{right}'"),
+                span.start()..span.end(),
+            ),
+        });
         self.refuse(refusal)
     }
 

@@ -2,7 +2,8 @@ use crate::builtins::Builtins;
 use crate::tests::{check, refusal, stub};
 
 /// A stub whose `int` has `==`, `<` and `>`, a subclass that defines none anew, a class
-/// with `>` alone, `str` without its comparisons, and functions that give each type.
+/// with `>` alone, `str` with `==` and `<` a later release plans, and functions that
+/// give each type.
 fn orders() -> Builtins {
     stub(
         "class int:\n    \
@@ -13,7 +14,11 @@ fn orders() -> Builtins {
          class small(int): ...\n\
          class gap:\n    \
              def __gt__(self, value: gap, /) -> bool: ...\n\
-         class str: ...\n\
+         class str:\n    \
+             @planned(\"0.5\")\n    \
+             def __eq__(self, value: object, /) -> bool: ...\n    \
+             @planned(\"0.5\")\n    \
+             def __lt__(self, value: str, /) -> bool: ...\n\
          def one() -> int: ...\n\
          def yes() -> bool: ...\n\
          def tiny() -> small: ...\n\
@@ -104,6 +109,12 @@ fn comparisons_no_method_takes_are_refused_as_cpython_refuses_or_runs_them() {
             "text() == 1\n",
             "TY7000",
             "the operator == on 'str' values is planned for TyPy 0.5",
+        ),
+        // The planned `str.__lt__` takes no `int`, as CPython's does not.
+        (
+            "text() < 1\n",
+            "TY2002",
+            "'<' not supported between instances of 'str' and 'int'",
         ),
         (
             "yes() > 1\n",

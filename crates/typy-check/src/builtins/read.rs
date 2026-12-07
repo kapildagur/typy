@@ -8,15 +8,19 @@ use typy_parser::ast::{Arg, ConstantValue, Expr, Stmt, StmtClassDef, StmtFunctio
 use typy_parser::{ParseOptions, parse_module};
 use typy_types::{ClassId, Parameter, ParameterKind, Signature, Type, TypeId, TypeTable};
 
-use super::Builtins;
+use super::{Builtins, Planned};
 use crate::annotations;
 
 /// The classes ADR-0015 promotes, each to the second of its pair, when the stub holds both.
 const PROMOTIONS: [(&str, &str); 3] = [("int", "float"), ("int", "complex"), ("float", "complex")];
 
-/// A name the stub defines, with the signature of each of its definitions, and whether
-/// they are overloads.
-type Definitions = Vec<(String, Vec<Signature>, bool)>;
+/// A name the stub defines, with the signature of each of its definitions and the release
+/// that plans it, if one does, and whether they are overloads.
+type Definitions = Vec<(String, Vec<(Signature, Option<String>)>, bool)>;
+
+/// What the decorators of a function say: whether it is an overload, and the release
+/// that plans it, if one does.
+type Decorators = (bool, Option<String>);
 
 /// Returns the built-ins the stub `text` declares, or the internal error of the first
 /// thing it cannot read.
@@ -31,6 +35,8 @@ pub(super) fn read(text: &str) -> Result<Builtins, Diagnostic> {
         types: TypeTable::new(),
         classes: Vec::new(),
         functions: Vec::new(),
+        planned_functions: Vec::new(),
+        planned_methods: Vec::new(),
     };
     for statement in &module.body {
         if let Stmt::ClassDef(class) = statement {
@@ -47,20 +53,44 @@ pub(super) fn read(text: &str) -> Result<Builtins, Diagnostic> {
         match statement {
             Stmt::ClassDef(class) => read_class(&mut builtins, class, text)?,
             Stmt::FunctionDef(function) => {
-                let overload = is_overload(function, text)?;
-                let signature = read_function(&mut builtins, function, None, text)?;
-                define(&mut functions, function, (signature, overload), text)?;
+                let decorators = decorators(function, text)?;
+                let signature = read_function(&mut builtins, function, None, &decorators, text)?;
+                define(&mut functions, function, (signature, decorators), text)?;
             }
             Stmt::ImportFrom(import) if import.module.as_deref() == Some("typing") => {}
             Stmt::Expr(expression) if is_text(&expression.value) => {}
             other => return Err(fail(text, other.span(), "a statement a stub does not hold")),
         }
     }
-    builtins.functions = functions
-        .into_iter()
-        .map(|(name, overloads, _)| (name, overloads))
-        .collect();
+    for (name, definitions, _) in functions {
+        let (overloads, planned) = split(definitions);
+        if overloads.is_empty() {
+            return Err(internal(
+                text,
+                0,
+                &format!("'{name}' is planned without an overload TyPy runs"),
+            ));
+        }
+        if !planned.is_empty() {
+            builtins.planned_functions.push((name.clone(), planned));
+        }
+        builtins.functions.push((name, overloads));
+    }
     Ok(builtins)
+}
+
+/// Returns the signatures of `definitions` TyPy runs, and apart from them those a later
+/// release plans.
+fn split(definitions: Vec<(Signature, Option<String>)>) -> (Vec<Signature>, Vec<Planned>) {
+    let mut overloads = Vec::new();
+    let mut planned = Vec::new();
+    for (signature, release) in definitions {
+        match release {
+            Some(release) => planned.push(Planned { signature, release }),
+            None => overloads.push(signature),
+        }
+    }
+    (overloads, planned)
 }
 
 /// Adds the class `class` to the table, derived from the class it names, or from
@@ -113,9 +143,9 @@ fn read_class(builtins: &mut Builtins, class: &StmtClassDef, text: &str) -> Resu
     for statement in &class.body {
         match statement {
             Stmt::FunctionDef(method) => {
-                let overload = is_overload(method, text)?;
-                let signature = read_function(builtins, method, Some(owner), text)?;
-                define(&mut methods, method, (signature, overload), text)?;
+                let decorators = decorators(method, text)?;
+                let signature = read_function(builtins, method, Some(owner), &decorators, text)?;
+                define(&mut methods, method, (signature, decorators), text)?;
             }
             Stmt::Pass(_) => {}
             Stmt::Expr(expression) if is_text(&expression.value) => {}
@@ -128,38 +158,70 @@ fn read_class(builtins: &mut Builtins, class: &StmtClassDef, text: &str) -> Resu
             }
         }
     }
-    for (name, overloads, _) in methods {
-        builtins.types.add_method(owner, name, overloads);
+    for (name, definitions, _) in methods {
+        let (overloads, planned) = split(definitions);
+        if !planned.is_empty() {
+            builtins
+                .planned_methods
+                .push((owner, name.clone(), planned));
+        }
+        if !overloads.is_empty() {
+            builtins.types.add_method(owner, name, overloads);
+        }
     }
     Ok(())
 }
 
-/// Returns whether `function` is an overload, the one decorator a stub's function has.
-fn is_overload(function: &StmtFunctionDef, text: &str) -> Result<bool, Diagnostic> {
-    match function.decorator_list.as_slice() {
-        [] => Ok(false),
-        [Expr::Name(decorator)] if decorator.id == "overload" => Ok(true),
-        _ => Err(fail(
+/// Returns what the decorators of `function` say: `@overload`, `@planned("RELEASE")`, or
+/// both in that order, the decorators a stub's function may have.
+fn decorators(function: &StmtFunctionDef, text: &str) -> Result<Decorators, Diagnostic> {
+    let release = |decorator: &Expr| match decorator {
+        Expr::Call(call) if call.keywords.is_empty() => {
+            match (call.func.as_ref(), &call.args[..]) {
+                (Expr::Name(name), [Expr::Constant(constant)]) if name.id == "planned" => {
+                    match &constant.value {
+                        ConstantValue::Text(release) => release.as_str().map(str::to_owned),
+                        _ => None,
+                    }
+                }
+                _ => None,
+            }
+        }
+        _ => None,
+    };
+    let is_overload =
+        |decorator: &Expr| matches!(decorator, Expr::Name(name) if name.id == "overload");
+    let read = match function.decorator_list.as_slice() {
+        [] => Some((false, None)),
+        [only] if is_overload(only) => Some((true, None)),
+        [only] => release(only).map(|release| (false, Some(release))),
+        [overload, planned] if is_overload(overload) => {
+            release(planned).map(|release| (true, Some(release)))
+        }
+        _ => None,
+    };
+    read.ok_or_else(|| {
+        fail(
             text,
             function.span,
-            "a decorator other than @overload",
-        )),
-    }
+            "decorators other than @overload, @planned(\"RELEASE\") or both in that order",
+        )
+    })
 }
 
-/// Adds the signature of `function` to its name's definitions: a second definition of a
-/// name is accepted when both are overloads.
+/// Adds the signature of `function` to its name's definitions, with the release that
+/// plans it: a second definition of a name is accepted when both are overloads.
 fn define(
     definitions: &mut Definitions,
     function: &StmtFunctionDef,
-    (signature, overload): (Signature, bool),
+    (signature, (overload, release)): (Signature, Decorators),
     text: &str,
 ) -> Result<(), Diagnostic> {
     match definitions
         .iter_mut()
         .find(|(name, _, _)| *name == function.name)
     {
-        Some((_, overloads, true)) if overload => overloads.push(signature),
+        Some((_, overloads, true)) if overload => overloads.push((signature, release)),
         Some(_) => {
             return Err(fail(
                 text,
@@ -167,17 +229,20 @@ fn define(
                 "a name defined twice without @overload",
             ));
         }
-        None => definitions.push((function.name.clone(), vec![signature], overload)),
+        None => definitions.push((function.name.clone(), vec![(signature, release)], overload)),
     }
     Ok(())
 }
 
 /// Returns the signature of `function`, a method of `owner` when it has one, whose first
-/// parameter, `self` or `cls`, takes the class's instance or the class itself.
+/// parameter, `self` or `cls`, takes the class's instance or the class itself. The result
+/// of a planned function is typed `Never`, and its annotation is not read, so it may name
+/// a class the stub does not declare yet.
 fn read_function(
     builtins: &mut Builtins,
     function: &StmtFunctionDef,
     owner: Option<ClassId>,
+    (_, release): &Decorators,
     text: &str,
 ) -> Result<Signature, Diagnostic> {
     let args = &function.args;
@@ -243,7 +308,10 @@ fn read_function(
             "a function without a return annotation",
         )
     })?;
-    let returns = read_annotation(builtins, returns, text)?;
+    let returns = match release {
+        Some(_) => builtins.types.intern(Type::Never),
+        None => read_annotation(builtins, returns, text)?,
+    };
     Ok(Signature::new(parameters, returns))
 }
 
