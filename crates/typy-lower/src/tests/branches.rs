@@ -119,3 +119,19 @@ fn not_turns_its_operand_s_truth() {
         assert!(text.contains(part), "{part}{text}");
     }
 }
+
+#[test]
+fn a_conditional_expression_joins_its_values_in_a_parameter_it_owns() {
+    let text = lowered(
+        "def pick(n: int) -> int:\n    \
+             return n if n else 7\n\
+         print(None if 1 else None)\n",
+    );
+    for part in [
+        "  %1 = int.truth %0\n  branch %1, b1(), b2()\nb1:\n  retain %0\n  jump b3(%0)\n",
+        "b2:\n  %3 = const.int 7\n  retain %3\n  jump b3(%3)\nb3(%2: Int):\n  return %2\n",
+        "b1:\n  jump b3()\nb2:\n  jump b3()\nb3:\n  %2 = const.str \"None\"\n",
+    ] {
+        assert!(text.contains(part), "{part}{text}");
+    }
+}

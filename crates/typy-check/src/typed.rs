@@ -235,6 +235,15 @@ pub enum ExprKind {
         /// The operand.
         operand: Box<Expr>,
     },
+    /// `body if test else orelse`: the test, a `bool`, then the one value it chooses.
+    IfExp {
+        /// The test, read for its truth.
+        test: Box<Expr>,
+        /// The value when the test is true.
+        body: Box<Expr>,
+        /// The value when it is false.
+        orelse: Box<Expr>,
+    },
     /// `not`: the other `bool` than its operand, whose truth the operand reads.
     Not(Box<Expr>),
     /// The truth of a value that is not a `bool`, as the `__bool__` its class finds gives
