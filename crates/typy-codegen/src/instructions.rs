@@ -46,6 +46,9 @@ pub(crate) fn instruction(
             left,
             right,
         } => integers::compare(generator, *comparison, *result, *left, *right),
+        Instruction::IntTruth { result, operand } => {
+            integers::truth(generator, *result, *operand);
+        }
         Instruction::StrFromInt { result, value } => {
             strings::from_int(generator, *result, *value);
         }

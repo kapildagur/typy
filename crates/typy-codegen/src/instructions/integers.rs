@@ -104,6 +104,19 @@ pub(super) fn compare(
     generator.define(result, phi.as_basic_value());
 }
 
+/// Generates `int.truth operand`: whether the word is not zero. The word of an inline
+/// zero is 0, and a big integer, never zero, is an address with its lowest bit set, so
+/// the test needs neither the runtime nor the operand's form.
+pub(super) fn truth(generator: &mut Generator<'_>, result: Value, operand: Value) {
+    let word = generator.value(operand).into_int_value();
+    let zero = generator.types.word.const_zero();
+    let truth = generator
+        .builder
+        .build_int_compare(IntPredicate::NE, word, zero, "")
+        .expect(BUILT);
+    generator.define(result, truth.into());
+}
+
 /// Ends the current block with a branch on whether the lowest bit of every word of
 /// `operands` is 0, so each word is its value shifted left by one: to the block it
 /// returns first, `int.NAME.inline`, when it is, and to the second, `int.NAME.runtime`,

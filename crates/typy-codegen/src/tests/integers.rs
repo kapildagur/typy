@@ -237,3 +237,17 @@ fn min_and_max_pick_an_inline_word_and_call_the_runtime_otherwise() {
         }
     }
 }
+
+#[test]
+fn the_truth_of_an_int_is_whether_its_word_is_not_zero() {
+    let mut function = FunctionBuilder::new("truth", Ty::Bool);
+    let number = function.parameter(Ty::Int);
+    let truth = function.int_truth(number);
+    let functions = module(vec![function.finish(Terminator::Return(Some(truth)))]);
+    let ir = ir(&functions, Mode::Debug);
+    let body = definition(&ir, "typy.truth");
+    assert!(
+        body.contains("  %1 = icmp ne i64 %0, 0\n  ret i1 %1\n"),
+        "{body}"
+    );
+}
