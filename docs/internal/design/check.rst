@@ -7,7 +7,7 @@ Detailed design of the type checker
    * - Document
      - Detailed design of the type checker
    * - Version
-     - 0.23
+     - 0.24
    * - Status
      - Draft
    * - Owner
@@ -374,8 +374,9 @@ order of evaluation (EXP-01).
        the right operand's class derives from the left's, defined anew or not, as
        CPython's ``do_richcompare`` does; none is ``TY2002``, "'<' not supported
        between instances of 'int' and 'NoneType'". A comparison of two operands is a
-       ``BinaryOp`` of the typed tree. A chain reads each operand once (EXP-06) and
-       is refused as planned until branches are
+       ``BinaryOp`` of the typed tree; a chain, ``a < b < c``, is a ``Chain`` of its
+       operands and the method of each pair of neighbours, each operand read once
+       (EXP-06)
    * - ``a is b``, ``a is not b``
      - ``bool`` (EXP-30)
    * - ``not a``

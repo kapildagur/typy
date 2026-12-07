@@ -67,6 +67,10 @@ impl Lowerer<'_> {
                 right.release(&mut self.builder);
                 result
             }
+            ExprKind::Chain { operands, links } => {
+                let ty = self.representation(expression.ty());
+                self.chain(operands, links, &ty)
+            }
             ExprKind::UnaryOp { method, operand } => {
                 let operand = self.expr(operand);
                 builtins::unary(self.types, &mut self.builder, method, operand)

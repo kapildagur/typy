@@ -155,3 +155,17 @@ fn and_and_or_join_the_value_whose_truth_decides_and_release_the_others() {
         assert!(text.contains(part), "{part}{text}");
     }
 }
+
+#[test]
+fn a_chain_compares_each_pair_releasing_each_operand_once_it_is_done() {
+    let text = lowered("print(1 < 2 + 3 < 9)\n");
+    for part in [
+        "  %1 = const.int 1\n  %2 = const.int 2\n  %3 = const.int 3\n  %4 = int.add %2, %3\n  \
+         %5 = int.lt %1, %4\n  branch %5, b2(), b3()\n",
+        "b2:\n  %6 = const.int 9\n  %7 = int.lt %4, %6\n  release %4\n  jump b1(%7)\n",
+        "b3:\n  release %4\n  jump b1(%5)\n",
+        "b1(%0: Bool):\n",
+    ] {
+        assert!(text.contains(part), "{part}{text}");
+    }
+}

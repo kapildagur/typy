@@ -227,6 +227,17 @@ pub enum ExprKind {
         /// The right operand.
         right: Box<Expr>,
     },
+    /// A chain of comparisons, `a < b < c`: each comparison of two neighbouring operands
+    /// in turn, each operand evaluated once, as late as its first comparison, until a
+    /// comparison is false, which is the result; else the last comparison is. The
+    /// comparisons of the built-ins give a `bool`.
+    Chain {
+        /// The operands, in order.
+        operands: Vec<Expr>,
+        /// For each pair of neighbours, the method called and whether it is the right
+        /// operand's reflected one.
+        links: Vec<(MethodRef, bool)>,
+    },
     /// A unary operator, as the method it calls on its operand, such as `int.__neg__`
     /// for `-x`.
     UnaryOp {
