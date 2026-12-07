@@ -24,10 +24,11 @@ LLVM_MAJOR := 19
 # percent (NFR-04).
 COVERAGE_FLOOR := 95
 
-# Removes the profiles earlier runs left in the coverage build, which every crate
-# shares, so a crate's coverage counts its own tests alone, never those of a crate whose
-# tests run its code.
-CLEAR_PROFILES = $(EXEC) cargo +$(NIGHTLY) llvm-cov clean --profraw-only
+# Removes what earlier runs left in the coverage build, which every crate shares: their
+# profiles, so a crate's coverage counts its own tests alone, never those of a crate
+# whose tests run its code; and the workspace's instrumented binaries, so an earlier
+# build of a crate never counts as code its tests miss. Dependencies stay built.
+FRESH_COVERAGE = $(EXEC) cargo +$(NIGHTLY) llvm-cov clean --workspace
 
 # The image is named after everything it is built from, so a changed pin or Dockerfile
 # builds a new one on the next task.

@@ -33,7 +33,7 @@ bench: dev ## Measure throughput in release mode against the budget of NFR-01
 	@$(EXEC) cargo bench -p typy-lexer --locked --bench throughput
 
 coverage: dev cpython-sources ## Measure coverage of every test; fail under COVERAGE_FLOOR percent of lines, functions, regions or branches
-	@$(CLEAR_PROFILES)
+	@$(FRESH_COVERAGE)
 	@$(EXEC) $(ORACLE) cargo +$(NIGHTLY) llvm-cov -p typy-lexer --locked --branch --no-report
 	@$(EXEC) cargo +$(NIGHTLY) llvm-cov report -p typy-lexer --branch --summary-only \
 		--fail-under-lines $(COVERAGE_FLOOR) --fail-under-functions $(COVERAGE_FLOOR) \

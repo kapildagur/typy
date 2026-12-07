@@ -37,7 +37,7 @@ bench: dev ## Measure the resolver's throughput in release mode on CPython's Lib
 
 coverage: dev ## Measure coverage of every test; fail under COVERAGE_FLOOR percent of lines, functions, regions or branches
 	@$(MAKE) -C ../typy-lexer cpython-sources
-	@$(CLEAR_PROFILES)
+	@$(FRESH_COVERAGE)
 	@$(EXEC) $(ORACLE) cargo +$(NIGHTLY) llvm-cov -p typy-resolve --locked --branch --no-report
 	@$(EXEC) cargo +$(NIGHTLY) llvm-cov report -p typy-resolve --branch --summary-only \
 		--fail-under-lines $(COVERAGE_FLOOR) --fail-under-functions $(COVERAGE_FLOOR) \

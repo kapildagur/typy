@@ -17,7 +17,7 @@ test: dev runtime ## Run the unit tests, the integration tests and the doc tests
 	@$(EXEC) cargo test -p typy-build --locked --doc
 
 coverage: dev runtime ## Measure coverage of every test; fail under COVERAGE_FLOOR percent of lines, functions, regions or branches
-	@$(CLEAR_PROFILES)
+	@$(FRESH_COVERAGE)
 	@$(EXEC) cargo +$(NIGHTLY) llvm-cov -p typy-build --locked --branch --no-report
 	@$(EXEC) cargo +$(NIGHTLY) llvm-cov report -p typy-build --branch --summary-only \
 		--fail-under-lines $(COVERAGE_FLOOR) --fail-under-functions $(COVERAGE_FLOOR) \
