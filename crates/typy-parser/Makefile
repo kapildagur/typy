@@ -46,6 +46,7 @@ fuzz: dev ## Parse inputs libFuzzer mutates from the oracle cases for FUZZ_SECON
 
 coverage: dev ## Measure coverage of every test; fail under COVERAGE_FLOOR percent of lines, functions, regions or branches
 	@$(MAKE) -C ../typy-lexer cpython-sources
+	@$(CLEAR_PROFILES)
 	@$(EXEC) $(ORACLE) cargo +$(NIGHTLY) llvm-cov -p typy-parser --locked --branch --no-report
 	@$(EXEC) cargo +$(NIGHTLY) llvm-cov report -p typy-parser --branch --summary-only \
 		--fail-under-lines $(COVERAGE_FLOOR) --fail-under-functions $(COVERAGE_FLOOR) \
