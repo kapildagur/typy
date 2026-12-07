@@ -14,6 +14,7 @@ test: dev ## Run the unit and property tests and the doc tests
 	@$(EXEC) cargo test -p typy-types --locked --doc
 
 coverage: dev ## Measure coverage of every test; fail under COVERAGE_FLOOR percent of lines, functions, regions or branches
+	@$(CLEAR_PROFILES)
 	@$(EXEC) cargo +$(NIGHTLY) llvm-cov -p typy-types --locked --branch --no-report
 	@$(EXEC) cargo +$(NIGHTLY) llvm-cov report -p typy-types --branch --summary-only \
 		--fail-under-lines $(COVERAGE_FLOOR) --fail-under-functions $(COVERAGE_FLOOR) \

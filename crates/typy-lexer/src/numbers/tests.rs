@@ -86,6 +86,7 @@ fn a_malformed_literal_is_one_token_with_one_error() {
     let cases = [
         ("1abc", "1abc", invalid(LiteralForm::Decimal)),
         ("1andy", "1andy", invalid(LiteralForm::Decimal)),
+        ("1and_", "1and_", invalid(LiteralForm::Decimal)),
         ("1andé", "1and", invalid(LiteralForm::Decimal)),
         ("1e", "1e", invalid(LiteralForm::Decimal)),
         ("1e+", "1e+", invalid(LiteralForm::Decimal)),

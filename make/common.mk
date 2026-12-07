@@ -24,6 +24,11 @@ LLVM_MAJOR := 19
 # percent (NFR-04).
 COVERAGE_FLOOR := 95
 
+# Removes the profiles earlier runs left in the coverage build, which every crate
+# shares, so a crate's coverage counts its own tests alone, never those of a crate whose
+# tests run its code.
+CLEAR_PROFILES = $(EXEC) cargo +$(NIGHTLY) llvm-cov clean --profraw-only
+
 # The image is named after everything it is built from, so a changed pin or Dockerfile
 # builds a new one on the next task.
 DEV_IMAGE_TAG := $(shell cat $(ROOT)/docker/dev/Dockerfile $(ROOT)/rust-toolchain.toml | \
