@@ -7,7 +7,7 @@ Detailed design of the type checker
    * - Document
      - Detailed design of the type checker
    * - Version
-     - 0.18
+     - 0.19
    * - Status
      - Draft
    * - Owner
@@ -69,8 +69,9 @@ classes, containers, generics and narrowing without changing what 0.5 defines.
      - Each statement, and the type of each variable it binds
    * - ``crates/typy-check/src/expressions.rs``, ``src/expressions/``
      - Each expression: ``operators``, ``comparisons``, ``calls``, ``truth``
-   * - ``crates/typy-check/src/flow.rs``
-     - Definite assignment (TYP-14)
+   * - ``crates/typy-check/src/statements/branches.rs``
+     - ``if``, ``elif`` and ``else``, and definite assignment across their branches
+       (TYP-14)
    * - ``crates/typy-check/src/annotations.rs``
      - An annotation read as a type
    * - ``crates/typy-check/src/planned.rs``
@@ -289,9 +290,13 @@ test (EXP-10). ``for`` takes ``range(...)`` alone in 0.5 and binds an ``int``; a
 iterable is planned. ``pass``, ``break``, ``continue`` and the ``else`` of a loop are
 accepted.
 
-**Definite assignment.** ``flow.rs`` follows each function's statements with the set
-of its locals that are assigned on every path so far, and refuses a read of a local
-not in the set (TYP-14, ``TY2007``), once for each variable:
+**Definite assignment.** The checker follows each function's statements with the set
+of its locals that are assigned on every path so far, and whether the path has ended,
+and refuses a read of a local not in the set (TYP-14, ``TY2007``), once for each
+variable. ``statements/branches.rs`` checks each branch of an ``if`` from the state
+before it and joins the branches after it; a function whose path has not ended after
+its last statement can reach its end, which ``TY2008`` refuses when ``None`` is not
+its result:
 
 - an assignment adds its targets; ``return``, ``break`` and ``continue`` end the path,
   after which every local counts as assigned;

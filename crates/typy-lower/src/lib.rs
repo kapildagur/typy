@@ -23,6 +23,7 @@
 //! semantic versioning: before 1.0 a minor release may change the API, and the changelog
 //! says what to use instead.
 
+mod branches;
 mod builtins;
 mod expressions;
 mod functions;
@@ -44,7 +45,7 @@ use lowerer::Lowerer;
 #[must_use]
 pub fn lower(module: &TypedModule) -> Module {
     let mut tyir = Module::new();
-    let mut main = Lowerer::new(module, "__main__", Ty::None, 0);
+    let mut main = Lowerer::new(module, "__main__", Ty::None, Vec::new());
     main.declare(&mut tyir);
     for function in module.functions() {
         tyir.add_function(functions::lower(module, function));

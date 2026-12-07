@@ -11,7 +11,7 @@ impl Lowerer<'_> {
     /// Lowers `statement`, releasing what it made and does not keep.
     pub(crate) fn statement(&mut self, statement: &Stmt) {
         // The statements after a `return` are never reached.
-        if self.ended.is_some() {
+        if self.builder.current().is_none() {
             return;
         }
         match statement {
@@ -27,6 +27,7 @@ impl Lowerer<'_> {
                 let value = value.as_ref().map(|value| self.expr(value));
                 self.ret(value);
             }
+            Stmt::If { test, body, orelse } => self.branch(test, body, orelse),
         }
     }
 
@@ -66,6 +67,10 @@ impl Lowerer<'_> {
             ExprKind::UnaryOp { method, operand } => {
                 let operand = self.expr(operand);
                 builtins::unary(self.types, &mut self.builder, method, operand)
+            }
+            ExprKind::Truth { method, operand } => {
+                let operand = self.expr(operand);
+                builtins::truth(self.types, &mut self.builder, method, operand)
             }
             ExprKind::Call {
                 callee: Callee::Builtin { name, .. },

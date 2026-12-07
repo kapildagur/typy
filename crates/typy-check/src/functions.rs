@@ -203,9 +203,11 @@ impl Checker<'_> {
     }
 }
 
-/// Returns whether a `return` of `body` gives a value; in 0.5 a body's statements are all
-/// at its top level.
+/// Returns whether a `return` of `body`, or of a branch of an `if` in it, gives a value.
 fn returns_a_value(body: &[ast::Stmt]) -> bool {
-    body.iter()
-        .any(|statement| matches!(statement, ast::Stmt::Return(ret) if ret.value.is_some()))
+    body.iter().any(|statement| match statement {
+        ast::Stmt::Return(ret) => ret.value.is_some(),
+        ast::Stmt::If(branch) => returns_a_value(&branch.body) || returns_a_value(&branch.orelse),
+        _ => false,
+    })
 }

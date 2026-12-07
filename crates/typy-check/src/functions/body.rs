@@ -40,16 +40,14 @@ impl Checker<'_> {
             let span = argument.span.start()..argument.span.end();
             self.declare(parameter.name(), parameter.ty(), span, true);
         }
+        self.ended = false;
         let body: Vec<typed::Stmt> = def
             .body
             .iter()
             .filter_map(|statement| self.statement(statement))
             .collect();
         let none = self.instance("NoneType");
-        let ends = !def
-            .body
-            .iter()
-            .any(|statement| matches!(statement, ast::Stmt::Return(_)));
+        let ends = !std::mem::replace(&mut self.ended, false);
         if ends && !self.types.is_assignable(none, signature.returns()) {
             let message = format!(
                 "{}() can reach its end, which returns None, and is declared to return {}",

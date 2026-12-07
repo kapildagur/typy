@@ -9,11 +9,17 @@ use crate::lowerer::{Lowerer, representation};
 use crate::ownership::Lowered;
 
 /// Returns the TyIR of `function`, of `module`: a parameter for each of its parameters
-/// that holds a value, then its statements up to its first `return`, or to its end,
-/// which returns `None`.
+/// that holds a value, then its statements, each path up to its first `return`, or to
+/// the function's end, which returns `None`.
 pub(crate) fn lower(module: &TypedModule, function: &Function) -> typy_ir::Function {
-    let returns = representation(module.types(), function.returns());
-    let mut lowerer = Lowerer::new(module, function.name(), returns, function.locals().len());
+    let types = module.types();
+    let returns = representation(types, function.returns());
+    let locals = function
+        .locals()
+        .iter()
+        .map(|local| representation(types, local.ty()))
+        .collect();
+    let mut lowerer = Lowerer::new(module, function.name(), returns, locals);
     for (index, parameter) in function.parameters().iter().enumerate() {
         let ty = lowerer.representation(parameter.ty());
         if ty != typy_ir::Ty::None {
@@ -23,11 +29,11 @@ pub(crate) fn lower(module: &TypedModule, function: &Function) -> typy_ir::Funct
     for statement in function.body() {
         lowerer.statement(statement);
     }
-    let end = lowerer.ended.take().unwrap_or_else(|| {
+    if lowerer.builder.current().is_some() {
         lowerer.release_locals();
-        Terminator::Return(None)
-    });
-    lowerer.builder.finish(end)
+        lowerer.builder.terminate(Terminator::Return(None));
+    }
+    lowerer.builder.build()
 }
 
 impl Lowerer<'_> {
@@ -42,12 +48,12 @@ impl Lowerer<'_> {
             Some(held)
         });
         self.release_locals();
-        self.ended = Some(Terminator::Return(result));
+        self.builder.terminate(Terminator::Return(result));
     }
 
-    /// Releases each local the function owns.
+    /// Releases each local the function owns, where its path ends.
     pub(crate) fn release_locals(&mut self) {
-        for local in std::mem::take(&mut self.locals) {
+        for local in self.locals.clone() {
             local.release(&mut self.builder);
         }
     }

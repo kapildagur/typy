@@ -53,6 +53,7 @@ lowerer = ["ownership"]
 variables = ["lowerer", "ownership"]
 functions = ["lowerer", "ownership"]
 builtins = ["lowerer", "ownership"]
+branches = ["lowerer", "ownership"]
 expressions = ["builtins", "lowerer", "ownership"]
 
 [layers."crates/typy-parser"]

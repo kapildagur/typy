@@ -2,7 +2,7 @@
 //! function being built, with the value of each of its locals and how it ends.
 
 use typy_check::{Function, Variable};
-use typy_ir::{FunctionBuilder, RuntimeFunction, Terminator, Ty};
+use typy_ir::{FunctionBuilder, RuntimeFunction, Ty};
 
 use crate::ownership::Lowered;
 use typy_types::{TypeId, TypeTable};
@@ -36,25 +36,25 @@ pub(crate) struct Lowerer<'module> {
     pub(crate) functions: &'module [Function],
     pub(crate) builder: FunctionBuilder,
     pub(crate) locals: Vec<Lowered>,
-    pub(crate) ended: Option<Terminator>,
+    pub(crate) local_types: Vec<Ty>,
 }
 
 impl<'module> Lowerer<'module> {
     /// Returns the lowering of a function of `module` named `name`, which returns a value
-    /// of `returns` and has `locals` locals.
+    /// of `returns` and has a local of each of the types `locals`.
     pub(crate) fn new(
         module: &'module typy_check::TypedModule,
         name: &str,
         returns: Ty,
-        locals: usize,
+        locals: Vec<Ty>,
     ) -> Self {
         Self {
             types: module.types(),
             variables: module.variables(),
             functions: module.functions(),
             builder: FunctionBuilder::new(name, returns),
-            locals: vec![Lowered::NOTHING; locals],
-            ended: None,
+            locals: vec![Lowered::NOTHING; locals.len()],
+            local_types: locals,
         }
     }
 

@@ -77,7 +77,7 @@ impl Checker<'_> {
 
     /// Returns the overload of the method `name` of `class` that takes its receiver alone,
     /// and the type it returns.
-    fn receiver_only(&self, class: ClassId, name: &str) -> Option<(MethodRef, TypeId)> {
+    pub(super) fn receiver_only(&self, class: ClassId, name: &str) -> Option<(MethodRef, TypeId)> {
         let found = self.find_method(class, name)?;
         let (overload, signature) = found
             .overloads
