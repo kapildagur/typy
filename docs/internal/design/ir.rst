@@ -7,7 +7,7 @@ Detailed design of TyIR and its lowering
    * - Document
      - Detailed design of TyIR and its lowering
    * - Version
-     - 0.12
+     - 0.13
    * - Status
      - Draft
    * - Owner
@@ -61,10 +61,11 @@ the lowering's TyIR goes straight to the code generator.
    * - ``crates/typy-lower/src/functions.rs``, ``src/statements.rs``,
        ``src/expressions.rs``, ``src/expressions/``
      - The lowering of each node of the typed tree
-   * - ``crates/typy-lower/src/builtins.rs``
-     - The operation or runtime function each built-in method and function lowers
-       to, found in a table by class and name, so a built-in the stubs add before the
-       lowering implements it fails loudly in the tests
+   * - ``crates/typy-lower/src/builtins.rs``, ``src/builtins/``
+     - The operation or runtime function each built-in method, in ``methods``, and
+       each built-in function, in ``functions``, lowers to, found in a table by class
+       and name, so a built-in the stubs add before the lowering implements it fails
+       loudly in the tests
    * - ``crates/typy-lower/src/lowerer.rs``
      - ``Lowerer``, the state of a lowering: the module's types and the function's
        builder
@@ -314,7 +315,7 @@ place changes; each of them is ``Union(Int, Float)``. ``x: float = 1`` then hold
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
 - Each node lowers in the order the typed tree evaluates it (EXP-01).
-- A ``MethodCall`` of a built-in method lowers to the operation ``builtins.rs`` names
+- A ``MethodCall`` of a built-in method lowers to the operation ``builtins/methods.rs`` names
   for it, such as ``builtins.int.__add__`` to ``int.add``; on a union operand, to a
   ``switch`` on the tag, the member's operation in each arm, and a block that joins
   their results.
