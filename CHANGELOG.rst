@@ -8,6 +8,13 @@ All notable changes to TyPy are recorded here. The format follows
 Unreleased
 ----------
 
+0.5.0-alpha.1 - 2026-12-08
+--------------------------
+
+This pre-release of 0.5 compiles its first programs: ``int``, ``bool`` and ``None``
+values, functions, ``if`` and ``while``. ``for``, exceptions, ``float`` and
+``str`` values follow before 0.5.0.
+
 Added
 ~~~~~
 

@@ -634,14 +634,14 @@ dependencies = [
 
 [[package]]
 name = "typy-build"
-version = "0.4.0"
+version = "0.5.0-alpha.1"
 dependencies = [
  "tempfile",
 ]
 
 [[package]]
 name = "typy-check"
-version = "0.4.0"
+version = "0.5.0-alpha.1"
 dependencies = [
  "typy-diagnostics",
  "typy-lexer",
@@ -653,7 +653,7 @@ dependencies = [
 
 [[package]]
 name = "typy-cli"
-version = "0.4.0"
+version = "0.5.0-alpha.1"
 dependencies = [
  "clap",
  "tempfile",
@@ -663,7 +663,7 @@ dependencies = [
 
 [[package]]
 name = "typy-codegen"
-version = "0.4.0"
+version = "0.5.0-alpha.1"
 dependencies = [
  "inkwell",
  "typy-ir",
@@ -672,7 +672,7 @@ dependencies = [
 
 [[package]]
 name = "typy-conformance"
-version = "0.4.0"
+version = "0.5.0-alpha.1"
 dependencies = [
  "tempfile",
  "typy-check",
@@ -682,11 +682,11 @@ dependencies = [
 
 [[package]]
 name = "typy-diagnostics"
-version = "0.4.0"
+version = "0.5.0-alpha.1"
 
 [[package]]
 name = "typy-driver"
-version = "0.4.0"
+version = "0.5.0-alpha.1"
 dependencies = [
  "tempfile",
  "typy-build",
@@ -702,14 +702,14 @@ dependencies = [
 
 [[package]]
 name = "typy-ir"
-version = "0.4.0"
+version = "0.5.0-alpha.1"
 dependencies = [
  "typy-lexer",
 ]
 
 [[package]]
 name = "typy-lexer"
-version = "0.4.0"
+version = "0.5.0-alpha.1"
 dependencies = [
  "proptest",
  "serde_json",
@@ -717,7 +717,7 @@ dependencies = [
 
 [[package]]
 name = "typy-lower"
-version = "0.4.0"
+version = "0.5.0-alpha.1"
 dependencies = [
  "typy-check",
  "typy-ir",
@@ -729,7 +729,7 @@ dependencies = [
 
 [[package]]
 name = "typy-parser"
-version = "0.4.0"
+version = "0.5.0-alpha.1"
 dependencies = [
  "serde_json",
  "typy-lexer",
@@ -737,7 +737,7 @@ dependencies = [
 
 [[package]]
 name = "typy-resolve"
-version = "0.4.0"
+version = "0.5.0-alpha.1"
 dependencies = [
  "proptest",
  "serde_json",
@@ -747,11 +747,11 @@ dependencies = [
 
 [[package]]
 name = "typy-runtime"
-version = "0.4.0"
+version = "0.5.0-alpha.1"
 
 [[package]]
 name = "typy-stdlib"
-version = "0.4.0"
+version = "0.5.0-alpha.1"
 dependencies = [
  "typy-lexer",
  "typy-parser",
@@ -759,7 +759,7 @@ dependencies = [
 
 [[package]]
 name = "typy-types"
-version = "0.4.0"
+version = "0.5.0-alpha.1"
 dependencies = [
  "proptest",
 ]

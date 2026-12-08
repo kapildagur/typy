@@ -40,11 +40,11 @@ Features
 Status
 ------
 
-Version 0.4.0: the lexer, the parser and the resolver are complete for Python
-3.15. The parser gives CPython's syntax tree and syntax errors, and the resolver
-CPython's symbol table and the errors its compiler finds after parsing. Release 0.5
-adds the first programs: ``typy`` builds and runs programs that print ints and their
-sums so far.
+Version 0.5.0-alpha.1: the lexer, the parser and the resolver are complete for
+Python 3.15, and ``typy`` compiles its first programs ahead of time into native
+programs for x86-64 Linux: ``int`` values of any size with their operators,
+``bool`` and ``None``, functions, ``if`` and ``while``. ``for``, exceptions,
+``float`` and ``str`` values come next, in 0.5.0.
 
 Quick start
 -----------
