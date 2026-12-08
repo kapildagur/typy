@@ -33,10 +33,14 @@ Added
   infinity as Python does. A negative count raises ``ValueError: negative shift
   count``, and a left shift by 2^63 or more ``OverflowError: too many digits in
   integer``.
+- ``//`` and ``%`` divide an ``int`` of any size by another, rounding towards negative
+  infinity, so the remainder takes the divisor's sign, as Python does; a divisor of
+  zero raises ``ZeroDivisionError: division by zero``.
 - The conformance suite compares a program that raises with CPython's run: its
   exit status, its output and its traceback, less the source lines CPython quotes.
 - ``typy-ir``: ``Terminator::IntRaising`` with an ``IntRaisingOperation``,
-  ``int.lshift`` or ``int.rshift``, is an operation that may raise.
+  ``int.lshift``, ``int.rshift``, ``int.floordiv`` or ``int.mod``, is an operation that
+  may raise.
 
 Changed
 ~~~~~~~

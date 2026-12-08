@@ -7,10 +7,9 @@
 use super::from_limbs;
 use crate::alloc;
 
-/// Returns the word of the value of sign `negative` whose magnitude `fill` writes into a
-/// scratch area of `capacity` zero limbs: on the stack when two limbs hold it, else
-/// allocated and freed once the word is made.
-pub(super) fn build(capacity: usize, negative: bool, fill: &dyn Fn(&mut [u64])) -> u64 {
+/// Returns what `work` returns of a scratch area of `capacity` zero limbs: on the stack
+/// when two limbs hold it, else allocated and freed once `work` returns.
+pub(super) fn with<R>(capacity: usize, work: impl FnOnce(&mut [u64]) -> R) -> R {
     let mut stack = [0_u64; 2];
     let allocated = (capacity > stack.len()).then(|| alloc::allocate(capacity * 8));
     let scratch: &mut [u64] = match allocated {
@@ -19,12 +18,21 @@ pub(super) fn build(capacity: usize, negative: bool, fill: &dyn Fn(&mut [u64])) 
         None => &mut stack[..capacity],
     };
     scratch.fill(0);
-    fill(scratch);
-    let word = from_limbs(negative, scratch);
+    let result = work(scratch);
     if let Some(pointer) = allocated {
         // SAFETY: the scratch area is what `allocate` gave for its size, and is no longer
         // read.
         unsafe { alloc::deallocate(pointer, capacity * 8) };
     }
-    word
+    result
+}
+
+/// Returns the word of the value of sign `negative` whose magnitude `fill` writes into a
+/// scratch area of `capacity` zero limbs: on the stack when two limbs hold it, else
+/// allocated and freed once the word is made.
+pub(super) fn build(capacity: usize, negative: bool, fill: &dyn Fn(&mut [u64])) -> u64 {
+    with(capacity, |scratch| {
+        fill(scratch);
+        from_limbs(negative, scratch)
+    })
 }

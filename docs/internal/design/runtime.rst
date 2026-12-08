@@ -217,6 +217,11 @@ does. The runtime takes the rest:
   complement of a negative number, with schoolbook and Karatsuba multiplication;
 - ``ZeroDivisionError`` with CPython 3.15's messages, ``division by zero`` and ``zero
   to a negative power`` (EXP-03), and ``ValueError: negative shift count`` (EXP-05);
+- floor division and modulo, ``typy_int_floordiv`` and ``typy_int_mod``, which write
+  the result to the address they take last and return whether they raised: the
+  quotient and the remainder of the magnitudes, by one division of a 128-bit number for
+  a divisor of one limb, else by Knuth's algorithm D, then rounded towards negative
+  infinity, so the remainder takes the divisor's sign;
 - the shifts, ``typy_int_lshift`` and ``typy_int_rshift``, which write the result to
   the address they take last and return whether they raised: a negative count raises
   ``ValueError``; a count of 2^63 or more raises ``OverflowError: too many digits in

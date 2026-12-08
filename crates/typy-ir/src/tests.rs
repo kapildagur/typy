@@ -462,6 +462,8 @@ fn each_raising_int_operation_is_written_with_its_name_and_gives_its_ok_block_an
     for (operation, name) in [
         (IntRaisingOperation::Lshift, "lshift"),
         (IntRaisingOperation::Rshift, "rshift"),
+        (IntRaisingOperation::Floordiv, "floordiv"),
+        (IntRaisingOperation::Mod, "mod"),
     ] {
         let mut builder = FunctionBuilder::new("f", Ty::Int);
         let one = builder.const_int(1.into());

@@ -159,8 +159,9 @@ with an ``IntComparison``, ``int.eq``, ``int.ne``, ``int.lt``, ``int.le``,
 whether an ``int`` is not zero, which is one test of its word, as a big integer is
 never zero. ``BoolNot``, ``bool.not``, is the other ``bool``, as ``not`` gives it.
 The operations on two ``int`` values that may raise are one terminator,
-``IntRaising``, with an ``IntRaisingOperation``, ``int.lshift`` or ``int.rshift``,
-whose ``ok`` block takes the result as its first parameter (section 5.2).
+``IntRaising``, with an ``IntRaisingOperation``, ``int.lshift``, ``int.rshift``,
+``int.floordiv`` or ``int.mod``, whose ``ok`` block takes the result as its first
+parameter (section 5.2).
 ``+x`` on an ``int`` is
 ``x`` itself, as in CPython, so it lowers to no instruction. Families in 0.5:
 
@@ -351,9 +352,10 @@ place changes; each of them is ``Union(Int, Float)``. ``x: float = 1`` then hold
 - A call of a built-in class lowers by the overload of its ``__new__`` it takes, as
   ``builtins/classes.rs`` names it: ``int()`` is the constant 0, and ``int(x)`` of an
   ``int`` is ``x`` itself, as CPython gives it back.
-- ``<<`` and ``>>`` on ``int`` values lower to ``int.lshift`` and ``int.rshift``, which
-  may raise, with both operands held until the operation gives its result, so its
-  error successor releases them with the rest of what the frame owns.
+- ``<<``, ``>>``, ``//`` and ``%`` on ``int`` values lower to ``int.lshift``,
+  ``int.rshift``, ``int.floordiv`` and ``int.mod``, which may raise, with both operands
+  held until the operation gives its result, so its error successor releases them with
+  the rest of what the frame owns.
 - ``min`` and ``max`` of ``int`` values lower to ``int.min`` or ``int.max`` of the
   result so far and each value in turn, once every argument is evaluated, so the first
   of equal values is kept, as in CPython; each partial result is released once used.
