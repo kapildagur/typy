@@ -11,6 +11,10 @@ Unreleased
 Added
 ~~~~~
 
+- Each release on GitHub carries the TyPy home for x86-64 Linux, the ``typy``
+  command with its runtime, as a tarball with its SHA-256 and a provenance
+  attestation signed through Sigstore, which ``gh attestation verify`` checks.
+
 - ``typy-diagnostics`` reports what is wrong with a program: each diagnostic has a
   stable code, such as ``TY2003``, a sentence, the place it points at, labels on
   other places, and a help, which shows the corrected line when the fix is certain.

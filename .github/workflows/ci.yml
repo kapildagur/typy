@@ -7,6 +7,8 @@ on:
     branches: [main]
   pull_request:
   workflow_call:
+  # A maintainer may run the checks on any branch, such as one a release is built on.
+  workflow_dispatch:
 
 permissions:
   contents: read

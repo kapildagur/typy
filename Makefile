@@ -14,7 +14,8 @@ DOCS_VENV := $(TOP)/.cache/docs-venv
 SPHINX := $(DOCS_VENV)/bin/sphinx-build -W --keep-going -n -q
 
 .PHONY: shell fmt fmt-check lint type build test test-int test-slow test-all bench coverage fuzz tables-check \
-	docs-env docs docs-internal docs-lint diagrams diagrams-check ascii-check layout-check check hooks clean
+	docs-env docs docs-internal docs-lint diagrams diagrams-check ascii-check layout-check check \
+	release-check release-notes dist hooks clean
 
 shell: dev ## Open a shell in the dev service
 	$(COMPOSE) exec dev bash
@@ -108,6 +109,25 @@ layout-check: ## Fail when a module or a folder is larger, or a module uses anot
 
 check: fmt-check lint layout-check docs-lint diagrams-check ascii-check ## Run the gate of a commit
 	@$(call in_each_crate,check)
+
+# The release a tag names, such as v0.5.0, which the release workflow gives as TAG.
+TAG ?= v$(shell sed -n 's/^version = "\(.*\)"/\1/p' Cargo.toml | head -n 1)
+VERSION = $(patsubst v%,%,$(TAG))
+DIST_NAME = typy-$(VERSION)-x86_64-unknown-linux-gnu
+
+release-check: dev ## Fail unless TAG, such as v0.5.0, names the workspace's version and CHANGELOG.rst dates its section
+	@$(EXEC) $(PYTHON) make/release.py check $(TAG)
+
+release-notes: dev ## Write the changelog's section for TAG as Markdown into build/dist/notes.md
+	@$(EXEC) sh -c 'mkdir -p build/dist && $(PYTHON) make/release.py notes $(VERSION) > build/dist/notes.md'
+
+dist: ## Pack the TyPy home for TAG into build/dist, a tarball with its SHA-256, the same bytes from the same build
+	@$(MAKE) -s -C crates/typy-cli home LEAK_CHECK=
+	@$(EXEC) sh -c 'rm -rf build/dist/$(DIST_NAME) && mkdir -p build/dist \
+		&& cp -r build/home build/dist/$(DIST_NAME) \
+		&& tar --sort=name --mtime=@0 --owner=0 --group=0 --numeric-owner \
+			-C build/dist -cf - $(DIST_NAME) | gzip -n -9 > build/dist/$(DIST_NAME).tar.gz \
+		&& cd build/dist && sha256sum $(DIST_NAME).tar.gz > $(DIST_NAME).tar.gz.sha256'
 
 hooks: ## Use the hooks in .githooks for this clone
 	git config core.hooksPath .githooks
