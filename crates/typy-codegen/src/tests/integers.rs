@@ -1,7 +1,8 @@
 //! The code of each `int` operation: its inline path and its call of the runtime.
 
 use typy_ir::{
-    FunctionBuilder, IntBinaryOperation, IntComparison, IntUnaryOperation, Terminator, Ty,
+    FunctionBuilder, IntBinaryOperation, IntComparison, IntRaisingOperation, IntUnaryOperation,
+    Successor, Terminator, Ty,
 };
 
 use super::{definition, ir, module};
@@ -254,4 +255,67 @@ fn the_truth_of_an_int_is_whether_its_word_is_not_zero() {
         body.contains("  %1 = icmp ne i64 %0, 0\n  %2 = insertvalue { i1, i1 } poison, i1 %1, 0\n  %3 = insertvalue { i1, i1 } %2, i1 false, 1\n  ret { i1, i1 } %3\n"),
         "{body}"
     );
+}
+
+/// Returns the function `name` of `(left, right)` that ends its entry with
+/// `int.OPERATION left, right`, or of `left` alone, by `left + 1`, when `added`, and
+/// returns the result or propagates.
+fn raising(name: &str, operation: IntRaisingOperation, added: bool) -> typy_ir::Function {
+    let mut function = FunctionBuilder::new(name, Ty::Int);
+    let left = function.parameter(Ty::Int);
+    let right = if added {
+        let one = function.const_int(1_u64.into());
+        function.int_binary(IntBinaryOperation::Add, left, one)
+    } else {
+        function.parameter(Ty::Int)
+    };
+    let (shifted, results) = function.add_block(&[Ty::Int]);
+    let (raised, _) = function.add_block(&[]);
+    function.terminate(Terminator::IntRaising {
+        operation,
+        left,
+        right,
+        line: 4,
+        ok: Successor::new(shifted, Vec::new()),
+        error: Successor::new(raised, Vec::new()),
+    });
+    function.switch_to(raised);
+    function.terminate(Terminator::Propagate);
+    function.switch_to(shifted);
+    function.finish(Terminator::Return(Some(results[0])))
+}
+
+#[test]
+fn a_raising_operation_calls_the_runtime_with_a_slot_of_the_frame_for_its_result() {
+    let functions = module(vec![
+        raising("shift", IntRaisingOperation::Lshift, false),
+        raising("halve", IntRaisingOperation::Rshift, true),
+    ]);
+    let ir = ir(&functions, Mode::Debug);
+    let shift = definition(&ir, "typy.shift");
+    for part in [
+        "entry:\n  %slot = alloca i64, align 8\n  \
+         %2 = call i1 @typy_int_lshift(i64 %0, i64 %1, ptr %slot)\n  \
+         %3 = load i64, ptr %slot, align 8\n  \
+         br i1 %2, label %raised, label %b1\n",
+        "b1:                                               ; preds = %entry\n  \
+         %4 = phi i64 [ %3, %entry ]\n",
+        "raised:                                           ; preds = %entry\n  \
+         call void @typy_traceback_add(ptr @typy.site.",
+    ] {
+        assert!(shift.contains(part), "{part}{shift}");
+    }
+    let halve = definition(&ir, "typy.halve");
+    for part in [
+        "entry:\n  %slot = alloca i64, align 8\n  %1 = or i64 %0, 2\n",
+        "call i1 @typy_int_rshift(i64 %0, i64 %",
+    ] {
+        assert!(halve.contains(part), "{part}{halve}");
+    }
+    for declaration in [
+        "declare i1 @typy_int_lshift(i64, i64, ptr)\n",
+        "declare i1 @typy_int_rshift(i64, i64, ptr)\n",
+    ] {
+        assert!(ir.contains(declaration), "{declaration}{ir}");
+    }
 }

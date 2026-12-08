@@ -1,4 +1,6 @@
-use super::{differences, faster_than_cpython, reproduced, same_in_every_mode};
+use super::{
+    differences, faster_than_cpython, reproduced, same_in_every_mode, without_source_lines,
+};
 use crate::measure::Ran;
 
 #[test]
@@ -55,4 +57,22 @@ fn a_release_build_no_faster_than_cpython_is_reported() {
         faster_than_cpython(70, 70),
         Some("built for release, it executes 70 instructions, and CPython 70".to_owned())
     );
+}
+
+#[test]
+fn cpython_s_traceback_is_compared_without_the_source_lines_it_quotes() {
+    let cpython = b"x.py:1: SyntaxWarning: kept\n    as it is\n\
+        Traceback (most recent call last):\n  \
+        File \"/home/ada/x.py\", line 4, in <module>\n    \
+        print(1 << n)\n          \
+        ~~^^~~\n\
+        ValueError: negative shift count\n";
+    assert_eq!(
+        String::from_utf8(without_source_lines(cpython)).expect("text"),
+        "x.py:1: SyntaxWarning: kept\n    as it is\n\
+         Traceback (most recent call last):\n  \
+         File \"/home/ada/x.py\", line 4, in <module>\n\
+         ValueError: negative shift count\n"
+    );
+    assert_eq!(without_source_lines(b""), b"");
 }

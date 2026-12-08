@@ -120,6 +120,11 @@ pub(crate) extern "C" fn typy_raise(class: Text, message: Text) {
     TRACEBACK.get().length = 0;
 }
 
+/// Raises the exception of the runtime's constants `class` and `message`.
+pub(crate) fn raise(class: &'static [u8], message: &'static [u8]) {
+    typy_raise(Text::of(class), Text::of(message));
+}
+
 /// Adds the frame the exception being raised leaves at `site` to its traceback. When the
 /// traceback is full, the outermost frame takes the last run's place, so the frame of
 /// the module's code is written last, as CPython writes it.

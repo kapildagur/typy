@@ -69,6 +69,8 @@ fn successors(terminator: &Terminator) -> Vec<&Successor> {
         Terminator::Branch {
             then, otherwise, ..
         } => vec![then, otherwise],
-        Terminator::Call { ok, error, .. } => vec![ok, error],
+        Terminator::Call { ok, error, .. } | Terminator::IntRaising { ok, error, .. } => {
+            vec![ok, error]
+        }
     }
 }

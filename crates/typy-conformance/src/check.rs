@@ -90,7 +90,8 @@ fn refused(program: &Program, code: &str) -> Vec<String> {
 
 /// Checks a program that runs, in every mode, and its figures.
 fn runs(program: &Program, settings: &Settings) -> Vec<String> {
-    let expected = measure::cpython(&settings.python, &program.path);
+    let mut expected = measure::cpython(&settings.python, &program.path);
+    expected.stderr = without_source_lines(&expected.stderr);
     let folder = tempfile::tempdir().expect("a folder");
     let mut problems = Vec::new();
     let mut figures = Figures::default();
@@ -210,6 +211,23 @@ fn mode_checks(
         counted.get("allocations").unwrap_or(0),
         counted.get("peak-heap-bytes").unwrap_or(0),
     ))
+}
+
+/// Returns CPython's standard error `stderr` without the lines its traceback quotes from
+/// the source and the markers under them, each indented four spaces, which a compiled
+/// program, without its source, leaves out (EXC-24); what comes before the traceback,
+/// such as a warning, stays as it is.
+pub(crate) fn without_source_lines(stderr: &[u8]) -> Vec<u8> {
+    let mut traceback = false;
+    stderr
+        .split_inclusive(|&byte| byte == b'\n')
+        .filter(|line| {
+            traceback |= *line == b"Traceback (most recent call last):\n";
+            !(traceback && line.starts_with(b"    "))
+        })
+        .flatten()
+        .copied()
+        .collect()
 }
 
 /// Returns a line for each way the run `actual` of the build `build` differs from

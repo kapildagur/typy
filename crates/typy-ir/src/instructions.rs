@@ -198,6 +198,26 @@ impl IntUnaryOperation {
     }
 }
 
+/// An operation on two `int` values that may raise, named as TyIR's text writes it.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+pub enum IntRaisingOperation {
+    /// `int.lshift`: `left << right`, which raises `ValueError` for a negative count.
+    Lshift,
+    /// `int.rshift`: `left >> right`, which raises `ValueError` for a negative count.
+    Rshift,
+}
+
+impl IntRaisingOperation {
+    /// Returns the operation's name, such as `lshift`.
+    #[must_use]
+    pub const fn name(self) -> &'static str {
+        match self {
+            Self::Lshift => "lshift",
+            Self::Rshift => "rshift",
+        }
+    }
+}
+
 /// A comparison of two `int` values, named as TyIR's text writes it.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum IntComparison {
@@ -262,6 +282,25 @@ pub enum Terminator {
         /// The line of the source the call is written on, from 1.
         line: u32,
         /// The block gone to when the call returns.
+        ok: Successor,
+        /// The block gone to when it raises.
+        error: Successor,
+    },
+    /// `int.OPERATION left, right line N, ok b1(args), error b2(args)`: an operation on
+    /// two `int` values that may raise, such as `int.lshift`. When it gives a value,
+    /// `ok`'s block takes it, a new reference the frame owns, as its first parameter, then
+    /// the successor's arguments; when it raises, `error`'s block runs, and the frame
+    /// adds the source's line `line` to the traceback.
+    IntRaising {
+        /// The operation.
+        operation: IntRaisingOperation,
+        /// The left operand.
+        left: Value,
+        /// The right operand.
+        right: Value,
+        /// The line of the source the operation is written on, from 1.
+        line: u32,
+        /// The block gone to with the result.
         ok: Successor,
         /// The block gone to when it raises.
         error: Successor,

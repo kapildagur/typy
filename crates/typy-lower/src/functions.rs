@@ -4,7 +4,7 @@
 //! raises releases what the frame owns and propagates the exception to the caller.
 
 use typy_check::{Expr, Fill, Function, TypedModule};
-use typy_ir::{Successor, Terminator, Ty};
+use typy_ir::{IntRaisingOperation, Successor, Terminator, Ty, Value};
 
 use crate::lowerer::{Lowerer, Source, representation};
 use crate::ownership::Lowered;
@@ -100,18 +100,15 @@ impl Lowerer<'_> {
             .then_some(returns)
             .into_iter()
             .collect();
-        let (returned, results) = self.builder.add_block(&given);
-        let (raised, _) = self.builder.add_block(&[]);
-        self.builder.terminate(Terminator::Call {
-            function: function.name().to_owned(),
+        let name = function.name().to_owned();
+        let line = self.source.line(at);
+        let results = self.may_raise(&given, |ok, error| Terminator::Call {
+            function: name,
             arguments: values,
-            line: self.source.line(at),
-            ok: Successor::new(returned, Vec::new()),
-            error: Successor::new(raised, Vec::new()),
+            line,
+            ok,
+            error,
         });
-        self.builder.switch_to(raised);
-        self.propagate();
-        self.builder.switch_to(returned);
         self.let_go(held);
         for argument in lowered {
             argument.release(&mut self.builder);
@@ -119,5 +116,45 @@ impl Lowerer<'_> {
         results
             .first()
             .map_or(Lowered::NOTHING, |&result| Lowered::owned(result))
+    }
+
+    /// Lowers `int.OPERATION left, right`, written at the byte `at` of the source, which
+    /// may raise, as `may_raise` ends it, and returns its result, which the frame owns.
+    pub(crate) fn int_raising(
+        &mut self,
+        operation: IntRaisingOperation,
+        (left, right): (Value, Value),
+        at: u32,
+    ) -> Lowered {
+        let line = self.source.line(at);
+        let results = self.may_raise(&[Ty::Int], |ok, error| Terminator::IntRaising {
+            operation,
+            left,
+            right,
+            line,
+            ok,
+            error,
+        });
+        Lowered::owned(results[0])
+    }
+
+    /// Ends the block being built with the terminator `make` makes of its two successors:
+    /// a new block that takes values of the types `given`, which it returns, and goes on
+    /// being built, and a new block where the exception raised propagates.
+    fn may_raise(
+        &mut self,
+        given: &[Ty],
+        make: impl FnOnce(Successor, Successor) -> Terminator,
+    ) -> Vec<Value> {
+        let (returned, results) = self.builder.add_block(given);
+        let (raised, _) = self.builder.add_block(&[]);
+        self.builder.terminate(make(
+            Successor::new(returned, Vec::new()),
+            Successor::new(raised, Vec::new()),
+        ));
+        self.builder.switch_to(raised);
+        self.propagate();
+        self.builder.switch_to(returned);
+        results
     }
 }

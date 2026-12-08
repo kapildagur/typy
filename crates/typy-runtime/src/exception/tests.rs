@@ -21,7 +21,7 @@ fn raise(class: &'static [u8], message: &'static [u8]) {
 
 /// Returns what reporting the exception being raised writes, and forgets that it was
 /// uncaught, as each test's program is its own.
-fn reported() -> String {
+pub(crate) fn reported() -> String {
     written_error();
     typy_report_uncaught();
     assert!(uncaught());

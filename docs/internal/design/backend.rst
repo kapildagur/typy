@@ -7,7 +7,7 @@ Detailed design of the back end
    * - Document
      - Detailed design of the back end
    * - Version
-     - 0.9
+     - 0.10
    * - Status
      - Draft
    * - Owner
@@ -140,7 +140,10 @@ The fast paths are inline: ``int.add``, ``int.sub`` and ``int.mul`` of two inlin
 ints use LLVM's overflow intrinsics on the shifted values and call the runtime only on
 overflow or a big operand; ``int`` comparisons compare words when both are inline;
 ``float`` arithmetic is LLVM's, with the division by zero tested before. Every other
-operation calls its runtime function. ``retain`` and ``release`` test the
+operation calls its runtime function. One that may raise, such as ``int.lshift``,
+passes the address of a slot of the frame, made at the start of the function's entry
+block so a loop does not grow the stack, for its result, and tests the flag it
+returns as a ``call`` does. ``retain`` and ``release`` test the
 representation and touch the count only of a reference.
 
 Each TyIR block is an LLVM block, the entry the function's own, and each block

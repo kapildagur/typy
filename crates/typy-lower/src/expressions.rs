@@ -71,13 +71,24 @@ impl Lowerer<'_> {
                 let held = self.held.len();
                 self.hold(left);
                 let right = self.expr(right);
-                self.let_go(held);
+                self.hold(right);
                 let operands = (
                     left.value.expect("an operand has a value"),
                     right.value.expect("an operand has a value"),
                 );
-                let result =
-                    builtins::method(self.types, &mut self.builder, method, *reflected, operands);
+                let result = match builtins::raising(self.types, method, *reflected) {
+                    Some(operation) => {
+                        self.int_raising(operation, operands, expression.span().start)
+                    }
+                    None => builtins::method(
+                        self.types,
+                        &mut self.builder,
+                        method,
+                        *reflected,
+                        operands,
+                    ),
+                };
+                self.let_go(held);
                 left.release(&mut self.builder);
                 right.release(&mut self.builder);
                 result

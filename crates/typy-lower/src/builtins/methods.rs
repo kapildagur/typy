@@ -3,7 +3,10 @@
 //! multiplications.
 
 use typy_check::{Constant, Expr, ExprKind, MethodRef};
-use typy_ir::{FunctionBuilder, IntBinaryOperation, IntComparison, IntUnaryOperation, Value};
+use typy_ir::{
+    FunctionBuilder, IntBinaryOperation, IntComparison, IntRaisingOperation, IntUnaryOperation,
+    Value,
+};
 use typy_types::TypeTable;
 
 use crate::ownership::Lowered;
@@ -17,6 +20,13 @@ const ARITHMETIC: [(&str, &str, bool, IntBinaryOperation); 6] = [
     ("int", "__and__", false, IntBinaryOperation::And),
     ("int", "__or__", false, IntBinaryOperation::Or),
     ("int", "__xor__", false, IntBinaryOperation::Xor),
+];
+
+/// Each built-in method on two `int` values that may raise, by its class, its name and
+/// whether it is reached reflected, with the operation it lowers to.
+const RAISING: [(&str, &str, bool, IntRaisingOperation); 2] = [
+    ("int", "__lshift__", false, IntRaisingOperation::Lshift),
+    ("int", "__rshift__", false, IntRaisingOperation::Rshift),
 ];
 
 /// Each built-in comparison of two `int` values, by its class, its name and whether it
@@ -103,6 +113,21 @@ pub(crate) fn unary(
     let result = builder.int_unary(operation, value);
     operand.release(builder);
     Lowered::owned(result)
+}
+
+/// Returns the operation that may raise the method `method`, reached reflected when
+/// `reflected`, lowers to, or `None` for a method that cannot raise.
+pub(crate) fn raising(
+    types: &TypeTable,
+    method: &MethodRef,
+    reflected: bool,
+) -> Option<IntRaisingOperation> {
+    let key = (
+        types.class(method.class).name(),
+        method.name.as_str(),
+        reflected,
+    );
+    row(&RAISING, key)
 }
 
 /// Returns the value of the method `method` applied to the receiver `left` and the
