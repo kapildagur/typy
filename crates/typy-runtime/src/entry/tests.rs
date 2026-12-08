@@ -1,4 +1,4 @@
-use super::{typy_finish, typy_start};
+use super::{DEFAULT_STACK, MARGIN, STACK_LIMIT, stack_limit, typy_finish, typy_start};
 use crate::io::write;
 use crate::tests::serial;
 
@@ -48,4 +48,29 @@ fn the_peak_is_read_from_the_line_vmhwm_of_the_status() {
     let status = b"Name:\ttypy\nVmPeak:\t   9000 kB\nVmHWM:\t    132 kB\nVmRSS:\t 128 kB\n";
     assert_eq!(super::peak_in(status), 132);
     assert_eq!(super::peak_in(b"Name:\ttypy\n"), 0);
+}
+
+#[test]
+fn the_stack_limit_is_the_frame_less_the_stack_s_size_and_the_margin() {
+    let mib = 1 << 20;
+    let here = 0x7fff_0000_0000;
+    assert_eq!(
+        stack_limit(here, 8 * mib),
+        here - 8 * 1024 * 1024 + 64 * 1024
+    );
+    let unlimited = usize::try_from(DEFAULT_STACK - MARGIN).expect("a size");
+    assert_eq!(stack_limit(here, u64::MAX), here - unlimited);
+    assert_eq!(stack_limit(4096, 8 * mib), 0);
+    assert_eq!(stack_limit(here, MARGIN / 2), here);
+}
+
+#[test]
+fn starting_sets_the_stack_limit_below_this_frame() {
+    let _state = serial();
+    typy_start();
+    let marker = 0_u8;
+    let here = std::ptr::from_ref(&marker) as usize;
+    let limit = STACK_LIMIT.load(std::sync::atomic::Ordering::Relaxed);
+    assert!(limit > 0 && limit < here, "{limit:#x} {here:#x}");
+    typy_finish();
 }

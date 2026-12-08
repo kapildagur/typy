@@ -1,5 +1,6 @@
 use super::{
-    differences, faster_than_cpython, reproduced, same_in_every_mode, without_source_lines,
+    differences, faster_than_cpython, reproduced, same_in_every_mode, without_recursion_depth,
+    without_source_lines,
 };
 use crate::measure::Ran;
 
@@ -75,4 +76,21 @@ fn cpython_s_traceback_is_compared_without_the_source_lines_it_quotes() {
          ValueError: negative shift count\n"
     );
     assert_eq!(without_source_lines(b""), b"");
+}
+
+#[test]
+fn the_depth_of_a_recursion_error_is_left_out_of_the_comparison() {
+    let deep = b"Traceback (most recent call last):\n  \
+        File \"/home/ada/x.py\", line 2, in f\n  \
+        [Previous line repeated 996 more times]\n\
+        RecursionError: maximum recursion depth exceeded\n";
+    assert_eq!(
+        String::from_utf8(without_recursion_depth(deep)).expect("text"),
+        "Traceback (most recent call last):\n  \
+         File \"/home/ada/x.py\", line 2, in f\n  \
+         [Previous line repeated N more times]\n\
+         RecursionError: maximum recursion depth exceeded\n"
+    );
+    let other = b"  [Previous line repeated 7 more times]\nValueError: x\n";
+    assert_eq!(without_recursion_depth(other), other);
 }

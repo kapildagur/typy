@@ -9,7 +9,7 @@ pub(crate) mod flow;
 mod globals;
 mod integers;
 pub(crate) mod ownership;
-mod raising;
+pub(crate) mod raising;
 mod strings;
 #[cfg(test)]
 mod tests;

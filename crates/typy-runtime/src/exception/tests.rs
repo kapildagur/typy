@@ -1,5 +1,6 @@
 use super::{
-    CAPACITY, RAISED, Site, Text, typy_raise, typy_report_uncaught, typy_traceback_add, uncaught,
+    CAPACITY, RAISED, Site, Text, typy_raise, typy_raise_recursion, typy_report_uncaught,
+    typy_traceback_add, uncaught,
 };
 use crate::io::tests::written_error;
 use crate::tests::serial;
@@ -147,5 +148,15 @@ fn frames_at_one_line_of_other_functions_or_sources_are_runs_of_their_own() {
            File \"/home/ada/average.py\", line 3, in <module>\n  \
            File \"/home/ada/average.py\", line 3, in shift\n\
          ValueError: negative shift count\n"
+    );
+}
+
+#[test]
+fn a_frame_past_the_stack_s_limit_raises_recursion_error() {
+    let _state = serial();
+    typy_raise_recursion();
+    assert_eq!(
+        reported(),
+        "RecursionError: maximum recursion depth exceeded\n"
     );
 }

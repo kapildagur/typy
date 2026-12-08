@@ -230,6 +230,25 @@ pub(crate) fn without_source_lines(stderr: &[u8]) -> Vec<u8> {
         .collect()
 }
 
+/// Returns `stderr` with the count of each `[Previous line repeated N more times]` written
+/// `N`, when it ends in `RecursionError`: CPython stops a recursion at 1,000 frames and a
+/// compiled program when its stack runs out, which STD-06 leaves free, so the count of a
+/// run of one place differs while every line of the traceback is the same.
+pub(crate) fn without_recursion_depth(stderr: &[u8]) -> Vec<u8> {
+    if !stderr.ends_with(b"RecursionError: maximum recursion depth exceeded\n") {
+        return stderr.to_vec();
+    }
+    stderr
+        .split_inclusive(|&byte| byte == b'\n')
+        .flat_map(
+            |line| match line.strip_prefix(b"  [Previous line repeated ") {
+                Some(_) => b"  [Previous line repeated N more times]\n".to_vec(),
+                None => line.to_vec(),
+            },
+        )
+        .collect()
+}
+
 /// Returns a line for each way the run `actual` of the build `build` differs from
 /// CPython's, `expected`: its exit status, its standard output and its standard error.
 fn differences(build: &str, expected: &Ran, actual: &Ran) -> Vec<String> {
@@ -246,8 +265,8 @@ fn differences(build: &str, expected: &Ran, actual: &Ran) -> Vec<String> {
         ),
         (
             "standard error",
-            String::from_utf8_lossy(&expected.stderr).into_owned(),
-            String::from_utf8_lossy(&actual.stderr).into_owned(),
+            String::from_utf8_lossy(&without_recursion_depth(&expected.stderr)).into_owned(),
+            String::from_utf8_lossy(&without_recursion_depth(&actual.stderr)).into_owned(),
         ),
     ];
     parts

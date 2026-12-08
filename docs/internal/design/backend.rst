@@ -165,8 +165,12 @@ owns and ``propagate`` returns with the flag set (EXC-24).
 
 ``main`` calls ``typy_start``, then ``typy.__main__``, then
 ``typy_report_uncaught`` when ``__main__`` raised, then ``typy_finish``, and returns
-``typy_finish``'s status, 1 after an exception nothing caught. Each function's entry compares ``llvm.frameaddress`` with
-the runtime's stack limit and raises ``RecursionError`` when it is below (FUN-02).
+``typy_finish``'s status, 1 after an exception nothing caught. Each function's entry
+compares ``llvm.frameaddress`` with the word ``typy_stack_limit`` the runtime exports,
+and when it is below calls ``typy_raise_recursion`` and returns with the flag set
+(FUN-02); its body starts in the block after, ``body``. Nothing in the frame is owned
+yet, so the guard releases nothing, and the caller's error path adds the call's line,
+as for any exception.
 
 4.4 Modes and determinism
 ~~~~~~~~~~~~~~~~~~~~~~~~~

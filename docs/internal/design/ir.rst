@@ -234,8 +234,9 @@ operations that may allocate are plain instructions.
    * - ``unreachable``
      - A path the checker proved never taken
 
-Every function can raise ``RecursionError`` once FUN-02's check of the stack is in, so
-every call of a function of the module is the terminator ``call``: its arguments,
+Every function can raise ``RecursionError``, as the code generator checks the stack at
+each function's entry (FUN-02), so every call of a function of the module is the
+terminator ``call``: its arguments,
 which the callee borrows, and its result, which the caller owns, given to the ``ok``
 block, or none for a function that returns ``None``. The line is the source's line the
 call is written on, which the traceback writes with the module's ``source``, the
