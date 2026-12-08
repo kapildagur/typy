@@ -87,6 +87,12 @@ every crate. A crate's own tasks are in its ``Makefile``: run
    * - ``make -C crates/typy-cli home``
      - ``typy`` in release mode, with the runtime, in the TyPy home ``build/home``;
        run it in the container as ``build/home/bin/typy``
+   * - ``make dist TAG=vX.Y.Z``
+     - The TyPy home packed into ``build/dist`` as a tarball with its SHA-256, the
+       same bytes from the same build
+   * - ``make release-check TAG=vX.Y.Z``
+     - Fails unless the tag names the workspace's version and ``CHANGELOG.rst``
+       dates its section
    * - ``make image``
      - Builds the development image again
 
@@ -138,3 +144,29 @@ Changes
 - A commit's subject says what the change does, in the imperative and in ASCII:
   "Read t-strings in format specifications".
 - ``make check`` passes before every commit.
+
+Releasing
+---------
+
+A release is a tag on ``main`` that names its version, and the release workflow,
+``.github/workflows/release.yml``, publishes it:
+
+1. A commit "Prepare X.Y.Z" sets ``version`` in the workspace's ``Cargo.toml`` and
+   turns the changelog's ``Unreleased`` section into ``X.Y.Z - YYYY-MM-DD``. A
+   version that breaks compatibility goes out first as a release candidate, such as
+   ``X.Y.Z-rc.1``.
+2. Once CI passes on that commit, tag it and push the tag:
+   ``git tag -a vX.Y.Z -m "TyPy X.Y.Z"`` and ``git push origin vX.Y.Z``.
+3. The workflow checks the tag against the version and the changelog
+   (``make release-check``) and packs the TyPy home for x86-64 Linux
+   (``make dist``). Its publish job waits for a maintainer to approve the
+   ``release`` environment; give that environment required reviewers in the
+   repository's settings so it waits.
+4. On approval it signs the archive's provenance through Sigstore, creates the
+   GitHub release from the changelog's section with the archive and its SHA-256, and
+   downloads the archive back to verify it and run a program with it. A version with
+   a suffix, such as ``-rc.1``, is published as a pre-release.
+
+Check a downloaded archive with ``sha256sum --check`` and its provenance with
+``gh attestation verify ARCHIVE --repo kapildagur/typy``.
+
