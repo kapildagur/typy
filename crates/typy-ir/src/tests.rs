@@ -487,6 +487,43 @@ fn each_raising_int_operation_is_written_with_its_name_and_gives_its_ok_block_an
 }
 
 #[test]
+fn raise_names_the_class_message_and_line_and_goes_to_its_error_block() {
+    let mut builder = FunctionBuilder::new("f", Ty::None);
+    let (raised, _) = builder.add_block(&[]);
+    builder.terminate(Terminator::Raise {
+        class: "ValueError".to_owned(),
+        message: "range() arg 3 must not be zero".to_owned(),
+        line: 3,
+        error: Successor::new(raised, Vec::new()),
+    });
+    builder.switch_to(raised);
+    let mut module = Module::new();
+    module.add_function(builder.finish(Terminator::Propagate));
+    assert_eq!(verify(&module), Vec::<String>::new());
+    assert_eq!(
+        module.text(),
+        "function @f() -> None {\nb0:\n  \
+         raise ValueError \"range() arg 3 must not be zero\" line 3, error b1()\nb1:\n  \
+         propagate\n}\n"
+    );
+    let mut wrong = FunctionBuilder::new("g", Ty::None);
+    let (taking, _) = wrong.add_block(&[Ty::Int]);
+    wrong.terminate(Terminator::Raise {
+        class: "ValueError".to_owned(),
+        message: String::new(),
+        line: 1,
+        error: Successor::new(taking, Vec::new()),
+    });
+    wrong.switch_to(taking);
+    let mut module = Module::new();
+    module.add_function(wrong.finish(Terminator::Propagate));
+    assert_eq!(
+        verify(&module),
+        ["function @g, block b0, terminator: raise gives b1 0 arguments, and it takes 1"]
+    );
+}
+
+#[test]
 fn a_raising_int_operation_that_breaks_a_rule_is_reported() {
     let mut builder = FunctionBuilder::new("f", Ty::None);
     let text = builder.const_str("x");

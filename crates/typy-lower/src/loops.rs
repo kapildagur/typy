@@ -20,9 +20,9 @@ use crate::lowerer::{Loop, Lowerer};
 use crate::ownership::Lowered;
 
 /// The arguments of the `range` a `for` takes: its start, none for 0; its stop; its step,
-/// none for 1; and whether the step is negative.
+/// none for 1; and the byte of the source the call starts at.
 pub(crate) type RangeArguments<'tree> =
-    (Option<&'tree Expr>, &'tree Expr, Option<&'tree Expr>, bool);
+    (Option<&'tree Expr>, &'tree Expr, Option<&'tree Expr>, u32);
 
 impl Lowerer<'_> {
     /// Lowers `while test: body else: orelse`.
@@ -36,12 +36,13 @@ impl Lowerer<'_> {
     }
 
     /// Lowers `for target in range(start, stop, step): body else: orelse`: the range's
-    /// arguments, each evaluated once, in order, then a loop while the counter is below
-    /// the stop, or above it for a negative step.
+    /// arguments, each evaluated once, in order; a step given checked, which raises
+    /// `ValueError` when it is zero, as `range` does, and its sign taken once; then a
+    /// loop while the counter is below the stop, or above it for a negative step.
     pub(crate) fn iterate(
         &mut self,
         target: Target,
-        (start, bound, step, descending): RangeArguments<'_>,
+        (start, bound, step, at): RangeArguments<'_>,
         body: &[Stmt],
         orelse: &[Stmt],
     ) {
@@ -50,7 +51,10 @@ impl Lowerer<'_> {
         self.hold(start);
         let bound = self.expr(bound);
         self.hold(bound);
+        let given = step.is_some();
         let step = self.argument(step, 1);
+        self.hold(step);
+        let ascending = given.then(|| self.checked(step, at));
         self.let_go(held);
         let counter = self.locals.len();
         for value in [start, bound, step] {
@@ -59,15 +63,53 @@ impl Lowerer<'_> {
             self.local_types.push(Ty::Int);
         }
         let current = self.enter(body, Some(target), Some(counter));
-        let comparison = if descending {
-            IntComparison::Gt
-        } else {
-            IntComparison::Lt
-        };
-        let condition =
-            self.builder
-                .int_compare(comparison, self.slot(counter), self.slot(counter + 1));
+        let condition = self.within(counter, ascending);
         self.run(condition, current, Some(target), (body, orelse));
+    }
+
+    /// Returns whether the given `step` of a `range` whose call starts at the byte `at`
+    /// is positive, a `bool`, once a step of zero has raised `ValueError`.
+    fn checked(&mut self, step: Lowered, at: u32) -> Value {
+        let step = step.value.expect("an int has a value");
+        let zero = self.builder.const_int(0_u64.into());
+        let is_zero = self.builder.int_compare(IntComparison::Eq, step, zero);
+        let (raising, _) = self.builder.add_block(&[]);
+        let (taken, _) = self.builder.add_block(&[]);
+        self.builder.terminate(Terminator::Branch {
+            condition: is_zero,
+            then: Successor::new(raising, Vec::new()),
+            otherwise: Successor::new(taken, Vec::new()),
+        });
+        self.builder.switch_to(raising);
+        self.raise("ValueError", "range() arg 3 must not be zero", at);
+        self.builder.switch_to(taken);
+        self.builder.int_compare(IntComparison::Gt, step, zero)
+    }
+
+    /// Returns whether the counter in the slot `counter` has not reached the stop in the
+    /// slot after it: below it for a step not given or positive, `ascending`, else above
+    /// it, chosen in blocks of its own when the step's sign is known only as it runs.
+    fn within(&mut self, counter: usize, ascending: Option<Value>) -> Value {
+        let (value, stop) = (self.slot(counter), self.slot(counter + 1));
+        let Some(ascending) = ascending else {
+            return self.builder.int_compare(IntComparison::Lt, value, stop);
+        };
+        let (up, _) = self.builder.add_block(&[]);
+        let (down, _) = self.builder.add_block(&[]);
+        let (decided, results) = self.builder.add_block(&[Ty::Bool]);
+        self.builder.terminate(Terminator::Branch {
+            condition: ascending,
+            then: Successor::new(up, Vec::new()),
+            otherwise: Successor::new(down, Vec::new()),
+        });
+        for (block, comparison) in [(up, IntComparison::Lt), (down, IntComparison::Gt)] {
+            self.builder.switch_to(block);
+            let result = self.builder.int_compare(comparison, value, stop);
+            self.builder
+                .terminate(Terminator::Jump(Successor::new(decided, vec![result])));
+        }
+        self.builder.switch_to(decided);
+        results[0]
     }
 
     /// Lowers `break`: the range's slots of the loop released, then a jump to a block of

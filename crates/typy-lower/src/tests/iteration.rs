@@ -27,7 +27,7 @@ fn a_for_carries_its_counter_with_the_locals_and_binds_its_target_to_it() {
 }
 
 #[test]
-fn a_negative_step_counts_down_and_each_way_out_releases_the_range() {
+fn a_step_is_checked_once_then_its_sign_chooses_the_test_and_each_way_out_releases_the_range() {
     let text = lowered(
         "def f(n: int) -> int:\n    \
              for i in range(n, 0, -2):\n        \
@@ -42,15 +42,22 @@ fn a_negative_step_counts_down_and_each_way_out_releases_the_range() {
              return 0\n",
     );
     for part in [
-        "  %3 = int.neg %2\n  retain %0\n  retain %1\n  %6 = const.int 0\n  jump b1(%6, %0)\n",
-        "b1(%4: Int, %5: Int):\n  %7 = int.gt %5, %1\n",
-        "b3:\n  release %5\n  release %1\n  release %3\n  %16 = str.from_int %0\n",
-        "b4:\n  %10 = int.add %5, %3\n  release %5\n  jump b1(%5, %10)\n",
-        "b7:\n  release %5\n  release %1\n  release %3\n  jump b9()\n",
-        "b9:\n  jump b14(%5)\n",
-        "b11:\n  retain %5\n  release %5\n  release %5\n  release %1\n  release %3\n  \
-         return %5\n",
-        "b13:\n  %15 = int.add %5, %3\n  release %5\n  jump b1(%5, %15)\n",
+        "  %3 = int.neg %2\n  %4 = const.int 0\n  %5 = int.eq %3, %4\n  branch %5, b1(), b2()\n\
+         b1:\n  raise ValueError \"range() arg 3 must not be zero\" line 2, error b3()\n\
+         b2:\n  %6 = int.gt %3, %4\n  retain %0\n  retain %1\n  %9 = const.int 0\n  \
+         jump b4(%9, %0)\n\
+         b3:\n  release %3\n  propagate\n\
+         b4(%7: Int, %8: Int):\n  branch %6, b5(), b6()\n\
+         b5:\n  %11 = int.lt %8, %1\n  jump b7(%11)\n\
+         b6:\n  %12 = int.gt %8, %1\n  jump b7(%12)\n\
+         b7(%10: Bool):\n  branch %10, b8(), b9()\n",
+        "b9:\n  release %8\n  release %1\n  release %3\n  %21 = str.from_int %0\n",
+        "b10:\n  %15 = int.add %8, %3\n  release %8\n  jump b4(%8, %15)\n",
+        "b13:\n  release %8\n  release %1\n  release %3\n  jump b15()\n",
+        "b15:\n  jump b20(%8)\n",
+        "b17:\n  retain %8\n  release %8\n  release %8\n  release %1\n  release %3\n  \
+         return %8\n",
+        "b19:\n  %20 = int.add %8, %3\n  release %8\n  jump b4(%8, %20)\n",
     ] {
         assert!(text.contains(part), "{part}{text}");
     }

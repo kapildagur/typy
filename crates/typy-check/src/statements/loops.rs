@@ -51,7 +51,7 @@ impl Checker<'_> {
             start: range.start.map(Box::new),
             stop: Box::new(range.stop),
             step: range.step.map(Box::new),
-            descending: range.descending,
+            call: span.start()..span.end(),
             body,
             orelse,
         })

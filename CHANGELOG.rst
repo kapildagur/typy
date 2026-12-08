@@ -16,9 +16,9 @@ Added
   turn. Its ``else`` runs when the range is used up; ``break`` leaves without it and
   ``continue`` goes on to the next value. Assigning to the target, or to the variable
   the stop was read from, inside the body does not change the values the loop takes.
-  The step is an integer literal other than zero, such as ``2`` or ``-1``; any other
-  step is refused as planned for 0.5, and a range used as a value, such as
-  ``x = range(3)``, as planned for 0.7. A ``for`` over a ``str`` is refused as planned
+  The step is any ``int``, and a step of zero raises ``ValueError: range() arg 3 must
+  not be zero``; a range used as a value, such as ``x = range(3)``, is refused as
+  planned for 0.7. A ``for`` over a ``str`` is refused as planned
   for 0.6, and one over an ``int``, a ``bool`` or ``None`` is ``TY2002``, "'int' object
   is not iterable".
 - The runtime carries the exception being raised: ``typy_raise`` sets its class and
@@ -38,6 +38,7 @@ Added
   zero raises ``ZeroDivisionError: division by zero``.
 - The conformance suite compares a program that raises with CPython's run: its
   exit status, its output and its traceback, less the source lines CPython quotes.
+- ``typy-ir``: ``Terminator::Raise`` raises a new exception of a built-in class.
 - ``typy-ir``: ``Terminator::IntRaising`` with an ``IntRaisingOperation``,
   ``int.lshift``, ``int.rshift``, ``int.floordiv`` or ``int.mod``, is an operation that
   may raise.

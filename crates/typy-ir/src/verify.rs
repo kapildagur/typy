@@ -254,6 +254,7 @@ impl<'walk> Checker<'walk> {
                 self.successor_given("call", ok, result.as_slice());
                 self.successor("call", error);
             }
+            Terminator::Raise { error, .. } => self.successor("raise", error),
             Terminator::IntRaising {
                 operation,
                 left,

@@ -598,6 +598,38 @@ fn a_call_that_raised_adds_its_site_of_the_source_function_and_line_to_the_trace
 }
 
 #[test]
+fn raise_passes_the_class_and_message_to_the_runtime_then_adds_its_site() {
+    let mut main = FunctionBuilder::new("__main__", Ty::None);
+    let (raised, _) = main.add_block(&[]);
+    main.terminate(Terminator::Raise {
+        class: "ValueError".to_owned(),
+        message: "range() arg 3 must not be zero".to_owned(),
+        line: 2,
+        error: Successor::new(raised, Vec::new()),
+    });
+    main.switch_to(raised);
+    let ir = ir(
+        &module(vec![main.finish(Terminator::Propagate)]),
+        Mode::Debug,
+    );
+    let body = definition(&ir, "typy.__main__");
+    for part in [
+        "@typy.text.0 = private unnamed_addr constant [10 x i8] c\"ValueError\"\n",
+        "@typy.text.1 = private unnamed_addr constant [30 x i8] c\"range() arg 3 must not be zero\"\n",
+        "declare void @typy_raise(ptr, i64, ptr, i64)\n",
+    ] {
+        assert!(ir.contains(part), "{part}{ir}");
+    }
+    assert!(
+        body.contains(
+            "  call void @typy_raise(ptr @typy.text.0, i64 10, ptr @typy.text.1, i64 30)\n  \
+             call void @typy_traceback_add(ptr @typy.site."
+        ),
+        "{body}"
+    );
+}
+
+#[test]
 fn propagate_returns_the_bit_set_with_no_result() {
     let failing = module(vec![
         FunctionBuilder::new("number", Ty::Int).finish(Terminator::Propagate),

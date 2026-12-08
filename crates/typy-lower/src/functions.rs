@@ -138,6 +138,20 @@ impl Lowerer<'_> {
         Lowered::owned(results[0])
     }
 
+    /// Ends the block being built by raising a new exception of the built-in class named
+    /// `class` with `message`, at the byte `at` of the source, which propagates.
+    pub(crate) fn raise(&mut self, class: &str, message: &str, at: u32) {
+        let (raised, _) = self.builder.add_block(&[]);
+        self.builder.terminate(Terminator::Raise {
+            class: class.to_owned(),
+            message: message.to_owned(),
+            line: self.source.line(at),
+            error: Successor::new(raised, Vec::new()),
+        });
+        self.builder.switch_to(raised);
+        self.propagate();
+    }
+
     /// Ends the block being built with the terminator `make` makes of its two successors:
     /// a new block that takes values of the types `given`, which it returns, and goes on
     /// being built, and a new block where the exception raised propagates.

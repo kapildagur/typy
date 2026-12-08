@@ -135,6 +135,19 @@ pub(crate) fn called(function: RuntimeFunction) -> Signature {
     }
 }
 
+/// Returns the declaration of `typy_raise`, which takes the class's name and the
+/// message, each an address and a length, adding it at its first call.
+pub(crate) fn raise<'ctx>(module: &Module<'ctx>, types: &Types<'ctx>) -> FunctionValue<'ctx> {
+    const NAME: &str = "typy_raise";
+    module.get_function(NAME).unwrap_or_else(|| {
+        let text = [types.pointer.into(), types.word.into()];
+        let ty = types
+            .void
+            .fn_type(&[text[0], text[1], text[0], text[1]], false);
+        module.add_function(NAME, ty, None)
+    })
+}
+
 /// Returns the declaration of `typy_traceback_add`, which takes the address of a
 /// `Site`, adding it at its first call.
 pub(crate) fn traceback_add<'ctx>(

@@ -1,9 +1,8 @@
 //! The iterable of a `for` (CST-03): in this release a call of `range`, taken apart into
-//! its start, stop and step. The step is an integer literal other than zero, so the
-//! direction of the loop is known before it runs, and the `ValueError` CPython raises for
-//! a step of zero waits for exceptions. An iterable whose class the stub gives a planned
-//! `__iter__`, such as `str`, is planned with its release; one whose class has none, such
-//! as `int`, is CPython's `TypeError`, "'int' object is not iterable".
+//! its start, stop and step, each an `int`; the loop checks its step when it starts, as
+//! `range` does. An iterable whose class the stub gives a planned `__iter__`, such as
+//! `str`, is planned with its release; one whose class has none, such as `int`, is
+//! CPython's `TypeError`, "'int' object is not iterable".
 
 use typy_diagnostics::{Code, Diagnostic};
 use typy_lexer::Span;
@@ -12,7 +11,7 @@ use typy_types::TypeId;
 
 use crate::planned;
 use crate::program::Checker;
-use crate::typed::{Constant, Expr, ExprKind};
+use crate::typed::{Expr, ExprKind};
 
 /// The arguments of the call of `range` a `for` iterates over.
 pub(super) struct RangeParts {
@@ -22,8 +21,6 @@ pub(super) struct RangeParts {
     pub(super) stop: Expr,
     /// The step, or none for 1.
     pub(super) step: Option<Expr>,
-    /// Whether the step is negative.
-    pub(super) descending: bool,
 }
 
 impl Checker<'_> {
@@ -44,32 +41,17 @@ impl Checker<'_> {
         let first = arguments
             .next()
             .expect("range() takes one argument or more");
-        let parts = match arguments.next() {
+        Some(match arguments.next() {
             Some(bound) => RangeParts {
                 start: Some(first),
                 stop: bound,
                 step: arguments.next(),
-                descending: false,
             },
             None => RangeParts {
                 start: None,
                 stop: first,
                 step: None,
-                descending: false,
             },
-        };
-        let Some(step) = &parts.step else {
-            return Some(parts);
-        };
-        let Some(descending) = literal_step(step) else {
-            let place = step.span();
-            let feature = "range() with a step other than a non-zero integer literal is";
-            let place = Span::new(place.start, place.end);
-            return self.refuse(planned::planned(feature, "0.5", place));
-        };
-        Some(RangeParts {
-            descending,
-            ..parts
         })
     }
 
@@ -95,18 +77,5 @@ impl Checker<'_> {
                 span.start()..span.end(),
             ),
         }
-    }
-}
-
-/// Returns whether `step`, an integer literal other than zero or one with `-` before it,
-/// is negative, or `None` for any other step.
-fn literal_step(step: &Expr) -> Option<bool> {
-    let (literal, descending) = match step.kind() {
-        ExprKind::UnaryOp { method, operand } if method.name == "__neg__" => (operand.kind(), true),
-        kind => (kind, false),
-    };
-    match literal {
-        ExprKind::Constant(Constant::Int(value)) if value.to_u64() != Some(0) => Some(descending),
-        _ => None,
     }
 }

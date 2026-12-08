@@ -313,6 +313,19 @@ pub enum Terminator {
         /// The block gone to when it raises.
         error: Successor,
     },
+    /// `raise CLASS "message" line N, error b(args)`: a new exception of the built-in
+    /// class named `class`, such as `ValueError`, with `message`, raised at the source's
+    /// line `line`, which the frame adds to the traceback before it goes to `error`.
+    Raise {
+        /// The name of the exception's class.
+        class: String,
+        /// The exception's message, which may be empty.
+        message: String,
+        /// The line of the source the exception is raised at, from 1.
+        line: u32,
+        /// The block gone to with the exception raised.
+        error: Successor,
+    },
     /// `propagate`: the end of the function, which gives the exception being raised to
     /// its caller.
     Propagate,

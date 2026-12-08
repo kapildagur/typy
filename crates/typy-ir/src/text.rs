@@ -108,6 +108,15 @@ fn terminator(terminator: &Terminator) -> String {
             successor(ok),
             successor(error)
         ),
+        Terminator::Raise {
+            class,
+            message,
+            line,
+            error,
+        } => format!(
+            "raise {class} {message:?} line {line}, error {}",
+            successor(error)
+        ),
         Terminator::Propagate => "propagate".to_owned(),
     }
 }
