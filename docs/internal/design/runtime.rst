@@ -7,7 +7,7 @@ Detailed design of the runtime
    * - Document
      - Detailed design of the runtime
    * - Version
-     - 0.10
+     - 0.11
    * - Status
      - Draft
    * - Owner
@@ -282,20 +282,25 @@ status 1 (STD-07). The path is the source's absolute path, as CPython writes the
 of the script it runs. The source line and the markers CPython adds under it are left
 out, as the program does not carry its source.
 
-**Recursion.** Each function's entry compares the stack pointer with a limit that
-``typy_start`` computes from the stack's size and start, less a margin of 64 KiB for
-the runtime's own frames, and raises ``RecursionError: maximum recursion depth
-exceeded`` when it is passed (FUN-02). The limit depends on the stack, not on a count
-of calls, so a program may recurse deeper than CPython's limit of 1,000 allows, which
-STD-06 leaves free.
+**Recursion.** Each function's entry compares the address of its frame with
+``typy_stack_limit``, a word the runtime exports, and calls ``typy_raise_recursion``,
+which raises ``RecursionError: maximum recursion depth exceeded``, when it is below
+(FUN-02). ``typy_start`` sets the limit from the address of its own frame and the size
+the process may grow its stack to, ``getrlimit``'s ``RLIMIT_STACK``, or 8 MiB when that
+is unlimited, less a margin of 64 KiB for the runtime's own frames and for what lies
+above ``typy_start``'s frame: ``main``'s, the arguments and the environment. The limit
+depends on the stack, not on a count of calls, so a program may recurse deeper than
+CPython's limit of 1,000 allows, which STD-06 leaves free: a function of two ``int``
+parameters recurses about 100,000 times on a stack of 8 MiB.
 
 9. Entry and exit
 -----------------
 
-The code generator writes the program's ``main``: it calls ``typy_start(argc,
-argv)``, which records the arguments, the stack limit and whether standard output is a
-terminal; then ``__main__``; then ``typy_finish``, which releases the module and the
-pages, flushes the output, and returns 0, or 1 after an uncaught exception.
+The code generator writes the program's ``main``: it calls ``typy_start()``, which
+records the stack limit and whether standard output is a terminal; then ``__main__``;
+then ``typy_report_uncaught`` when ``__main__`` raised; then ``typy_finish``, which
+releases the module and the pages, flushes the output, and returns 0, or 1 after an
+uncaught exception.
 
 10. Verification
 ----------------

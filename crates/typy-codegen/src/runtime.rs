@@ -49,6 +49,14 @@ pub(crate) const REPORT_UNCAUGHT: Signature = Signature {
     returns: Returns::Nothing,
 };
 
+/// `typy_raise_recursion`, which raises `RecursionError` when a function's frame passes
+/// the stack's limit.
+pub(crate) const RAISE_RECURSION: Signature = Signature {
+    name: "typy_raise_recursion",
+    parameters: &[],
+    returns: Returns::Nothing,
+};
+
 /// `typy_int_retain`, a new reference to a big integer.
 pub(crate) const INT_RETAIN: Signature = Signature {
     name: "typy_int_retain",

@@ -24,9 +24,41 @@ fn ir(module: &Module, mode: Mode) -> String {
     String::from_utf8(compile(module, mode, Emit::LlvmIr)).expect("LLVM IR is text")
 }
 
+/// Returns the definition of the function `name` in `ir`, from `define` to its `}`, with
+/// its guard of the stack left out, so its body reads as the entry block, as the TyIR's
+/// entry block it is; `guard` returns the definition whole.
+fn definition(ir: &str, name: &str) -> String {
+    let whole = guarded(ir, name);
+    let mut lines: Vec<&str> = Vec::new();
+    let mut overflow = false;
+    for line in whole.lines() {
+        if line.starts_with("overflow:") {
+            overflow = true;
+            lines.pop();
+            continue;
+        }
+        if overflow {
+            overflow = !line.is_empty();
+            continue;
+        }
+        let guard = [
+            "  %frame = ",
+            "  %address = ",
+            "  %limit = ",
+            "  %deep = ",
+            "  br i1 %deep",
+            "body:",
+        ];
+        if !guard.iter().any(|start| line.starts_with(start)) {
+            lines.push(line);
+        }
+    }
+    format!("{}\n", lines.join("\n")).replace("%body", "%entry")
+}
+
 /// Returns the definition of the function `name` in `ir`, from `define` to its `}`: the
 /// line that starts with `define` and names it, as a call names it too.
-fn definition<'ir>(ir: &'ir str, name: &str) -> &'ir str {
+fn guarded<'ir>(ir: &'ir str, name: &str) -> &'ir str {
     let named = format!(" @{name}(");
     let start = ir
         .match_indices("define ")
@@ -149,6 +181,36 @@ fn a_function_is_internal_named_typy_and_its_name_in_a_section_of_its_own() {
          entry:\n  \
          ret i1 false\n\
          }\n"
+    );
+}
+
+#[test]
+fn each_function_raises_recursion_error_when_its_frame_passes_the_stack_s_limit() {
+    let library = module(vec![
+        FunctionBuilder::new("helper", Ty::None).finish(Terminator::Return(None)),
+    ]);
+    let ir = ir(&library, Mode::Debug);
+    assert_eq!(
+        guarded(&ir, "typy.helper"),
+        "define internal i1 @typy.helper() section \".text.typy.helper\" {\n\
+         entry:\n  \
+         %frame = call ptr @llvm.frameaddress.p0(i32 0)\n  \
+         %address = ptrtoint ptr %frame to i64\n  \
+         %limit = load i64, ptr @typy_stack_limit, align 8\n  \
+         %deep = icmp ult i64 %address, %limit\n  \
+         br i1 %deep, label %overflow, label %body\n\
+         \n\
+         overflow:                                         ; preds = %entry\n  \
+         call void @typy_raise_recursion()\n  \
+         ret i1 true\n\
+         \n\
+         body:                                             ; preds = %entry\n  \
+         ret i1 false\n\
+         }\n"
+    );
+    assert!(
+        ir.contains("@typy_stack_limit = external global i64\n"),
+        "{ir}"
     );
 }
 
@@ -372,8 +434,15 @@ fn debug_mode_keeps_each_instruction() {
 #[test]
 fn release_small_mode_marks_each_function_for_size() {
     let ir = ir(&print_sum(), Mode::ReleaseSmall);
-    assert!(ir.contains("define i32 @main() local_unnamed_addr #0 section \".text.main\" {\n"));
-    assert!(ir.contains("attributes #0 = { minsize optsize }\n"));
+    let group = ir
+        .lines()
+        .find_map(|line| line.strip_prefix("define i32 @main() local_unnamed_addr "))
+        .and_then(|rest| rest.split(' ').next())
+        .expect("main is defined with its attributes");
+    assert!(
+        ir.contains(&format!("attributes {group} = {{ minsize optsize }}\n")),
+        "{ir}"
+    );
     assert!(!self::ir(&print_sum(), Mode::Release).contains("optsize"));
 }
 

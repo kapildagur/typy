@@ -120,6 +120,13 @@ pub(crate) extern "C" fn typy_raise(class: Text, message: Text) {
     TRACEBACK.get().length = 0;
 }
 
+/// Raises `RecursionError: maximum recursion depth exceeded`, as a function whose frame
+/// passes the stack's limit does (FUN-02).
+#[unsafe(no_mangle)]
+pub(crate) extern "C" fn typy_raise_recursion() {
+    raise(b"RecursionError", b"maximum recursion depth exceeded");
+}
+
 /// Raises the exception of the runtime's constants `class` and `message`.
 pub(crate) fn raise(class: &'static [u8], message: &'static [u8]) {
     typy_raise(Text::of(class), Text::of(message));

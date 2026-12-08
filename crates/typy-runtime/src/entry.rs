@@ -10,8 +10,23 @@
 mod tests;
 
 use core::ffi::c_int;
+use core::sync::atomic::{AtomicUsize, Ordering};
 
 use crate::{alloc, exception, io, libc};
+
+/// The stack's size assumed when its limit is unlimited, as Linux gives a main thread by
+/// default.
+const DEFAULT_STACK: u64 = 8 << 20;
+
+/// The stack below the limit kept for the runtime's own frames and for what lies above
+/// `typy_start`'s frame: `main`'s, the arguments and the environment (FUN-02).
+const MARGIN: u64 = 64 << 10;
+
+/// The lowest address a function's frame may start at; a function whose frame starts
+/// below it raises `RecursionError`. Generated code reads it as the word
+/// `typy_stack_limit`, which `typy_start` sets; it is 0, no limit, until then.
+#[unsafe(export_name = "typy_stack_limit")]
+static STACK_LIMIT: AtomicUsize = AtomicUsize::new(0);
 
 /// The longest text of the figures: three lines of a name, a space, at most 20 digits
 /// and a newline.
@@ -22,12 +37,37 @@ const FIGURES_LENGTH: usize = 128;
 #[cfg(feature = "leak-check")]
 const FIGURES: c_int = 3;
 
-/// Starts the program: standard output is flushed by line when it is a terminal.
+/// Starts the program: standard output is flushed by line when it is a terminal, and the
+/// stack's limit is set from where this frame lies and the size the process may grow its
+/// stack to.
 #[unsafe(no_mangle)]
 pub(crate) extern "C" fn typy_start() {
     // SAFETY: `isatty` reads no memory of the caller's.
     let terminal = unsafe { libc::isatty(1) } == 1;
     io::set_terminal(terminal);
+    let mut limit = libc::Rlimit {
+        current: u64::MAX,
+        maximum: u64::MAX,
+    };
+    // SAFETY: `getrlimit` writes the limit to the structure it is given; on failure it
+    // leaves it as it is, unlimited.
+    unsafe { libc::getrlimit(libc::RLIMIT_STACK, &raw mut limit) };
+    let marker = 0_u8;
+    let here = core::ptr::from_ref(&marker) as usize;
+    STACK_LIMIT.store(stack_limit(here, limit.current), Ordering::Relaxed);
+}
+
+/// Returns the lowest address a frame may start at on a stack that grows down from
+/// `here` and may take `size` bytes, or `DEFAULT_STACK` when it is unlimited, less the
+/// margin.
+fn stack_limit(here: usize, size: u64) -> usize {
+    let size = if size == u64::MAX {
+        DEFAULT_STACK
+    } else {
+        size
+    };
+    let usable = usize::try_from(size.saturating_sub(MARGIN)).unwrap_or(usize::MAX);
+    here.saturating_sub(usable)
 }
 
 /// Finishes the program: flushes standard output, frees the pages of memory, and returns
