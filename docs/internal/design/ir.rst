@@ -7,7 +7,7 @@ Detailed design of TyIR and its lowering
    * - Document
      - Detailed design of TyIR and its lowering
    * - Version
-     - 0.25
+     - 0.26
    * - Status
      - Draft
    * - Owner
@@ -86,8 +86,8 @@ constant as code generation emits it (ADR-0021). ``typy-lower`` depends on
    * - Name
      - What it is
    * - ``typy_ir::{Module, Function, Block, BlockId, Value, Ty, Instruction,
-       IntBinaryOperation, IntUnaryOperation, IntComparison, Terminator, Successor,
-       RuntimeFunction, FunctionBuilder}``
+       IntBinaryOperation, IntUnaryOperation, IntComparison, IntRaisingOperation,
+       Terminator, Successor, RuntimeFunction, FunctionBuilder}``
      - The representation of sections 4 and 5; a ``FunctionBuilder`` adds each
        instruction and numbers the value it defines, so each value is defined once
    * - ``typy_ir::verify(&Module)``
@@ -158,6 +158,9 @@ with an ``IntComparison``, ``int.eq``, ``int.ne``, ``int.lt``, ``int.le``,
 ``int.gt`` or ``int.ge``, which gives a ``Bool``; and ``IntTruth``, ``int.truth``,
 whether an ``int`` is not zero, which is one test of its word, as a big integer is
 never zero. ``BoolNot``, ``bool.not``, is the other ``bool``, as ``not`` gives it.
+The operations on two ``int`` values that may raise are one terminator,
+``IntRaising``, with an ``IntRaisingOperation``, ``int.lshift`` or ``int.rshift``,
+whose ``ok`` block takes the result as its first parameter (section 5.2).
 ``+x`` on an ``int`` is
 ``x`` itself, as in CPython, so it lowers to no instruction. Families in 0.5:
 
@@ -218,8 +221,10 @@ operations that may allocate are plain instructions.
      - Call a function of the module; ``b1`` takes its result as its first parameter,
        then the arguments, and ``b2`` runs when the call raised, its frame adding line
        ``N`` to the traceback
-   * - ``raising op -> ok: b1, error: b2``
-     - An operation that can raise, with its two successors
+   * - ``int.OP l, r line N, ok b1(args), error b2(args)``
+     - An operation on two ``int`` values that can raise, such as ``int.lshift``;
+       ``b1`` takes its result as its first parameter, and ``b2`` runs when it
+       raised, its frame adding line ``N`` to the traceback
    * - ``raise kind "message"``
      - Raise a new exception of a built-in class, such as ``ValueError``
    * - ``propagate``
@@ -346,6 +351,9 @@ place changes; each of them is ``Union(Int, Float)``. ``x: float = 1`` then hold
 - A call of a built-in class lowers by the overload of its ``__new__`` it takes, as
   ``builtins/classes.rs`` names it: ``int()`` is the constant 0, and ``int(x)`` of an
   ``int`` is ``x`` itself, as CPython gives it back.
+- ``<<`` and ``>>`` on ``int`` values lower to ``int.lshift`` and ``int.rshift``, which
+  may raise, with both operands held until the operation gives its result, so its
+  error successor releases them with the rest of what the frame owns.
 - ``min`` and ``max`` of ``int`` values lower to ``int.min`` or ``int.max`` of the
   result so far and each value in turn, once every argument is evaluated, so the first
   of equal values is kept, as in CPython; each partial result is released once used.

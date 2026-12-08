@@ -3,7 +3,7 @@
 
 use inkwell::module::Module;
 use inkwell::values::FunctionValue;
-use typy_ir::{IntBinaryOperation, IntUnaryOperation, RuntimeFunction, Ty};
+use typy_ir::{IntBinaryOperation, IntRaisingOperation, IntUnaryOperation, RuntimeFunction, Ty};
 
 use crate::layout::Types;
 
@@ -145,6 +145,24 @@ pub(crate) fn traceback_add<'ctx>(
     module.get_function(NAME).unwrap_or_else(|| {
         let ty = types.void.fn_type(&[types.pointer.into()], false);
         module.add_function(NAME, ty, None)
+    })
+}
+
+/// Returns the declaration of the runtime's function for `operation` on two `int` words,
+/// such as `typy_int_lshift`, which gives its result through the address it takes last
+/// and returns whether it raised, adding it at its first call.
+pub(crate) fn int_raising<'ctx>(
+    module: &Module<'ctx>,
+    types: &Types<'ctx>,
+    operation: IntRaisingOperation,
+) -> FunctionValue<'ctx> {
+    let name = match operation {
+        IntRaisingOperation::Lshift => "typy_int_lshift",
+        IntRaisingOperation::Rshift => "typy_int_rshift",
+    };
+    module.get_function(name).unwrap_or_else(|| {
+        let parameters = [types.word.into(), types.word.into(), types.pointer.into()];
+        module.add_function(name, types.bit.fn_type(&parameters, false), None)
     })
 }
 

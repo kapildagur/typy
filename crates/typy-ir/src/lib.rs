@@ -43,8 +43,8 @@ mod tests;
 
 pub use builder::FunctionBuilder;
 pub use instructions::{
-    Instruction, IntBinaryOperation, IntComparison, IntUnaryOperation, RuntimeFunction, Successor,
-    Terminator,
+    Instruction, IntBinaryOperation, IntComparison, IntRaisingOperation, IntUnaryOperation,
+    RuntimeFunction, Successor, Terminator,
 };
 pub use module::{Block, Function, Global, Module};
 pub use types::{BlockId, Ty, Value};

@@ -1,11 +1,11 @@
 //! The terminators that end a function or may raise (ADR-0041): `return` and
 //! `propagate`, which give the caller the function's result with a bit that tells whether
-//! it raised, and `call`, which tests that bit of the function it calls and, when it is
-//! set, adds the call's place to the traceback before it goes to its error block
-//! (EXC-24).
+//! it raised; `call`, which tests that bit of the function it calls; and the `int`
+//! operations that may raise, which call the runtime. When the bit is set, the frame adds
+//! the site to the traceback before it goes to its error block (EXC-24).
 
-use inkwell::values::{BasicMetadataValueEnum, BasicValueEnum, PointerValue};
-use typy_ir::{Function, Successor, Value};
+use inkwell::values::{BasicMetadataValueEnum, BasicValueEnum, IntValue, PointerValue};
+use typy_ir::{Function, IntRaisingOperation, Successor, Value};
 
 use crate::generator::{BUILT, Generator};
 use crate::instructions::flow::Flow;
@@ -15,6 +15,14 @@ use crate::runtime;
 pub(super) struct Call<'ir> {
     pub(super) function: &'ir str,
     pub(super) arguments: &'ir [Value],
+    pub(super) line: u32,
+    pub(super) ok: &'ir Successor,
+    pub(super) error: &'ir Successor,
+}
+
+/// Where a terminator that may raise goes: the line of its site, the block it gives its
+/// result to, and the one it goes to when it raised.
+pub(super) struct Ends<'ir> {
     pub(super) line: u32,
     pub(super) ok: &'ir Successor,
     pub(super) error: &'ir Successor,
@@ -82,20 +90,68 @@ pub(super) fn call<'ctx>(
         }
         bit => (bit.into_int_value(), Vec::new()),
     };
-    let returned = flow.enter_given(generator, call.ok, &given);
+    let ends = Ends {
+        line: call.line,
+        ok: call.ok,
+        error: call.error,
+    };
+    branch(generator, flow, caller, raised, &given, &ends);
+}
+
+/// Generates `int.OPERATION left, right`, a terminator of `caller` that may raise: a call
+/// of the runtime's function, which writes the result to a slot of the frame and returns
+/// whether it raised, then the branch on it.
+pub(super) fn int<'ctx>(
+    generator: &mut Generator<'ctx>,
+    flow: &Flow<'ctx>,
+    caller: &Function,
+    (operation, left, right): (IntRaisingOperation, Value, Value),
+    ends: &Ends<'_>,
+) {
+    let word = generator.types.word;
+    let slot = generator.slot(word.into());
+    let function = runtime::int_raising(&generator.module, &generator.types, operation);
+    let arguments = [
+        generator.value(left).into(),
+        generator.value(right).into(),
+        slot.into(),
+    ];
+    let builder = &generator.builder;
+    let raised = builder
+        .build_call(function, &arguments, "")
+        .expect(BUILT)
+        .try_as_basic_value()
+        .expect_basic("the runtime returns whether it raised")
+        .into_int_value();
+    let result = builder.build_load(word, slot, "").expect(BUILT);
+    branch(generator, flow, caller, raised, &[result], ends);
+}
+
+/// Ends the block being generated, of `caller`, with a branch on `raised`: to the `ok`
+/// block, which takes `given` first, or, when it is set, to a block that adds the site
+/// at `line` to the traceback and goes on to the `error` block.
+fn branch<'ctx>(
+    generator: &mut Generator<'ctx>,
+    flow: &Flow<'ctx>,
+    caller: &Function,
+    raised: IntValue<'ctx>,
+    given: &[BasicValueEnum<'ctx>],
+    ends: &Ends<'_>,
+) {
+    let returned = flow.enter_given(generator, ends.ok, given);
     let raising = generator.block("raised");
     generator
         .builder
         .build_conditional_branch(raised, raising, returned)
         .expect(BUILT);
     generator.builder.position_at_end(raising);
-    let site = site(generator, caller, call.line);
+    let site = site(generator, caller, ends.line);
     let add = runtime::traceback_add(&generator.module, &generator.types);
     generator
         .builder
         .build_call(add, &[site.into()], "")
         .expect(BUILT);
-    let error = flow.enter(generator, call.error);
+    let error = flow.enter(generator, ends.error);
     generator
         .builder
         .build_unconditional_branch(error)

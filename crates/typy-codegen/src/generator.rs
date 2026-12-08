@@ -142,6 +142,24 @@ impl<'ctx> Generator<'ctx> {
         self.context.append_basic_block(function, name)
     }
 
+    /// Returns the address of a new slot of `ty` in the frame of the function being
+    /// generated, made at the start of its entry block, so each call of the function
+    /// makes it once, however often a loop reaches its use.
+    pub(crate) fn slot(&self, ty: BasicTypeEnum<'ctx>) -> PointerValue<'ctx> {
+        let entry = self
+            .builder
+            .get_insert_block()
+            .and_then(BasicBlock::get_parent)
+            .and_then(FunctionValue::get_first_basic_block)
+            .expect(BUILT);
+        let builder = self.context.create_builder();
+        match entry.get_first_instruction() {
+            Some(first) => builder.position_before(&first),
+            None => builder.position_at_end(entry),
+        }
+        builder.build_alloca(ty, "slot").expect(BUILT)
+    }
+
     /// Returns the LLVM value of `value`, which TyIR defines before it uses it.
     pub(crate) fn value(&self, value: Value) -> BasicValueEnum<'ctx> {
         self.values[&value]

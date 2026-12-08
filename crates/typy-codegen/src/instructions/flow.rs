@@ -99,6 +99,27 @@ pub(crate) fn terminator<'ctx>(
             raising::finish(generator, function, value, false);
         }
         Terminator::Propagate => raising::finish(generator, function, None, true),
+        Terminator::IntRaising {
+            operation,
+            left,
+            right,
+            line,
+            ok,
+            error,
+        } => {
+            let ends = raising::Ends {
+                line: *line,
+                ok,
+                error,
+            };
+            raising::int(
+                generator,
+                flow,
+                function,
+                (*operation, *left, *right),
+                &ends,
+            );
+        }
         Terminator::Call {
             function: called,
             arguments,

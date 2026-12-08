@@ -5,8 +5,8 @@ mod blocks;
 
 use crate::builder::FunctionBuilder;
 use crate::instructions::{
-    Instruction, IntBinaryOperation, IntComparison, IntUnaryOperation, RuntimeFunction, Successor,
-    Terminator,
+    Instruction, IntBinaryOperation, IntComparison, IntRaisingOperation, IntUnaryOperation,
+    RuntimeFunction, Successor, Terminator,
 };
 use crate::module::Module;
 use crate::types::Ty;
@@ -15,7 +15,7 @@ use crate::verify::verify;
 /// The names the crate root exports, which section 3 of TyIR's design documents.
 const PUBLIC_NAMES: [&str; 5] = [
     "builder::FunctionBuilder",
-    "instructions::{Instruction, IntBinaryOperation, IntComparison, IntUnaryOperation, RuntimeFunction, Successor, Terminator}",
+    "instructions::{Instruction, IntBinaryOperation, IntComparison, IntRaisingOperation, IntUnaryOperation, RuntimeFunction, Successor, Terminator}",
     "module::{Block, Function, Global, Module}",
     "types::{BlockId, Ty, Value}",
     "verify::verify",
@@ -438,6 +438,77 @@ fn call(
         ok: Successor::new(ok, Vec::new()),
         error: Successor::new(error, Vec::new()),
     }
+}
+
+/// Returns `int.OPERATION left, right line 2, ok OK(), error ERROR()`.
+fn raising(
+    operation: IntRaisingOperation,
+    (left, right): (crate::Value, crate::Value),
+    ok: crate::BlockId,
+    error: crate::BlockId,
+) -> Terminator {
+    Terminator::IntRaising {
+        operation,
+        left,
+        right,
+        line: 2,
+        ok: Successor::new(ok, Vec::new()),
+        error: Successor::new(error, Vec::new()),
+    }
+}
+
+#[test]
+fn each_raising_int_operation_is_written_with_its_name_and_gives_its_ok_block_an_int() {
+    for (operation, name) in [
+        (IntRaisingOperation::Lshift, "lshift"),
+        (IntRaisingOperation::Rshift, "rshift"),
+    ] {
+        let mut builder = FunctionBuilder::new("f", Ty::Int);
+        let one = builder.const_int(1.into());
+        let (shifted, results) = builder.add_block(&[Ty::Int]);
+        let (raised, _) = builder.add_block(&[]);
+        builder.terminate(raising(operation, (one, one), shifted, raised));
+        builder.switch_to(raised);
+        builder.terminate(Terminator::Propagate);
+        builder.switch_to(shifted);
+        let mut module = Module::new();
+        module.add_function(builder.finish(Terminator::Return(Some(results[0]))));
+        assert_eq!(verify(&module), Vec::<String>::new());
+        assert!(
+            module.text().contains(&format!(
+                "  int.{name} %0, %0 line 2, ok b1(), error b2()\nb1(%1: Int):\n"
+            )),
+            "{}",
+            module.text()
+        );
+    }
+}
+
+#[test]
+fn a_raising_int_operation_that_breaks_a_rule_is_reported() {
+    let mut builder = FunctionBuilder::new("f", Ty::None);
+    let text = builder.const_str("x");
+    let (shifted, _) = builder.add_block(&[Ty::Str]);
+    let (raised, _) = builder.add_block(&[]);
+    builder.terminate(raising(
+        IntRaisingOperation::Lshift,
+        (text, text),
+        shifted,
+        raised,
+    ));
+    builder.switch_to(raised);
+    builder.terminate(Terminator::Propagate);
+    builder.switch_to(shifted);
+    let mut module = Module::new();
+    module.add_function(builder.finish(Terminator::Return(None)));
+    assert_eq!(
+        verify(&module),
+        [
+            "function @f, block b0, terminator: int.lshift takes Int for %0, and %0 is Str",
+            "function @f, block b0, terminator: int.lshift takes Int for %0, and %0 is Str",
+            "function @f, block b0, terminator: int.lshift gives b1 Int for %1, and %1 is Str",
+        ]
+    );
 }
 
 #[test]

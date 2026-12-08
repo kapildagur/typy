@@ -40,3 +40,21 @@ fn a_call_in_a_loop_releases_the_range_and_the_values_its_expression_holds() {
         assert!(text.contains(part), "{part}{text}");
     }
 }
+
+#[test]
+fn a_shift_may_raise_and_its_path_that_raises_releases_both_operands() {
+    let text = lowered(
+        "def f(n: int, k: int) -> int:\n    return (n + 1) << (k * 2)\n\
+         print(f(1, 2) >> 1)\n",
+    );
+    for part in [
+        "  int.lshift %3, %5 line 2, ok b1(), error b2()\n\
+         b1(%6: Int):\n  release %3\n  release %5\n  return %6\n\
+         b2:\n  release %5\n  release %3\n  propagate\n",
+        "  int.rshift %2, %3 line 3, ok b3(), error b4()\n",
+        "b3(%4: Int):\n  release %2\n",
+        "b4:\n  release %2\n  propagate\n",
+    ] {
+        assert!(text.contains(part), "{part}{text}");
+    }
+}

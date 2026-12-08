@@ -254,6 +254,20 @@ impl<'walk> Checker<'walk> {
                 self.successor_given("call", ok, result.as_slice());
                 self.successor("call", error);
             }
+            Terminator::IntRaising {
+                operation,
+                left,
+                right,
+                ok,
+                error,
+                ..
+            } => {
+                let name = format!("int.{}", operation.name());
+                self.operand(&name, *left, &Ty::Int);
+                self.operand(&name, *right, &Ty::Int);
+                self.successor_given(&name, ok, &[Ty::Int]);
+                self.successor(&name, error);
+            }
         }
     }
 

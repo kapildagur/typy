@@ -95,6 +95,19 @@ fn terminator(terminator: &Terminator) -> String {
                 successor(error)
             )
         }
+        Terminator::IntRaising {
+            operation,
+            left,
+            right,
+            line,
+            ok,
+            error,
+        } => format!(
+            "int.{} {left}, {right} line {line}, ok {}, error {}",
+            operation.name(),
+            successor(ok),
+            successor(error)
+        ),
         Terminator::Propagate => "propagate".to_owned(),
     }
 }

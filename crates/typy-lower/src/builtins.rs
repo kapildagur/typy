@@ -7,4 +7,4 @@ mod methods;
 
 pub(crate) use classes::construct;
 pub(crate) use functions::call;
-pub(crate) use methods::{exponent, method, power, test, truth, unary};
+pub(crate) use methods::{exponent, method, power, raising, test, truth, unary};

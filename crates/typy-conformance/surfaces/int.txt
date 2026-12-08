@@ -27,7 +27,7 @@ __init_subclass__ planned class Count(int): pass
 __int__ planned print((7).__int__())
 __invert__ runs expressions/inversion/inline.py
 __le__ runs expressions/comparison/inline.py
-__lshift__ planned print(7 << 2)
+__lshift__ runs expressions/left_shift/inline.py
 __lt__ runs expressions/comparison/inline.py
 __mod__ planned print(7 % 3)
 __mul__ runs expressions/multiplication/inline.py
@@ -51,7 +51,7 @@ __ror__ planned print((7).__ror__(3))
 __round__ planned print(round(7))
 __rpow__ planned print((7).__rpow__(3))
 __rrshift__ planned print((7).__rrshift__(3))
-__rshift__ planned print(7 >> 1)
+__rshift__ runs expressions/right_shift/inline.py
 __rsub__ planned print((7).__rsub__(3))
 __rtruediv__ planned print((7).__rtruediv__(3))
 __rxor__ planned print((7).__rxor__(3))

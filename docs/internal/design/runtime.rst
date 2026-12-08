@@ -7,7 +7,7 @@ Detailed design of the runtime
    * - Document
      - Detailed design of the runtime
    * - Version
-     - 0.9
+     - 0.10
    * - Status
      - Draft
    * - Owner
@@ -217,6 +217,14 @@ does. The runtime takes the rest:
   complement of a negative number, with schoolbook and Karatsuba multiplication;
 - ``ZeroDivisionError`` with CPython 3.15's messages, ``division by zero`` and ``zero
   to a negative power`` (EXP-03), and ``ValueError: negative shift count`` (EXP-05);
+- the shifts, ``typy_int_lshift`` and ``typy_int_rshift``, which write the result to
+  the address they take last and return whether they raised: a negative count raises
+  ``ValueError``; a count of 2^63 or more raises ``OverflowError: too many digits in
+  integer`` on a left shift of a value other than zero, and a smaller count whose
+  result needs more limbs than a big integer holds, 2^31 - 1, raises ``MemoryError``.
+  CPython raises ``OverflowError`` from a count 37 below 2^63, so the counts between
+  raise ``MemoryError`` here. A right shift by a count past the value's bits gives 0,
+  or -1 for a negative value;
 - the text of an ``int`` in decimal, refused past 4,300 digits with CPython's
   ``ValueError``, as ``sys.get_int_max_str_digits()`` limits it by default;
 - the ``repr`` of a ``float``, the shortest digits that read back the same, written as
