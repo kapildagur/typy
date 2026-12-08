@@ -115,23 +115,6 @@ impl FunctionBuilder {
         value
     }
 
-    /// Adds `call @function(arguments)` of a function that returns `returns`, and returns
-    /// its result, or none when it returns `None`.
-    pub fn call(
-        &mut self,
-        function: impl Into<String>,
-        arguments: Vec<Value>,
-        returns: Ty,
-    ) -> Option<Value> {
-        let result = (returns != Ty::None).then(|| self.define(returns));
-        self.push(Instruction::Call {
-            result,
-            function: function.into(),
-            arguments,
-        });
-        result
-    }
-
     /// Adds `const.int value` and returns its value.
     pub fn const_int(&mut self, value: Integer) -> Value {
         let result = self.define(Ty::Int);

@@ -42,6 +42,13 @@ pub(crate) const FINISH: Signature = Signature {
     returns: Returns::Status,
 };
 
+/// `typy_report_uncaught`, which `main` calls when `__main__` raised.
+pub(crate) const REPORT_UNCAUGHT: Signature = Signature {
+    name: "typy_report_uncaught",
+    parameters: &[],
+    returns: Returns::Nothing,
+};
+
 /// `typy_int_retain`, a new reference to a big integer.
 pub(crate) const INT_RETAIN: Signature = Signature {
     name: "typy_int_retain",
@@ -126,6 +133,19 @@ pub(crate) fn called(function: RuntimeFunction) -> Signature {
         parameters: function.parameters(),
         returns: Returns::Nothing,
     }
+}
+
+/// Returns the declaration of `typy_traceback_add`, which takes the address of a
+/// `Site`, adding it at its first call.
+pub(crate) fn traceback_add<'ctx>(
+    module: &Module<'ctx>,
+    types: &Types<'ctx>,
+) -> FunctionValue<'ctx> {
+    const NAME: &str = "typy_traceback_add";
+    module.get_function(NAME).unwrap_or_else(|| {
+        let ty = types.void.fn_type(&[types.pointer.into()], false);
+        module.add_function(NAME, ty, None)
+    })
 }
 
 /// Returns the declaration of `signature` in `module`, adding it at its first call, so

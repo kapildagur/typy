@@ -179,11 +179,6 @@ impl<'walk> Checker<'walk> {
                 self.operand("str.from_int", *value, &Ty::Int);
                 self.define(*result);
             }
-            Instruction::Call {
-                result,
-                function,
-                arguments,
-            } => self.call(*result, function, arguments),
             Instruction::CallRuntime {
                 function,
                 arguments,
@@ -232,7 +227,8 @@ impl<'walk> Checker<'walk> {
                     "return gives no value, and the function returns {returns}"
                 ));
             }
-            Terminator::Return(None) => {}
+            // Every function may raise, as each may run out of stack (FUN-02).
+            Terminator::Return(None) | Terminator::Propagate => {}
             Terminator::Jump(successor) => self.successor("jump", successor),
             Terminator::Branch {
                 condition,
@@ -247,12 +243,30 @@ impl<'walk> Checker<'walk> {
                 self.successor("branch", then);
                 self.successor("branch", otherwise);
             }
+            Terminator::Call {
+                function,
+                arguments,
+                ok,
+                error,
+                ..
+            } => {
+                let result = self.call(function, arguments);
+                self.successor_given("call", ok, result.as_slice());
+                self.successor("call", error);
+            }
         }
     }
 
     /// Checks that `terminator` goes to a block of the function other than its entry,
     /// with one argument of each of its parameters' types.
     fn successor(&mut self, terminator: &str, successor: &Successor) {
+        self.successor_given(terminator, successor, &[]);
+    }
+
+    /// Checks that `terminator` goes to a block of the function other than its entry,
+    /// whose first parameters take values of the types `given`, which the terminator
+    /// gives, and each other one argument of its type.
+    fn successor_given(&mut self, terminator: &str, successor: &Successor, given: &[Ty]) {
         let block = successor.block;
         let Some(target) = self.function.blocks.get(block.0 as usize) else {
             self.report(format!(
@@ -266,14 +280,24 @@ impl<'walk> Checker<'walk> {
             ));
         }
         let parameters = &target.parameters;
-        if successor.arguments.len() != parameters.len() {
+        let count = given.len() + successor.arguments.len();
+        if count != parameters.len() {
             self.report(format!(
-                "{terminator} gives {block} {} arguments, and it takes {}",
-                successor.arguments.len(),
+                "{terminator} gives {block} {count} arguments, and it takes {}",
                 parameters.len()
             ));
         }
-        for (&argument, &parameter) in successor.arguments.iter().zip(parameters) {
+        for (ty, &parameter) in given.iter().zip(parameters) {
+            let taken = self.function.ty(parameter);
+            if taken != ty {
+                let taken = taken.clone();
+                self.report(format!(
+                    "{terminator} gives {block} {ty} for {parameter}, and {parameter} is {taken}"
+                ));
+            }
+        }
+        let rest = parameters.iter().skip(given.len());
+        for (&argument, &parameter) in successor.arguments.iter().zip(rest) {
             let ty = self.function.ty(parameter).clone();
             self.operand(terminator, argument, &ty);
         }
@@ -284,13 +308,13 @@ impl<'walk> Checker<'walk> {
         self.defined[value.0 as usize] = true;
     }
 
-    /// Checks a call of the function `name` of the module: one argument of each
-    /// parameter's type, and a result exactly when the function returns a value, of its
-    /// type.
-    fn call(&mut self, result: Option<Value>, name: &str, arguments: &[Value]) {
+    /// Checks a call of the function `name` of the module, one argument of each
+    /// parameter's type, and returns the type of its result, none when the function
+    /// returns `None` or the module lacks it.
+    fn call(&mut self, name: &str, arguments: &[Value]) -> Option<Ty> {
         let Some(callee) = self.module.function(name) else {
             self.report(format!("@{name} is no function of the module"));
-            return;
+            return None;
         };
         if arguments.len() != callee.parameters.len() {
             self.report(format!(
@@ -302,19 +326,7 @@ impl<'walk> Checker<'walk> {
         for (&argument, &parameter) in arguments.iter().zip(&callee.parameters) {
             self.operand(name, argument, callee.ty(parameter));
         }
-        match result {
-            Some(result) => {
-                self.typed(name, result, &callee.returns);
-                self.define(result);
-            }
-            None if callee.returns != Ty::None => {
-                let returns = callee.returns.clone();
-                self.report(format!(
-                    "@{name} returns {returns}, and the call keeps no result"
-                ));
-            }
-            None => {}
-        }
+        (callee.returns != Ty::None).then(|| callee.returns.clone())
     }
 
     /// Returns the type of the global `name`, or reports that the module has no such

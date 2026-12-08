@@ -1,7 +1,7 @@
 //! The lowering of each node of the typed tree, in the order the tree evaluates it
 //! (EXP-01), into the function the builder makes.
 
-use typy_check::{Callee, Constant, Expr, ExprKind, Fill, Stmt, Target};
+use typy_check::{Callee, Constant, Expr, ExprKind, Stmt, Target};
 
 use crate::builtins;
 use crate::lowerer::Lowerer;
@@ -68,7 +68,10 @@ impl Lowerer<'_> {
                 if let Some(exponent) = builtins::exponent(self.types, method, right) {
                     return builtins::power(&mut self.builder, left, exponent);
                 }
+                let held = self.held.len();
+                self.hold(left);
                 let right = self.expr(right);
+                self.let_go(held);
                 let operands = (
                     left.value.expect("an operand has a value"),
                     right.value.expect("an operand has a value"),
@@ -116,33 +119,12 @@ impl Lowerer<'_> {
                 callee: Callee::Function(index),
                 arguments,
                 fills,
-            } => self.call(*index, arguments, fills),
+            } => self.call(*index, (arguments, fills), expression.span().start),
             ExprKind::Call {
                 callee: Callee::New(method),
                 arguments,
                 fills,
             } => builtins::construct(self, method, arguments, fills),
         }
-    }
-
-    /// Lowers a call of the module function `index`: its arguments evaluated in order,
-    /// then passed in the order of its parameters, each that holds a value, which the
-    /// callee borrows; then the arguments the frame owns released.
-    fn call(&mut self, index: usize, arguments: &[Expr], fills: &[Fill]) -> Lowered {
-        let lowered: Vec<Lowered> = arguments
-            .iter()
-            .map(|argument| self.expr(argument))
-            .collect();
-        let values = fills
-            .iter()
-            .filter_map(|fill| lowered[fill.indexes()[0]].value)
-            .collect();
-        let function = &self.functions[index];
-        let returns = self.representation(function.returns());
-        let result = self.builder.call(function.name(), values, returns);
-        for argument in lowered {
-            argument.release(&mut self.builder);
-        }
-        result.map_or(Lowered::NOTHING, Lowered::owned)
     }
 }

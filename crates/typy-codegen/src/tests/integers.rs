@@ -41,7 +41,9 @@ fn int_add_adds_inline_words_with_overflow_checked_and_calls_the_runtime_otherwi
              int.add.done3:                                    \
              ; preds = %int.add.runtime2, %int.add.inline1\n  \
              %12 = phi i64 [ %9, %int.add.inline1 ], [ %11, %int.add.runtime2 ]\n  \
-             ret i64 %12\n"
+             %13 = insertvalue { i64, i1 } poison, i64 %12, 0\n  \
+             %14 = insertvalue { i64, i1 } %13, i1 false, 1\n  \
+             ret { i64, i1 } %14\n"
         ),
         "{body}"
     );
@@ -181,7 +183,9 @@ fn a_comparison_compares_inline_words_and_the_runtime_s_order_otherwise() {
              int.lt.done:                                      \
              ; preds = %int.lt.runtime, %int.lt.inline\n  \
              %8 = phi i1 [ %5, %int.lt.inline ], [ %7, %int.lt.runtime ]\n  \
-             ret i1 %8\n"
+             %9 = insertvalue { i1, i1 } poison, i1 %8, 0\n  \
+             %10 = insertvalue { i1, i1 } %9, i1 false, 1\n  \
+             ret { i1, i1 } %10\n"
         ),
         "{body}"
     );
@@ -247,7 +251,7 @@ fn the_truth_of_an_int_is_whether_its_word_is_not_zero() {
     let ir = ir(&functions, Mode::Debug);
     let body = definition(&ir, "typy.truth");
     assert!(
-        body.contains("  %1 = icmp ne i64 %0, 0\n  ret i1 %1\n"),
+        body.contains("  %1 = icmp ne i64 %0, 0\n  %2 = insertvalue { i1, i1 } poison, i1 %1, 0\n  %3 = insertvalue { i1, i1 } %2, i1 false, 1\n  ret { i1, i1 } %3\n"),
         "{body}"
     );
 }

@@ -81,7 +81,7 @@ fn each_stage_writes_its_form() {
     let (folder, path) = source("sum.py", b"print(1 + 2)\n");
     let cases: [(Stage, &[u8]); 5] = [
         (Stage::TypedAst, b"Expr"),
-        (Stage::Tyir, b"function @__main__() -> None {"),
+        (Stage::Tyir, b"source \""),
         (Stage::LlvmIr, b"; ModuleID = '__main__'"),
         (Stage::Assembly, b"\t.text\n\t.file\t\"__main__\""),
         (Stage::Object, b"\x7fELF"),
@@ -97,6 +97,10 @@ fn each_stage_writes_its_form() {
             String::from_utf8_lossy(&written)
         );
     }
+    // A traceback names the source by its absolute path, as CPython names the script.
+    let tyir = fs::read_to_string(folder.path().join("Tyir")).expect("TyIR");
+    let first = format!("source {:?}\n", path.display().to_string());
+    assert!(tyir.starts_with(&first), "{tyir}");
 }
 
 #[test]

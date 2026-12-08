@@ -45,9 +45,13 @@ impl Lowerer<'_> {
         body: &[Stmt],
         orelse: &[Stmt],
     ) {
+        let held = self.held.len();
         let start = self.argument(start, 0);
+        self.hold(start);
         let bound = self.expr(bound);
+        self.hold(bound);
         let step = self.argument(step, 1);
+        self.let_go(held);
         let counter = self.locals.len();
         for value in [start, bound, step] {
             let owned = self.given(value, &Ty::Int);

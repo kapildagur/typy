@@ -4,10 +4,11 @@
 //! `int` operation's paths may have made after the TyIR block's own.
 
 use inkwell::basic_block::BasicBlock;
-use inkwell::values::PhiValue;
+use inkwell::values::{BasicValueEnum, PhiValue};
 use typy_ir::{Function, Successor, Terminator};
 
 use crate::generator::{BUILT, Generator};
+use crate::instructions::raising;
 
 /// The LLVM blocks of a function and the phis of their parameters, by the index of the
 /// TyIR block.
@@ -54,35 +55,72 @@ impl<'ctx> Flow<'ctx> {
 
     /// Returns the LLVM block of `successor`, once each of its phis takes the value of
     /// the argument from the block being generated.
-    fn enter(&self, generator: &Generator<'ctx>, successor: &Successor) -> BasicBlock<'ctx> {
+    pub(super) fn enter(
+        &self,
+        generator: &Generator<'ctx>,
+        successor: &Successor,
+    ) -> BasicBlock<'ctx> {
+        self.enter_given(generator, successor, &[])
+    }
+
+    /// Returns the LLVM block of `successor`, once its first phis take the values
+    /// `given`, which a call gives, and each other the value of its argument, all from
+    /// the block being generated.
+    pub(super) fn enter_given(
+        &self,
+        generator: &Generator<'ctx>,
+        successor: &Successor,
+        given: &[BasicValueEnum<'ctx>],
+    ) -> BasicBlock<'ctx> {
         let from = generator.builder.get_insert_block().expect(BUILT);
         let target = successor.block().index();
-        for (phi, &argument) in self.phis[target].iter().zip(successor.arguments()) {
-            phi.add_incoming(&[(&generator.value(argument), from)]);
+        let arguments = successor
+            .arguments()
+            .iter()
+            .map(|&argument| generator.value(argument));
+        let values: Vec<BasicValueEnum<'ctx>> = given.iter().copied().chain(arguments).collect();
+        for (phi, value) in self.phis[target].iter().zip(&values) {
+            phi.add_incoming(&[(value, from)]);
         }
         self.blocks[target]
     }
 }
 
-/// Generates `terminator`, which ends a block of `flow`.
+/// Generates `terminator`, which ends a block of `flow`, of `function`.
 pub(crate) fn terminator<'ctx>(
-    generator: &Generator<'ctx>,
+    generator: &mut Generator<'ctx>,
     flow: &Flow<'ctx>,
+    function: &Function,
     terminator: &Terminator,
 ) {
-    let builder = &generator.builder;
     match terminator {
-        Terminator::Return(Some(value)) => {
-            builder
-                .build_return(Some(&generator.value(*value)))
-                .expect(BUILT);
+        Terminator::Return(value) => {
+            let value = value.map(|value| generator.value(value));
+            raising::finish(generator, function, value, false);
         }
-        Terminator::Return(None) => {
-            builder.build_return(None).expect(BUILT);
+        Terminator::Propagate => raising::finish(generator, function, None, true),
+        Terminator::Call {
+            function: called,
+            arguments,
+            line,
+            ok,
+            error,
+        } => {
+            let call = raising::Call {
+                function: called,
+                arguments,
+                line: *line,
+                ok,
+                error,
+            };
+            raising::call(generator, flow, function, &call);
         }
         Terminator::Jump(successor) => {
             let target = flow.enter(generator, successor);
-            builder.build_unconditional_branch(target).expect(BUILT);
+            generator
+                .builder
+                .build_unconditional_branch(target)
+                .expect(BUILT);
         }
         Terminator::Branch {
             condition,
@@ -92,7 +130,8 @@ pub(crate) fn terminator<'ctx>(
             let condition = generator.value(*condition).into_int_value();
             let then = flow.enter(generator, then);
             let otherwise = flow.enter(generator, otherwise);
-            builder
+            generator
+                .builder
                 .build_conditional_branch(condition, then, otherwise)
                 .expect(BUILT);
         }

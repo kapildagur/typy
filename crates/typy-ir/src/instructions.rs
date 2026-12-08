@@ -96,17 +96,6 @@ pub enum Instruction {
         /// The `bool`.
         value: Value,
     },
-    /// `call`: a call of a function of the module, which cannot raise, with its
-    /// arguments, which the callee borrows; its result, which the caller owns, is none for
-    /// a function that returns `None`.
-    Call {
-        /// The value defined, if the function returns one.
-        result: Option<Value>,
-        /// The function's name.
-        function: String,
-        /// The arguments, one for each parameter.
-        arguments: Vec<Value>,
-    },
     /// `call.runtime`: a call of a function of the runtime that cannot raise.
     CallRuntime {
         /// The function called.
@@ -259,6 +248,27 @@ pub enum Terminator {
         /// The block gone to when it is false.
         otherwise: Successor,
     },
+    /// `call @f(args) line N, ok b1(args), error b2(args)`: a call of a function of the
+    /// module, which may raise (ADR-0041), with its arguments, which the callee borrows.
+    /// When it returns, `ok`'s block takes its result, which the caller owns, as its
+    /// first parameter, unless the function returns `None`, then the successor's
+    /// arguments; when it raises, `error`'s block runs, and the call's frame adds the
+    /// source's line `line` to the traceback.
+    Call {
+        /// The function's name.
+        function: String,
+        /// The arguments, one for each parameter.
+        arguments: Vec<Value>,
+        /// The line of the source the call is written on, from 1.
+        line: u32,
+        /// The block gone to when the call returns.
+        ok: Successor,
+        /// The block gone to when it raises.
+        error: Successor,
+    },
+    /// `propagate`: the end of the function, which gives the exception being raised to
+    /// its caller.
+    Propagate,
 }
 
 /// A block a terminator goes to, with the arguments its parameters take, in order.

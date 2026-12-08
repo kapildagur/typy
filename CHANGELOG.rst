@@ -21,6 +21,24 @@ Added
   ``x = range(3)``, as planned for 0.7. A ``for`` over a ``str`` is refused as planned
   for 0.6, and one over an ``int``, a ``bool`` or ``None`` is ``TY2002``, "'int' object
   is not iterable".
+- The runtime carries the exception being raised: ``typy_raise`` sets its class and
+  message, each frame it leaves adds its line with ``typy_traceback_add``, and an
+  exception that reaches the program's end is written to standard error as CPython
+  writes its traceback, ``Traceback (most recent call last):``, a ``File`` line for each
+  frame and ``[Previous line repeated N more times]`` for a run of one place, then the
+  exception's line, and the program exits with status 1.
+- Every call of a function of the program may raise: its frame adds the call's line
+  to the traceback, releases what it owns and passes the exception to its caller.
+
+Changed
+~~~~~~~
+
+- ``typy-ir``: ``Terminator::Call``, which may raise, takes the place of
+  ``Instruction::Call`` and ``FunctionBuilder::call``; its ``ok`` block takes the
+  result as its first parameter. ``Terminator::Propagate`` passes an exception to the
+  caller, and ``Module::set_source`` names the source a traceback writes.
+- ``typy_lower::lower`` takes the path and the text of the source as well as the
+  checked module, for the line of each call.
 
 0.5.0-alpha.1 - 2026-12-08
 --------------------------

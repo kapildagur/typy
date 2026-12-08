@@ -81,24 +81,33 @@ struct Run {
     count: u32,
 }
 
-/// The exception being raised, and whether one reached the program's end.
+/// The class and the message of the exception being raised, and whether one reached the
+/// program's end.
 struct Raised {
     class: Text,
     message: Text,
-    runs: [Run; CAPACITY],
-    length: usize,
     uncaught: bool,
 }
 
 static RAISED: Global<Raised> = Global(UnsafeCell::new(Raised {
     class: Text::of(b""),
     message: Text::of(b""),
+    uncaught: false,
+}));
+
+/// The traceback of the exception being raised: its runs, the innermost first. It starts
+/// as zeros, so the program's file holds none of its bytes.
+struct Traceback {
+    runs: [Run; CAPACITY],
+    length: usize,
+}
+
+static TRACEBACK: Global<Traceback> = Global(UnsafeCell::new(Traceback {
     runs: [Run {
         site: ptr::null(),
         count: 0,
     }; CAPACITY],
     length: 0,
-    uncaught: false,
 }));
 
 /// Raises an exception of the built-in class named `class`, with `message`, which may be
@@ -108,7 +117,7 @@ pub(crate) extern "C" fn typy_raise(class: Text, message: Text) {
     let raised = RAISED.get();
     raised.class = class;
     raised.message = message;
-    raised.length = 0;
+    TRACEBACK.get().length = 0;
 }
 
 /// Adds the frame the exception being raised leaves at `site` to its traceback. When the
@@ -116,19 +125,19 @@ pub(crate) extern "C" fn typy_raise(class: Text, message: Text) {
 /// the module's code is written last, as CPython writes it.
 #[unsafe(no_mangle)]
 pub(crate) extern "C" fn typy_traceback_add(site: &'static Site) {
-    let raised = RAISED.get();
-    if let Some(last) = raised.runs[..raised.length].last_mut() {
+    let traceback = TRACEBACK.get();
+    if let Some(last) = traceback.runs[..traceback.length].last_mut() {
         // SAFETY: each run's site is a constant the program passed.
         if unsafe { &*last.site }.same(site) {
             last.count += 1;
             return;
         }
     }
-    if raised.length == CAPACITY {
-        raised.length -= 1;
+    if traceback.length == CAPACITY {
+        traceback.length -= 1;
     }
-    raised.runs[raised.length] = Run { site, count: 1 };
-    raised.length += 1;
+    traceback.runs[traceback.length] = Run { site, count: 1 };
+    traceback.length += 1;
 }
 
 /// Writes the exception that reached the program's end to standard error, as CPython
@@ -138,10 +147,11 @@ pub(crate) extern "C" fn typy_traceback_add(site: &'static Site) {
 pub(crate) extern "C" fn typy_report_uncaught() {
     let raised = RAISED.get();
     raised.uncaught = true;
-    if raised.length > 0 {
+    let traceback = TRACEBACK.get();
+    if traceback.length > 0 {
         io::write_error(b"Traceback (most recent call last):\n");
     }
-    for run in raised.runs[..raised.length].iter().rev() {
+    for run in traceback.runs[..traceback.length].iter().rev() {
         // SAFETY: each run's site is a constant the program passed.
         let site = unsafe { &*run.site };
         for _ in 0..run.count.min(CUTOFF) {
@@ -165,7 +175,7 @@ pub(crate) extern "C" fn typy_report_uncaught() {
         }
     }
     io::write_error(b"\n");
-    raised.length = 0;
+    traceback.length = 0;
 }
 
 /// Returns whether an exception reached the program's end.

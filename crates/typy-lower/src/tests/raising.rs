@@ -1,0 +1,42 @@
+//! Calls that raise: the path of a call that raised releases what the frame holds, each
+//! local, and in the module's code each global, then propagates the exception; each call
+//! names the line of the source it is written on.
+
+use super::{lowered, lowered_from};
+
+#[test]
+fn a_call_that_raised_releases_the_values_held_and_the_locals_then_propagates() {
+    let text = lowered_from(
+        "/home/ada/sum.py",
+        "def f(n: int) -> int:\n    return n\n\n\n\
+         def g(n: int) -> int:\n    total = n * 2\n    return (n + 1) + f(total)\n\n\n\
+         result = g(3)\nprint(result * 2, g(\n    4))\n",
+    );
+    for part in [
+        "source \"/home/ada/sum.py\"\n\nglobal @result: Int\n",
+        "  %4 = int.add %0, %3\n  call @f(%2) line 7, ok b1(), error b2()\n",
+        "b2:\n  release %4\n  release %2\n  propagate\n}\n",
+        "  call @g(%0) line 10, ok b1(), error b2()\n",
+        "b2:\n  global.clear @result\n  propagate\n",
+        "  call @g(%5) line 11, ok b3(), error b4()\n",
+        "b4:\n  release %4\n  global.clear @result\n  propagate\n}\n",
+    ] {
+        assert!(text.contains(part), "{part}{text}");
+    }
+}
+
+#[test]
+fn a_call_in_a_loop_releases_the_range_and_the_values_its_expression_holds() {
+    let text = lowered(
+        "def f(n: int) -> int:\n    return n\n\
+         for i in range(f(2) + 1, f(5)):\n    print(1 < f(i) < 3, min(i + 1, f(i)))\n",
+    );
+    for part in [
+        "b4:\n  release %3\n  global.clear @i\n  propagate\n",
+        "b10:\n  release %7\n  release %5\n  release %6\n  global.clear @i\n  propagate\n",
+        "b14:\n  release %18\n  release %7\n  release %5\n  release %6\n  global.clear @i\n  \
+         propagate\n",
+    ] {
+        assert!(text.contains(part), "{part}{text}");
+    }
+}

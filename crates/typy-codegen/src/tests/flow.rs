@@ -53,7 +53,9 @@ fn a_branch_chooses_a_block_and_the_join_takes_each_path_s_value_in_a_phi() {
              \n\
              b3:                                               ; preds = %b2, %b1\n  \
              %1 = phi i64 [ 2, %b1 ], [ 4, %b2 ]\n  \
-             ret i64 %1\n"
+             %2 = insertvalue { i64, i1 } poison, i64 %1, 0\n  \
+             %3 = insertvalue { i64, i1 } %2, i1 false, 1\n  \
+             ret { i64, i1 } %3\n"
         ),
         "{body}"
     );
@@ -81,8 +83,8 @@ fn a_loop_s_phi_takes_its_value_from_the_block_an_int_operation_ends_in() {
     let body = definition(&ir, "typy.count");
     for line in [
         "b1:                                               ; preds = %int.add.done, %entry\n",
-        "%1 = phi i64 [ 0, %entry ], [ %16, %int.add.done ]\n",
-        "br i1 %11, label %b2, label %b3\n",
+        "%1 = phi i64 [ 0, %entry ], [ %18, %int.add.done ]\n",
+        "br i1 %13, label %b2, label %b3\n",
     ] {
         assert!(body.contains(line), "{line}{body}");
     }

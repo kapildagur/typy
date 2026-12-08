@@ -92,7 +92,16 @@ fn build_emit_writes_each_stage_with_its_suffix() {
         );
     }
     let tyir = fs::read_to_string(folder.path().join("hello.tyir")).expect("TyIR");
-    assert!(tyir.starts_with("function @__main__() -> None {\n"));
+    // The source is named by its absolute path, as a traceback names it.
+    let first = tyir.lines().next().unwrap_or_default();
+    assert!(
+        first.starts_with("source \"/") && first.ends_with("/hello.py\""),
+        "{tyir}"
+    );
+    assert!(
+        tyir.contains("\nfunction @__main__() -> None {\n"),
+        "{tyir}"
+    );
 }
 
 #[test]

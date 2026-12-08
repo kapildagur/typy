@@ -11,10 +11,10 @@ publish.workspace = true
 [dependencies]
 typy-check = { path = "../typy-check" }
 typy-ir = { path = "../typy-ir" }
+typy-lexer = { path = "../typy-lexer" }
 typy-types = { path = "../typy-types" }
 
 [dev-dependencies]
-typy-lexer = { path = "../typy-lexer" }
 typy-parser = { path = "../typy-parser" }
 typy-resolve = { path = "../typy-resolve" }
 

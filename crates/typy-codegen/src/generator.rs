@@ -11,7 +11,8 @@ use inkwell::module::{Linkage, Module};
 use inkwell::targets::{TargetData, TargetMachine};
 use inkwell::types::{BasicTypeEnum, FunctionType};
 use inkwell::values::{
-    BasicMetadataValueEnum, BasicValueEnum, FunctionValue, GlobalValue, IntValue, StructValue,
+    BasicMetadataValueEnum, BasicValueEnum, FunctionValue, GlobalValue, IntValue, PointerValue,
+    StructValue,
 };
 use typy_ir::{Ty, Value};
 
@@ -27,17 +28,19 @@ pub(crate) const BUILT: &str = "the builder is in a block and the operands are w
 /// The name of LLVM's module, which its text and the object file's symbols show.
 const MODULE: &str = "__main__";
 
-/// A compilation of one TyIR module.
+/// A compilation of one TyIR module, whose source has the path `source`.
 pub(crate) struct Generator<'ctx> {
     pub(crate) context: &'ctx Context,
     pub(crate) module: Module<'ctx>,
     pub(crate) builder: Builder<'ctx>,
     pub(crate) types: Types<'ctx>,
+    pub(crate) source: String,
     data: TargetData,
     mode: Mode,
     constants: usize,
     values: HashMap<Value, BasicValueEnum<'ctx>>,
     globals: HashMap<String, Storage<'ctx>>,
+    texts: HashMap<Vec<u8>, PointerValue<'ctx>>,
 }
 
 /// The storage of a module variable: two internal LLVM globals, its value and whether
@@ -62,11 +65,13 @@ impl<'ctx> Generator<'ctx> {
             module,
             builder: context.create_builder(),
             types: Types::new(context),
+            source: String::new(),
             data,
             mode,
             constants: 0,
             values: HashMap::new(),
             globals: HashMap::new(),
+            texts: HashMap::new(),
         }
     }
 
@@ -185,6 +190,36 @@ impl<'ctx> Generator<'ctx> {
                     .expect(BUILT)
             })
             .collect()
+    }
+
+    /// Returns the address of a private constant of the program that holds `value`,
+    /// named `typy.` and `kind` and a number.
+    pub(crate) fn constant(
+        &mut self,
+        kind: &str,
+        value: BasicValueEnum<'ctx>,
+    ) -> PointerValue<'ctx> {
+        let name = format!("typy.{kind}.{}", self.constants);
+        self.constants += 1;
+        let global = self.module.add_global(value.get_type(), None, &name);
+        global.set_initializer(&value);
+        global.set_constant(true);
+        global.set_linkage(Linkage::Private);
+        global.set_unnamed_addr(true);
+        global.as_pointer_value()
+    }
+
+    /// Returns the address and the length of a constant of the program that holds the
+    /// bytes `bytes`, one for each text however often it is asked for.
+    pub(crate) fn text(&mut self, bytes: &[u8]) -> (PointerValue<'ctx>, u64) {
+        let length = bytes.len() as u64;
+        if let Some(&address) = self.texts.get(bytes) {
+            return (address, length);
+        }
+        let value = self.context.const_string(bytes, false);
+        let address = self.constant("text", value.into());
+        self.texts.insert(bytes.to_vec(), address);
+        (address, length)
     }
 
     /// Returns the word of `object`, a new immortal object compiled into the program and

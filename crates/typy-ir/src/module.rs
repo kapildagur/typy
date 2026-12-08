@@ -4,18 +4,31 @@
 use crate::instructions::{Instruction, Terminator};
 use crate::types::{Ty, Value};
 
-/// A module of TyIR: its globals and its functions.
+/// A module of TyIR: the path of its source, which each line of a traceback names, its
+/// globals and its functions.
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct Module {
+    pub(crate) source: String,
     pub(crate) globals: Vec<Global>,
     pub(crate) functions: Vec<Function>,
 }
 
 impl Module {
-    /// Returns a module without functions.
+    /// Returns a module without functions, of no source.
     #[must_use]
     pub fn new() -> Self {
         Self::default()
+    }
+
+    /// Sets the path of the module's source, as a traceback writes it.
+    pub fn set_source(&mut self, path: impl Into<String>) {
+        self.source = path.into();
+    }
+
+    /// Returns the path of the module's source, empty when none was set.
+    #[must_use]
+    pub fn source(&self) -> &str {
+        &self.source
     }
 
     /// Adds `function` to the module.

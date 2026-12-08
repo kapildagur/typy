@@ -1,5 +1,6 @@
 use typy_ir::{
-    Function, FunctionBuilder, IntBinaryOperation, Module, RuntimeFunction, Terminator, Ty,
+    Function, FunctionBuilder, IntBinaryOperation, Module, RuntimeFunction, Successor, Terminator,
+    Ty, Value,
 };
 use typy_lexer::{Integer, Number, decode_number};
 
@@ -56,6 +57,34 @@ fn returning(name: &str, ty: Ty, build: fn(&mut FunctionBuilder) -> typy_ir::Val
     function.finish(Terminator::Return(Some(value)))
 }
 
+/// Ends the block being built with a call of `function`, which returns `returns`, on
+/// line 7, and goes on in a block that takes its result, which it returns; the call's
+/// error goes to a block that propagates it.
+fn call(
+    builder: &mut FunctionBuilder,
+    function: &str,
+    arguments: Vec<Value>,
+    returns: Ty,
+) -> Option<Value> {
+    let given: Vec<Ty> = (returns != Ty::None)
+        .then_some(returns)
+        .into_iter()
+        .collect();
+    let (returned, results) = builder.add_block(&given);
+    let (raised, _) = builder.add_block(&[]);
+    builder.terminate(Terminator::Call {
+        function: function.to_owned(),
+        arguments,
+        line: 7,
+        ok: Successor::new(returned, Vec::new()),
+        error: Successor::new(raised, Vec::new()),
+    });
+    builder.switch_to(raised);
+    builder.terminate(Terminator::Propagate);
+    builder.switch_to(returned);
+    results.first().copied()
+}
+
 /// Returns `__main__` of `print(1 + 2)`, as `typy-lower` lowers it.
 fn print_sum() -> Module {
     let mut main = FunctionBuilder::new("__main__", Ty::None);
@@ -82,16 +111,21 @@ fn main_starts_the_runtime_runs_the_module_and_returns_the_status_it_finishes_wi
     let empty = module(vec![
         FunctionBuilder::new("__main__", Ty::None).finish(Terminator::Return(None)),
     ]);
-    assert_eq!(
-        definition(&ir(&empty, Mode::Debug), "main"),
+    let main = ir(&empty, Mode::Debug);
+    let main = definition(&main, "main");
+    for part in [
         "define i32 @main() section \".text.main\" {\n\
          entry:\n  \
          call void @typy_start()\n  \
-         call void @typy.__main__()\n  \
-         %0 = call i32 @typy_finish()\n  \
-         ret i32 %0\n\
-         }\n"
-    );
+         %0 = call i1 @typy.__main__()\n  \
+         br i1 %0, label %report, label %finish\n",
+        "report:",
+        "  call void @typy_report_uncaught()\n  br label %finish\n",
+        "finish:",
+        "  %1 = call i32 @typy_finish()\n  ret i32 %1\n}\n",
+    ] {
+        assert!(main.contains(part), "{part}{main}");
+    }
 }
 
 #[test]
@@ -111,9 +145,9 @@ fn a_function_is_internal_named_typy_and_its_name_in_a_section_of_its_own() {
     ]);
     assert_eq!(
         definition(&ir(&library, Mode::Debug), "typy.helper"),
-        "define internal void @typy.helper() section \".text.typy.helper\" {\n\
+        "define internal i1 @typy.helper() section \".text.typy.helper\" {\n\
          entry:\n  \
-         ret void\n\
+         ret i1 false\n\
          }\n"
     );
 }
@@ -128,23 +162,27 @@ fn a_function_returns_its_value_in_the_layout_of_its_type() {
     ]);
     let ir = ir(&functions, Mode::Debug);
     assert!(
-        definition(&ir, "typy.number").contains("define internal i64 @typy.number()")
-            && definition(&ir, "typy.number").contains("  ret i64 14\n")
+        definition(&ir, "typy.number").contains("define internal { i64, i1 } @typy.number()")
+            && definition(&ir, "typy.number").contains("  ret { i64, i1 } { i64 14, i1 false }\n")
     );
-    assert!(
-        definition(&ir, "typy.text")
-            .contains("  ret { i64, i64 } { i64 25185, i64 -4467570830351532032 }\n")
-    );
+    assert!(definition(&ir, "typy.text").contains(
+        "  ret { { i64, i64 }, i1 } \
+                 { { i64, i64 } { i64 25185, i64 -4467570830351532032 }, i1 false }\n"
+    ));
 }
 
 #[test]
 fn an_int_that_fits_in_63_bits_is_its_value_shifted_left_by_one() {
-    for (value, word) in [(0, "0"), (1, "2"), ((1 << 62) - 1, "9223372036854775806")] {
+    for (value, word) in [
+        (0, "zeroinitializer"),
+        (1, "{ i64 2, i1 false }"),
+        ((1 << 62) - 1, "{ i64 9223372036854775806, i1 false }"),
+    ] {
         let mut function = FunctionBuilder::new("number", Ty::Int);
         let constant = function.const_int(Integer::from(value));
         let functions = module(vec![function.finish(Terminator::Return(Some(constant)))]);
         let ir = ir(&functions, Mode::Debug);
-        assert!(definition(&ir, "typy.number").contains(&format!("  ret i64 {word}\n")));
+        assert!(definition(&ir, "typy.number").contains(&format!("  ret {{ i64, i1 }} {word}\n")));
         assert!(!ir.contains("@typy.object"));
     }
 }
@@ -178,10 +216,10 @@ fn a_larger_int_is_the_tagged_address_of_an_immortal_big_integer_aligned_to_its_
             )),
             "{literal}"
         );
-        assert!(
-            definition(&ir, "typy.number")
-                .contains("  ret i64 add (i64 ptrtoint (ptr @typy.object.0 to i64), i64 1)\n")
-        );
+        assert!(definition(&ir, "typy.number").contains(
+            "  ret { i64, i1 } \
+                     { i64 add (i64 ptrtoint (ptr @typy.object.0 to i64), i64 1), i1 false }\n"
+        ));
     }
 }
 
@@ -201,7 +239,9 @@ fn a_str_of_15_bytes_or_fewer_is_held_in_its_two_words_with_its_flags_and_length
         let functions = module(vec![function.finish(Terminator::Return(Some(constant)))]);
         let ir = ir(&functions, Mode::Debug);
         assert!(
-            definition(&ir, "typy.text").contains(&format!("  ret {{ i64, i64 }} {{ {words} }}\n")),
+            definition(&ir, "typy.text").contains(&format!(
+                "  ret {{ {{ i64, i64 }}, i1 }} {{ {{ i64, i64 }} {{ {words} }}, i1 false }}\n"
+            )),
             "{text:?}"
         );
         assert!(!ir.contains("@typy.object"));
@@ -235,7 +275,9 @@ fn a_longer_str_is_the_address_of_an_immortal_text_and_its_length() {
             "{text}"
         );
         assert!(definition(&ir, "typy.text").contains(&format!(
-            "  ret {{ i64, i64 }} {{ i64 ptrtoint (ptr @typy.object.0 to i64), i64 {length} }}\n"
+            "  ret {{ {{ i64, i64 }}, i1 }} \
+             {{ {{ i64, i64 }} {{ i64 ptrtoint (ptr @typy.object.0 to i64), i64 {length} }}, \
+             i1 false }}\n"
         )));
     }
 }
@@ -412,7 +454,7 @@ fn a_store_releases_the_old_value_when_the_global_is_set_then_moves_the_new_one_
     let body = definition(&ir, "typy.__main__");
     assert!(
         body.starts_with(
-            "define internal void @typy.__main__() section \".text.typy.__main__\" {\n\
+            "define internal i1 @typy.__main__() section \".text.typy.__main__\" {\n\
              entry:\n  \
              %0 = load i1, ptr @typy.global.total.set, align 1\n  \
              br i1 %0, label %global.release, label %global.done\n\
@@ -474,7 +516,7 @@ fn a_clear_releases_the_value_when_the_global_is_set_and_unsets_it() {
         "{body}"
     );
     assert!(
-        body.contains("  store i1 false, ptr @typy.global.total.set, align 1\n  ret void\n"),
+        body.contains("  store i1 false, ptr @typy.global.total.set, align 1\n  ret i1 false\n"),
         "{body}"
     );
 }
@@ -483,9 +525,9 @@ fn a_clear_releases_the_value_when_the_global_is_set_and_unsets_it() {
 fn functions() -> Module {
     let mut main = FunctionBuilder::new("__main__", Ty::None);
     let one = main.const_int(1_u64.into());
-    let two = main.call("add", vec![one, one], Ty::Int).expect("a result");
+    let two = call(&mut main, "add", vec![one, one], Ty::Int).expect("a result");
     let text = main.str_from_int(two);
-    main.call("show", vec![text], Ty::None);
+    call(&mut main, "show", vec![text], Ty::None);
     main.release(text);
     let mut add = FunctionBuilder::new("add", Ty::Int);
     let left = add.parameter(Ty::Int);
@@ -506,7 +548,7 @@ fn a_function_takes_its_parameters_as_values_and_a_call_may_precede_its_definiti
     let ir = ir(&functions(), Mode::Debug);
     assert!(
         definition(&ir, "typy.add").starts_with(
-            "define internal i64 @typy.add(i64 %0, i64 %1) section \".text.typy.add\" {\n"
+            "define internal { i64, i1 } @typy.add(i64 %0, i64 %1) section \".text.typy.add\" {\n"
         ),
         "{ir}"
     );
@@ -519,13 +561,56 @@ fn a_function_takes_its_parameters_as_values_and_a_call_may_precede_its_definiti
         "{ir}"
     );
     let main = definition(&ir, "typy.__main__");
+    for part in [
+        "  %0 = call { i64, i1 } @typy.add(i64 2, i64 2)\n  \
+         %1 = extractvalue { i64, i1 } %0, 0\n  \
+         %2 = extractvalue { i64, i1 } %0, 1\n  \
+         br i1 %2, label %raised, label %b1\n",
+        "  %3 = phi i64 [ %1, %entry ]\n",
+        "  %5 = call i1 @typy.show({ i64, i64 } %4)\n  br i1 %5, label %raised1, label %b3\n",
+        "raised:                                           ; preds = %entry\n  \
+         call void @typy_traceback_add(ptr @typy.site.2)\n  \
+         br label %b2\n",
+    ] {
+        assert!(main.contains(part), "{part}{main}");
+    }
+}
+
+#[test]
+fn a_call_that_raised_adds_its_site_of_the_source_function_and_line_to_the_traceback() {
+    let mut functions = functions();
+    let mut twice = FunctionBuilder::new("twice", Ty::Int);
+    let two = twice.const_int(2_u64.into());
+    let four = call(&mut twice, "add", vec![two, two], Ty::Int).expect("a result");
+    functions.add_function(twice.finish(Terminator::Return(Some(four))));
+    functions.set_source("/home/ada/sum.py");
+    let ir = ir(&functions, Mode::Debug);
+    for part in [
+        "@typy.text.0 = private unnamed_addr constant [16 x i8] c\"/home/ada/sum.py\"\n",
+        "@typy.text.1 = private unnamed_addr constant [8 x i8] c\"<module>\"\n",
+        "@typy.site.2 = private unnamed_addr constant { ptr, i64, ptr, i64, i32 } \
+         { ptr @typy.text.0, i64 16, ptr @typy.text.1, i64 8, i32 7 }\n",
+        "declare void @typy_traceback_add(ptr)\n",
+        "c\"twice\"",
+    ] {
+        assert!(ir.contains(part), "{part}{ir}");
+    }
+}
+
+#[test]
+fn propagate_returns_the_bit_set_with_no_result() {
+    let failing = module(vec![
+        FunctionBuilder::new("number", Ty::Int).finish(Terminator::Propagate),
+        FunctionBuilder::new("nothing", Ty::None).finish(Terminator::Propagate),
+    ]);
+    let ir = ir(&failing, Mode::Debug);
     assert!(
-        main.contains("  %0 = call i64 @typy.add(i64 2, i64 2)\n"),
-        "{main}"
+        definition(&ir, "typy.number").contains("  ret { i64, i1 } { i64 0, i1 true }\n"),
+        "{ir}"
     );
     assert!(
-        main.contains("  call void @typy.show({ i64, i64 } %1)\n"),
-        "{main}"
+        definition(&ir, "typy.nothing").contains("  ret i1 true\n"),
+        "{ir}"
     );
 }
 
@@ -543,7 +628,7 @@ fn a_bool_is_a_bit_and_its_str_one_of_two_inline_texts() {
     main.global_store("flag", yes);
     let flag = main.global_load("flag", Ty::Bool);
     main.retain(flag);
-    let text = main.call("negate", vec![flag], Ty::Str).expect("a result");
+    let text = call(&mut main, "negate", vec![flag], Ty::Str).expect("a result");
     main.release(flag);
     main.call_runtime(RuntimeFunction::WriteStdout, vec![text]);
     let mut negate = FunctionBuilder::new("negate", Ty::Str);
@@ -567,11 +652,14 @@ fn a_bool_is_a_bit_and_its_str_one_of_two_inline_texts() {
     );
     assert_eq!(
         definition(&ir, "typy.negate"),
-        "define internal { i64, i64 } @typy.negate(i1 %0) section \".text.typy.negate\" {\n\
+        "define internal { { i64, i64 }, i1 } @typy.negate(i1 %0) \
+         section \".text.typy.negate\" {\n\
          entry:\n  \
          %1 = select i1 %0, { i64, i64 } { i64 1702195796, i64 -4323455642275676160 }, \
          { i64, i64 } { i64 435728179526, i64 -4251398048237748224 }\n  \
-         ret { i64, i64 } %1\n\
+         %2 = insertvalue { { i64, i64 }, i1 } poison, { i64, i64 } %1, 0\n  \
+         %3 = insertvalue { { i64, i64 }, i1 } %2, i1 false, 1\n  \
+         ret { { i64, i64 }, i1 } %3\n\
          }\n"
     );
 }
