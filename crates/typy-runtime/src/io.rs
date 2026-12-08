@@ -1,10 +1,11 @@
 //! Standard output's buffer, flushed by line when it is a terminal and by blocks of 8 KiB
-//! otherwise, as CPython buffers it, and at the program's finish.
+//! otherwise, as CPython buffers it, and at the program's finish; and standard error,
+//! which is not buffered.
 
 #![allow(unsafe_code, reason = "the C library writes the buffer to its file")]
 
 #[cfg(test)]
-mod tests;
+pub(crate) mod tests;
 
 use core::cell::UnsafeCell;
 
@@ -65,12 +66,22 @@ pub(crate) fn flush() {
     emit(&output.bytes[..length]);
 }
 
-/// Writes `bytes` to standard output, all of them, unless the file refuses them.
+/// Writes `bytes` to standard error at once.
+pub(crate) fn write_error(bytes: &[u8]) {
+    send(2, bytes);
+}
+
+/// Writes `bytes` to standard output.
+fn emit(bytes: &[u8]) {
+    send(1, bytes);
+}
+
+/// Writes `bytes` to the file `descriptor`, all of them, unless the file refuses them.
 #[cfg(not(test))]
-fn emit(mut bytes: &[u8]) {
+fn send(descriptor: core::ffi::c_int, mut bytes: &[u8]) {
     while !bytes.is_empty() {
         // SAFETY: the buffer is `bytes`, and the count its length.
-        let written = unsafe { crate::libc::write(1, bytes.as_ptr().cast(), bytes.len()) };
+        let written = unsafe { crate::libc::write(descriptor, bytes.as_ptr().cast(), bytes.len()) };
         let Ok(written) = usize::try_from(written) else {
             return;
         };
@@ -78,10 +89,16 @@ fn emit(mut bytes: &[u8]) {
     }
 }
 
-/// Keeps what the tests write, as a test's output is not the program's.
+/// Keeps what the tests write to standard output and to standard error, as a test's
+/// output is not the program's.
 #[cfg(test)]
-fn emit(bytes: &[u8]) {
-    tests::CAPTURED
+fn send(descriptor: core::ffi::c_int, bytes: &[u8]) {
+    let captured = if descriptor == 1 {
+        &tests::CAPTURED
+    } else {
+        &tests::CAPTURED_ERROR
+    };
+    captured
         .lock()
         .unwrap_or_else(std::sync::PoisonError::into_inner)
         .extend_from_slice(bytes);

@@ -7,13 +7,13 @@ Detailed design of the runtime
    * - Document
      - Detailed design of the runtime
    * - Version
-     - 0.8
+     - 0.9
    * - Status
      - Draft
    * - Owner
      - TyPy contributors
    * - Last updated
-     - 2026-12-06
+     - 2026-12-08
 
 1. Purpose and scope
 --------------------
@@ -237,11 +237,20 @@ streams on a pipe is CPython's.
 8. Exceptions
 -------------
 
-The runtime keeps the exception being raised: its built-in class, such as
-``ZeroDivisionError``, its message, and its traceback. A raising function sets it and
-returns ``true``. Each frame the exception leaves adds a line to its traceback before
-it returns, from constants the code generator gives each raising site: the source's
-path, the line and the function (EXC-24).
+The runtime keeps the exception being raised: the name of its built-in class, such as
+``ZeroDivisionError``, its message, and its traceback. ``typy_raise(class, message)``
+sets it, each a ``Text``, the address and the length of a constant, so raising
+allocates nothing, and a raising function then returns ``true``. Each frame the
+exception leaves adds a line to its traceback before it returns:
+``typy_traceback_add(site)`` takes a ``Site``, a constant the code generator lays out
+for each raising site with the source's path, the function's name, ``<module>`` for
+the module's code, and the line (EXC-24).
+
+The traceback keeps runs, a place and the number of frames in a row at it, as a
+recursion repeats one place, compared by path, line and function as CPython compares
+them. It holds 1,024 runs, which any program CPython runs without ``RecursionError``
+fits, as such a program is fewer than 1,000 frames deep; past that, the outermost
+frame takes the last run's place, so the frame of the module's code stays last.
 
 An uncaught exception reaches the program's ``main``, which calls
 ``typy_report_uncaught``. It writes, as CPython writes its traceback:
@@ -253,10 +262,12 @@ An uncaught exception reaches the program's ``main``, which calls
      File "/home/ada/average.py", line 4, in average
    ZeroDivisionError: division by zero
 
-then flushes standard output and exits with status 1 (STD-07). The path is the
-source's absolute path, as CPython writes the path of the script it runs. The source
-line and the markers CPython adds under it are left out, as the program does not
-carry its source.
+A run of more than three frames is written as three lines and ``[Previous line
+repeated N more times]``, and an exception without a message as its class alone, as
+CPython writes them. ``typy_finish`` then flushes standard output and returns the exit
+status 1 (STD-07). The path is the source's absolute path, as CPython writes the path
+of the script it runs. The source line and the markers CPython adds under it are left
+out, as the program does not carry its source.
 
 **Recursion.** Each function's entry compares the stack pointer with a limit that
 ``typy_start`` computes from the stack's size and start, less a margin of 64 KiB for

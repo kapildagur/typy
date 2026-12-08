@@ -1,0 +1,201 @@
+//! The exception being raised (ADR-0041): its class and message, and its traceback, a
+//! line for each frame it leaves, which the program's `main` writes to standard error as
+//! CPython writes an exception nothing catches (EXC-24, STD-07).
+//!
+//! The class, the message and each frame's place are constants of the program or of the
+//! runtime, so raising allocates nothing. The traceback keeps a run of the same place
+//! as one entry with its count, as a recursion repeats one line, and CPython writes such
+//! a run as three lines and a count of the rest.
+
+#![allow(
+    unsafe_code,
+    reason = "the code generator's constants are read through their addresses"
+)]
+
+#[cfg(test)]
+pub(crate) mod tests;
+
+use core::cell::UnsafeCell;
+use core::ptr;
+
+use crate::io;
+use crate::state::Global;
+
+/// The runs of places a traceback keeps. A program CPython runs without
+/// `RecursionError` is fewer than 1,000 frames deep, so its traceback fits.
+const CAPACITY: usize = 1024;
+
+/// The lines of a run CPython writes before it counts the rest.
+const CUTOFF: u32 = 3;
+
+/// A text the code generator or the runtime lays out as a constant: its address and its
+/// length in bytes, passed in two registers.
+#[repr(C)]
+#[derive(Debug, Clone, Copy)]
+pub(crate) struct Text {
+    pointer: *const u8,
+    length: usize,
+}
+
+impl Text {
+    /// Returns the text of the constant `bytes`.
+    pub(crate) const fn of(bytes: &'static [u8]) -> Self {
+        Self {
+            pointer: bytes.as_ptr(),
+            length: bytes.len(),
+        }
+    }
+
+    /// Returns the bytes of the text.
+    fn bytes(&self) -> &'static [u8] {
+        // SAFETY: a text is a constant of the program or of the runtime, which lives as
+        // long as the program, of `length` bytes from `pointer`.
+        unsafe { core::slice::from_raw_parts(self.pointer, self.length) }
+    }
+}
+
+/// A place an exception leaves a frame at, a constant of the program: the path of the
+/// source, the name of the function, `<module>` for the module's code, and the line.
+#[repr(C)]
+#[derive(Debug)]
+pub(crate) struct Site {
+    pub(crate) path: Text,
+    pub(crate) function: Text,
+    pub(crate) line: u32,
+}
+
+impl Site {
+    /// Returns whether the site names the same place as `other`, as CPython compares
+    /// the lines of a traceback: by path, line and function.
+    fn same(&self, other: &Self) -> bool {
+        self.line == other.line
+            && self.path.bytes() == other.path.bytes()
+            && self.function.bytes() == other.function.bytes()
+    }
+}
+
+/// A run of frames at the same place, the innermost first.
+#[derive(Clone, Copy)]
+struct Run {
+    site: *const Site,
+    count: u32,
+}
+
+/// The exception being raised, and whether one reached the program's end.
+struct Raised {
+    class: Text,
+    message: Text,
+    runs: [Run; CAPACITY],
+    length: usize,
+    uncaught: bool,
+}
+
+static RAISED: Global<Raised> = Global(UnsafeCell::new(Raised {
+    class: Text::of(b""),
+    message: Text::of(b""),
+    runs: [Run {
+        site: ptr::null(),
+        count: 0,
+    }; CAPACITY],
+    length: 0,
+    uncaught: false,
+}));
+
+/// Raises an exception of the built-in class named `class`, with `message`, which may be
+/// empty: the function that calls it returns that it raised.
+#[unsafe(no_mangle)]
+pub(crate) extern "C" fn typy_raise(class: Text, message: Text) {
+    let raised = RAISED.get();
+    raised.class = class;
+    raised.message = message;
+    raised.length = 0;
+}
+
+/// Adds the frame the exception being raised leaves at `site` to its traceback. When the
+/// traceback is full, the outermost frame takes the last run's place, so the frame of
+/// the module's code is written last, as CPython writes it.
+#[unsafe(no_mangle)]
+pub(crate) extern "C" fn typy_traceback_add(site: &'static Site) {
+    let raised = RAISED.get();
+    if let Some(last) = raised.runs[..raised.length].last_mut() {
+        // SAFETY: each run's site is a constant the program passed.
+        if unsafe { &*last.site }.same(site) {
+            last.count += 1;
+            return;
+        }
+    }
+    if raised.length == CAPACITY {
+        raised.length -= 1;
+    }
+    raised.runs[raised.length] = Run { site, count: 1 };
+    raised.length += 1;
+}
+
+/// Writes the exception that reached the program's end to standard error, as CPython
+/// writes it: its traceback, the outermost frame first, then its class and message; and
+/// makes the program's exit status 1.
+#[unsafe(no_mangle)]
+pub(crate) extern "C" fn typy_report_uncaught() {
+    let raised = RAISED.get();
+    raised.uncaught = true;
+    if raised.length > 0 {
+        io::write_error(b"Traceback (most recent call last):\n");
+    }
+    for run in raised.runs[..raised.length].iter().rev() {
+        // SAFETY: each run's site is a constant the program passed.
+        let site = unsafe { &*run.site };
+        for _ in 0..run.count.min(CUTOFF) {
+            frame(site);
+        }
+        if run.count > CUTOFF {
+            let more = run.count - CUTOFF;
+            io::write_error(b"  [Previous line repeated ");
+            number(more);
+            let plural: &[u8] = if more > 1 { b"s" } else { b"" };
+            for part in [b" more time".as_slice(), plural, b"]\n"] {
+                io::write_error(part);
+            }
+        }
+    }
+    io::write_error(raised.class.bytes());
+    let message = raised.message.bytes();
+    if !message.is_empty() {
+        for part in [b": ".as_slice(), message] {
+            io::write_error(part);
+        }
+    }
+    io::write_error(b"\n");
+    raised.length = 0;
+}
+
+/// Returns whether an exception reached the program's end.
+pub(crate) fn uncaught() -> bool {
+    RAISED.get().uncaught
+}
+
+/// Writes the line of a frame at `site`: `  File "PATH", line N, in NAME`.
+fn frame(site: &Site) {
+    for part in [b"  File \"".as_slice(), site.path.bytes(), b"\", line "] {
+        io::write_error(part);
+    }
+    number(site.line);
+    for part in [b", in ".as_slice(), site.function.bytes(), b"\n"] {
+        io::write_error(part);
+    }
+}
+
+/// Writes `value` in decimal to standard error.
+fn number(value: u32) {
+    let mut digits = [0_u8; 10];
+    let mut start = digits.len();
+    let mut rest = value;
+    loop {
+        start -= 1;
+        digits[start] = b"0123456789"[(rest % 10) as usize];
+        rest /= 10;
+        if rest == 0 {
+            break;
+        }
+    }
+    io::write_error(&digits[start..]);
+}

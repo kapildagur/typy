@@ -7,6 +7,18 @@ use crate::tests::serial;
 /// What the tests have written to standard output.
 pub(super) static CAPTURED: Mutex<Vec<u8>> = Mutex::new(Vec::new());
 
+/// What the tests have written to standard error.
+pub(super) static CAPTURED_ERROR: Mutex<Vec<u8>> = Mutex::new(Vec::new());
+
+/// Returns what the tests wrote to standard error since the last call, and forgets it.
+pub(crate) fn written_error() -> Vec<u8> {
+    std::mem::take(
+        &mut *CAPTURED_ERROR
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner),
+    )
+}
+
 /// Returns what was written since the last call, and forgets it.
 fn written() -> Vec<u8> {
     std::mem::take(
