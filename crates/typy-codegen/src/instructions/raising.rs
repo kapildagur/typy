@@ -127,6 +127,33 @@ pub(super) fn int<'ctx>(
     branch(generator, flow, caller, raised, &[result], ends);
 }
 
+/// Generates `raise`, a terminator of `caller`: the runtime's `typy_raise` of the class's
+/// name and the message, each a constant of the program, then the site at `line` added
+/// to the traceback, and a jump to the `error` block.
+pub(super) fn raise<'ctx>(
+    generator: &mut Generator<'ctx>,
+    flow: &Flow<'ctx>,
+    caller: &Function,
+    (class, message): (&str, &str),
+    (line, error): (u32, &Successor),
+) {
+    let (class, class_length) = generator.text(class.as_bytes());
+    let (message, message_length) = generator.text(message.as_bytes());
+    let word = generator.types.word;
+    let arguments = [
+        class.into(),
+        word.const_int(class_length, false).into(),
+        message.into(),
+        word.const_int(message_length, false).into(),
+    ];
+    let function = runtime::raise(&generator.module, &generator.types);
+    generator
+        .builder
+        .build_call(function, &arguments, "")
+        .expect(BUILT);
+    traced(generator, flow, caller, line, error);
+}
+
 /// Ends the block being generated, of `caller`, with a branch on `raised`: to the `ok`
 /// block, which takes `given` first, or, when it is set, to a block that adds the site
 /// at `line` to the traceback and goes on to the `error` block.
@@ -145,13 +172,25 @@ fn branch<'ctx>(
         .build_conditional_branch(raised, raising, returned)
         .expect(BUILT);
     generator.builder.position_at_end(raising);
-    let site = site(generator, caller, ends.line);
+    traced(generator, flow, caller, ends.line, ends.error);
+}
+
+/// Ends the block being generated, of `caller`, where an exception is raised: the site
+/// at `line` added to the traceback, then a jump to the `error` block.
+fn traced<'ctx>(
+    generator: &mut Generator<'ctx>,
+    flow: &Flow<'ctx>,
+    caller: &Function,
+    line: u32,
+    error: &Successor,
+) {
+    let site = site(generator, caller, line);
     let add = runtime::traceback_add(&generator.module, &generator.types);
     generator
         .builder
         .build_call(add, &[site.into()], "")
         .expect(BUILT);
-    let error = flow.enter(generator, ends.error);
+    let error = flow.enter(generator, error);
     generator
         .builder
         .build_unconditional_branch(error)

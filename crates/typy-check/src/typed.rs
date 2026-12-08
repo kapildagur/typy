@@ -172,10 +172,12 @@ pub enum Stmt {
         start: Option<Box<Expr>>,
         /// The bound the values approach and never reach.
         stop: Box<Expr>,
-        /// The step, an integer literal other than zero, or none for 1.
+        /// The step, or none for 1: the values go up towards the stop for a positive
+        /// step, down for a negative one, and a step of zero raises `ValueError`.
         step: Option<Box<Expr>>,
-        /// Whether the step is negative, so the values go down towards the stop.
-        descending: bool,
+        /// The bytes of the source the call of `range` is written in, where its
+        /// `ValueError` is raised.
+        call: Range<u32>,
         /// The statements run for each value.
         body: Vec<Stmt>,
         /// The statements run when the range is used up.

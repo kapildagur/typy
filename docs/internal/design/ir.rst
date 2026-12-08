@@ -226,8 +226,9 @@ operations that may allocate are plain instructions.
      - An operation on two ``int`` values that can raise, such as ``int.lshift``;
        ``b1`` takes its result as its first parameter, and ``b2`` runs when it
        raised, its frame adding line ``N`` to the traceback
-   * - ``raise kind "message"``
-     - Raise a new exception of a built-in class, such as ``ValueError``
+   * - ``raise CLASS "message" line N, error b(args)``
+     - Raise a new exception of a built-in class, such as ``ValueError``, and go to
+       ``b``, the frame adding line ``N`` to the traceback
    * - ``propagate``
      - Return the exception being raised to the caller (ADR-0041)
    * - ``unreachable``
@@ -400,8 +401,11 @@ place changes; each of them is ``Union(Int, Float)``. ``x: float = 1`` then hold
   step; the body first binds the target to it, and the end of the body and each
   ``continue`` add the step before jumping back. Each path that leaves the loop
   releases the slots: the end of the range before the ``else``, a ``break`` before its
-  jump, and a ``return`` with the locals. The checker takes only a literal step other
-  than zero, so ``range``'s ``ValueError`` for a step of zero is not lowered yet.
+  jump, and a ``return`` with the locals. A step given is checked before the loop: a
+  step of zero ``raise``\ s ``ValueError: range() arg 3 must not be zero`` at the line
+  of the call, as ``range`` does, and the step's sign, ``int.gt`` of it and zero, is
+  taken once; the header branches on it to ``int.lt`` or ``int.gt``. A literal step
+  makes both tests constants, which LLVM folds.
 - ``print`` lowers to the ``str`` of each value and the runtime's write of each piece
   with ``sep`` and ``end``.
 - An assignment ``a = b = value`` stores the value into each target in order: a value

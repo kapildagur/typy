@@ -54,7 +54,7 @@ fn a_for_takes_the_start_the_stop_and_the_step_of_its_range_and_its_else() {
     )
     .expect("accepted");
     for part in [
-        "  ForRange i descending\n    Start\n      Local n : int\n    Stop\n      Constant 0 : int\n    \
+        "  ForRange i\n    Start\n      Local n : int\n    Stop\n      Constant 0 : int\n    \
          Step\n      UnaryOp builtins.int.__neg__ overload 0 : int\n        Constant 2 : int\n    Do\n",
         "        Then\n          Continue\n",
         "        Then\n          Break\n    Else\n      Expr\n",
@@ -65,19 +65,10 @@ fn a_for_takes_the_start_the_stop_and_the_step_of_its_range_and_its_else() {
 }
 
 #[test]
-fn a_step_other_than_a_non_zero_integer_literal_is_planned() {
-    assert!(check("for i in range(9, 0, 3):\n    pass\n", &builtins()).is_ok());
+fn any_int_step_is_taken_and_checked_when_the_loop_starts() {
     for step in ["0", "-0", "n", "-n", "~1", "n + 1"] {
         let text = format!("n = 2\nfor i in range(0, 9, {step}):\n    pass\n");
-        assert_eq!(
-            refusal(&text),
-            (
-                "TY7000".to_owned(),
-                "range() with a step other than a non-zero integer literal is planned for TyPy 0.5"
-                    .to_owned()
-            ),
-            "{step}"
-        );
+        assert!(check(&text, &builtins()).is_ok(), "{step}");
     }
 }
 

@@ -7,7 +7,7 @@ Detailed design of the type checker
    * - Document
      - Detailed design of the type checker
    * - Version
-     - 0.25
+     - 0.26
    * - Status
      - Draft
    * - Owner
@@ -296,10 +296,8 @@ accepted.
 the start of each run of the body, as an assignment of the iterable's value binds it
 (``statements/iterables.rs``). The call is checked as any call of a built-in class,
 against the two overloads of ``range.__new__`` the stub declares, so ``range()`` is
-``TY2001``. Its step is an integer literal other than zero, such as ``2`` or ``-1``,
-which fixes the direction of the loop before it runs; any other step is refused as
-planned for 0.5, as CPython raises ``ValueError`` for a step of zero and exceptions
-come in 0.5. A range anywhere else, such as ``x = range(3)``, is refused as planned
+``TY2001``. Its step is any ``int``, which the loop checks when it starts. A range
+anywhere else, such as ``x = range(3)``, is refused as planned
 for 0.7 (DAT-17), and a variable of type ``range`` too. An iterable of another class
 is refused as planned when its class finds a planned ``__iter__`` in the stub, such
 as ``str`` in 0.6 (CST-03), and as CPython's ``TypeError``, ``TY2002``, "'int' object

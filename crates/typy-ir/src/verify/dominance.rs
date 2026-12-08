@@ -65,7 +65,12 @@ pub(super) fn immediate_dominator(dominators: &[Vec<bool>], index: usize) -> Opt
 fn successors(terminator: &Terminator) -> Vec<&Successor> {
     match terminator {
         Terminator::Return(_) | Terminator::Propagate => Vec::new(),
-        Terminator::Jump(successor) => vec![successor],
+        Terminator::Jump(successor)
+        | Terminator::Raise {
+            error: successor, ..
+        } => {
+            vec![successor]
+        }
         Terminator::Branch {
             then, otherwise, ..
         } => vec![then, otherwise],

@@ -34,11 +34,11 @@ impl Lowerer<'_> {
                 start,
                 stop,
                 step,
-                descending,
+                call,
                 body,
                 orelse,
             } => {
-                let range = (start.as_deref(), &**stop, step.as_deref(), *descending);
+                let range = (start.as_deref(), &**stop, step.as_deref(), call.start);
                 self.iterate(*target, range, body, orelse);
             }
             Stmt::Break => self.leave(),

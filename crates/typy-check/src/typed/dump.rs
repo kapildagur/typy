@@ -101,12 +101,11 @@ fn stmt(names: &Names<'_>, statement: &Stmt, depth: usize, out: &mut String) {
             start,
             stop,
             step,
-            descending,
             body,
             orelse,
+            ..
         } => {
-            let way = if *descending { " descending" } else { "" };
-            let _ = writeln!(out, "{indent}ForRange {}{way}", names.of(*target));
+            let _ = writeln!(out, "{indent}ForRange {}", names.of(*target));
             for (part, value) in [
                 ("Start", start.as_deref()),
                 ("Stop", Some(&**stop)),
