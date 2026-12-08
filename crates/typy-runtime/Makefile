@@ -23,7 +23,7 @@ test: dev ## Run the unit tests and the doc tests
 archive: dev ## Build the runtime's static archive into the TyPy home in build/home, with the leak check when LEAK_CHECK=1
 	@$(EXEC) cargo rustc -p typy-runtime --lib --release --locked --crate-type staticlib \
 		--features archive$(if $(LEAK_CHECK),$(comma)leak-check) -- -C panic=abort
-	@$(EXEC) sh -c 'mkdir -p $(dir $(ARCHIVE)) && cp "$${CARGO_TARGET_DIR:-target}/release/libtypy_runtime.a" $(ARCHIVE)'
+	@$(EXEC) sh -c 'mkdir -p $(dir $(ARCHIVE)) && cp "$${CARGO_TARGET_DIR:-$(TOP)/target}/release/libtypy_runtime.a" $(ARCHIVE)'
 
 coverage: dev ## Measure coverage of every test; fail under COVERAGE_FLOOR percent of lines, functions, regions or branches
 	@$(FRESH_COVERAGE)

@@ -71,7 +71,7 @@ docs-env: dev ## Install the pinned documentation tools, once
 docs: docs-env ## Build the published documentation in strict mode into build/docs, with the API reference
 	@$(EXEC) cargo doc --workspace --locked --no-deps
 	@$(EXEC) $(SPHINX) -b html docs build/docs
-	@$(EXEC) sh -c 'rm -rf build/docs/api && cp -r "$${CARGO_TARGET_DIR:-target}/doc" build/docs/api'
+	@$(EXEC) sh -c 'rm -rf build/docs/api && cp -r "$${CARGO_TARGET_DIR:-$(TOP)/target}/doc" build/docs/api'
 
 docs-internal: docs-env ## Build the internal engineering documents in strict mode into build/internal
 	@$(EXEC) $(SPHINX) -b html docs/internal build/internal

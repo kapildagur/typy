@@ -18,7 +18,7 @@ runtime: ## Build the runtime's archive into the TyPy home in build/home, which 
 
 home: dev runtime ## Build typy in release mode into build/home/bin, a TyPy home you can run
 	@$(EXEC) cargo build -p typy-cli --release --locked
-	@$(EXEC) sh -c 'mkdir -p $(HOME_DIR)/bin && cp "$${CARGO_TARGET_DIR:-target}/release/typy" $(HOME_DIR)/bin/typy'
+	@$(EXEC) sh -c 'mkdir -p $(HOME_DIR)/bin && cp "$${CARGO_TARGET_DIR:-$(TOP)/target}/release/typy" $(HOME_DIR)/bin/typy'
 
 test: dev runtime ## Run the unit tests and the tests of the command run as a subprocess
 	@$(EXEC) cargo test -p typy-cli --locked --bins --tests
