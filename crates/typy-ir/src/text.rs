@@ -8,11 +8,14 @@ use crate::instructions::{Instruction, Successor, Terminator};
 use crate::module::{Function, Module};
 
 impl Module {
-    /// Returns the module as text: a line for each global, then its functions in order,
-    /// a blank line between two parts.
+    /// Returns the module as text: the path of its source, when it has one, and a line
+    /// for each global, then its functions in order, a blank line between two parts.
     #[must_use]
     pub fn text(&self) -> String {
         let mut parts: Vec<String> = Vec::new();
+        if !self.source.is_empty() {
+            parts.push(format!("source {:?}\n", self.source));
+        }
         if !self.globals.is_empty() {
             let globals: Vec<String> = self
                 .globals
@@ -77,6 +80,22 @@ fn terminator(terminator: &Terminator) -> String {
             successor(then),
             successor(otherwise)
         ),
+        Terminator::Call {
+            function,
+            arguments,
+            line,
+            ok,
+            error,
+        } => {
+            let arguments: Vec<String> = arguments.iter().map(ToString::to_string).collect();
+            format!(
+                "call @{function}({}) line {line}, ok {}, error {}",
+                arguments.join(", "),
+                successor(ok),
+                successor(error)
+            )
+        }
+        Terminator::Propagate => "propagate".to_owned(),
     }
 }
 
@@ -120,18 +139,6 @@ fn text(instruction: &Instruction) -> String {
         Instruction::IntTruth { result, operand } => format!("{result} = int.truth {operand}"),
         Instruction::BoolNot { result, operand } => format!("{result} = bool.not {operand}"),
         Instruction::StrFromInt { result, value } => format!("{result} = str.from_int {value}"),
-        Instruction::Call {
-            result,
-            function,
-            arguments,
-        } => {
-            let arguments: Vec<String> = arguments.iter().map(ToString::to_string).collect();
-            let call = format!("call @{function}({})", arguments.join(", "));
-            match result {
-                Some(result) => format!("{result} = {call}"),
-                None => call,
-            }
-        }
         Instruction::CallRuntime {
             function,
             arguments,

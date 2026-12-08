@@ -1,17 +1,22 @@
 //! The functions of the module: each a TyIR function whose parameters the caller lends,
 //! whose locals each own their value, and whose `return` gives the caller a value it owns,
-//! releasing what the function owns first.
+//! releasing what the function owns first. A call may raise (ADR-0041): its path that
+//! raises releases what the frame owns and propagates the exception to the caller.
 
-use typy_check::{Function, TypedModule};
-use typy_ir::Terminator;
+use typy_check::{Expr, Fill, Function, TypedModule};
+use typy_ir::{Successor, Terminator, Ty};
 
-use crate::lowerer::{Lowerer, representation};
+use crate::lowerer::{Lowerer, Source, representation};
 use crate::ownership::Lowered;
 
-/// Returns the TyIR of `function`, of `module`: a parameter for each of its parameters
-/// that holds a value, then its statements, each path up to its first `return`, or to
-/// the function's end, which returns `None`.
-pub(crate) fn lower(module: &TypedModule, function: &Function) -> typy_ir::Function {
+/// Returns the TyIR of `function`, of `module` and of the source `source`: a parameter
+/// for each of its parameters that holds a value, then its statements, each path up to
+/// its first `return`, or to the function's end, which returns `None`.
+pub(crate) fn lower(
+    module: &TypedModule,
+    source: Source<'_>,
+    function: &Function,
+) -> typy_ir::Function {
     let types = module.types();
     let returns = representation(types, function.returns());
     let locals = function
@@ -19,7 +24,7 @@ pub(crate) fn lower(module: &TypedModule, function: &Function) -> typy_ir::Funct
         .iter()
         .map(|local| representation(types, local.ty()))
         .collect();
-    let mut lowerer = Lowerer::new(module, function.name(), returns, locals);
+    let mut lowerer = Lowerer::new(module, source, function.name(), returns, locals);
     for (index, parameter) in function.parameters().iter().enumerate() {
         let ty = lowerer.representation(parameter.ty());
         if ty != typy_ir::Ty::None {
@@ -56,5 +61,63 @@ impl Lowerer<'_> {
         for local in self.locals.clone() {
             local.release(&mut self.builder);
         }
+    }
+
+    /// Ends the block being built, where an exception is being raised: each value the
+    /// frame holds released, the last held first, then each local, and in the module's
+    /// code each global cleared; then the exception goes to the caller.
+    pub(crate) fn propagate(&mut self) {
+        for value in self.held.clone().into_iter().rev() {
+            value.release(&mut self.builder);
+        }
+        self.release_locals();
+        if self.module_code {
+            self.clear();
+        }
+        self.builder.terminate(Terminator::Propagate);
+    }
+
+    /// Lowers `call`, a call of the module function `index` written at the byte `at` of
+    /// the source: its arguments evaluated in order, each held until the call returns,
+    /// then passed in the order of its parameters, each that holds a value, which the
+    /// callee borrows. When the call raises, its path propagates the exception; when it
+    /// returns, the arguments the frame owns are released, and the result is the frame's.
+    pub(crate) fn call(
+        &mut self,
+        index: usize,
+        (arguments, fills): (&[Expr], &[Fill]),
+        at: u32,
+    ) -> Lowered {
+        let held = self.held.len();
+        let lowered = self.evaluate_all(arguments);
+        let values = fills
+            .iter()
+            .filter_map(|fill| lowered[fill.indexes()[0]].value)
+            .collect();
+        let function = &self.functions[index];
+        let returns = self.representation(function.returns());
+        let given: Vec<Ty> = (returns != Ty::None)
+            .then_some(returns)
+            .into_iter()
+            .collect();
+        let (returned, results) = self.builder.add_block(&given);
+        let (raised, _) = self.builder.add_block(&[]);
+        self.builder.terminate(Terminator::Call {
+            function: function.name().to_owned(),
+            arguments: values,
+            line: self.source.line(at),
+            ok: Successor::new(returned, Vec::new()),
+            error: Successor::new(raised, Vec::new()),
+        });
+        self.builder.switch_to(raised);
+        self.propagate();
+        self.builder.switch_to(returned);
+        self.let_go(held);
+        for argument in lowered {
+            argument.release(&mut self.builder);
+        }
+        results
+            .first()
+            .map_or(Lowered::NOTHING, |&result| Lowered::owned(result))
     }
 }

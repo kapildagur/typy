@@ -5,7 +5,8 @@ mod blocks;
 
 use crate::builder::FunctionBuilder;
 use crate::instructions::{
-    Instruction, IntBinaryOperation, IntComparison, IntUnaryOperation, RuntimeFunction, Terminator,
+    Instruction, IntBinaryOperation, IntComparison, IntUnaryOperation, RuntimeFunction, Successor,
+    Terminator,
 };
 use crate::module::Module;
 use crate::types::Ty;
@@ -350,7 +351,7 @@ fn a_global_named_twice_or_of_none_and_a_use_of_another_type_or_no_global_are_re
 }
 
 #[test]
-fn a_function_takes_parameters_and_a_call_passes_arguments_and_keeps_the_result() {
+fn a_function_takes_parameters_and_a_call_passes_arguments_and_gives_its_result() {
     let mut add = FunctionBuilder::new("add", Ty::Int);
     let left = add.parameter(Ty::Int);
     let right = add.parameter(Ty::Int);
@@ -363,14 +364,27 @@ fn a_function_takes_parameters_and_a_call_passes_arguments_and_keeps_the_result(
     let show = show.finish(Terminator::Return(None));
     let mut main = FunctionBuilder::new("__main__", Ty::None);
     let one = main.const_int(1.into());
-    let three = main.call("add", vec![one, one], Ty::Int).expect("a result");
-    let text = main.str_from_int(three);
-    assert_eq!(main.call("show", vec![text], Ty::None), None);
+    let (returned, results) = main.add_block(&[Ty::Int]);
+    let (raised, _) = main.add_block(&[]);
+    main.terminate(call("add", vec![one, one], 3, returned, raised));
+    main.switch_to(raised);
+    main.terminate(Terminator::Propagate);
+    main.switch_to(returned);
+    let text = main.str_from_int(results[0]);
+    let (shown, _) = main.add_block(&[]);
+    let (failed, _) = main.add_block(&[]);
+    main.terminate(call("show", vec![text], 4, shown, failed));
+    main.switch_to(failed);
+    main.terminate(Terminator::Propagate);
+    main.switch_to(shown);
     let mut module = Module::new();
+    assert_eq!(module.source(), "");
+    module.set_source("/home/ada/sum.py");
     for function in [add, show, main.finish(Terminator::Return(None))] {
         module.add_function(function);
     }
     assert_eq!(verify(&module), Vec::<String>::new());
+    assert_eq!(module.source(), "/home/ada/sum.py");
     assert_eq!(
         module.function("add").map(crate::module::Function::name),
         Some("add")
@@ -378,7 +392,9 @@ fn a_function_takes_parameters_and_a_call_passes_arguments_and_keeps_the_result(
     assert_eq!(module.function("missing"), None);
     assert_eq!(
         module.text(),
-        "function @add(%0: Int, %1: Int) -> Int {\n\
+        "source \"/home/ada/sum.py\"\n\
+         \n\
+         function @add(%0: Int, %1: Int) -> Int {\n\
          b0:\n  \
          %2 = int.add %0, %1\n  \
          return %2\n\
@@ -393,12 +409,35 @@ fn a_function_takes_parameters_and_a_call_passes_arguments_and_keeps_the_result(
          function @__main__() -> None {\n\
          b0:\n  \
          %0 = const.int 1\n  \
-         %1 = call @add(%0, %0)\n  \
+         call @add(%0, %0) line 3, ok b1(), error b2()\n\
+         b1(%1: Int):\n  \
          %2 = str.from_int %1\n  \
-         call @show(%2)\n  \
+         call @show(%2) line 4, ok b3(), error b4()\n\
+         b2:\n  \
+         propagate\n\
+         b3:\n  \
          return\n\
+         b4:\n  \
+         propagate\n\
          }\n"
     );
+}
+
+/// Returns `call @function(arguments) line LINE, ok OK(), error ERROR()`.
+fn call(
+    function: &str,
+    arguments: Vec<crate::Value>,
+    line: u32,
+    ok: crate::BlockId,
+    error: crate::BlockId,
+) -> Terminator {
+    Terminator::Call {
+        function: function.to_owned(),
+        arguments,
+        line,
+        ok: Successor::new(ok, Vec::new()),
+        error: Successor::new(error, Vec::new()),
+    }
 }
 
 #[test]
@@ -410,11 +449,20 @@ fn a_call_or_a_function_that_breaks_a_rule_is_reported() {
     let twice = twice.finish(Terminator::Return(Some(zero)));
     let mut main = FunctionBuilder::new("__main__", Ty::None);
     let text = main.const_str("x");
-    main.call("twice", vec![text, text], Ty::Str);
-    main.call("twice", Vec::new(), Ty::None);
-    main.call("missing", Vec::new(), Ty::None);
+    let (as_text, _) = main.add_block(&[Ty::Str]);
+    let (raised, _) = main.add_block(&[]);
+    main.terminate(call("twice", vec![text, text], 2, as_text, raised));
+    main.switch_to(as_text);
+    let (nothing, _) = main.add_block(&[]);
+    main.terminate(call("twice", Vec::new(), 3, nothing, raised));
+    main.switch_to(nothing);
+    let (kept, _) = main.add_block(&[Ty::Int]);
+    main.terminate(call("missing", Vec::new(), 4, kept, raised));
+    main.switch_to(kept);
+    main.terminate(Terminator::Return(None));
+    main.switch_to(raised);
     let mut module = Module::new();
-    for function in [twice, other, main.finish(Terminator::Return(None))] {
+    for function in [twice, other, main.finish(Terminator::Propagate)] {
         module.add_function(function);
     }
     assert_eq!(
@@ -422,12 +470,13 @@ fn a_call_or_a_function_that_breaks_a_rule_is_reported() {
         [
             "function @twice: parameter %0 is None, which takes no storage",
             "function @twice: the module has another of its name",
-            "function @__main__, block b0, instruction 1: @twice takes 1 arguments, and is given 2",
-            "function @__main__, block b0, instruction 1: twice takes None for %0, and %0 is Str",
-            "function @__main__, block b0, instruction 1: twice gives Int for %1, and %1 is Str",
-            "function @__main__, block b0, instruction 2: @twice takes 1 arguments, and is given 0",
-            "function @__main__, block b0, instruction 2: @twice returns Int, and the call keeps no result",
-            "function @__main__, block b0, instruction 3: @missing is no function of the module",
+            "function @__main__, block b0, terminator: @twice takes 1 arguments, and is given 2",
+            "function @__main__, block b0, terminator: twice takes None for %0, and %0 is Str",
+            "function @__main__, block b0, terminator: call gives b1 Int for %1, and %1 is Str",
+            "function @__main__, block b1, terminator: @twice takes 1 arguments, and is given 0",
+            "function @__main__, block b1, terminator: call gives b3 1 arguments, and it takes 0",
+            "function @__main__, block b3, terminator: @missing is no function of the module",
+            "function @__main__, block b3, terminator: call gives b4 0 arguments, and it takes 1",
         ]
     );
 }

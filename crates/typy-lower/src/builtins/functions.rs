@@ -79,10 +79,9 @@ fn extreme(
     fills: &[Fill],
     operation: IntBinaryOperation,
 ) -> Lowered {
-    let values: Vec<Lowered> = arguments
-        .iter()
-        .map(|argument| lowerer.expr(argument))
-        .collect();
+    let held = lowerer.held.len();
+    let values = lowerer.evaluate_all(arguments);
+    lowerer.let_go(held);
     let mut order = fills[..3].iter().flat_map(Fill::indexes);
     let first = order.next().expect("min and max take two values or more");
     let mut result = Lowered {
@@ -107,10 +106,9 @@ fn extreme(
 /// written, the separator between two, and the end. A separator or an end of `None` is
 /// the default, `" "` or `"\n"`, as in CPython.
 fn print(lowerer: &mut Lowerer<'_>, arguments: &[Expr], fills: &[Fill]) -> Lowered {
-    let values: Vec<Lowered> = arguments
-        .iter()
-        .map(|argument| lowerer.expr(argument))
-        .collect();
+    let held = lowerer.held.len();
+    let values = lowerer.evaluate_all(arguments);
+    lowerer.let_go(held);
     for (position, &index) in fills[0].indexes().iter().enumerate() {
         if position > 0 {
             lowerer.write(" ");

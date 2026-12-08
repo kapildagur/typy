@@ -7,7 +7,7 @@ Detailed design of TyIR and its lowering
    * - Document
      - Detailed design of TyIR and its lowering
    * - Version
-     - 0.24
+     - 0.25
    * - Status
      - Draft
    * - Owner
@@ -214,8 +214,10 @@ operations that may allocate are plain instructions.
      - Go to the block of a union's member
    * - ``return v``
      - Return ``v``, owned by the caller
-   * - ``call f(args) -> ok: b1, error: b2``
-     - Call a function of the module or of the runtime; ``b1`` takes its result
+   * - ``call @f(args) line N, ok b1(args), error b2(args)``
+     - Call a function of the module; ``b1`` takes its result as its first parameter,
+       then the arguments, and ``b2`` runs when the call raised, its frame adding line
+       ``N`` to the traceback
    * - ``raising op -> ok: b1, error: b2``
      - An operation that can raise, with its two successors
    * - ``raise kind "message"``
@@ -225,12 +227,14 @@ operations that may allocate are plain instructions.
    * - ``unreachable``
      - A path the checker proved never taken
 
-A call of a function TyPy proves cannot raise is the instruction ``call``, with no
-error successor: its arguments, which the callee borrows, and its result, which the
-caller owns, or none for a function that returns ``None``. A call of a function that
-can raise is the terminator ``call``. Once FUN-02's check of the stack is in, every
-function can raise ``RecursionError``, and every call is the terminator; before it,
-recursion deeper than the stack ends the program with a segmentation fault.
+Every function can raise ``RecursionError`` once FUN-02's check of the stack is in, so
+every call of a function of the module is the terminator ``call``: its arguments,
+which the callee borrows, and its result, which the caller owns, given to the ``ok``
+block, or none for a function that returns ``None``. The line is the source's line the
+call is written on, which the traceback writes with the module's ``source``, the
+absolute path of the source the module was lowered from. ``typy-optimize`` will turn a
+call of a function it proves cannot raise into one without an error successor; until
+it does, the test of the flag after each call is the cost ADR-0041 accepts.
 
 5.3 Functions and globals
 ~~~~~~~~~~~~~~~~~~~~~~~~~
@@ -400,8 +404,14 @@ place changes; each of them is ``Union(Int, Float)``. ``x: float = 1`` then hold
 
 Each raising terminator's error successor is a block that releases what the frame
 owns at that point and ``propagate``\ s, so an uncaught exception reaches
-``__main__``, then the program's entry, which writes it as CPython writes its last line
-and exits with status 1 (STD-07). ``try`` (0.7) adds handler blocks as error
+``__main__``, then the program's entry, which writes it as CPython writes its traceback
+and exits with status 1 (STD-07, EXC-24). What the frame owns there is its locals, the
+range slots of the loops it is in, and the values it holds while it evaluates the rest
+of an expression: the left operand of an operator while the right one is evaluated,
+each argument of a call while the next ones are and during the call, and the
+arguments of ``range`` until the loop takes them. ``__main__``'s error successors also
+clear each global, as CPython clears a module an exception ends, so a program that
+raises frees every value too (NFR-17). ``try`` (0.7) adds handler blocks as error
 successors.
 
 9. Verification

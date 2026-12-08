@@ -74,11 +74,20 @@ fn phases(
     match request.stage() {
         Stage::Check => Ok(()),
         Stage::TypedAst => written(request, typed.dump().as_bytes()),
-        Stage::Tyir => written(request, tyir(&typed).text().as_bytes()),
-        Stage::LlvmIr => written(request, &compile(&tyir(&typed), mode, Emit::LlvmIr)),
-        Stage::Assembly => written(request, &compile(&tyir(&typed), mode, Emit::Assembly)),
-        Stage::Object => written(request, &compile(&tyir(&typed), mode, Emit::Object)),
-        Stage::Program => program(request, &tyir(&typed)),
+        Stage::Tyir => written(request, tyir(&typed, request, text).text().as_bytes()),
+        Stage::LlvmIr => written(
+            request,
+            &compile(&tyir(&typed, request, text), mode, Emit::LlvmIr),
+        ),
+        Stage::Assembly => written(
+            request,
+            &compile(&tyir(&typed, request, text), mode, Emit::Assembly),
+        ),
+        Stage::Object => written(
+            request,
+            &compile(&tyir(&typed, request, text), mode, Emit::Object),
+        ),
+        Stage::Program => program(request, &tyir(&typed, request, text)),
     }
 }
 
@@ -88,9 +97,14 @@ fn written(request: &Request, bytes: &[u8]) -> Result<(), Vec<Diagnostic>> {
     write(&output, bytes).map_err(|error| vec![error])
 }
 
-/// Returns the TyIR of `typed`, which TyIR's verifier accepts.
-fn tyir(typed: &TypedModule) -> Module {
-    verified(typy_lower::lower(typed))
+/// Returns the TyIR of `typed`, of the source `text` the request names, which TyIR's
+/// verifier accepts. A traceback names the source by its absolute path, as CPython names
+/// the script it runs.
+fn tyir(typed: &TypedModule, request: &Request, text: &str) -> Module {
+    // The source was read from this path, which is therefore not empty, in a working
+    // folder that exists.
+    let path = std::path::absolute(request.source()).expect("the path of a source read");
+    verified(typy_lower::lower(typed, &path.to_string_lossy(), text))
 }
 
 /// Returns `module`, or panics with each rule it breaks: a module the lowering makes

@@ -134,7 +134,10 @@ impl Lowerer<'_> {
         let (join, parameters) = self.builder.add_block(std::slice::from_ref(ty));
         let mut left = self.expr(&operands[0]);
         for (index, (method, reflected)) in links.iter().enumerate() {
+            let held = self.held.len();
+            self.hold(left);
             let right = self.expr(&operands[index + 1]);
+            self.let_go(held);
             let pair = (
                 left.value.expect("an int has a value"),
                 right.value.expect("an int has a value"),

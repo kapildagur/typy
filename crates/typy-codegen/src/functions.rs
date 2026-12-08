@@ -1,7 +1,7 @@
 //! The functions of the program: each TyIR function as an internal LLVM function named
 //! `typy.` and its name, which takes its parameters and returns its result as values,
-//! each in registers. Every function is declared before any is defined, so a call may
-//! name one the module defines later.
+//! each in registers, with a bit that is set when it raised (ADR-0041). Every function is
+//! declared before any is defined, so a call may name one the module defines later.
 
 use inkwell::module::Linkage;
 use inkwell::values::FunctionValue;
@@ -19,7 +19,7 @@ pub(crate) fn declare(generator: &Generator<'_>, function: &Function) {
         .iter()
         .map(|&parameter| function.ty(parameter).clone())
         .collect();
-    let ty = types.values_function(&parameters, types.value(function.returns()));
+    let ty = types.values_function(&parameters, types.outcome(function.returns()));
     generator.add_function(&name(function), ty, Some(Linkage::Internal));
 }
 
@@ -36,7 +36,7 @@ pub(crate) fn define(generator: &mut Generator<'_>, function: &Function) {
         for instruction in block.instructions() {
             instructions::instruction(generator, function, instruction);
         }
-        flow::terminator(generator, &flow, block.terminator());
+        flow::terminator(generator, &flow, function, block.terminator());
     }
 }
 

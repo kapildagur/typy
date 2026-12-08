@@ -14,7 +14,7 @@ fn not_is_the_bit_s_xor_with_true() {
     let ir = ir(&functions, Mode::Debug);
     let body = definition(&ir, "typy.not");
     assert!(
-        body.contains("  %1 = xor i1 %0, true\n  ret i1 %1\n"),
+        body.contains("  %1 = xor i1 %0, true\n  %2 = insertvalue { i1, i1 } poison, i1 %1, 0\n  %3 = insertvalue { i1, i1 } %2, i1 false, 1\n  ret { i1, i1 } %3\n"),
         "{body}"
     );
 }

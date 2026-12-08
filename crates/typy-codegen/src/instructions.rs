@@ -1,5 +1,6 @@
 //! The LLVM IR of each TyIR instruction and terminator, one module for each family of
-//! TyIR's design, section 5.
+//! TyIR's design, section 5, and `raising` for the terminators that end a function or
+//! may raise.
 
 mod booleans;
 mod calls;
@@ -8,6 +9,7 @@ pub(crate) mod flow;
 mod globals;
 mod integers;
 pub(crate) mod ownership;
+mod raising;
 mod strings;
 #[cfg(test)]
 mod tests;
@@ -56,11 +58,6 @@ pub(crate) fn instruction(
         Instruction::StrFromInt { result, value } => {
             strings::from_int(generator, *result, *value);
         }
-        Instruction::Call {
-            result,
-            function: called,
-            arguments,
-        } => calls::function(generator, *result, called, arguments),
         Instruction::CallRuntime {
             function: called,
             arguments,

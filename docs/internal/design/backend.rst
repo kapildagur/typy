@@ -7,13 +7,13 @@ Detailed design of the back end
    * - Document
      - Detailed design of the back end
    * - Version
-     - 0.8
+     - 0.9
    * - Status
      - Draft
    * - Owner
      - TyPy contributors
    * - Last updated
-     - 2026-12-05
+     - 2026-12-08
 
 1. Purpose and scope
 --------------------
@@ -118,8 +118,9 @@ member, and ``None`` no value. A ``str`` or a ``complex`` passed to the runtime 
 as its two fields, one register each, as C's calling convention passes the runtime's
 16-byte structure. A function of the program is an internal LLVM function
 named ``typy.`` and its name, which takes each parameter whole, a ``str`` as one
-aggregate that LLVM passes in two registers; a function that can raise also returns a
-flag of one bit that is set when it raised (ADR-0041), which LLVM returns in registers.
+aggregate that LLVM passes in two registers. Every function can raise, so each returns
+a flag of one bit that is set when it raised (ADR-0041): an ``i1`` alone for a function
+that returns ``None``, else ``{ value, i1 }``, which LLVM returns in registers.
 Every function is declared before any is defined, so a call may name a function the
 module defines after it, as Python allows.
 
@@ -149,15 +150,19 @@ own when an operation's fast path split it: ``int.add`` ends in ``int.add.done``
 ``instructions/flow.rs`` makes the blocks and the phis before any instruction, so a
 jump back to a loop's header finds its phis.
 
-A ``call`` or a raising operation tests the flag and branches. Its error successor
-first calls ``typy_traceback_add`` with the site's path, line and function, then
-releases what the frame owns and returns with the flag set (EXC-24).
+A ``call`` or a raising operation tests the flag and branches. On the way to its error
+successor, a block of its own calls ``typy_traceback_add`` with the address of the
+call's site, a private constant of the program that holds the module's source path,
+the function's name, ``<module>`` for ``__main__``, and the line; each text is one
+constant however many sites name it. The error successor then releases what the frame
+owns and ``propagate`` returns with the flag set (EXC-24).
 
 4.3 Entry and recursion
 ~~~~~~~~~~~~~~~~~~~~~~~
 
-``main`` calls ``typy_start``, ``typy.__main__`` and ``typy_finish``, and returns
-``typy_finish``'s status. Each function's entry compares ``llvm.frameaddress`` with
+``main`` calls ``typy_start``, then ``typy.__main__``, then
+``typy_report_uncaught`` when ``__main__`` raised, then ``typy_finish``, and returns
+``typy_finish``'s status, 1 after an exception nothing caught. Each function's entry compares ``llvm.frameaddress`` with
 the runtime's stack limit and raises ``RecursionError`` when it is below (FUN-02).
 
 4.4 Modes and determinism
