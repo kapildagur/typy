@@ -11,7 +11,7 @@ mod tests;
 
 use core::ffi::c_int;
 
-use crate::{alloc, io, libc};
+use crate::{alloc, exception, io, libc};
 
 /// The longest text of the figures: three lines of a name, a space, at most 20 digits
 /// and a newline.
@@ -31,7 +31,8 @@ pub(crate) extern "C" fn typy_start() {
 }
 
 /// Finishes the program: flushes standard output, frees the pages of memory, and returns
-/// the exit status, 0, or 3 when the runtime counts leaks and finds some (NFR-17).
+/// the exit status: 0, or 1 after an exception nothing caught (STD-07), or 3 when the
+/// runtime counts leaks and finds some (NFR-17).
 #[unsafe(no_mangle)]
 pub(crate) extern "C" fn typy_finish() -> c_int {
     io::flush();
@@ -53,7 +54,7 @@ pub(crate) extern "C" fn typy_finish() -> c_int {
         return 3;
     }
     alloc::release_pages();
-    0
+    c_int::from(exception::uncaught())
 }
 
 /// Returns the peak resident memory of the program, in KiB: the line `VmHWM` of

@@ -11,6 +11,18 @@ fn a_program_starts_and_finishes_with_its_output_flushed_and_status_0() {
 }
 
 #[test]
+fn a_program_whose_exception_nothing_caught_finishes_with_status_1() {
+    let _state = serial();
+    typy_start();
+    let class = crate::exception::Text::of(b"ZeroDivisionError");
+    crate::exception::typy_raise(class, crate::exception::Text::of(b"division by zero"));
+    crate::exception::typy_report_uncaught();
+    crate::io::tests::written_error();
+    assert_eq!(typy_finish(), 1);
+    crate::exception::tests::forget_uncaught();
+}
+
+#[test]
 fn the_figures_are_a_line_for_each_with_its_name_and_its_value_in_decimal() {
     let counts = crate::alloc::Counts {
         live: 0,

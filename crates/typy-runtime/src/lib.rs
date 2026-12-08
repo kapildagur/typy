@@ -1,6 +1,6 @@
 //! The runtime of TyPy: the code linked into every compiled program. It lays out the
-//! program's values (ADR-0036), allocates and frees their memory (ADR-0037), and writes
-//! the program's output.
+//! program's values (ADR-0036), allocates and frees their memory (ADR-0037), writes the
+//! program's output, and carries the exception being raised (ADR-0041).
 //!
 //! The crate depends on nothing but `core` and the C library, and builds, with the
 //! feature `archive`, into the static archive a program links (ADR-0042). Its interface
@@ -10,6 +10,7 @@
 
 mod alloc;
 mod entry;
+mod exception;
 mod int;
 mod io;
 mod libc;
