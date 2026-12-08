@@ -84,8 +84,8 @@ impl Checker<'_> {
 
     /// Returns the first of `overloads` that takes the call's `arguments`, given by
     /// position and then by the names `keywords`; or the refusal: as planned when one of
-    /// `planned` takes them, else the refusal of the one overload, or that none takes
-    /// them.
+    /// `planned` takes them or an overload refuses them as planned, else the refusal of
+    /// the one overload, or that none takes them.
     fn overload(
         &mut self,
         name: &str,
@@ -119,9 +119,15 @@ impl Checker<'_> {
                 return Err(planned::planned(&feature, &planned.release, span));
             }
         }
-        match refusals.len() {
-            1 => Err(refusals.remove(0)),
-            _ => Err(Diagnostic::error(
+        // An overload that takes the arguments once a later release does, such as with a
+        // `bool` where it expects an `int`, makes the call planned, not an error.
+        let planned = refusals
+            .iter()
+            .position(|refusal| refusal.code() == Code::PLANNED);
+        match (planned, refusals.len()) {
+            (Some(index), _) => Err(refusals.swap_remove(index)),
+            (None, 1) => Err(refusals.remove(0)),
+            (None, _) => Err(Diagnostic::error(
                 Code::NOT_ASSIGNABLE,
                 format!("no overload of {name}() takes these arguments"),
                 span.start()..span.end(),

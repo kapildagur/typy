@@ -42,11 +42,14 @@ pub(crate) struct Lowerer<'module> {
 
 /// A loop being lowered: the block its test is in, the locals its body assigns, which
 /// that block takes as its parameters, in order, and the block each `break` leaves
-/// through, with the locals there.
+/// through, with the locals there; the number of locals that outlive the loop, and for a
+/// `for`, the slot of its counter, followed by those of its stop and its step.
 pub(crate) struct Loop {
     pub(crate) header: BlockId,
     pub(crate) carried: Vec<usize>,
     pub(crate) breaks: Vec<(BlockId, Vec<Lowered>)>,
+    pub(crate) kept: usize,
+    pub(crate) counter: Option<usize>,
 }
 
 impl<'module> Lowerer<'module> {

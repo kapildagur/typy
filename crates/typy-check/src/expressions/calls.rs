@@ -15,7 +15,7 @@ impl Checker<'_> {
     /// Returns the typed form of a call of a function of the module or a built-in one: its
     /// arguments, positional then keyword, checked in order, then matched to the
     /// function's parameters, or to the first overload of the built-in that takes them.
-    pub(super) fn call(&mut self, call: &ast::ExprCall) -> Option<Expr> {
+    pub(crate) fn call(&mut self, call: &ast::ExprCall) -> Option<Expr> {
         let span = call.span;
         // A variable's name is the variable, never the built-in it hides, and a call of it
         // calls its value.

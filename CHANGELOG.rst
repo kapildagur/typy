@@ -8,6 +8,20 @@ All notable changes to TyPy are recorded here. The format follows
 Unreleased
 ----------
 
+Added
+~~~~~
+
+- ``for`` runs its body for each ``int`` of ``range(stop)``, ``range(start, stop)``
+  or ``range(start, stop, step)``, values of any size, binding its target to each in
+  turn. Its ``else`` runs when the range is used up; ``break`` leaves without it and
+  ``continue`` goes on to the next value. Assigning to the target, or to the variable
+  the stop was read from, inside the body does not change the values the loop takes.
+  The step is an integer literal other than zero, such as ``2`` or ``-1``; any other
+  step is refused as planned for 0.5, and a range used as a value, such as
+  ``x = range(3)``, as planned for 0.7. A ``for`` over a ``str`` is refused as planned
+  for 0.6, and one over an ``int``, a ``bool`` or ``None`` is ``TY2002``, "'int' object
+  is not iterable".
+
 0.5.0-alpha.1 - 2026-12-08
 --------------------------
 

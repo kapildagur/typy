@@ -22,8 +22,7 @@ fn the_program_of_the_first_slice_checks_to_its_typed_tree() {
 }
 
 /// Each statement the checker does not take yet, and the start of its refusal.
-const PLANNED_STATEMENTS: [(&str, &str); 15] = [
-    ("for x in y: pass\n", "for loops are planned for TyPy 0.5"),
+const PLANNED_STATEMENTS: [(&str, &str); 14] = [
     ("class C: pass\n", "classes are planned for TyPy 0.6"),
     ("del x\n", "del statements are planned for TyPy 0.7"),
     ("with x: pass\n", "with statements are planned for TyPy 0.7"),

@@ -12,10 +12,9 @@ use names::NAMES;
 
 /// Returns the refusal of the statement `statement`, whose kind the checker does not take
 /// yet: the checker takes expression statements, assignments, `def`, `return`, `if`,
-/// `while`, `break`, `continue` and `pass` itself.
+/// `while`, `for`, `break`, `continue` and `pass` itself.
 pub(crate) fn statement(statement: &Stmt) -> Diagnostic {
     let (feature, release) = match statement {
-        Stmt::For(_) => ("for loops are", "0.5"),
         Stmt::ClassDef(_) => ("classes are", "0.6"),
         Stmt::Delete(_) => ("del statements are", "0.7"),
         Stmt::With(_) => ("with statements are", "0.7"),

@@ -11,7 +11,9 @@ use typy_diagnostics::Code;
 use typy_driver::{Request, Stage, run};
 
 /// The built-ins the stub declares, which a later release lets a program use as values.
-const DECLARED: [&str; 8] = ["print", "abs", "min", "max", "int", "bool", "str", "object"];
+const DECLARED: [&str; 9] = [
+    "print", "abs", "min", "max", "int", "bool", "str", "object", "range",
+];
 
 /// The built-ins whose meaning in a compiled program OI-20 leaves unsettled.
 const UNSETTLED: [&str; 8] = [

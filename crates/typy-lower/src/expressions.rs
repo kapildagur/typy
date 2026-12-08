@@ -29,6 +29,18 @@ impl Lowerer<'_> {
             }
             Stmt::If { test, body, orelse } => self.branch(test, body, orelse),
             Stmt::While { test, body, orelse } => self.repeat(test, body, orelse),
+            Stmt::ForRange {
+                target,
+                start,
+                stop,
+                step,
+                descending,
+                body,
+                orelse,
+            } => {
+                let range = (start.as_deref(), &**stop, step.as_deref(), *descending);
+                self.iterate(*target, range, body, orelse);
+            }
             Stmt::Break => self.leave(),
             Stmt::Continue => self.skip(),
         }

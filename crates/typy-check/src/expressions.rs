@@ -52,7 +52,13 @@ impl Checker<'_> {
             ast::Expr::Compare(comparison) => self.compare(comparison),
             ast::Expr::IfExp(expression) => self.conditional(expression),
             ast::Expr::BoolOp(operation) => self.either(operation),
-            ast::Expr::Call(call) => self.call(call),
+            ast::Expr::Call(call) => {
+                let called = self.call(call)?;
+                if self.is_range(called.ty) {
+                    return self.refuse(planned::planned("ranges as values are", "0.7", span));
+                }
+                Some(called)
+            }
             ast::Expr::Name(name) => self.name(name),
             other => self.refuse(planned::expression(other)),
         }
@@ -81,6 +87,13 @@ impl Checker<'_> {
         }
         let refusal = planned::name(&name.id, span).unwrap_or_else(|| undefined(&name.id, span));
         self.refuse(refusal)
+    }
+
+    /// Returns whether `ty` is a `range`, which only a `for` loop takes in this release.
+    pub(crate) fn is_range(&self, ty: TypeId) -> bool {
+        self.types
+            .class_of(ty)
+            .is_some_and(|class| self.types.class(class).name() == "range")
     }
 
     /// Returns how CPython's errors name the class of a value of type `ty`, as

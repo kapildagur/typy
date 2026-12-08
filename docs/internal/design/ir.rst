@@ -7,13 +7,13 @@ Detailed design of TyIR and its lowering
    * - Document
      - Detailed design of TyIR and its lowering
    * - Version
-     - 0.23
+     - 0.24
    * - Status
      - Draft
    * - Owner
      - TyPy contributors
    * - Last updated
-     - 2026-12-06
+     - 2026-12-08
 
 1. Purpose and scope
 --------------------
@@ -377,9 +377,17 @@ place changes; each of them is ``Union(Int, Float)``. ``x: float = 1`` then hold
   ``bool`` that a join takes is not counted, as it holds no reference.
 - ``Truth`` lowers to the test of each type: an ``int`` or a ``float`` not zero, a
   ``str`` not empty, ``None`` false.
-- ``for`` over ``range`` lowers to a loop over an ``int`` counter, with ``range``'s
-  checks of its arguments, such as ``ValueError`` for a step of zero, and the ``else``
-  block reached when no ``break`` left the loop.
+- ``for`` over ``range`` lowers to a loop over an ``int`` counter. The range's start,
+  stop and step are evaluated once, in order, and held in three slots after the
+  function's locals, each owning its value, so the body may assign the target or the
+  variable the stop was read from without changing the values the loop takes. The
+  counter enters the loop's header with the locals the body assigns and the target;
+  the header compares it with the stop, ``int.lt``, or ``int.gt`` for a negative
+  step; the body first binds the target to it, and the end of the body and each
+  ``continue`` add the step before jumping back. Each path that leaves the loop
+  releases the slots: the end of the range before the ``else``, a ``break`` before its
+  jump, and a ``return`` with the locals. The checker takes only a literal step other
+  than zero, so ``range``'s ``ValueError`` for a step of zero is not lowered yet.
 - ``print`` lowers to the ``str`` of each value and the runtime's write of each piece
   with ``sep`` and ``end``.
 - An assignment ``a = b = value`` stores the value into each target in order: a value

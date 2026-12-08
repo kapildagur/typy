@@ -16,6 +16,10 @@ use crate::typed::Target;
 /// The classes a variable may hold in this release, which TyIR lays out.
 const HELD: [&str; 4] = ["int", "bool", "str", "NoneType"];
 
+/// The release that lets a variable hold a class of the stub not in `HELD`, by the
+/// class's name; any other waits for 0.5.
+const HELD_LATER: [(&str, &str); 2] = [("object", "0.11"), ("range", "0.7")];
+
 impl Checker<'_> {
     /// Returns where the variable `name` is held, if a statement checked so far binds or
     /// declares it: a local of the function being checked, or a module variable.
@@ -158,7 +162,10 @@ impl Checker<'_> {
             return ty;
         }
         let display = self.types.display(ty);
-        let release = if display == "object" { "0.11" } else { "0.5" };
+        let release = HELD_LATER
+            .iter()
+            .find(|(class, _)| *class == display)
+            .map_or("0.5", |&(_, release)| release);
         let feature = format!("variables of type '{display}' are");
         self.diagnostics
             .push(planned::planned(&feature, release, place));

@@ -1,10 +1,11 @@
 //! The statements the checker takes, each family in a module of its own: an expression
-//! evaluated for its effect, assignments, `def`, `return`, `if`, `while`, `break`,
+//! evaluated for its effect, assignments, `def`, `return`, `if`, `while`, `for`, `break`,
 //! `continue` and `pass`; the others are refused as planned.
 
 mod assignments;
 mod branches;
 mod flow;
+mod iterables;
 mod loops;
 mod returns;
 #[cfg(test)]
@@ -34,6 +35,7 @@ impl Checker<'_> {
             ast::Stmt::Return(ret) => self.ret(ret),
             ast::Stmt::If(statement) => self.branch(statement),
             ast::Stmt::While(statement) => self.repeat(statement),
+            ast::Stmt::For(statement) => self.iterate(statement),
             ast::Stmt::Break(_) | ast::Stmt::Continue(_) => self.leave(statement),
             // `pass` does nothing, so it leaves nothing to lower.
             ast::Stmt::Pass(_) => None,

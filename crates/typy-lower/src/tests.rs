@@ -2,6 +2,7 @@
 //! it.
 
 mod branches;
+mod iteration;
 mod loops;
 
 use typy_check::{Builtins, check_module};
