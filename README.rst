@@ -43,8 +43,9 @@ Status
 Version 0.5.0-alpha.1: the lexer, the parser and the resolver are complete for
 Python 3.15, and ``typy`` compiles its first programs ahead of time into native
 programs for x86-64 Linux: ``int`` values of any size with their operators,
-``bool`` and ``None``, functions, ``if`` and ``while``. ``for``, exceptions,
-``float`` and ``str`` values come next, in 0.5.0.
+``bool`` and ``None``, functions, ``if`` and ``while``. The development version adds
+``for`` over ``range``; exceptions, ``float`` and ``str`` values come next, in
+0.5.0.
 
 Quick start
 -----------

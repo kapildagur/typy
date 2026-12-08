@@ -211,6 +211,9 @@ fn returns_a_value(body: &[ast::Stmt]) -> bool {
         ast::Stmt::While(repeat) => {
             returns_a_value(&repeat.body) || returns_a_value(&repeat.orelse)
         }
+        ast::Stmt::For(iterate) => {
+            returns_a_value(&iterate.body) || returns_a_value(&iterate.orelse)
+        }
         _ => false,
     })
 }

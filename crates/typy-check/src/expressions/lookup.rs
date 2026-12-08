@@ -10,16 +10,16 @@ use crate::program::Checker;
 
 /// A method an instance finds: the class that declares it, the overloads TyPy runs, and
 /// the overloads a later release plans, either of which may be empty.
-pub(super) struct Found<'table> {
-    pub(super) owner: ClassId,
-    pub(super) overloads: &'table [Signature],
-    pub(super) planned: &'table [Planned],
+pub(crate) struct Found<'table> {
+    pub(crate) owner: ClassId,
+    pub(crate) overloads: &'table [Signature],
+    pub(crate) planned: &'table [Planned],
 }
 
 impl Checker<'_> {
     /// Returns the method `name` an instance of `class` finds, or `None` when neither
     /// the class nor a class it derives from declares it.
-    pub(super) fn find_method(&self, class: ClassId, name: &str) -> Option<Found<'_>> {
+    pub(crate) fn find_method(&self, class: ClassId, name: &str) -> Option<Found<'_>> {
         let mut current = Some(class);
         while let Some(id) = current {
             let class = self.types.class(id);

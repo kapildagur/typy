@@ -94,16 +94,30 @@ fn stmt(names: &Names<'_>, statement: &Stmt, depth: usize, out: &mut String) {
         Stmt::While { test, body, orelse } => {
             let _ = writeln!(out, "{indent}While");
             expr(names, test, depth + 1, out);
-            let _ = writeln!(out, "{indent}  Do");
-            for statement in body {
-                stmt(names, statement, depth + 2, out);
-            }
-            if !orelse.is_empty() {
-                let _ = writeln!(out, "{indent}  Else");
-                for statement in orelse {
-                    stmt(names, statement, depth + 2, out);
+            clauses(names, ("Do", body), orelse, depth, out);
+        }
+        Stmt::ForRange {
+            target,
+            start,
+            stop,
+            step,
+            descending,
+            body,
+            orelse,
+        } => {
+            let way = if *descending { " descending" } else { "" };
+            let _ = writeln!(out, "{indent}ForRange {}{way}", names.of(*target));
+            for (part, value) in [
+                ("Start", start.as_deref()),
+                ("Stop", Some(&**stop)),
+                ("Step", step.as_deref()),
+            ] {
+                if let Some(value) = value {
+                    let _ = writeln!(out, "{indent}  {part}");
+                    expr(names, value, depth + 2, out);
                 }
             }
+            clauses(names, ("Do", body), orelse, depth, out);
         }
         Stmt::Break => {
             let _ = writeln!(out, "{indent}Break");
@@ -114,16 +128,29 @@ fn stmt(names: &Names<'_>, statement: &Stmt, depth: usize, out: &mut String) {
         Stmt::If { test, body, orelse } => {
             let _ = writeln!(out, "{indent}If");
             expr(names, test, depth + 1, out);
-            let _ = writeln!(out, "{indent}  Then");
-            for statement in body {
-                stmt(names, statement, depth + 2, out);
-            }
-            if !orelse.is_empty() {
-                let _ = writeln!(out, "{indent}  Else");
-                for statement in orelse {
-                    stmt(names, statement, depth + 2, out);
-                }
-            }
+            clauses(names, ("Then", body), orelse, depth, out);
+        }
+    }
+}
+
+/// Writes the clauses of a compound statement `depth` levels in: the statements `body`
+/// under their word, such as `Do`, then those of `orelse` under `Else`, when it has any.
+fn clauses(
+    names: &Names<'_>,
+    (word, body): (&str, &[Stmt]),
+    orelse: &[Stmt],
+    depth: usize,
+    out: &mut String,
+) {
+    let indent = "  ".repeat(depth);
+    let _ = writeln!(out, "{indent}  {word}");
+    for statement in body {
+        stmt(names, statement, depth + 2, out);
+    }
+    if !orelse.is_empty() {
+        let _ = writeln!(out, "{indent}  Else");
+        for statement in orelse {
+            stmt(names, statement, depth + 2, out);
         }
     }
 }

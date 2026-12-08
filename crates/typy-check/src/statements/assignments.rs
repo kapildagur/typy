@@ -100,7 +100,12 @@ impl Checker<'_> {
     /// Binds `target`, a name, to a value of type `ty` written at `value`, and returns
     /// where it is held, or refuses a target of a kind a later release plans, or the name
     /// of a function, whose type its `def` fixed.
-    fn target(&mut self, target: &ast::Expr, ty: TypeId, value: Range<u32>) -> Option<Target> {
+    pub(super) fn target(
+        &mut self,
+        target: &ast::Expr,
+        ty: TypeId,
+        value: Range<u32>,
+    ) -> Option<Target> {
         let ast::Expr::Name(name) = target else {
             return self.refuse(planned::expression(target));
         };

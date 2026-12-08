@@ -7,13 +7,13 @@ Detailed design of the type checker
    * - Document
      - Detailed design of the type checker
    * - Version
-     - 0.24
+     - 0.25
    * - Status
      - Draft
    * - Owner
      - TyPy contributors
    * - Last updated
-     - 2026-12-06
+     - 2026-12-08
 
 1. Purpose and scope
 --------------------
@@ -209,7 +209,9 @@ after ``@overload`` (ADR-0051), such as ``min`` of two ``str`` values or
 and not their results, and the checker consults them only when nothing TyPy runs
 takes a call or an operator's operands: one that a planned declaration takes is
 ``TY7000`` with its release, "calls of min() with these arguments are planned for
-TyPy 0.5", rather than an error the program does not have. An instance finds a
+TyPy 0.5", rather than an error the program does not have. So is a call that an
+overload refuses only as planned, such as ``range(True)``, whose ``bool`` waits for
+its widening to ``int``, though another overload refuses its number of arguments. An instance finds a
 method on its class or the nearest class it derives from that declares it, planned or
 not, so a planned method hides its bases' methods of the same name, as the method
 CPython defines on the class does; ``expressions/lookup.rs`` is that lookup.
@@ -287,9 +289,22 @@ classes have no ``__iadd__``, so it is the binary operator. ``return value`` is
 checked against the declared return; ``return`` alone and the end of the body return
 ``None``, so a function whose return type does not take ``None`` and whose body can
 reach its end is refused with ``TY2008``. ``if`` and ``while`` read the truth of their
-test (EXP-10). ``for`` takes ``range(...)`` alone in 0.5 and binds an ``int``; another
-iterable is planned. ``pass``, ``break``, ``continue`` and the ``else`` of a loop are
+test (EXP-10). ``pass``, ``break``, ``continue`` and the ``else`` of a loop are
 accepted.
+
+``for`` takes a call of ``range`` alone in 0.5 and binds its target to an ``int`` at
+the start of each run of the body, as an assignment of the iterable's value binds it
+(``statements/iterables.rs``). The call is checked as any call of a built-in class,
+against the two overloads of ``range.__new__`` the stub declares, so ``range()`` is
+``TY2001``. Its step is an integer literal other than zero, such as ``2`` or ``-1``,
+which fixes the direction of the loop before it runs; any other step is refused as
+planned for 0.5, as CPython raises ``ValueError`` for a step of zero and exceptions
+come in 0.5. A range anywhere else, such as ``x = range(3)``, is refused as planned
+for 0.7 (DAT-17), and a variable of type ``range`` too. An iterable of another class
+is refused as planned when its class finds a planned ``__iter__`` in the stub, such
+as ``str`` in 0.6 (CST-03), and as CPython's ``TypeError``, ``TY2002``, "'int' object
+is not iterable", when it finds none. The target of a refused iterable takes the type
+``Error``, so its reads are not reported again.
 
 **Definite assignment.** The checker follows each function's statements with the set
 of its locals that are assigned on every path so far, and whether the path has ended,

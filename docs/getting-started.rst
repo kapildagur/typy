@@ -40,9 +40,9 @@ place and the cause. For ``print(total)``, ``typy check total.py`` writes:
    1 | print(total)
      |       ^^^^^
 
-This development version compiles ``print`` of ints and their sums. The rest of
-0.5 adds variables, functions, ``if``, ``while``, ``for`` over ``range``, strings,
-floats and exceptions.
+This development version compiles ``int`` values of any size with their
+operators, ``bool`` and ``None``, variables, functions, ``if``, ``while`` and
+``for`` over ``range``. The rest of 0.5 adds strings, floats and exceptions.
 
 Use the libraries
 -----------------

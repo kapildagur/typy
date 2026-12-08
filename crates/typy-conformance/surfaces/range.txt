@@ -1,0 +1,37 @@
+# The members of range in CPython 3.15. Each runs, in the program of the suite
+# named, or is planned, used by a line CPython runs and TyPy refuses as planned.
+__bool__ planned print(bool(range(3)))
+__class__ planned print(type(range(3)))
+__contains__ planned print(1 in range(3))
+__delattr__ planned (range(3)).__delattr__
+__dir__ planned print(dir(range(3)))
+__doc__ planned print(range(3).__doc__)
+__eq__ planned print(range(3) == range(3))
+__format__ planned print(format(range(3)))
+__ge__ planned print(range(3).__ge__(range(2)))
+__getattribute__ planned print(range(3).__getattribute__('start'))
+__getitem__ planned print(range(3)[1])
+__getstate__ planned print(range(3).__getstate__())
+__gt__ planned print(range(3).__gt__(range(2)))
+__hash__ planned print(hash(range(3)))
+__init__ planned print(range(3).__init__())
+__init_subclass__ planned print(range.__init_subclass__())
+__iter__ runs statements/for/range.py
+__le__ planned print(range(3).__le__(range(2)))
+__len__ planned print(len(range(3)))
+__lt__ planned print(range(3).__lt__(range(2)))
+__ne__ planned print(range(3) != range(2))
+__new__ runs statements/for/range.py
+__reduce__ planned print(range(3).__reduce__())
+__reduce_ex__ planned print(range(3).__reduce_ex__(2))
+__repr__ planned print(repr(range(3)))
+__reversed__ planned print(list(reversed(range(3))))
+__setattr__ planned (range(3)).__setattr__
+__sizeof__ planned print(range(3).__sizeof__())
+__str__ planned print(str(range(3)))
+__subclasshook__ planned print(range.__subclasshook__(range))
+count planned print(range(3).count(1))
+index planned print(range(3).index(1))
+start planned print(range(1, 3).start)
+step planned print(range(1, 3).step)
+stop planned print(range(1, 3).stop)

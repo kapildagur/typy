@@ -161,6 +161,26 @@ pub enum Stmt {
         /// The statements run when it turns false.
         orelse: Vec<Stmt>,
     },
+    /// `for target in range(start, stop, step): body else: orelse`: the arguments of
+    /// `range` evaluated once, in order, then the body run with the target bound to each
+    /// `int` from the start up to the stop, which it never reaches, by the step; the
+    /// `else` runs when the range is used up, and not after a `break`.
+    ForRange {
+        /// The variable bound to each value.
+        target: Target,
+        /// The first value, or none for 0.
+        start: Option<Box<Expr>>,
+        /// The bound the values approach and never reach.
+        stop: Box<Expr>,
+        /// The step, an integer literal other than zero, or none for 1.
+        step: Option<Box<Expr>>,
+        /// Whether the step is negative, so the values go down towards the stop.
+        descending: bool,
+        /// The statements run for each value.
+        body: Vec<Stmt>,
+        /// The statements run when the range is used up.
+        orelse: Vec<Stmt>,
+    },
     /// `break`: the end of the loop around it, without its `else`.
     Break,
     /// `continue`: the end of this run of the body of the loop around it.
