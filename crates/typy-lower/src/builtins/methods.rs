@@ -24,9 +24,11 @@ const ARITHMETIC: [(&str, &str, bool, IntBinaryOperation); 6] = [
 
 /// Each built-in method on two `int` values that may raise, by its class, its name and
 /// whether it is reached reflected, with the operation it lowers to.
-const RAISING: [(&str, &str, bool, IntRaisingOperation); 2] = [
+const RAISING: [(&str, &str, bool, IntRaisingOperation); 4] = [
     ("int", "__lshift__", false, IntRaisingOperation::Lshift),
     ("int", "__rshift__", false, IntRaisingOperation::Rshift),
+    ("int", "__floordiv__", false, IntRaisingOperation::Floordiv),
+    ("int", "__mod__", false, IntRaisingOperation::Mod),
 ];
 
 /// Each built-in comparison of two `int` values, by its class, its name and whether it

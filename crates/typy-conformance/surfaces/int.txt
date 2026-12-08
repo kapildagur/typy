@@ -13,7 +13,7 @@ __doc__ planned print((7).__doc__)
 __eq__ runs expressions/comparison/inline.py
 __float__ planned print(float(7))
 __floor__ planned import math; print(math.floor(7))
-__floordiv__ planned print(7 // 3)
+__floordiv__ runs expressions/floor_division/inline.py
 __format__ planned print(format(7))
 __ge__ runs expressions/comparison/inline.py
 __getattribute__ planned print((7).__getattribute__('__class__'))
@@ -29,7 +29,7 @@ __invert__ runs expressions/inversion/inline.py
 __le__ runs expressions/comparison/inline.py
 __lshift__ runs expressions/left_shift/inline.py
 __lt__ runs expressions/comparison/inline.py
-__mod__ planned print(7 % 3)
+__mod__ runs expressions/modulo/inline.py
 __mul__ runs expressions/multiplication/inline.py
 __ne__ runs expressions/comparison/inline.py
 __neg__ runs expressions/negation/inline.py

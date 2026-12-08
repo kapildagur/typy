@@ -290,6 +290,8 @@ fn a_raising_operation_calls_the_runtime_with_a_slot_of_the_frame_for_its_result
     let functions = module(vec![
         raising("shift", IntRaisingOperation::Lshift, false),
         raising("halve", IntRaisingOperation::Rshift, true),
+        raising("quotient", IntRaisingOperation::Floordiv, false),
+        raising("remainder", IntRaisingOperation::Mod, false),
     ]);
     let ir = ir(&functions, Mode::Debug);
     let shift = definition(&ir, "typy.shift");
@@ -315,6 +317,8 @@ fn a_raising_operation_calls_the_runtime_with_a_slot_of_the_frame_for_its_result
     for declaration in [
         "declare i1 @typy_int_lshift(i64, i64, ptr)\n",
         "declare i1 @typy_int_rshift(i64, i64, ptr)\n",
+        "declare i1 @typy_int_floordiv(i64, i64, ptr)\n",
+        "declare i1 @typy_int_mod(i64, i64, ptr)\n",
     ] {
         assert!(ir.contains(declaration), "{declaration}{ir}");
     }

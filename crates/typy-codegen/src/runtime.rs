@@ -159,6 +159,8 @@ pub(crate) fn int_raising<'ctx>(
     let name = match operation {
         IntRaisingOperation::Lshift => "typy_int_lshift",
         IntRaisingOperation::Rshift => "typy_int_rshift",
+        IntRaisingOperation::Floordiv => "typy_int_floordiv",
+        IntRaisingOperation::Mod => "typy_int_mod",
     };
     module.get_function(name).unwrap_or_else(|| {
         let parameters = [types.word.into(), types.word.into(), types.pointer.into()];

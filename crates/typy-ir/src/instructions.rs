@@ -205,6 +205,12 @@ pub enum IntRaisingOperation {
     Lshift,
     /// `int.rshift`: `left >> right`, which raises `ValueError` for a negative count.
     Rshift,
+    /// `int.floordiv`: `left // right`, which raises `ZeroDivisionError` for a divisor of
+    /// zero.
+    Floordiv,
+    /// `int.mod`: `left % right`, of the divisor's sign, which raises
+    /// `ZeroDivisionError` for a divisor of zero.
+    Mod,
 }
 
 impl IntRaisingOperation {
@@ -214,6 +220,8 @@ impl IntRaisingOperation {
         match self {
             Self::Lshift => "lshift",
             Self::Rshift => "rshift",
+            Self::Floordiv => "floordiv",
+            Self::Mod => "mod",
         }
     }
 }
