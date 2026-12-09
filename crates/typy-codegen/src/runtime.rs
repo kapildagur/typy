@@ -93,6 +93,13 @@ pub(crate) const STR_LEN: Signature = Signature {
     returns: Returns::Value(Ty::Int),
 };
 
+/// `typy_str_repr`, the `str` `repr()` writes for a `str`.
+pub(crate) const STR_REPR: Signature = Signature {
+    name: "typy_str_repr",
+    parameters: &[Ty::Str],
+    returns: Returns::Value(Ty::Str),
+};
+
 /// `typy_str_concat`, the `str` of two joined.
 pub(crate) const STR_CONCAT: Signature = Signature {
     name: "typy_str_concat",

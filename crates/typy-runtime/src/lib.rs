@@ -17,6 +17,7 @@ mod libc;
 mod object;
 mod state;
 mod str;
+mod unicode;
 
 #[cfg(test)]
 mod tests;

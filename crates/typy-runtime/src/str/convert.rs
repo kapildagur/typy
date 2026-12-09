@@ -67,18 +67,15 @@ pub(crate) extern "C" fn typy_str_write(text: Str) -> bool {
         return false;
     };
     let code_point = decode(&bytes[start..start + 3]);
-    let mut hex = [0_u8; 4];
-    for (index, digit) in hex.iter_mut().enumerate() {
-        let shift = 12 - 4 * index;
-        *digit = b"0123456789abcdef"[usize::try_from((code_point >> shift) & 0xF).unwrap_or(0)];
-    }
+    let mut code = [0_u8; 4];
+    let hex = hexadecimal(code_point, &mut code);
     let mut digits = [0_u8; 20];
     let position = decimal(position as u64, &mut digits);
     raise_built(
         b"UnicodeEncodeError",
         &[
             b"'utf-8' codec can't encode character '\\u",
-            &hex,
+            hex,
             b"' in position ",
             position,
             b": surrogates not allowed",
@@ -102,8 +99,19 @@ fn surrogate(bytes: &[u8]) -> Option<(usize, usize)> {
     None
 }
 
+/// Writes the low bits of `value` to `digits`, one lowercase hexadecimal digit to each
+/// byte, as CPython writes an escape, and returns them.
+pub(super) fn hexadecimal(value: u32, digits: &mut [u8]) -> &[u8] {
+    let count = digits.len();
+    for (index, digit) in digits.iter_mut().enumerate() {
+        let shift = 4 * (count - 1 - index);
+        *digit = b"0123456789abcdef"[((value >> shift) & 0xF) as usize];
+    }
+    digits
+}
+
 /// Returns the code point of `bytes`, one code point in generalized UTF-8.
-fn decode(bytes: &[u8]) -> u32 {
+pub(super) fn decode(bytes: &[u8]) -> u32 {
     let (&lead, rest) = bytes.split_first().expect("a code point has a byte");
     let bits = match rest.len() {
         0 => u32::from(lead),
@@ -118,7 +126,7 @@ fn decode(bytes: &[u8]) -> u32 {
 
 /// Writes `code_point` in generalized UTF-8 to `bytes`, a surrogate as three bytes of its
 /// own, and returns the bytes written.
-fn encode(code_point: u32, bytes: &mut [u8; 4]) -> &[u8] {
+pub(super) fn encode(code_point: u32, bytes: &mut [u8; 4]) -> &[u8] {
     let continuation = |shift: u32| 0x80 | ((code_point >> shift) & 0x3F) as u8;
     #[allow(
         clippy::cast_possible_truncation,

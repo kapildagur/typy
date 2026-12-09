@@ -7,7 +7,7 @@ Detailed design of TyIR and its lowering
    * - Document
      - Detailed design of TyIR and its lowering
    * - Version
-     - 0.30
+     - 0.31
    * - Status
      - Draft
    * - Owner
@@ -168,8 +168,9 @@ its result: ``int.lshift``, ``int.rshift``, ``int.floordiv`` and ``int.mod``;
 ``str`` and ``str.chr`` of an ``int``; and ``str.write`` of a ``str``, which gives no
 value. The ``ok`` block takes the result as its first parameter, unless the result is
 ``None`` (section 5.2). The operations on ``str`` values that cannot raise are
-``StrLen``, ``str.len``, the number of its code points, ``StrConcat``, ``str.concat``,
-and ``StrCompare`` with a ``Comparison``, such as ``str.lt``.
+``StrLen``, ``str.len``, the number of its code points, ``StrRepr``, ``str.repr``, the
+text ``repr()`` writes for it, ``StrConcat``, ``str.concat``, and ``StrCompare`` with a
+``Comparison``, such as ``str.lt``.
 ``+x`` on an ``int`` is
 ``x`` itself, as in CPython, so it lowers to no instruction. Families in 0.5:
 
@@ -191,8 +192,8 @@ and ``StrCompare`` with a ``Comparison``, such as ``str.lt``.
    * - ``float``
      - Arithmetic, comparisons and ``to_complex``
    * - ``str``
-     - ``len``, ``getitem``, ``concat``, comparisons, and ``from`` each type, as
-       ``str()`` and ``repr()`` write it
+     - ``len``, ``getitem``, ``concat``, ``repr``, comparisons, and ``from`` each
+       type, as ``str()`` and ``repr()`` write it
    * - ``complex``
      - Equality, truth and ``to_str``
    * - ``union``
@@ -439,6 +440,9 @@ place changes; each of them is ``Union(Int, Float)``. ``x: float = 1`` then hold
   ``print`` writes it: ``str.from_int`` of an ``int``, ``str.from_bool`` of a ``bool``,
   the constant ``"None"``, and a ``str`` itself, still owned as it was, as CPython gives
   back the same object. The argument is released once its text is made.
+- ``repr(x)`` lowers to ``str.repr`` of a ``str``, a new text the frame owns, and to the
+  ``str`` of a value of another class, which is the same text for an ``int``, a
+  ``bool`` and ``None``. The argument is released once its text is made.
 - An assignment ``a = b = value`` stores the value into each target in order: a value
   the frame owns moves into the last target and is retained for each other one, and a
   value it borrows, such as a constant or another variable's, is retained for every

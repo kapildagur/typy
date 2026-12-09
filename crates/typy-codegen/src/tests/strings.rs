@@ -188,6 +188,22 @@ fn the_length_of_a_str_is_the_runtime_s_count_of_its_code_points() {
 }
 
 #[test]
+fn the_repr_of_a_str_is_the_runtime_s() {
+    let mut function = FunctionBuilder::new("quoted", Ty::Str);
+    let text = function.parameter(Ty::Str);
+    let quoted = function.str_repr(text);
+    let ir = ir(
+        &module(vec![function.finish(Terminator::Return(Some(quoted)))]),
+        Mode::Debug,
+    );
+    assert!(
+        definition(&ir, "typy.quoted")
+            .contains("  %3 = call { i64, i64 } @typy_str_repr(i64 %1, i64 %2)\n"),
+        "{ir}"
+    );
+}
+
+#[test]
 fn an_index_of_a_str_is_the_runtime_s_getitem() {
     let mut function = FunctionBuilder::new("item", Ty::Str);
     let text = function.parameter(Ty::Str);

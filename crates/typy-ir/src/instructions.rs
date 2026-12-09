@@ -99,6 +99,14 @@ pub enum Instruction {
         /// The `str`.
         operand: Value,
     },
+    /// `str.repr`: the `str` `repr()` writes for a `str`, between quotes with its escapes,
+    /// a new reference the frame owns.
+    StrRepr {
+        /// The value defined.
+        result: Value,
+        /// The `str`.
+        operand: Value,
+    },
     /// `str.concat`: the `str` of two `str` values joined, a new reference the frame
     /// owns.
     StrConcat {

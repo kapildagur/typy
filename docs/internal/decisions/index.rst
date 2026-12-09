@@ -230,6 +230,10 @@ accepted record is not rewritten; a later record supersedes it.
      - Declare what the built-ins plan in the stub, with its release
      - Accepted
      - 2026-12-07
+   * - :doc:`ADR-0052 <0052-take-the-runtimes-unicode-properties-from-cpythons-data>`
+     - Take the runtime's Unicode properties from CPython's data
+     - Accepted
+     - 2026-12-09
 
 .. toctree::
    :hidden:

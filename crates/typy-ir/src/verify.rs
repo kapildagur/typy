@@ -172,6 +172,9 @@ impl<'walk> Checker<'walk> {
             Instruction::StrLen { result, operand } => {
                 self.unary("str.len", *operand, &Ty::Str, *result);
             }
+            Instruction::StrRepr { result, operand } => {
+                self.unary("str.repr", *operand, &Ty::Str, *result);
+            }
             Instruction::StrConcat {
                 result,
                 left,

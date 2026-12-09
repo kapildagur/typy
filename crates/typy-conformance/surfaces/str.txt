@@ -27,7 +27,7 @@ __ne__ runs expressions/str_comparison/order_and_equality.py
 __new__ runs library/str/classes.py
 __reduce__ planned ('ab').__reduce__
 __reduce_ex__ planned print(('ab').__reduce_ex__(2))
-__repr__ planned print(repr('ab'))
+__repr__ runs library/repr/classes.py
 __rmod__ planned print(('ab').__rmod__(1))
 __rmul__ runs expressions/str_repetition/counts.py
 __setattr__ planned ('ab').__setattr__

@@ -14,7 +14,7 @@ COVERAGE_FLOOR := 100
 HOME_DIR := $(TOP)/build/home
 ARCHIVE := $(HOME_DIR)/lib/typy/x86_64-unknown-linux-musl/libtypy_runtime.a
 
-.PHONY: test archive coverage check clean
+.PHONY: test archive coverage unicode-tables tables-check check clean
 
 test: dev ## Run the unit tests and the doc tests
 	@$(EXEC) cargo test -p typy-runtime --locked --lib
@@ -33,6 +33,13 @@ coverage: dev ## Measure coverage of every test; fail under COVERAGE_FLOOR perce
 		--fail-under-regions $(COVERAGE_FLOOR)
 	@$(EXEC) sh -c 'cargo +$(NIGHTLY) llvm-cov report -p typy-runtime --branch --json --summary-only \
 		| $(PYTHON) ../../make/check-branch-coverage.py $(COVERAGE_FLOOR)'
+
+unicode-tables: dev ## Write the Unicode tables from CPython 3.15's data (ADR-0052)
+	@$(EXEC) $(PYTHON) scripts/generate-unicode-tables.py src/unicode/tables.rs src/str/repr/tests/cpython.rs
+
+tables-check: dev ## Fail when the committed Unicode tables differ from CPython 3.15's
+	@$(EXEC) $(PYTHON) scripts/generate-unicode-tables.py --check src/unicode/tables.rs \
+		src/str/repr/tests/cpython.rs
 
 check: test ## Run the runtime's part of the commit gate
 
