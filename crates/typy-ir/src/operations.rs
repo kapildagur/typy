@@ -92,6 +92,11 @@ pub enum RaisingOperation {
     /// `str.chr`: the `str` of one code point an `int` names, which raises `ValueError`
     /// for one outside 0 to 0x10FFFF.
     StrChr,
+    /// `str.to_int`: the `int` a `str` writes in a base an `int` gives, 0 for the base its
+    /// prefix names, which raises `ValueError` for another base, for a text that is not
+    /// an `int` in the base, or for more than 4,300 digits in a base that is not a power
+    /// of two.
+    StrToInt,
     /// `str.write`: a `str` written to standard output, which raises
     /// `UnicodeEncodeError` for one that holds a lone surrogate, as CPython's UTF-8 does;
     /// it gives no value.
@@ -111,6 +116,7 @@ impl RaisingOperation {
             Self::StrGetitem => "str.getitem",
             Self::StrOrd => "str.ord",
             Self::StrChr => "str.chr",
+            Self::StrToInt => "str.to_int",
             Self::StrWrite => "str.write",
         }
     }
@@ -122,7 +128,7 @@ impl RaisingOperation {
             Self::IntLshift | Self::IntRshift | Self::IntFloordiv | Self::IntMod => {
                 &[Ty::Int, Ty::Int]
             }
-            Self::StrRepeat | Self::StrGetitem => &[Ty::Str, Ty::Int],
+            Self::StrRepeat | Self::StrGetitem | Self::StrToInt => &[Ty::Str, Ty::Int],
             Self::StrOrd | Self::StrWrite => &[Ty::Str],
             Self::StrChr => &[Ty::Int],
         }
@@ -132,9 +138,12 @@ impl RaisingOperation {
     #[must_use]
     pub const fn result(self) -> Ty {
         match self {
-            Self::IntLshift | Self::IntRshift | Self::IntFloordiv | Self::IntMod | Self::StrOrd => {
-                Ty::Int
-            }
+            Self::IntLshift
+            | Self::IntRshift
+            | Self::IntFloordiv
+            | Self::IntMod
+            | Self::StrOrd
+            | Self::StrToInt => Ty::Int,
             Self::StrRepeat | Self::StrGetitem | Self::StrChr => Ty::Str,
             Self::StrWrite => Ty::None,
         }

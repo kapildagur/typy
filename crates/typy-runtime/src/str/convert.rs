@@ -110,6 +110,17 @@ pub(super) fn hexadecimal(value: u32, digits: &mut [u8]) -> &[u8] {
     digits
 }
 
+/// Returns the number of bytes of the code point whose generalized UTF-8 starts with
+/// the byte `lead`.
+pub(super) const fn sequence(lead: u8) -> usize {
+    match lead {
+        0..=0x7F => 1,
+        0x80..=0xDF => 2,
+        0xE0..=0xEF => 3,
+        _ => 4,
+    }
+}
+
 /// Returns the code point of `bytes`, one code point in generalized UTF-8.
 pub(super) fn decode(bytes: &[u8]) -> u32 {
     let (&lead, rest) = bytes.split_first().expect("a code point has a byte");

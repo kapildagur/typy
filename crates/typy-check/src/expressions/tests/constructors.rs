@@ -3,10 +3,17 @@ use crate::tests::{check, refusal, stub};
 
 #[test]
 fn a_call_of_int_is_a_call_of_the_overload_of_its_new_that_takes_the_arguments() {
-    for (text, fills) in [("int()\n", "default"), ("int(7)\n", "0")] {
+    for (text, overload, fills) in [
+        ("int()\n", 0, "default"),
+        ("int(7)\n", 0, "0"),
+        ("int('7')\n", 1, "0"),
+        ("int('7', base=16)\n", 2, "0, 1"),
+    ] {
         let dump = check(text, &shipped()).expect("accepted");
         assert!(
-            dump.contains("  Call builtins.int.__new__ overload 0 : int\n"),
+            dump.contains(&format!(
+                "  Call builtins.int.__new__ overload {overload} : int\n"
+            )),
             "{dump}"
         );
         assert!(dump.contains(&format!("    fills {fills}\n")), "{dump}");
@@ -77,18 +84,24 @@ fn bool_of_a_value_whose_class_has_no_truth_is_planned() {
 }
 
 #[test]
+fn a_call_only_a_planned_new_takes_is_planned_for_its_release() {
+    let builtins = stub(
+        "class int:\n    @overload\n    def __new__(cls, x: int = ..., /) -> int: ...\n\
+         \x20   @overload\n    @planned(\"0.9\")\n    def __new__(cls, x: str, /) -> int: ...\n\
+         class str:\n    pass\n",
+    );
+    assert_eq!(
+        refusal("def f(s: str) -> int:\n    return int(s)\n", &builtins),
+        (
+            "TY7000".to_owned(),
+            "calls of int() with these arguments are planned for TyPy 0.9".to_owned()
+        )
+    );
+}
+
+#[test]
 fn arguments_only_a_planned_new_takes_are_planned_and_others_are_refused() {
     let cases = [
-        (
-            "def f(s: str) -> int:\n    return int(s)\n",
-            "TY7000",
-            "calls of int() with these arguments are planned for TyPy 0.5",
-        ),
-        (
-            "def f(s: str) -> int:\n    return int(s, 16)\n",
-            "TY7000",
-            "calls of int() with these arguments are planned for TyPy 0.5",
-        ),
         (
             "int(True)\n",
             "TY7000",
@@ -97,7 +110,7 @@ fn arguments_only_a_planned_new_takes_are_planned_and_others_are_refused() {
         (
             "int(None)\n",
             "TY2001",
-            "argument 'x' of int() has type 'None', where 'int' is expected",
+            "no overload of int() takes these arguments",
         ),
     ];
     for (text, code, message) in cases {
@@ -107,7 +120,7 @@ fn arguments_only_a_planned_new_takes_are_planned_and_others_are_refused() {
             "{text:?}"
         );
     }
-    assert_eq!(refusal("int(1, 2)\n", &shipped()).0, "TY2006");
+    assert_eq!(refusal("int(1, 2)\n", &shipped()).0, "TY2001");
     // A refused argument is reported, and the call is not.
     assert_eq!(refusal("int(x)\n", &shipped()).0, "TY2004");
 }

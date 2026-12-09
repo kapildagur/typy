@@ -7,7 +7,7 @@ Detailed design of the runtime
    * - Document
      - Detailed design of the runtime
    * - Version
-     - 0.14
+     - 0.15
    * - Status
      - Draft
    * - Owner
@@ -76,19 +76,22 @@ EXC-24, NFR-10, NFR-13, NFR-17, NFR-19 and NFR-41.
    * - ``src/int.rs``, ``src/int/``
      - ``int``: the inline form, the limbs on the heap, ``scratch``, the area a result
        is built in, on the stack when two limbs hold it, and ``arith``, ``compare``,
-       ``divide``, ``power``, ``bits``, ``text`` and ``parse``; ``bits`` reads a
-       negative value in the infinite two's complement form Python gives it
+       ``divide``, ``shift``, ``power`` and ``bits``; ``bits`` reads a negative value
+       in the infinite two's complement form Python gives it
    * - ``src/float.rs``, ``src/float/``
      - ``float``: Python's division, modulo and power, its ``repr`` and its parsing
    * - ``src/complex.rs``
      - The ``complex`` values of DAT-23: equality, truth and ``repr``
    * - ``src/str.rs``, ``src/str/``
      - ``str``: the 16-byte value, the heap text, ``index``, ``concat``,
-       ``compare`` and ``from``, the text of each value, and ``repr``
+       ``compare`` and ``from``, the text of each value, ``repr``, and ``to_int``,
+       the ``int`` a text writes, here as ``str`` takes ``int``'s values and not the
+       other way
    * - ``src/unicode.rs``, ``src/unicode/``
      - The Unicode properties of code points, in tables of ranges that
        ``scripts/generate-unicode-tables.py`` writes from CPython 3.15's data
-       (ADR-0052): what is printable
+       (ADR-0052): what is printable, what is white space, and the value of each
+       decimal digit
    * - ``src/builtins.rs``
      - ``len``, ``abs``, ``min``, ``max``, ``ord``, ``chr``, ``int()``, ``float()``,
        ``str()``, ``bool()`` and ``repr()``
@@ -272,8 +275,22 @@ does. The runtime takes the rest:
 - the ``repr`` of a ``float``, the shortest digits that read back the same, written as
   Python writes them: ``1e+16``, ``1.5e-05``, ``inf``, ``nan`` and ``-0.0``
   (DAT-02); and of a ``complex``, such as ``(1.2246467991473532e-16+2j)`` (DAT-23);
-- ``int()`` and ``float()`` of a ``str``, with CPython's messages, such as ``invalid
-  literal for int() with base 10: 'x'``.
+- ``int()`` of a ``str``, ``typy_str_to_int``, which takes the base, 10 for a text
+  alone, and writes the result to the address it takes last, as CPython's
+  ``PyLong_FromUnicodeObject`` reads it: each code point is first an ASCII byte,
+  itself when ASCII, a space for white space and its digit for a decimal digit, as
+  ``unicode`` gives them, then come spaces, a sign, the base's prefix, which a base of
+  0 takes the base from, digits with single underscores between them, and spaces. A
+  base other than 0 and 2 to 36 raises ``ValueError: int() base must be >= 2 and <=
+  36, or 0``; a text it does not read raises ``ValueError: invalid literal for int()
+  with base 10: 'x'``, quoting 200 code points of its ``repr``; more than 4,300 digits
+  in a base that is not a power of two raise CPython's ``ValueError: Exceeds the limit
+  (4300 digits) for integer string conversion``. The value is built in ``scratch``: in
+  a base that is a power of two each digit's bits go to their place, in linear time,
+  and in another the limbs are multiplied by the base to the power of as many digits
+  as a word holds, and those digits added;
+- ``float()`` of a ``str``, with CPython's messages, such as ``could not convert
+  string to float: 'x'``.
 
 7. Output
 ---------
@@ -297,8 +314,10 @@ for each raising site with the source's path, the function's name, ``<module>`` 
 the module's code, and the line (EXC-24).
 
 A message that holds a value, such as the length ``ord`` names, is built by
-``raise_built`` from its parts into a buffer of 256 bytes that lives as long as the
-program, which every such message of the runtime fits; a longer one is cut there.
+``raise_built`` from its parts into a buffer of 1,024 bytes that lives as long as the
+program, which every such message of the runtime fits, the longest being ``int()``'s
+for an invalid literal, which quotes 200 code points of a ``repr()``; a longer one is
+cut there.
 
 The traceback keeps runs, a place and the number of frames in a row at it, as a
 recursion repeats one place, compared by path, line and function as CPython compares

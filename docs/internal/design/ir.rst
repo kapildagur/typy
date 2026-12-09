@@ -7,7 +7,7 @@ Detailed design of TyIR and its lowering
    * - Document
      - Detailed design of TyIR and its lowering
    * - Version
-     - 0.32
+     - 0.33
    * - Status
      - Draft
    * - Owner
@@ -164,7 +164,7 @@ never zero. ``BoolNot``, ``bool.not``, is the other ``bool``, as ``not`` gives i
 The operations on two values that may raise are one terminator, ``Raising``, with a
 ``RaisingOperation``, which names its family and gives the types of its operands and
 its result: ``int.lshift``, ``int.rshift``, ``int.floordiv`` and ``int.mod``;
-``str.repeat`` and ``str.getitem`` of a ``str`` and an ``int``; ``str.ord`` of a
+``str.repeat``, ``str.getitem`` and ``str.to_int`` of a ``str`` and an ``int``; ``str.ord`` of a
 ``str`` and ``str.chr`` of an ``int``; and ``str.write`` of a ``str``, which gives no
 value. The ``ok`` block takes the result as its first parameter, unless the result is
 ``None`` (section 5.2). The operations on ``str`` values that cannot raise are
@@ -445,6 +445,9 @@ place changes; each of them is ``Union(Int, Float)``. ``x: float = 1`` then hold
   compared with the one chosen so far by ``str.lt`` or ``str.gt``, and a branch to two
   blocks gives a join block the one kept, so the first of equal values stays chosen, as
   in CPython. The value chosen is retained, then the arguments are released.
+- ``int(text)`` and ``int(text, base)`` lower to ``str.to_int`` of the text and the
+  base, a constant 10 when none is given, which may raise; both are held until it gives
+  its ``int``, so the path that raises releases them.
 - ``bool()`` lowers to the constant ``False``, and ``bool(x)`` to its argument, the
   truth of ``x``, which the checker gives the call.
 - ``repr(x)`` lowers to ``str.repr`` of a ``str``, a new text the frame owns, and to the

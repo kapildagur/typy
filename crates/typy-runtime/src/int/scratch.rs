@@ -30,7 +30,7 @@ pub(super) fn with<R>(capacity: usize, work: impl FnOnce(&mut [u64]) -> R) -> R 
 /// Returns the word of the value of sign `negative` whose magnitude `fill` writes into a
 /// scratch area of `capacity` zero limbs: on the stack when two limbs hold it, else
 /// allocated and freed once the word is made.
-pub(super) fn build(capacity: usize, negative: bool, fill: &dyn Fn(&mut [u64])) -> u64 {
+pub(crate) fn build(capacity: usize, negative: bool, fill: &dyn Fn(&mut [u64])) -> u64 {
     with(capacity, |scratch| {
         fill(scratch);
         from_limbs(negative, scratch)

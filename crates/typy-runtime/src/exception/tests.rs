@@ -178,9 +178,9 @@ fn a_message_built_from_parts_is_their_join_cut_to_the_buffer() {
         reported(),
         "TypeError: ord() expected a character, but string of length 2 found\n"
     );
-    let long = [b'x'; 300];
-    super::raise_built(b"ValueError", &[&long[..200], &long[..100]]);
-    assert_eq!(reported(), format!("ValueError: {}\n", "x".repeat(256)));
+    let long = [b'x'; 1100];
+    super::raise_built(b"ValueError", &[&long[..800], &long[..300]]);
+    assert_eq!(reported(), format!("ValueError: {}\n", "x".repeat(1024)));
     assert_eq!(
         super::decimal(u64::MAX, &mut digits),
         b"18446744073709551615"

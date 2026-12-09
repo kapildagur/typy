@@ -6,9 +6,10 @@ files with the committed ones and fails when they differ, so a CPython upgrade t
 changes Unicode data cannot pass unnoticed (ADR-0052).
 
 The tables are CPython's own answers: a code point is printable when `str.isprintable`
-holds for it, which `repr()` of a `str` reads to choose what it escapes. The second
-file holds checksums of CPython's `repr()` of every code point, which the runtime's
-tests compare its own `repr()` with.
+holds for it, which `repr()` of a `str` reads to choose what it escapes; white space
+when `str.isspace` holds; and a decimal digit when `str.isdecimal` does, which `int()`
+of a `str` reads as its ASCII digit. The second file holds checksums of CPython's
+`repr()` of every code point, which the runtime's tests compare its own `repr()` with.
 """
 
 from __future__ import annotations
@@ -45,6 +46,24 @@ def ranges(predicate: Callable[[str], bool]) -> list[tuple[int, int]]:
     return found
 
 
+def digit_zeros() -> list[int]:
+    """Returns the zero of each run of ten non-ASCII decimal digits, after checking that
+    every decimal digit is in such a run, at its value's place, so a digit's value is
+    its distance from the zero before it."""
+    zeros = [
+        code_point
+        for code_point in range(FIRST_NON_ASCII, LAST_CODE_POINT + 1)
+        if chr(code_point).isdecimal() and int(chr(code_point)) == 0
+    ]
+    values = {zero + value: value for zero in zeros for value in range(10)}
+    for code_point in range(FIRST_NON_ASCII, LAST_CODE_POINT + 1):
+        character = chr(code_point)
+        expected = int(character) if character.isdecimal() else None
+        if values.get(code_point) != expected:
+            raise SystemExit(f"U+{code_point:04X} is not in a run of ten decimal digits")
+    return zeros
+
+
 def table(name: str, description: str, entries: list[tuple[int, int]]) -> str:
     """Returns the Rust source of one table."""
     lines = [
@@ -55,6 +74,20 @@ def table(name: str, description: str, entries: list[tuple[int, int]]) -> str:
     for index in range(0, len(entries), RANGES_PER_LINE):
         chunk = entries[index : index + RANGES_PER_LINE]
         lines.append("    " + " ".join(f"(0x{low:05X}, 0x{high:05X})," for low, high in chunk))
+    lines.append("];")
+    return "\n".join(lines)
+
+
+def points(name: str, description: str, entries: list[int]) -> str:
+    """Returns the Rust source of one table of code points."""
+    lines = [
+        f"/// {description}",
+        "#[rustfmt::skip]",
+        f"pub(super) static {name}: &[u32] = &[",
+    ]
+    for index in range(0, len(entries), RANGES_PER_LINE * 2):
+        chunk = entries[index : index + RANGES_PER_LINE * 2]
+        lines.append("    " + " ".join(f"0x{code_point:05X}," for code_point in chunk))
     lines.append("];")
     return "\n".join(lines)
 
@@ -80,6 +113,16 @@ def render_tables() -> str:
             "PRINTABLE",
             "Non-ASCII code points `str.isprintable` accepts, which `repr()` writes as they are.",
             ranges(str.isprintable),
+        ),
+        table(
+            "SPACE",
+            "Non-ASCII code points `str.isspace` accepts, which `int()` reads as a space.",
+            ranges(str.isspace),
+        ),
+        points(
+            "DIGIT_ZEROS",
+            "The zero of each run of ten non-ASCII decimal digits, which `int()` reads as ASCII.",
+            digit_zeros(),
         ),
     ]
     return header + "\n" + "\n\n".join(tables) + "\n"

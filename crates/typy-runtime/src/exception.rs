@@ -29,8 +29,10 @@ const CAPACITY: usize = 1024;
 const CUTOFF: u32 = 3;
 
 /// The bytes a message built as the program runs may take, which each of the runtime's
-/// messages fits; a longer one is cut at the last whole byte that fits.
-const MESSAGE: usize = 256;
+/// messages fits; a longer one is cut at the last whole byte that fits. The longest is
+/// `int()`'s for an invalid literal, which quotes 200 code points of a `repr()`, each of
+/// up to four bytes.
+const MESSAGE: usize = 1024;
 
 /// A text the code generator or the runtime lays out as a constant: its address and its
 /// length in bytes, passed in two registers.

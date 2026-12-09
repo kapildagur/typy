@@ -688,15 +688,16 @@ fn str_values_join_and_compare_and_take_only_str_operands() {
 }
 
 #[test]
-fn str_repeat_and_getitem_take_a_str_and_an_int_and_give_their_ok_block_a_str() {
-    for (operation, name) in [
-        (RaisingOperation::StrRepeat, "str.repeat"),
-        (RaisingOperation::StrGetitem, "str.getitem"),
+fn str_operations_of_a_str_and_an_int_give_their_ok_block_their_result() {
+    for (operation, name, result) in [
+        (RaisingOperation::StrRepeat, "str.repeat", Ty::Str),
+        (RaisingOperation::StrGetitem, "str.getitem", Ty::Str),
+        (RaisingOperation::StrToInt, "str.to_int", Ty::Int),
     ] {
-        let mut builder = FunctionBuilder::new("f", Ty::Str);
+        let mut builder = FunctionBuilder::new("f", result.clone());
         let text = builder.const_str("ab");
         let count = builder.const_int(3.into());
-        let (done, results) = builder.add_block(&[Ty::Str]);
+        let (done, results) = builder.add_block(std::slice::from_ref(&result));
         let (raised, _) = builder.add_block(&[]);
         builder.terminate(raising(operation, (text, count), done, raised));
         builder.switch_to(raised);
@@ -707,7 +708,7 @@ fn str_repeat_and_getitem_take_a_str_and_an_int_and_give_their_ok_block_a_str() 
         assert_eq!(verify(&module), Vec::<String>::new());
         assert!(
             module.text().contains(&format!(
-                "  {name} %0, %1 line 2, ok b1(), error b2()\nb1(%2: Str):\n"
+                "  {name} %0, %1 line 2, ok b1(), error b2()\nb1(%2: {result:?}):\n"
             )),
             "{}",
             module.text()

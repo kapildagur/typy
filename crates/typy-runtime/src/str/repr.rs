@@ -7,7 +7,7 @@
 mod tests;
 
 use super::Str;
-use super::convert::{decode, hexadecimal};
+use super::convert::{decode, hexadecimal, sequence};
 use crate::unicode::printable;
 
 /// What `repr()` writes for one code point.
@@ -80,13 +80,7 @@ fn code_points(bytes: &[u8]) -> impl Iterator<Item = (u32, &[u8])> {
     let mut rest = bytes;
     core::iter::from_fn(move || {
         let &lead = rest.first()?;
-        let length = match lead {
-            0..=0x7F => 1,
-            0x80..=0xDF => 2,
-            0xE0..=0xEF => 3,
-            _ => 4,
-        };
-        let (own, after) = rest.split_at(length);
+        let (own, after) = rest.split_at(sequence(lead));
         rest = after;
         Some((decode(own), own))
     })
