@@ -102,14 +102,14 @@ impl RaisingOperation {
         }
     }
 
-    /// Returns the types of the operation's operands, left then right.
+    /// Returns the types of the operation's operands, in order.
     #[must_use]
-    pub const fn operands(self) -> [Ty; 2] {
+    pub const fn operands(self) -> &'static [Ty] {
         match self {
             Self::IntLshift | Self::IntRshift | Self::IntFloordiv | Self::IntMod => {
-                [Ty::Int, Ty::Int]
+                &[Ty::Int, Ty::Int]
             }
-            Self::StrRepeat | Self::StrGetitem => [Ty::Str, Ty::Int],
+            Self::StrRepeat | Self::StrGetitem => &[Ty::Str, Ty::Int],
         }
     }
 

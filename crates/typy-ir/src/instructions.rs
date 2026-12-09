@@ -205,18 +205,16 @@ pub enum Terminator {
         /// The block gone to when it raises.
         error: Successor,
     },
-    /// `FAMILY.OPERATION left, right line N, ok b1(args), error b2(args)`: an operation
-    /// on two values that may raise, such as `int.lshift`. When it gives a value, `ok`'s
-    /// block takes it, a new reference the frame owns, as its first parameter, then the
-    /// successor's arguments; when it raises, `error`'s block runs, and the frame adds
-    /// the source's line `line` to the traceback.
+    /// `FAMILY.OPERATION operands line N, ok b1(args), error b2(args)`: an operation that
+    /// may raise, such as `int.lshift`, on the operands its kind takes. When it gives a
+    /// value, `ok`'s block takes it, a new reference the frame owns, as its first
+    /// parameter, then the successor's arguments; when it raises, `error`'s block runs,
+    /// and the frame adds the source's line `line` to the traceback.
     Raising {
         /// The operation.
         operation: RaisingOperation,
-        /// The left operand.
-        left: Value,
-        /// The right operand.
-        right: Value,
+        /// The operands, in the order the operation takes them.
+        operands: Vec<Value>,
         /// The line of the source the operation is written on, from 1.
         line: u32,
         /// The block gone to with the result.

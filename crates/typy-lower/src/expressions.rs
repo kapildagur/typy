@@ -83,9 +83,9 @@ impl Lowerer<'_> {
                         );
                         // A method reached reflected has the right operand as its receiver.
                         let operands = if *reflected {
-                            (right, left)
+                            vec![right, left]
                         } else {
-                            (left, right)
+                            vec![left, right]
                         };
                         self.raising(operation, operands, expression.span().start)
                     }

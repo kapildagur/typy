@@ -450,8 +450,7 @@ fn raising(
 ) -> Terminator {
     Terminator::Raising {
         operation,
-        left,
-        right,
+        operands: vec![left, right],
         line: 2,
         ok: Successor::new(ok, Vec::new()),
         error: Successor::new(error, Vec::new()),
@@ -548,6 +547,26 @@ fn a_raising_int_operation_that_breaks_a_rule_is_reported() {
             "function @f, block b0, terminator: int.lshift takes Int for %0, and %0 is Str",
             "function @f, block b0, terminator: int.lshift gives b1 Int for %1, and %1 is Str",
         ]
+    );
+    let mut short = FunctionBuilder::new("g", Ty::Int);
+    let one = short.const_int(1.into());
+    let (shifted, results) = short.add_block(&[Ty::Int]);
+    let (raised, _) = short.add_block(&[]);
+    short.terminate(Terminator::Raising {
+        operation: RaisingOperation::IntLshift,
+        operands: vec![one],
+        line: 1,
+        ok: Successor::new(shifted, Vec::new()),
+        error: Successor::new(raised, Vec::new()),
+    });
+    short.switch_to(raised);
+    short.terminate(Terminator::Propagate);
+    short.switch_to(shifted);
+    let mut module = Module::new();
+    module.add_function(short.finish(Terminator::Return(Some(results[0]))));
+    assert_eq!(
+        verify(&module),
+        ["function @g, block b0, terminator: int.lshift takes 2 operands, and is given 1"]
     );
 }
 

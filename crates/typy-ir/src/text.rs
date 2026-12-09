@@ -99,17 +99,20 @@ fn terminator(terminator: &Terminator) -> String {
         }
         Terminator::Raising {
             operation,
-            left,
-            right,
+            operands,
             line,
             ok,
             error,
-        } => format!(
-            "{} {left}, {right} line {line}, ok {}, error {}",
-            operation.name(),
-            successor(ok),
-            successor(error)
-        ),
+        } => {
+            let operands: Vec<String> = operands.iter().map(ToString::to_string).collect();
+            format!(
+                "{} {} line {line}, ok {}, error {}",
+                operation.name(),
+                operands.join(", "),
+                successor(ok),
+                successor(error)
+            )
+        }
         Terminator::Raise {
             class,
             message,
