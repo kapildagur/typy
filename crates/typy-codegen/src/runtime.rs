@@ -2,6 +2,7 @@
 //! defines them, in C's calling convention (the runtime's design, section 3).
 
 use inkwell::module::Module;
+use inkwell::types::BasicMetadataTypeEnum;
 use inkwell::values::FunctionValue;
 use typy_ir::{IntBinaryOperation, IntUnaryOperation, RaisingOperation, RuntimeFunction, Ty};
 
@@ -183,10 +184,11 @@ pub(crate) fn traceback_add<'ctx>(
     })
 }
 
-/// Returns the declaration of the runtime's function for `operation` on two `int` words,
-/// such as `typy_int_lshift`, which gives its result through the address it takes last
-/// and returns whether it raised, adding it at its first call.
-pub(crate) fn int_raising<'ctx>(
+/// Returns the declaration of the runtime's function for `operation`, such as
+/// `typy_int_lshift`, which takes its operands, each aggregate as its fields, gives its
+/// result through the address it takes last, and returns whether it raised, adding it
+/// at its first call.
+pub(crate) fn raising<'ctx>(
     module: &Module<'ctx>,
     types: &Types<'ctx>,
     operation: RaisingOperation,
@@ -196,9 +198,12 @@ pub(crate) fn int_raising<'ctx>(
         RaisingOperation::IntRshift => "typy_int_rshift",
         RaisingOperation::IntFloordiv => "typy_int_floordiv",
         RaisingOperation::IntMod => "typy_int_mod",
+        RaisingOperation::StrRepeat => "typy_str_repeat",
     };
     module.get_function(name).unwrap_or_else(|| {
-        let parameters = [types.word.into(), types.word.into(), types.pointer.into()];
+        let operands = types.function(&operation.operands(), None);
+        let mut parameters: Vec<BasicMetadataTypeEnum<'ctx>> = operands.get_param_types();
+        parameters.push(types.pointer.into());
         module.add_function(name, types.bit.fn_type(&parameters, false), None)
     })
 }

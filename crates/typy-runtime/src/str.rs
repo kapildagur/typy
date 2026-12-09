@@ -8,13 +8,16 @@
 )]
 
 mod compare;
+pub(crate) mod from_int;
 mod join;
+mod repeat;
 #[cfg(test)]
 mod tests;
 
 use core::ptr;
 
 use crate::alloc;
+use crate::io;
 use crate::object::Header;
 
 /// The kind of a text's header.
@@ -78,19 +81,42 @@ impl Str {
         ascii: bool,
         fill: impl FnOnce(&mut [u8]),
     ) -> Self {
+        let allocate = |size| Some(alloc::allocate(size));
+        Self::made((length, characters, ascii), fill, allocate)
+            .expect("allocate ends the program when memory is out")
+    }
+
+    /// Returns the `str` `filled` returns, or `None` when memory is out for its text.
+    pub(crate) fn try_filled(
+        length: usize,
+        characters: usize,
+        ascii: bool,
+        fill: impl FnOnce(&mut [u8]),
+    ) -> Option<Self> {
+        Self::made((length, characters, ascii), fill, alloc::try_allocate)
+    }
+
+    /// Returns the `str` of `length` bytes that `fill` writes, of `characters` code
+    /// points, all ASCII when `ascii`, its text on the heap from `allocate`, or `None`
+    /// when `allocate` has no memory for it.
+    fn made(
+        (length, characters, ascii): (usize, usize, bool),
+        fill: impl FnOnce(&mut [u8]),
+        allocate: impl FnOnce(usize) -> Option<*mut u64>,
+    ) -> Option<Self> {
         if length <= INLINE_LENGTH {
             let mut inline = [0_u8; 16];
             fill(&mut inline[..length]);
             let flags = if ascii { INLINE | ASCII } else { INLINE };
             inline[15] = flags | u8::try_from(length).expect("15 bytes or fewer");
-            return Self {
+            return Some(Self {
                 words: [
                     u64::from_ne_bytes(inline[..8].try_into().expect("8 bytes")),
                     u64::from_ne_bytes(inline[8..].try_into().expect("8 bytes")),
                 ],
-            };
+            });
         }
-        let text = alloc::allocate(size(length)).cast::<Text>();
+        let text = allocate(size(length))?.cast::<Text>();
         // SAFETY: the allocation holds the fields and `length` bytes after them, which
         // `fill` writes before the text is read.
         unsafe {
@@ -104,9 +130,9 @@ impl Str {
             let start = ptr::addr_of_mut!((*text).bytes).cast::<u8>();
             fill(core::slice::from_raw_parts_mut(start, length));
         }
-        Self {
+        Some(Self {
             words: [text as u64, length as u64],
-        }
+        })
     }
 
     /// Returns the number of code points of the text.
@@ -151,6 +177,12 @@ impl Str {
             core::slice::from_raw_parts(start, (*text).length)
         }
     }
+}
+
+/// Writes the `str` `text` to standard output.
+#[unsafe(no_mangle)]
+pub(crate) extern "C" fn typy_write_stdout(text: Str) {
+    io::write(text.bytes());
 }
 
 /// Adds a reference to the `str` `text`, which counts only for a text on the heap.

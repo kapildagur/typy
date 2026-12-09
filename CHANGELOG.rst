@@ -44,6 +44,9 @@ Added
 - ``+`` joins two ``str`` values, and ``<``, ``<=``, ``>`` and ``>=`` order them by
   their code points; ``==`` and ``!=`` compare a ``str`` with a value of any class,
   which is never equal to it unless it is a ``str`` of the same code points.
+- ``*`` repeats a ``str`` an ``int`` of times, on either side: a count of zero or less
+  gives the empty text, and a count beyond a machine word or a result beyond one
+  raises ``OverflowError`` with CPython's message.
 - ``//`` and ``%`` divide an ``int`` of any size by another, rounding towards negative
   infinity, so the remainder takes the divisor's sign, as Python does; a divisor of
   zero raises ``ZeroDivisionError: division by zero``.
@@ -53,8 +56,9 @@ Added
   ``Instruction::StrConcat`` and ``Instruction::StrCompare`` join and compare two
   ``str`` values.
 - ``typy-ir``: ``Terminator::Raising`` with a ``RaisingOperation``, such as
-  ``int.lshift``, ``int.rshift``, ``int.floordiv`` or ``int.mod``, is an operation that
-  may raise; the operation gives the types of its operands and its result.
+  ``int.lshift``, ``int.rshift``, ``int.floordiv``, ``int.mod`` or ``str.repeat``, is an
+  operation that may raise; the operation gives the types of its operands and its
+  result.
 
 Changed
 ~~~~~~~

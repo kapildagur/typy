@@ -118,7 +118,7 @@ pub(crate) fn terminator<'ctx>(
                 ok,
                 error,
             };
-            raising::int(
+            raising::operation(
                 generator,
                 flow,
                 function,

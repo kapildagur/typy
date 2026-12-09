@@ -101,24 +101,36 @@ pub(super) fn call<'ctx>(
     branch(generator, flow, caller, raised, &given, &ends);
 }
 
-/// Generates `int.OPERATION left, right`, a terminator of `caller` that may raise: a call
-/// of the runtime's function, which writes the result to a slot of the frame and returns
-/// whether it raised, then the branch on it.
-pub(super) fn int<'ctx>(
+/// Generates `FAMILY.OPERATION left, right`, a terminator of `caller` that may raise: a
+/// call of the runtime's function, with each operand, an aggregate as its fields, and the
+/// address of a slot of the frame it writes the result to, which returns whether it
+/// raised; then the branch on it.
+pub(super) fn operation<'ctx>(
     generator: &mut Generator<'ctx>,
     flow: &Flow<'ctx>,
     caller: &Function,
     (operation, left, right): (RaisingOperation, Value, Value),
     ends: &Ends<'_>,
 ) {
-    let word = generator.types.word;
-    let slot = generator.slot(word.into());
-    let function = runtime::int_raising(&generator.module, &generator.types, operation);
-    let arguments = [
-        generator.value(left).into(),
-        generator.value(right).into(),
-        slot.into(),
-    ];
+    let result_type = generator
+        .types
+        .value(&operation.result())
+        .expect("a raising operation gives a value");
+    let slot = generator.slot(result_type);
+    let function = runtime::raising(&generator.module, &generator.types, operation);
+    let mut arguments: Vec<BasicMetadataValueEnum<'ctx>> = Vec::new();
+    for operand in [left, right] {
+        match generator.value(operand) {
+            BasicValueEnum::StructValue(aggregate) => arguments.extend(
+                generator
+                    .fields(aggregate)
+                    .into_iter()
+                    .map(BasicMetadataValueEnum::from),
+            ),
+            value => arguments.push(value.into()),
+        }
+    }
+    arguments.push(slot.into());
     let builder = &generator.builder;
     let raised = builder
         .build_call(function, &arguments, "")
@@ -126,7 +138,7 @@ pub(super) fn int<'ctx>(
         .try_as_basic_value()
         .expect_basic("the runtime returns whether it raised")
         .into_int_value();
-    let result = builder.build_load(word, slot, "").expect(BUILT);
+    let result = builder.build_load(result_type, slot, "").expect(BUILT);
     branch(generator, flow, caller, raised, &[result], ends);
 }
 

@@ -79,6 +79,10 @@ pub enum RaisingOperation {
     /// `int.mod`: `left % right`, of the divisor's sign, which raises
     /// `ZeroDivisionError` for a divisor of zero.
     IntMod,
+    /// `str.repeat`: a `str` repeated an `int` of times, which raises `OverflowError`
+    /// for a count or a result beyond a machine word and `MemoryError` for one beyond
+    /// memory.
+    StrRepeat,
 }
 
 impl RaisingOperation {
@@ -90,6 +94,7 @@ impl RaisingOperation {
             Self::IntRshift => "int.rshift",
             Self::IntFloordiv => "int.floordiv",
             Self::IntMod => "int.mod",
+            Self::StrRepeat => "str.repeat",
         }
     }
 
@@ -100,6 +105,7 @@ impl RaisingOperation {
             Self::IntLshift | Self::IntRshift | Self::IntFloordiv | Self::IntMod => {
                 [Ty::Int, Ty::Int]
             }
+            Self::StrRepeat => [Ty::Str, Ty::Int],
         }
     }
 
@@ -108,6 +114,7 @@ impl RaisingOperation {
     pub const fn result(self) -> Ty {
         match self {
             Self::IntLshift | Self::IntRshift | Self::IntFloordiv | Self::IntMod => Ty::Int,
+            Self::StrRepeat => Ty::Str,
         }
     }
 }

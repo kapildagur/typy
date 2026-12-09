@@ -2,8 +2,8 @@ use super::{
     BigInt, KIND, Magnitude, from_limbs, inline, size, typy_int_release, typy_int_retain, view,
 };
 use crate::alloc::{allocate, deallocate, live};
-use crate::int::text::typy_str_from_int;
 use crate::object::{Header, IMMORTAL};
+use crate::str::from_int::typy_str_from_int;
 use crate::str::typy_str_release;
 use crate::tests::serial;
 

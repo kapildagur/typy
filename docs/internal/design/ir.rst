@@ -163,8 +163,11 @@ whether an ``int`` is not zero, which is one test of its word, as a big integer 
 never zero. ``BoolNot``, ``bool.not``, is the other ``bool``, as ``not`` gives it.
 The operations on two values that may raise are one terminator, ``Raising``, with a
 ``RaisingOperation``, which names its family and gives the types of its operands and
-its result: ``int.lshift``, ``int.rshift``, ``int.floordiv`` and ``int.mod``, whose
-``ok`` block takes the result as its first parameter (section 5.2).
+its result: ``int.lshift``, ``int.rshift``, ``int.floordiv`` and ``int.mod``, and
+``str.repeat`` of a ``str`` and an ``int``, whose ``ok`` block takes the result as its
+first parameter (section 5.2). The operations on ``str`` values that cannot raise are
+``StrConcat``, ``str.concat``, and ``StrCompare`` with a ``Comparison``, such as
+``str.lt``.
 ``+x`` on an ``int`` is
 ``x`` itself, as in CPython, so it lowers to no instruction. Families in 0.5:
 
@@ -362,9 +365,11 @@ place changes; each of them is ``Union(Int, Float)``. ``x: float = 1`` then hold
   ``builtins/classes.rs`` names it: ``int()`` is the constant 0, and ``int(x)`` of an
   ``int`` is ``x`` itself, as CPython gives it back.
 - ``<<``, ``>>``, ``//`` and ``%`` on ``int`` values lower to ``int.lshift``,
-  ``int.rshift``, ``int.floordiv`` and ``int.mod``, which may raise, with both operands
-  held until the operation gives its result, so its error successor releases them with
-  the rest of what the frame owns.
+  ``int.rshift``, ``int.floordiv`` and ``int.mod``, and ``*`` of a ``str`` and an
+  ``int`` to ``str.repeat``, which may raise, with both operands held until the
+  operation gives its result, so its error successor releases them with the rest of
+  what the frame owns. The operation takes the method's receiver first, so ``3 * 'ab'``,
+  which reaches ``str.__rmul__`` reflected, is ``str.repeat`` of ``'ab'`` and 3.
 - ``min`` and ``max`` of ``int`` values lower to ``int.min`` or ``int.max`` of the
   result so far and each value in turn, once every argument is evaluated, so the first
   of equal values is kept, as in CPython; each partial result is released once used.

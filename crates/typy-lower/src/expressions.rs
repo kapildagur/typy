@@ -77,11 +77,17 @@ impl Lowerer<'_> {
                 self.hold(right);
                 let result = match builtins::raising(self.types, method, *reflected) {
                     Some(operation) => {
-                        let operands = (
-                            left.value.expect("an int has a value"),
-                            right.value.expect("an int has a value"),
+                        let (left, right) = (
+                            left.value.expect("an operand has a value"),
+                            right.value.expect("an operand has a value"),
                         );
-                        self.int_raising(operation, operands, expression.span().start)
+                        // A method reached reflected has the right operand as its receiver.
+                        let operands = if *reflected {
+                            (right, left)
+                        } else {
+                            (left, right)
+                        };
+                        self.raising(operation, operands, expression.span().start)
                     }
                     None => builtins::method(
                         self.types,
