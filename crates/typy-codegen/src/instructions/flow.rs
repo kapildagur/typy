@@ -105,7 +105,7 @@ pub(crate) fn terminator<'ctx>(
             line,
             error,
         } => raising::raise(generator, flow, function, (class, message), (*line, error)),
-        Terminator::IntRaising {
+        Terminator::Raising {
             operation,
             left,
             right,

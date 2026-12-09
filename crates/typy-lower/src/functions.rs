@@ -4,7 +4,7 @@
 //! raises releases what the frame owns and propagates the exception to the caller.
 
 use typy_check::{Expr, Fill, Function, TypedModule};
-use typy_ir::{IntRaisingOperation, Successor, Terminator, Ty, Value};
+use typy_ir::{RaisingOperation, Successor, Terminator, Ty, Value};
 
 use crate::lowerer::{Lowerer, Source, representation};
 use crate::ownership::Lowered;
@@ -122,12 +122,12 @@ impl Lowerer<'_> {
     /// may raise, as `may_raise` ends it, and returns its result, which the frame owns.
     pub(crate) fn int_raising(
         &mut self,
-        operation: IntRaisingOperation,
+        operation: RaisingOperation,
         (left, right): (Value, Value),
         at: u32,
     ) -> Lowered {
         let line = self.source.line(at);
-        let results = self.may_raise(&[Ty::Int], |ok, error| Terminator::IntRaising {
+        let results = self.may_raise(&[Ty::Int], |ok, error| Terminator::Raising {
             operation,
             left,
             right,

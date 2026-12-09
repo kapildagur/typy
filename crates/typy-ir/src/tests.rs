@@ -4,19 +4,20 @@
 mod blocks;
 
 use crate::builder::FunctionBuilder;
-use crate::instructions::{
-    Instruction, IntBinaryOperation, IntComparison, IntRaisingOperation, IntUnaryOperation,
-    RuntimeFunction, Successor, Terminator,
-};
+use crate::instructions::{Instruction, Successor, Terminator};
 use crate::module::Module;
+use crate::operations::{
+    Comparison, IntBinaryOperation, IntUnaryOperation, RaisingOperation, RuntimeFunction,
+};
 use crate::types::Ty;
 use crate::verify::verify;
 
 /// The names the crate root exports, which section 3 of TyIR's design documents.
-const PUBLIC_NAMES: [&str; 5] = [
+const PUBLIC_NAMES: [&str; 6] = [
     "builder::FunctionBuilder",
-    "instructions::{Instruction, IntBinaryOperation, IntComparison, IntRaisingOperation, IntUnaryOperation, RuntimeFunction, Successor, Terminator}",
+    "instructions::{Instruction, Successor, Terminator}",
     "module::{Block, Function, Global, Module}",
+    "operations::{Comparison, IntBinaryOperation, IntComparison, IntUnaryOperation, RaisingOperation, RuntimeFunction}",
     "types::{BlockId, Ty, Value}",
     "verify::verify",
 ];
@@ -186,12 +187,12 @@ fn each_unary_int_operation_is_written_with_its_name_and_takes_an_int() {
 #[test]
 fn each_int_comparison_is_written_with_its_name_gives_a_bool_and_takes_ints() {
     for (comparison, name) in [
-        (IntComparison::Eq, "eq"),
-        (IntComparison::Ne, "ne"),
-        (IntComparison::Lt, "lt"),
-        (IntComparison::Le, "le"),
-        (IntComparison::Gt, "gt"),
-        (IntComparison::Ge, "ge"),
+        (Comparison::Eq, "eq"),
+        (Comparison::Ne, "ne"),
+        (Comparison::Lt, "lt"),
+        (Comparison::Le, "le"),
+        (Comparison::Gt, "gt"),
+        (Comparison::Ge, "ge"),
     ] {
         let mut builder = FunctionBuilder::new("f", Ty::Bool);
         let seven = builder.const_int(7.into());
@@ -442,12 +443,12 @@ fn call(
 
 /// Returns `int.OPERATION left, right line 2, ok OK(), error ERROR()`.
 fn raising(
-    operation: IntRaisingOperation,
+    operation: RaisingOperation,
     (left, right): (crate::Value, crate::Value),
     ok: crate::BlockId,
     error: crate::BlockId,
 ) -> Terminator {
-    Terminator::IntRaising {
+    Terminator::Raising {
         operation,
         left,
         right,
@@ -460,10 +461,10 @@ fn raising(
 #[test]
 fn each_raising_int_operation_is_written_with_its_name_and_gives_its_ok_block_an_int() {
     for (operation, name) in [
-        (IntRaisingOperation::Lshift, "lshift"),
-        (IntRaisingOperation::Rshift, "rshift"),
-        (IntRaisingOperation::Floordiv, "floordiv"),
-        (IntRaisingOperation::Mod, "mod"),
+        (RaisingOperation::IntLshift, "int.lshift"),
+        (RaisingOperation::IntRshift, "int.rshift"),
+        (RaisingOperation::IntFloordiv, "int.floordiv"),
+        (RaisingOperation::IntMod, "int.mod"),
     ] {
         let mut builder = FunctionBuilder::new("f", Ty::Int);
         let one = builder.const_int(1.into());
@@ -478,7 +479,7 @@ fn each_raising_int_operation_is_written_with_its_name_and_gives_its_ok_block_an
         assert_eq!(verify(&module), Vec::<String>::new());
         assert!(
             module.text().contains(&format!(
-                "  int.{name} %0, %0 line 2, ok b1(), error b2()\nb1(%1: Int):\n"
+                "  {name} %0, %0 line 2, ok b1(), error b2()\nb1(%1: Int):\n"
             )),
             "{}",
             module.text()
@@ -530,7 +531,7 @@ fn a_raising_int_operation_that_breaks_a_rule_is_reported() {
     let (shifted, _) = builder.add_block(&[Ty::Str]);
     let (raised, _) = builder.add_block(&[]);
     builder.terminate(raising(
-        IntRaisingOperation::Lshift,
+        RaisingOperation::IntLshift,
         (text, text),
         shifted,
         raised,

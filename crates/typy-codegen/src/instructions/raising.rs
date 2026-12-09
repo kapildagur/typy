@@ -8,7 +8,7 @@ use inkwell::IntPredicate;
 use inkwell::intrinsics::Intrinsic;
 use inkwell::module::Linkage;
 use inkwell::values::{BasicMetadataValueEnum, BasicValueEnum, IntValue, PointerValue};
-use typy_ir::{Function, IntRaisingOperation, Successor, Value};
+use typy_ir::{Function, RaisingOperation, Successor, Value};
 
 use crate::generator::{BUILT, Generator};
 use crate::instructions::flow::Flow;
@@ -108,7 +108,7 @@ pub(super) fn int<'ctx>(
     generator: &mut Generator<'ctx>,
     flow: &Flow<'ctx>,
     caller: &Function,
-    (operation, left, right): (IntRaisingOperation, Value, Value),
+    (operation, left, right): (RaisingOperation, Value, Value),
     ends: &Ends<'_>,
 ) {
     let word = generator.types.word;

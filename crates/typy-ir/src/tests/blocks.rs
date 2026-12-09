@@ -1,8 +1,9 @@
 //! Blocks, their parameters, and the jumps and branches between them.
 
 use crate::builder::FunctionBuilder;
-use crate::instructions::{IntBinaryOperation, IntComparison, Successor, Terminator};
+use crate::instructions::{Successor, Terminator};
 use crate::module::{Function, Module};
+use crate::operations::{Comparison, IntBinaryOperation};
 use crate::types::{BlockId, Ty, Value};
 use crate::verify::verify;
 
@@ -100,7 +101,7 @@ fn a_loop_uses_its_header_s_parameter_in_its_body_and_after_it() {
     let (after, _) = builder.add_block(&[]);
     builder.terminate(jump(header, vec![zero]));
     builder.switch_to(header);
-    let more = builder.int_compare(IntComparison::Lt, counter[0], ten);
+    let more = builder.int_compare(Comparison::Lt, counter[0], ten);
     builder.terminate(branch(more, body, after));
     builder.switch_to(body);
     let next = builder.int_binary(IntBinaryOperation::Add, counter[0], one);

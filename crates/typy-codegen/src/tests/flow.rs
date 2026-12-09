@@ -2,7 +2,7 @@
 //! LLVM block each jump ends.
 
 use typy_ir::{
-    BlockId, FunctionBuilder, IntBinaryOperation, IntComparison, Successor, Terminator, Ty, Value,
+    BlockId, Comparison, FunctionBuilder, IntBinaryOperation, Successor, Terminator, Ty, Value,
 };
 
 use super::{definition, ir, module};
@@ -71,7 +71,7 @@ fn a_loop_s_phi_takes_its_value_from_the_block_an_int_operation_ends_in() {
     let (after, _) = function.add_block(&[]);
     function.terminate(jump(header, vec![zero]));
     function.switch_to(header);
-    let more = function.int_compare(IntComparison::Lt, counter[0], limit);
+    let more = function.int_compare(Comparison::Lt, counter[0], limit);
     function.terminate(branch(more, body, after));
     function.switch_to(body);
     let one = function.const_int(1_u64.into());

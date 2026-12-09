@@ -255,7 +255,7 @@ impl<'walk> Checker<'walk> {
                 self.successor("call", error);
             }
             Terminator::Raise { error, .. } => self.successor("raise", error),
-            Terminator::IntRaising {
+            Terminator::Raising {
                 operation,
                 left,
                 right,
@@ -263,11 +263,12 @@ impl<'walk> Checker<'walk> {
                 error,
                 ..
             } => {
-                let name = format!("int.{}", operation.name());
-                self.operand(&name, *left, &Ty::Int);
-                self.operand(&name, *right, &Ty::Int);
-                self.successor_given(&name, ok, &[Ty::Int]);
-                self.successor(&name, error);
+                let name = operation.name();
+                let [left_type, right_type] = operation.operands();
+                self.operand(name, *left, &left_type);
+                self.operand(name, *right, &right_type);
+                self.successor_given(name, ok, &[operation.result()]);
+                self.successor(name, error);
             }
         }
     }

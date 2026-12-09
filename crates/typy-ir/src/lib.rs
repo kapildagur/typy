@@ -34,6 +34,7 @@
 mod builder;
 mod instructions;
 mod module;
+mod operations;
 mod text;
 mod types;
 mod verify;
@@ -42,10 +43,15 @@ mod verify;
 mod tests;
 
 pub use builder::FunctionBuilder;
-pub use instructions::{
-    Instruction, IntBinaryOperation, IntComparison, IntRaisingOperation, IntUnaryOperation,
-    RuntimeFunction, Successor, Terminator,
-};
+pub use instructions::{Instruction, Successor, Terminator};
 pub use module::{Block, Function, Global, Module};
+#[allow(
+    deprecated,
+    reason = "the replaced name keeps working for one minor release, as section 3 says"
+)]
+pub use operations::IntComparison;
+pub use operations::{
+    Comparison, IntBinaryOperation, IntUnaryOperation, RaisingOperation, RuntimeFunction,
+};
 pub use types::{BlockId, Ty, Value};
 pub use verify::verify;

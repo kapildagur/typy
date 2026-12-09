@@ -14,7 +14,7 @@
 use std::collections::BTreeSet;
 
 use typy_check::{Expr, Stmt, Target};
-use typy_ir::{BlockId, IntBinaryOperation, IntComparison, Successor, Terminator, Ty, Value};
+use typy_ir::{BlockId, Comparison, IntBinaryOperation, Successor, Terminator, Ty, Value};
 
 use crate::lowerer::{Loop, Lowerer};
 use crate::ownership::Lowered;
@@ -72,7 +72,7 @@ impl Lowerer<'_> {
     fn checked(&mut self, step: Lowered, at: u32) -> Value {
         let step = step.value.expect("an int has a value");
         let zero = self.builder.const_int(0_u64.into());
-        let is_zero = self.builder.int_compare(IntComparison::Eq, step, zero);
+        let is_zero = self.builder.int_compare(Comparison::Eq, step, zero);
         let (raising, _) = self.builder.add_block(&[]);
         let (taken, _) = self.builder.add_block(&[]);
         self.builder.terminate(Terminator::Branch {
@@ -83,7 +83,7 @@ impl Lowerer<'_> {
         self.builder.switch_to(raising);
         self.raise("ValueError", "range() arg 3 must not be zero", at);
         self.builder.switch_to(taken);
-        self.builder.int_compare(IntComparison::Gt, step, zero)
+        self.builder.int_compare(Comparison::Gt, step, zero)
     }
 
     /// Returns whether the counter in the slot `counter` has not reached the stop in the
@@ -92,7 +92,7 @@ impl Lowerer<'_> {
     fn within(&mut self, counter: usize, ascending: Option<Value>) -> Value {
         let (value, stop) = (self.slot(counter), self.slot(counter + 1));
         let Some(ascending) = ascending else {
-            return self.builder.int_compare(IntComparison::Lt, value, stop);
+            return self.builder.int_compare(Comparison::Lt, value, stop);
         };
         let (up, _) = self.builder.add_block(&[]);
         let (down, _) = self.builder.add_block(&[]);
@@ -102,7 +102,7 @@ impl Lowerer<'_> {
             then: Successor::new(up, Vec::new()),
             otherwise: Successor::new(down, Vec::new()),
         });
-        for (block, comparison) in [(up, IntComparison::Lt), (down, IntComparison::Gt)] {
+        for (block, comparison) in [(up, Comparison::Lt), (down, Comparison::Gt)] {
             self.builder.switch_to(block);
             let result = self.builder.int_compare(comparison, value, stop);
             self.builder

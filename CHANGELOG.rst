@@ -47,9 +47,9 @@ Added
 - The conformance suite compares a program that raises with CPython's run: its
   exit status, its output and its traceback, less the source lines CPython quotes.
 - ``typy-ir``: ``Terminator::Raise`` raises a new exception of a built-in class.
-- ``typy-ir``: ``Terminator::IntRaising`` with an ``IntRaisingOperation``,
+- ``typy-ir``: ``Terminator::Raising`` with a ``RaisingOperation``, such as
   ``int.lshift``, ``int.rshift``, ``int.floordiv`` or ``int.mod``, is an operation that
-  may raise.
+  may raise; the operation gives the types of its operands and its result.
 
 Changed
 ~~~~~~~
@@ -60,6 +60,8 @@ Changed
   caller, and ``Module::set_source`` names the source a traceback writes.
 - ``typy_lower::lower`` takes the path and the text of the source as well as the
   checked module, for the line of each call.
+- ``typy-ir``: ``IntComparison`` is now ``Comparison``, as ``str`` values are compared
+  too; ``IntComparison`` stays a deprecated alias of it until 0.6.
 
 0.5.0-alpha.1 - 2026-12-08
 --------------------------
