@@ -1,5 +1,5 @@
 //! What a call of each built-in class lowers to, by the overload of its `__new__` the
-//! call takes: `int` of an `int`, and `str` of a value of any class.
+//! call takes: `int` of an `int`, and `bool` and `str` of a value of any class.
 
 use typy_check::{Expr, Fill, MethodRef};
 
@@ -13,7 +13,7 @@ type Lowering = fn(&mut Lowerer<'_>, &[Expr], &[Fill]) -> Lowered;
 
 /// Each overload of a built-in class's `__new__`, by the class and the overload's index,
 /// with its lowering.
-const CLASSES: [(&str, usize, Lowering); 2] = [("int", 0, int), ("str", 0, str)];
+const CLASSES: [(&str, usize, Lowering); 3] = [("int", 0, int), ("bool", 0, bool), ("str", 0, str)];
 
 /// Lowers a call of a built-in class through the overload `method` of its `__new__`.
 pub(crate) fn construct(
@@ -36,6 +36,15 @@ fn int(lowerer: &mut Lowerer<'_>, arguments: &[Expr], fills: &[Fill]) -> Lowered
     match fills[0].indexes() {
         [index] => lowerer.expr(&arguments[*index]),
         _ => Lowered::borrowed(lowerer.builder.const_int(0_u64.into())),
+    }
+}
+
+/// Lowers `bool()`, which is `False`, and `bool(x)`, the truth of `x`, which the checker
+/// gives the call as its argument.
+fn bool(lowerer: &mut Lowerer<'_>, arguments: &[Expr], fills: &[Fill]) -> Lowered {
+    match fills[0].indexes() {
+        [index] => lowerer.expr(&arguments[*index]),
+        _ => Lowered::borrowed(lowerer.builder.const_bool(false)),
     }
 }
 

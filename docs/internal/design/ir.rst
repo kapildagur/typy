@@ -440,6 +440,8 @@ place changes; each of them is ``Union(Int, Float)``. ``x: float = 1`` then hold
   ``print`` writes it: ``str.from_int`` of an ``int``, ``str.from_bool`` of a ``bool``,
   the constant ``"None"``, and a ``str`` itself, still owned as it was, as CPython gives
   back the same object. The argument is released once its text is made.
+- ``bool()`` lowers to the constant ``False``, and ``bool(x)`` to its argument, the
+  truth of ``x``, which the checker gives the call.
 - ``repr(x)`` lowers to ``str.repr`` of a ``str``, a new text the frame owns, and to the
   ``str`` of a value of another class, which is the same text for an ``int``, a
   ``bool`` and ``None``. The argument is released once its text is made.

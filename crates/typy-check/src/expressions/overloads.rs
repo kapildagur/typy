@@ -74,6 +74,16 @@ impl Checker<'_> {
             Ok(taken) => taken,
             Err(refusal) => return self.refuse(refusal),
         };
+        // `bool.__new__` reads the truth of its argument, as `if` does, through the
+        // `__bool__` or the `__len__` of its class, so the call is given that truth.
+        let arguments = if self.types.class(owner).name() == "bool" {
+            arguments
+                .into_iter()
+                .map(|argument| self.value_truth(argument))
+                .collect::<Option<Vec<Expr>>>()?
+        } else {
+            arguments
+        };
         let method = MethodRef {
             class: owner,
             name: "__new__".to_owned(),

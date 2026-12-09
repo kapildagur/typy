@@ -19,10 +19,17 @@ impl Checker<'_> {
             return self.either_truth(operation);
         }
         let operand = self.expression(expression)?;
+        self.value_truth(operand)
+    }
+
+    /// Returns `operand`, a value already typed, read for its truth: itself when it is a
+    /// `bool`, else the `Truth` of the method its class finds; or nothing when the truth
+    /// of its class is refused as planned.
+    pub(super) fn value_truth(&mut self, operand: Expr) -> Option<Expr> {
         if self.boolean() == Some(operand.ty) {
             return Some(operand);
         }
-        let span = expression.span();
+        let span = typy_lexer::Span::new(operand.span.start, operand.span.end);
         let found = self.truth_of(operand.ty);
         let Some((method, given)) = found else {
             let feature = format!("the truth of '{}' values is", self.class_name(operand.ty));

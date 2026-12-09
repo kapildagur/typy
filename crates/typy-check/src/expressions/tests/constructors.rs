@@ -1,5 +1,5 @@
 use super::shipped;
-use crate::tests::{check, refusal};
+use crate::tests::{check, refusal, stub};
 
 #[test]
 fn a_call_of_int_is_a_call_of_the_overload_of_its_new_that_takes_the_arguments() {
@@ -31,6 +31,52 @@ fn a_call_of_str_takes_a_value_of_any_class_by_position_or_by_keyword() {
 }
 
 #[test]
+fn a_call_of_bool_is_given_the_truth_of_its_argument() {
+    let cases = [
+        ("bool()\n", None),
+        (
+            "bool(7)\n",
+            Some("Truth builtins.int.__bool__ overload 0 : bool"),
+        ),
+        (
+            "bool('')\n",
+            Some("Truth builtins.str.__len__ overload 0 : bool"),
+        ),
+        (
+            "bool(None)\n",
+            Some("Truth builtins.NoneType.__bool__ overload 0 : bool"),
+        ),
+        ("bool(True)\n", Some("Constant True : bool")),
+    ];
+    for (text, argument) in cases {
+        let dump = check(text, &shipped()).expect("accepted");
+        assert!(
+            dump.contains("  Call builtins.bool.__new__ overload 0 : bool\n"),
+            "{dump}"
+        );
+        if let Some(argument) = argument {
+            assert!(dump.contains(&format!("    {argument}\n")), "{dump}");
+        }
+    }
+}
+
+#[test]
+fn bool_of_a_value_whose_class_has_no_truth_is_planned() {
+    let builtins = stub(
+        "class int:\n    pass\n\
+         class bool(int):\n    def __new__(cls, o: object = ..., /) -> bool: ...\n\
+         class str:\n    pass\n",
+    );
+    assert_eq!(
+        refusal("def f(s: str) -> bool:\n    return bool(s)\n", &builtins),
+        (
+            "TY7000".to_owned(),
+            "the truth of 'str' values is planned for TyPy 0.5".to_owned()
+        )
+    );
+}
+
+#[test]
 fn arguments_only_a_planned_new_takes_are_planned_and_others_are_refused() {
     let cases = [
         (
@@ -42,11 +88,6 @@ fn arguments_only_a_planned_new_takes_are_planned_and_others_are_refused() {
             "def f(s: str) -> int:\n    return int(s, 16)\n",
             "TY7000",
             "calls of int() with these arguments are planned for TyPy 0.5",
-        ),
-        (
-            "bool(1)\n",
-            "TY7000",
-            "calls of bool() with these arguments are planned for TyPy 0.5",
         ),
         (
             "int(True)\n",
