@@ -112,11 +112,8 @@ pub(super) fn operation<'ctx>(
     (operation, operands): (RaisingOperation, &[Value]),
     ends: &Ends<'_>,
 ) {
-    let result_type = generator
-        .types
-        .value(&operation.result())
-        .expect("a raising operation gives a value");
-    let slot = generator.slot(result_type);
+    let result_type = generator.types.value(&operation.result());
+    let slot = result_type.map(|ty| generator.slot(ty));
     let function = runtime::raising(&generator.module, &generator.types, operation);
     let mut arguments: Vec<BasicMetadataValueEnum<'ctx>> = Vec::new();
     for &operand in operands {
@@ -130,7 +127,7 @@ pub(super) fn operation<'ctx>(
             value => arguments.push(value.into()),
         }
     }
-    arguments.push(slot.into());
+    arguments.extend(slot.map(BasicMetadataValueEnum::from));
     let builder = &generator.builder;
     let raised = builder
         .build_call(function, &arguments, "")
@@ -138,8 +135,12 @@ pub(super) fn operation<'ctx>(
         .try_as_basic_value()
         .expect_basic("the runtime returns whether it raised")
         .into_int_value();
-    let result = builder.build_load(result_type, slot, "").expect(BUILT);
-    branch(generator, flow, caller, raised, &[result], ends);
+    let result: Vec<BasicValueEnum<'ctx>> = result_type
+        .zip(slot)
+        .map(|(ty, slot)| builder.build_load(ty, slot, "").expect(BUILT))
+        .into_iter()
+        .collect();
+    branch(generator, flow, caller, raised, &result, ends);
 }
 
 /// Generates the guard at the entry of `function`: when its frame starts below the

@@ -160,3 +160,29 @@ fn a_frame_past_the_stack_s_limit_raises_recursion_error() {
         "RecursionError: maximum recursion depth exceeded\n"
     );
 }
+
+#[test]
+fn a_message_built_from_parts_is_their_join_cut_to_the_buffer() {
+    let _state = serial();
+    let mut digits = [0_u8; 20];
+    let length = super::decimal(2, &mut digits);
+    super::raise_built(
+        b"TypeError",
+        &[
+            b"ord() expected a character, but string of length ",
+            length,
+            b" found",
+        ],
+    );
+    assert_eq!(
+        reported(),
+        "TypeError: ord() expected a character, but string of length 2 found\n"
+    );
+    let long = [b'x'; 300];
+    super::raise_built(b"ValueError", &[&long[..200], &long[..100]]);
+    assert_eq!(reported(), format!("ValueError: {}\n", "x".repeat(256)));
+    assert_eq!(
+        super::decimal(u64::MAX, &mut digits),
+        b"18446744073709551615"
+    );
+}

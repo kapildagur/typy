@@ -38,9 +38,7 @@ Added
   segmentation fault. The depth depends on the stack's size, about 100,000 calls of a
   small function on a stack of 8 MiB, not on CPython's limit of 1,000.
 - ``str`` values: constants of any text, which variables, parameters and results
-  hold and ``print`` writes, and ``print``'s ``sep`` and ``end`` given as ``str``. A
-  constant that holds a lone surrogate is refused as planned, as CPython refuses to
-  write one.
+  hold and ``print`` writes, and ``print``'s ``sep`` and ``end`` given as ``str``.
 - ``+`` joins two ``str`` values, and ``<``, ``<=``, ``>`` and ``>=`` order them by
   their code points; ``==`` and ``!=`` compare a ``str`` with a value of any class,
   which is never equal to it unless it is a ``str`` of the same code points.
@@ -54,6 +52,11 @@ Added
   A subscript finds its class's ``__getitem__`` as an operator finds its method, so a
   class the stub gives ``__getitem__`` is indexed with no other change; a slice is
   refused as planned for 0.6.
+- ``ord`` gives the code point of a ``str`` of one, and ``chr`` the ``str`` of a code
+  point, with CPython's ``TypeError`` and ``ValueError``. A ``str`` may hold a lone
+  surrogate, as ``'\ud800'`` or ``chr(0xD800)`` makes it, and writing one to standard
+  output raises ``UnicodeEncodeError`` with CPython's message, as its UTF-8 cannot
+  encode it.
 - ``//`` and ``%`` divide an ``int`` of any size by another, rounding towards negative
   infinity, so the remainder takes the divisor's sign, as Python does; a divisor of
   zero raises ``ZeroDivisionError: division by zero``.

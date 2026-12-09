@@ -710,3 +710,38 @@ fn str_repeat_and_getitem_take_a_str_and_an_int_and_give_their_ok_block_a_str() 
         );
     }
 }
+
+#[test]
+fn ord_chr_and_write_take_one_operand_and_write_gives_its_ok_block_nothing() {
+    let mut builder = FunctionBuilder::new("f", Ty::None);
+    let text = builder.const_str("a");
+    let (counted, code) = builder.add_block(&[Ty::Int]);
+    let (raised, _) = builder.add_block(&[]);
+    let one = |operation, operand, ok| Terminator::Raising {
+        operation,
+        operands: vec![operand],
+        line: 1,
+        ok: Successor::new(ok, Vec::new()),
+        error: Successor::new(raised, Vec::new()),
+    };
+    builder.terminate(one(RaisingOperation::StrOrd, text, counted));
+    builder.switch_to(counted);
+    let (named, character) = builder.add_block(&[Ty::Str]);
+    builder.terminate(one(RaisingOperation::StrChr, code[0], named));
+    builder.switch_to(named);
+    let (written, _) = builder.add_block(&[]);
+    builder.terminate(one(RaisingOperation::StrWrite, character[0], written));
+    builder.switch_to(raised);
+    builder.terminate(Terminator::Propagate);
+    builder.switch_to(written);
+    let mut module = Module::new();
+    module.add_function(builder.finish(Terminator::Return(None)));
+    assert_eq!(verify(&module), Vec::<String>::new());
+    for part in [
+        "  str.ord %0 line 1, ok b1(), error b2()\nb1(%1: Int):\n",
+        "  str.chr %1 line 1, ok b3(), error b2()\n",
+        "  str.write %2 line 1, ok b4(), error b2()\n",
+    ] {
+        assert!(module.text().contains(part), "{part}{}", module.text());
+    }
+}

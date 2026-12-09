@@ -7,7 +7,7 @@ Detailed design of TyIR and its lowering
    * - Document
      - Detailed design of TyIR and its lowering
    * - Version
-     - 0.29
+     - 0.30
    * - Status
      - Draft
    * - Owner
@@ -163,9 +163,11 @@ whether an ``int`` is not zero, which is one test of its word, as a big integer 
 never zero. ``BoolNot``, ``bool.not``, is the other ``bool``, as ``not`` gives it.
 The operations on two values that may raise are one terminator, ``Raising``, with a
 ``RaisingOperation``, which names its family and gives the types of its operands and
-its result: ``int.lshift``, ``int.rshift``, ``int.floordiv`` and ``int.mod``, and
-``str.repeat`` and ``str.getitem`` of a ``str`` and an ``int``, whose ``ok`` block
-takes the result as its first parameter (section 5.2). The operations on ``str`` values that cannot raise are
+its result: ``int.lshift``, ``int.rshift``, ``int.floordiv`` and ``int.mod``;
+``str.repeat`` and ``str.getitem`` of a ``str`` and an ``int``; ``str.ord`` of a
+``str`` and ``str.chr`` of an ``int``; and ``str.write`` of a ``str``, which gives no
+value. The ``ok`` block takes the result as its first parameter, unless the result is
+``None`` (section 5.2). The operations on ``str`` values that cannot raise are
 ``StrLen``, ``str.len``, the number of its code points, ``StrConcat``, ``str.concat``,
 and ``StrCompare`` with a ``Comparison``, such as ``str.lt``.
 ``+x`` on an ``int`` is
@@ -424,13 +426,15 @@ place changes; each of them is ``Union(Int, Float)``. ``x: float = 1`` then hold
   makes both tests constants, which LLVM folds.
 - ``print`` lowers to the ``str`` of each value, a ``str`` being its own, and the
   runtime's write of each piece, with ``sep`` between two values and ``end`` after
-  them: the ``str`` given for each, written as it is, or ``" "`` and ``"\n"`` for the
-  default or ``None``. Every argument is evaluated before the first write, as CPython
-  evaluates a call's arguments, and ``sep`` and ``end`` are released after the last.
-  A ``str`` constant is the lexer's ``Text``, generalized UTF-8; the checker refuses one
-  that holds a lone surrogate as planned, as CPython refuses to write it to standard
-  output with ``UnicodeEncodeError``, which waits for messages built as the program
-  runs.
+  them: the ``str`` given for each, or ``" "`` and ``"\n"`` for the default or
+  ``None``. Every argument is evaluated before the first write, as CPython evaluates a
+  call's arguments. A ``str`` the program gives is written by ``str.write``, which
+  raises ``UnicodeEncodeError`` for a lone surrogate, as CPython's UTF-8 does; each
+  argument stays held until it is written and released, so that path releases what
+  is left, and ``sep`` and ``end`` are released after the last write. The text of an
+  ``int``, a ``bool`` or ``None`` holds no surrogate, and ``call.runtime`` writes it.
+- ``ord`` and ``chr`` lower to ``str.ord`` and ``str.chr``, which may raise, with their
+  argument held until they give their value.
 - An assignment ``a = b = value`` stores the value into each target in order: a value
   the frame owns moves into the last target and is retained for each other one, and a
   value it borrows, such as a constant or another variable's, is retained for every

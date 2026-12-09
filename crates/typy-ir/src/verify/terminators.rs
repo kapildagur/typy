@@ -65,7 +65,8 @@ impl Checker<'_> {
                 for (&operand, ty) in operands.iter().zip(types) {
                     self.operand(name, operand, ty);
                 }
-                self.successor_given(name, ok, &[operation.result()]);
+                let result = Some(operation.result()).filter(|ty| *ty != Ty::None);
+                self.successor_given(name, ok, result.as_slice());
                 self.successor(name, error);
             }
         }

@@ -7,7 +7,7 @@ Detailed design of the runtime
    * - Document
      - Detailed design of the runtime
    * - Version
-     - 0.12
+     - 0.13
    * - Status
      - Draft
    * - Owner
@@ -240,6 +240,12 @@ does. The runtime takes the rest:
   points, which ADR-0043 accepts for indexing a text that is not ASCII;
   ``IndexError: string index out of range`` outside the text, and ``IndexError: cannot
   fit 'int' into an index-sized integer`` past a machine word;
+- ``ord`` and ``chr``, ``typy_str_ord`` and ``typy_str_chr``, with CPython's
+  ``TypeError: ord() expected a character, but string of length 2 found`` and
+  ``ValueError: chr() arg not in range(0x110000)``; and the write of a ``str``,
+  ``typy_str_write``, which refuses a lone surrogate with ``UnicodeEncodeError: 'utf-8'
+  codec can't encode character '\ud800' in position 1: surrogates not allowed``,
+  writing none of the text, as CPython encodes a text whole before it writes it;
 - the ``str`` repeated, ``typy_str_repeat``, which writes the result to the address it
   takes last and returns whether it raised: the empty text for a count of zero or
   less, the text itself for 1, ``OverflowError: cannot fit 'int' into an index-sized
@@ -276,6 +282,10 @@ exception leaves adds a line to its traceback before it returns:
 ``typy_traceback_add(site)`` takes a ``Site``, a constant the code generator lays out
 for each raising site with the source's path, the function's name, ``<module>`` for
 the module's code, and the line (EXC-24).
+
+A message that holds a value, such as the length ``ord`` names, is built by
+``raise_built`` from its parts into a buffer of 256 bytes that lives as long as the
+program, which every such message of the runtime fits; a longer one is cut there.
 
 The traceback keeps runs, a place and the number of frames in a row at it, as a
 recursion repeats one place, compared by path, line and function as CPython compares

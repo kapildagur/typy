@@ -213,3 +213,71 @@ fn an_index_of_a_str_is_the_runtime_s_getitem() {
         "{ir}"
     );
 }
+
+#[test]
+fn a_write_that_may_raise_takes_no_slot_as_it_gives_no_value() {
+    let mut function = FunctionBuilder::new("show", Ty::None);
+    let text = function.parameter(Ty::Str);
+    let (done, _) = function.add_block(&[]);
+    let (raised, _) = function.add_block(&[]);
+    function.terminate(Terminator::Raising {
+        operation: typy_ir::RaisingOperation::StrWrite,
+        operands: vec![text],
+        line: 1,
+        ok: typy_ir::Successor::new(done, Vec::new()),
+        error: typy_ir::Successor::new(raised, Vec::new()),
+    });
+    function.switch_to(raised);
+    function.terminate(Terminator::Propagate);
+    function.switch_to(done);
+    let ir = ir(
+        &module(vec![function.finish(Terminator::Return(None))]),
+        Mode::Debug,
+    );
+    let body = definition(&ir, "typy.show");
+    assert!(
+        body.contains(
+            "  %3 = call i1 @typy_str_write(i64 %1, i64 %2)\n  br i1 %3, label %raised, label %b1\n"
+        ),
+        "{body}"
+    );
+    assert!(!body.contains("alloca"), "{body}");
+    assert!(
+        ir.contains("declare i1 @typy_str_write(i64, i64)\n"),
+        "{ir}"
+    );
+}
+
+#[test]
+fn ord_and_chr_call_the_runtime_with_a_slot_for_their_value() {
+    let mut function = FunctionBuilder::new("round_trip", Ty::Str);
+    let text = function.parameter(Ty::Str);
+    let (counted, code) = function.add_block(&[Ty::Int]);
+    let (named, character) = function.add_block(&[Ty::Str]);
+    let (raised, _) = function.add_block(&[]);
+    for (operation, operand, ok) in [
+        (typy_ir::RaisingOperation::StrOrd, text, counted),
+        (typy_ir::RaisingOperation::StrChr, code[0], named),
+    ] {
+        function.terminate(Terminator::Raising {
+            operation,
+            operands: vec![operand],
+            line: 1,
+            ok: typy_ir::Successor::new(ok, Vec::new()),
+            error: typy_ir::Successor::new(raised, Vec::new()),
+        });
+        function.switch_to(ok);
+    }
+    function.terminate(Terminator::Return(Some(character[0])));
+    function.switch_to(raised);
+    let ir = ir(
+        &module(vec![function.finish(Terminator::Propagate)]),
+        Mode::Debug,
+    );
+    for declaration in [
+        "declare i1 @typy_str_ord(i64, i64, ptr)\n",
+        "declare i1 @typy_str_chr(i64, ptr)\n",
+    ] {
+        assert!(ir.contains(declaration), "{declaration}{ir}");
+    }
+}

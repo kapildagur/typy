@@ -37,12 +37,6 @@ impl Checker<'_> {
                     ConstantValue::Number(Number::Integer(value)) => {
                         (Constant::Int(value.clone()), "int")
                     }
-                    // CPython refuses to write a lone surrogate to standard output, with
-                    // `UnicodeEncodeError`, which a str holding one waits for.
-                    ConstantValue::Text(text) if text.as_str().is_none() => {
-                        let feature = "str constants that hold a lone surrogate are";
-                        return self.refuse(planned::planned(feature, "0.5", span));
-                    }
                     ConstantValue::Text(text) => (Constant::Str(text.clone()), "str"),
                     ConstantValue::True => (Constant::Bool(true), "bool"),
                     ConstantValue::False => (Constant::Bool(false), "bool"),
