@@ -1,29 +1,29 @@
 # The members of str in CPython 3.15. Each runs, in the program of the suite
 # named, or is planned, used by a line CPython runs and TyPy refuses as planned.
-__add__ planned print('ab' + 'c')
+__add__ runs expressions/str_concatenation/inline_and_heap.py
 __class__ planned print(type('ab'))
 __contains__ planned print('a' in 'ab')
 __delattr__ planned ('ab').__delattr__
 __dir__ planned print(dir('ab'))
 __doc__ planned print(('ab').__doc__)
-__eq__ planned print('ab' == 'c')
+__eq__ runs expressions/str_comparison/order_and_equality.py
 __format__ planned print(format('ab'))
-__ge__ planned print('ab' >= 'c')
+__ge__ runs expressions/str_comparison/order_and_equality.py
 __getattribute__ planned print(('ab').__getattribute__('__class__'))
 __getitem__ planned print('ab'[0])
 __getnewargs__ planned print(('ab').__getnewargs__())
 __getstate__ planned print(('ab').__getstate__())
-__gt__ planned print('ab' > 'c')
+__gt__ runs expressions/str_comparison/order_and_equality.py
 __hash__ planned print(hash('ab'))
 __init__ planned print(('ab').__init__())
 __init_subclass__ planned class Name(str): pass
 __iter__ planned print(list(iter('ab')))
-__le__ planned print('ab' <= 'c')
+__le__ runs expressions/str_comparison/order_and_equality.py
 __len__ planned print(len('ab'))
-__lt__ planned print('ab' < 'c')
+__lt__ runs expressions/str_comparison/order_and_equality.py
 __mod__ planned print('%s' % 'ab')
 __mul__ planned print('ab' * 2)
-__ne__ planned print('ab' != 'c')
+__ne__ runs expressions/str_comparison/order_and_equality.py
 __new__ planned print(str(7))
 __reduce__ planned ('ab').__reduce__
 __reduce_ex__ planned print(('ab').__reduce_ex__(2))

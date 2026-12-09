@@ -6,8 +6,9 @@
 //! of its parameters' types. A rule broken is an internal error.
 
 mod dominance;
+mod terminators;
 
-use crate::instructions::{Instruction, Successor, Terminator};
+use crate::instructions::Instruction;
 use crate::module::{Function, Module};
 use crate::types::{Ty, Value};
 
@@ -144,9 +145,7 @@ impl<'walk> Checker<'walk> {
                 right,
             } => {
                 let name = format!("int.{}", operation.name());
-                self.operand(&name, *left, &Ty::Int);
-                self.operand(&name, *right, &Ty::Int);
-                self.define(*result);
+                self.binary(&name, (*left, *right), &Ty::Int, *result);
             }
             Instruction::IntUnary {
                 operation,
@@ -163,9 +162,7 @@ impl<'walk> Checker<'walk> {
                 right,
             } => {
                 let name = format!("int.{}", comparison.name());
-                self.operand(&name, *left, &Ty::Int);
-                self.operand(&name, *right, &Ty::Int);
-                self.define(*result);
+                self.binary(&name, (*left, *right), &Ty::Int, *result);
             }
             Instruction::IntTruth { result, operand } => {
                 self.operand("int.truth", *operand, &Ty::Int);
@@ -174,6 +171,20 @@ impl<'walk> Checker<'walk> {
             Instruction::BoolNot { result, operand } => {
                 self.operand("bool.not", *operand, &Ty::Bool);
                 self.define(*result);
+            }
+            Instruction::StrConcat {
+                result,
+                left,
+                right,
+            } => self.binary("str.concat", (*left, *right), &Ty::Str, *result),
+            Instruction::StrCompare {
+                comparison,
+                result,
+                left,
+                right,
+            } => {
+                let name = format!("str.{}", comparison.name());
+                self.binary(&name, (*left, *right), &Ty::Str, *result);
             }
             Instruction::StrFromInt { result, value } => {
                 self.operand("str.from_int", *value, &Ty::Int);
@@ -216,107 +227,11 @@ impl<'walk> Checker<'walk> {
         }
     }
 
-    fn terminator(&mut self, terminator: &Terminator) {
-        match terminator {
-            Terminator::Return(Some(value)) => {
-                self.operand("return", *value, self.function.returns());
-            }
-            Terminator::Return(None) if *self.function.returns() != Ty::None => {
-                let returns = self.function.returns().clone();
-                self.report(format!(
-                    "return gives no value, and the function returns {returns}"
-                ));
-            }
-            // Every function may raise, as each may run out of stack (FUN-02).
-            Terminator::Return(None) | Terminator::Propagate => {}
-            Terminator::Jump(successor) => self.successor("jump", successor),
-            Terminator::Branch {
-                condition,
-                then,
-                otherwise,
-            } => {
-                self.operand("branch", *condition, &Ty::Bool);
-                if then.block == otherwise.block {
-                    // LLVM's phi takes one value from each block that goes to it.
-                    self.report(format!("branch goes to {} both ways", then.block));
-                }
-                self.successor("branch", then);
-                self.successor("branch", otherwise);
-            }
-            Terminator::Call {
-                function,
-                arguments,
-                ok,
-                error,
-                ..
-            } => {
-                let result = self.call(function, arguments);
-                self.successor_given("call", ok, result.as_slice());
-                self.successor("call", error);
-            }
-            Terminator::Raise { error, .. } => self.successor("raise", error),
-            Terminator::Raising {
-                operation,
-                left,
-                right,
-                ok,
-                error,
-                ..
-            } => {
-                let name = operation.name();
-                let [left_type, right_type] = operation.operands();
-                self.operand(name, *left, &left_type);
-                self.operand(name, *right, &right_type);
-                self.successor_given(name, ok, &[operation.result()]);
-                self.successor(name, error);
-            }
-        }
-    }
-
-    /// Checks that `terminator` goes to a block of the function other than its entry,
-    /// with one argument of each of its parameters' types.
-    fn successor(&mut self, terminator: &str, successor: &Successor) {
-        self.successor_given(terminator, successor, &[]);
-    }
-
-    /// Checks that `terminator` goes to a block of the function other than its entry,
-    /// whose first parameters take values of the types `given`, which the terminator
-    /// gives, and each other one argument of its type.
-    fn successor_given(&mut self, terminator: &str, successor: &Successor, given: &[Ty]) {
-        let block = successor.block;
-        let Some(target) = self.function.blocks.get(block.0 as usize) else {
-            self.report(format!(
-                "{terminator} goes to {block}, which the function lacks"
-            ));
-            return;
-        };
-        if block.0 == 0 {
-            self.report(format!(
-                "{terminator} goes to {block}, the entry, which no block goes to"
-            ));
-        }
-        let parameters = &target.parameters;
-        let count = given.len() + successor.arguments.len();
-        if count != parameters.len() {
-            self.report(format!(
-                "{terminator} gives {block} {count} arguments, and it takes {}",
-                parameters.len()
-            ));
-        }
-        for (ty, &parameter) in given.iter().zip(parameters) {
-            let taken = self.function.ty(parameter);
-            if taken != ty {
-                let taken = taken.clone();
-                self.report(format!(
-                    "{terminator} gives {block} {ty} for {parameter}, and {parameter} is {taken}"
-                ));
-            }
-        }
-        let rest = parameters.iter().skip(given.len());
-        for (&argument, &parameter) in successor.arguments.iter().zip(rest) {
-            let ty = self.function.ty(parameter).clone();
-            self.operand(terminator, argument, &ty);
-        }
+    /// Checks an operation on two operands, each of type `ty`, which defines `result`.
+    fn binary(&mut self, operation: &str, (left, right): (Value, Value), ty: &Ty, result: Value) {
+        self.operand(operation, left, ty);
+        self.operand(operation, right, ty);
+        self.define(result);
     }
 
     /// Marks `value` defined.

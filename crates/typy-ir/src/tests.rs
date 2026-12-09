@@ -631,3 +631,32 @@ fn a_str_constant_with_a_lone_surrogate_is_written_with_it_escaped() {
         module.text()
     );
 }
+
+#[test]
+fn str_values_join_and_compare_and_take_only_str_operands() {
+    let mut builder = FunctionBuilder::new("f", Ty::Bool);
+    let left = builder.const_str("ab");
+    let right = builder.const_str("c");
+    let joined = builder.str_concat(left, right);
+    let less = builder.str_compare(Comparison::Lt, joined, right);
+    let number = builder.const_int(1.into());
+    builder.str_concat(number, right);
+    builder.str_compare(Comparison::Eq, left, number);
+    let mut module = Module::new();
+    module.add_function(builder.finish(Terminator::Return(Some(less))));
+    assert!(
+        module.text().contains(
+            "  %2 = str.concat %0, %1\n  %3 = str.lt %2, %1\n  %4 = const.int 1\n  \
+             %5 = str.concat %4, %1\n  %6 = str.eq %0, %4\n"
+        ),
+        "{}",
+        module.text()
+    );
+    assert_eq!(
+        verify(&module),
+        [
+            "function @f, block b0, instruction 5: str.concat takes Str for %4, and %4 is Int",
+            "function @f, block b0, instruction 6: str.eq takes Str for %4, and %4 is Int",
+        ]
+    );
+}

@@ -7,13 +7,13 @@ Detailed design of the runtime
    * - Document
      - Detailed design of the runtime
    * - Version
-     - 0.11
+     - 0.12
    * - Status
      - Draft
    * - Owner
      - TyPy contributors
    * - Last updated
-     - 2026-12-08
+     - 2026-12-09
 
 1. Purpose and scope
 --------------------
@@ -230,6 +230,11 @@ does. The runtime takes the rest:
   CPython raises ``OverflowError`` from a count 37 below 2^63, so the counts between
   raise ``MemoryError`` here. A right shift by a count past the value's bits gives 0,
   or -1 for a negative value;
+- the ``str`` of two joined, ``typy_str_concat``, a new text inline when its 15 bytes
+  hold it, else on the heap, written in place, or the other operand itself with a new
+  reference when one is empty, as CPython gives it back; and the order of two,
+  ``typy_str_compare``, by their bytes, which in generalized UTF-8 is the order of
+  their code points, a surrogate's three bytes included;
 - the text of an ``int`` in decimal, refused past 4,300 digits with CPython's
   ``ValueError``, as ``sys.get_int_max_str_digits()`` limits it by default;
 - the ``repr`` of a ``float``, the shortest digits that read back the same, written as

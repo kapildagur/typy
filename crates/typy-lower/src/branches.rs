@@ -138,11 +138,12 @@ impl Lowerer<'_> {
             self.hold(left);
             let right = self.expr(&operands[index + 1]);
             self.let_go(held);
-            let pair = (
-                left.value.expect("an int has a value"),
-                right.value.expect("an int has a value"),
-            );
-            let result = builtins::method(self.types, &mut self.builder, method, *reflected, pair);
+            let pair = [
+                (left, operands[index].ty()),
+                (right, operands[index + 1].ty()),
+            ];
+            let result =
+                builtins::method(self.types, &mut self.builder, (method, *reflected), pair);
             left.release(&mut self.builder);
             if index + 1 == links.len() {
                 right.release(&mut self.builder);

@@ -1,11 +1,51 @@
-//! `str.from_int`, whose digits the runtime writes, and `str.from_bool`, one of two
-//! constant texts.
+//! `str.from_int`, whose digits the runtime writes, `str.from_bool`, one of two
+//! constant texts, and `str.concat` and the comparisons of two `str` values, which the
+//! runtime makes and orders.
 
-use typy_ir::Value;
+use inkwell::IntPredicate;
+use typy_ir::{Comparison, Value};
 
 use crate::generator::{BUILT, Generator};
 use crate::instructions::constants::inline_str;
-use crate::runtime::STR_FROM_INT;
+use crate::runtime::{STR_COMPARE, STR_CONCAT, STR_FROM_INT};
+
+/// Generates `str.concat left, right`, a call of `typy_str_concat`.
+pub(super) fn concat(generator: &mut Generator<'_>, result: Value, left: Value, right: Value) {
+    let operands = [generator.value(left), generator.value(right)];
+    let text = generator
+        .call(&STR_CONCAT, &operands)
+        .expect("typy_str_concat returns a str");
+    generator.define(result, text);
+}
+
+/// Generates `str.COMPARISON left, right`: the order `typy_str_compare` returns, compared
+/// with zero.
+pub(super) fn compare(
+    generator: &mut Generator<'_>,
+    comparison: Comparison,
+    result: Value,
+    (left, right): (Value, Value),
+) {
+    let predicate = match comparison {
+        Comparison::Eq => IntPredicate::EQ,
+        Comparison::Ne => IntPredicate::NE,
+        Comparison::Lt => IntPredicate::SLT,
+        Comparison::Le => IntPredicate::SLE,
+        Comparison::Gt => IntPredicate::SGT,
+        Comparison::Ge => IntPredicate::SGE,
+    };
+    let operands = [generator.value(left), generator.value(right)];
+    let order = generator
+        .call(&STR_COMPARE, &operands)
+        .expect("typy_str_compare returns an order")
+        .into_int_value();
+    let zero = generator.types.half.const_zero();
+    let truth = generator
+        .builder
+        .build_int_compare(predicate, order, zero, "")
+        .expect(BUILT);
+    generator.define(result, truth.into());
+}
 
 /// Generates `str.from_int value`, a call of `typy_str_from_int`.
 pub(super) fn from_int(generator: &mut Generator<'_>, result: Value, value: Value) {

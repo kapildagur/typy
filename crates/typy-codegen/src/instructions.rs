@@ -55,6 +55,17 @@ pub(crate) fn instruction(
         Instruction::BoolNot { result, operand } => {
             booleans::not(generator, *result, *operand);
         }
+        Instruction::StrConcat {
+            result,
+            left,
+            right,
+        } => strings::concat(generator, *result, *left, *right),
+        Instruction::StrCompare {
+            comparison,
+            result,
+            left,
+            right,
+        } => strings::compare(generator, *comparison, *result, (*left, *right)),
         Instruction::StrFromInt { result, value } => {
             strings::from_int(generator, *result, *value);
         }

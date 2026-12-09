@@ -6,7 +6,7 @@ use typy_check::{Constant, Expr, ExprKind, MethodRef};
 use typy_ir::{
     Comparison, FunctionBuilder, IntBinaryOperation, IntUnaryOperation, RaisingOperation, Value,
 };
-use typy_types::TypeTable;
+use typy_types::{TypeId, TypeTable};
 
 use crate::ownership::Lowered;
 
@@ -39,6 +39,24 @@ const COMPARISONS: [(&str, &str, bool, Comparison); 6] = [
     ("int", "__le__", false, Comparison::Le),
     ("int", "__gt__", false, Comparison::Gt),
     ("int", "__ge__", false, Comparison::Ge),
+];
+
+/// The built-in method that joins two `str` values, by its class, its name and whether
+/// it is reached reflected: `str.__add__`.
+const CONCAT: (&str, &str, bool) = ("str", "__add__", false);
+
+/// Each built-in comparison of a `str`, by its class, its name and whether it is reached
+/// reflected, with the comparison it lowers to: `==` and `!=` with a value of any class,
+/// which `1 == 'a'` reaches reflected, and the order of two `str` values.
+const TEXT_COMPARISONS: [(&str, &str, bool, Comparison); 8] = [
+    ("str", "__eq__", false, Comparison::Eq),
+    ("str", "__eq__", true, Comparison::Eq),
+    ("str", "__ne__", false, Comparison::Ne),
+    ("str", "__ne__", true, Comparison::Ne),
+    ("str", "__lt__", false, Comparison::Lt),
+    ("str", "__le__", false, Comparison::Le),
+    ("str", "__gt__", false, Comparison::Gt),
+    ("str", "__ge__", false, Comparison::Ge),
 ];
 
 /// Each built-in method that takes its receiver alone, by its class and its name, with
@@ -131,27 +149,52 @@ pub(crate) fn raising(
     row(&RAISING, key)
 }
 
-/// Returns the value of the method `method` applied to the receiver `left` and the
-/// argument `right`: an `int` the frame owns, or a `bool`, which holds no reference, so
-/// the frame has nothing to release.
+/// Returns the value of the method `method`, reached reflected when `reflected`, applied
+/// to its receiver and its argument, the two `operands` with their types in the order
+/// they are written: an `int` or a `str` the frame owns, or a `bool`, which holds no
+/// reference, so the frame has nothing to release. `==` and `!=` of a `str` and a value
+/// of another class give `False` and `True`, as `str.__eq__` gives no other answer.
 pub(crate) fn method(
     types: &TypeTable,
     builder: &mut FunctionBuilder,
-    method: &MethodRef,
-    reflected: bool,
-    (left, right): (Value, Value),
+    (method, reflected): (&MethodRef, bool),
+    operands: [(Lowered, TypeId); 2],
 ) -> Lowered {
     let key = (
         types.class(method.class).name(),
         method.name.as_str(),
         reflected,
     );
+    let [(left, left_type), (right, right_type)] = operands;
+    let both_str = [left_type, right_type].iter().all(|&ty| {
+        types
+            .class_of(ty)
+            .is_some_and(|class| types.class(class).name() == "str")
+    });
+    if let Some(comparison) = row(&TEXT_COMPARISONS, key) {
+        if !both_str {
+            return Lowered::borrowed(builder.const_bool(comparison == Comparison::Ne));
+        }
+        let pair = (value(left), value(right));
+        return Lowered::borrowed(builder.str_compare(comparison, pair.0, pair.1));
+    }
+    let (left, right) = (value(left), value(right));
+    if key == CONCAT {
+        return Lowered::owned(builder.str_concat(left, right));
+    }
     if let Some(operation) = row(&ARITHMETIC, key) {
         return Lowered::owned(builder.int_binary(operation, left, right));
     }
     let comparison =
         row(&COMPARISONS, key).expect("the stubs declare only methods the lowering implements");
     Lowered::borrowed(builder.int_compare(comparison, left, right))
+}
+
+/// Returns the value an operand of a method other than `==` and `!=` of a `str` holds.
+fn value(operand: Lowered) -> Value {
+    operand
+        .value
+        .expect("an operand of an int or a str method has a value")
 }
 
 /// Returns what the row of `table` for the method `key`, its class, its name and whether
