@@ -6,9 +6,9 @@
     reason = "scratch areas of limbs and digits are allocated and freed"
 )]
 
-use super::{Magnitude, view};
+use super::Str;
 use crate::alloc;
-use crate::str::Str;
+use crate::int::{Magnitude, view};
 
 /// The largest power of ten a limb holds, and its digits.
 const CHUNK: u64 = 10_000_000_000_000_000_000;

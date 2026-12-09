@@ -10,7 +10,6 @@ pub(crate) mod tests;
 use core::cell::UnsafeCell;
 
 use crate::state::Global;
-use crate::str::Str;
 
 /// The size of the buffer.
 const CAPACITY: usize = 8192;
@@ -31,12 +30,6 @@ static OUTPUT: Global<Output> = Global(UnsafeCell::new(Output {
 /// Sets whether standard output is a terminal, which flushes it at each line.
 pub(crate) fn set_terminal(terminal: bool) {
     OUTPUT.get().terminal = terminal;
-}
-
-/// Writes the `str` `text` to standard output.
-#[unsafe(no_mangle)]
-pub(crate) extern "C" fn typy_write_stdout(text: Str) {
-    write(text.bytes());
 }
 
 /// Writes `bytes` to standard output's buffer, flushing it when it fills or, on a

@@ -235,6 +235,14 @@ does. The runtime takes the rest:
   reference when one is empty, as CPython gives it back; and the order of two,
   ``typy_str_compare``, by their bytes, which in generalized UTF-8 is the order of
   their code points, a surrogate's three bytes included;
+- the ``str`` repeated, ``typy_str_repeat``, which writes the result to the address it
+  takes last and returns whether it raised: the empty text for a count of zero or
+  less, the text itself for 1, ``OverflowError: cannot fit 'int' into an index-sized
+  integer`` for a count outside a signed word, ``OverflowError: repeated string is too
+  long`` for more code points than one counts, and ``MemoryError`` when the text's
+  memory cannot be had, which ``alloc::try_allocate`` tells rather than end the
+  program; the text of an ``int`` in decimal is ``str``'s too, ``typy_str_from_int``,
+  as ``str`` takes ``int``'s values and not the other way;
 - the text of an ``int`` in decimal, refused past 4,300 digits with CPython's
   ``ValueError``, as ``sys.get_int_max_str_digits()`` limits it by default;
 - the ``repr`` of a ``float``, the shortest digits that read back the same, written as

@@ -115,6 +115,25 @@ pub(crate) fn allocate(size: usize) -> *mut u64 {
     allocate_bytes(size).cast::<u64>()
 }
 
+/// Returns `size` bytes for an object, as `allocate` does, or `None` when memory is out,
+/// so the caller raises `MemoryError` rather than end the program, as for a `str`
+/// repeated beyond what memory holds. `size` is at most `isize::MAX` and a header.
+pub(crate) fn try_allocate(size: usize) -> Option<*mut u64> {
+    if slot_size(size).is_some() {
+        return Some(allocate(size));
+    }
+    let taken = size.next_multiple_of(LINE);
+    // SAFETY: the alignment is a power of two and the size a multiple of it, as C11's
+    // `aligned_alloc` asks.
+    let pointer = unsafe { libc::aligned_alloc(LINE, taken) }.cast::<u64>();
+    if pointer.is_null() {
+        return None;
+    }
+    #[cfg(any(test, feature = "leak-check"))]
+    heap().counts.allocated(taken);
+    Some(pointer)
+}
+
 /// Returns `size` bytes, aligned as ADR-0037 asks.
 fn allocate_bytes(size: usize) -> *mut u8 {
     let heap = heap();

@@ -136,3 +136,39 @@ fn str_values_join_and_compare_through_the_runtime() {
         assert!(ir.contains(declaration), "{declaration}{ir}");
     }
 }
+
+#[test]
+fn a_repetition_passes_the_text_s_words_and_the_count_and_a_slot_for_the_str() {
+    let mut function = FunctionBuilder::new("repeated", Ty::Str);
+    let text = function.parameter(Ty::Str);
+    let count = function.parameter(Ty::Int);
+    let (done, results) = function.add_block(&[Ty::Str]);
+    let (raised, _) = function.add_block(&[]);
+    function.terminate(Terminator::Raising {
+        operation: typy_ir::RaisingOperation::StrRepeat,
+        left: text,
+        right: count,
+        line: 3,
+        ok: typy_ir::Successor::new(done, Vec::new()),
+        error: typy_ir::Successor::new(raised, Vec::new()),
+    });
+    function.switch_to(raised);
+    function.terminate(Terminator::Propagate);
+    function.switch_to(done);
+    let ir = ir(
+        &module(vec![function.finish(Terminator::Return(Some(results[0])))]),
+        Mode::Debug,
+    );
+    let body = definition(&ir, "typy.repeated");
+    for part in [
+        "entry:\n  %slot = alloca { i64, i64 }, align 8\n",
+        "  %4 = call i1 @typy_str_repeat(i64 %2, i64 %3, i64 %1, ptr %slot)\n  \
+         %5 = load { i64, i64 }, ptr %slot, align 8\n",
+    ] {
+        assert!(body.contains(part), "{part}{body}");
+    }
+    assert!(
+        ir.contains("declare i1 @typy_str_repeat(i64, i64, i64, ptr)\n"),
+        "{ir}"
+    );
+}

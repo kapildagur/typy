@@ -118,16 +118,17 @@ impl Lowerer<'_> {
             .map_or(Lowered::NOTHING, |&result| Lowered::owned(result))
     }
 
-    /// Lowers `int.OPERATION left, right`, written at the byte `at` of the source, which
-    /// may raise, as `may_raise` ends it, and returns its result, which the frame owns.
-    pub(crate) fn int_raising(
+    /// Lowers `FAMILY.OPERATION left, right`, written at the byte `at` of the source,
+    /// which may raise, as `may_raise` ends it, and returns its result, which the frame
+    /// owns.
+    pub(crate) fn raising(
         &mut self,
         operation: RaisingOperation,
         (left, right): (Value, Value),
         at: u32,
     ) -> Lowered {
         let line = self.source.line(at);
-        let results = self.may_raise(&[Ty::Int], |ok, error| Terminator::Raising {
+        let results = self.may_raise(&[operation.result()], |ok, error| Terminator::Raising {
             operation,
             left,
             right,

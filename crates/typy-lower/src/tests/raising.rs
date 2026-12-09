@@ -58,3 +58,16 @@ fn a_shift_may_raise_and_its_path_that_raises_releases_both_operands() {
         assert!(text.contains(part), "{part}{text}");
     }
 }
+
+#[test]
+fn a_repetition_takes_the_str_first_whichever_side_it_is_written_on() {
+    let text = lowered("word = 'ab'\nprint(word * 3, 2 * word)\n");
+    for part in [
+        "  %2 = const.int 3\n  str.repeat %1, %2 line 2, ok b1(), error b2()\nb1(%3: Str):\n",
+        "  %4 = const.int 2\n  %5 = global.load @word\n  \
+         str.repeat %5, %4 line 2, ok b3(), error b4()\n",
+        "b4:\n  release %3\n  global.clear @word\n  propagate\n",
+    ] {
+        assert!(text.contains(part), "{part}{text}");
+    }
+}

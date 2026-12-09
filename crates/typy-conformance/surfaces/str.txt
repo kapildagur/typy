@@ -22,14 +22,14 @@ __le__ runs expressions/str_comparison/order_and_equality.py
 __len__ planned print(len('ab'))
 __lt__ runs expressions/str_comparison/order_and_equality.py
 __mod__ planned print('%s' % 'ab')
-__mul__ planned print('ab' * 2)
+__mul__ runs expressions/str_repetition/counts.py
 __ne__ runs expressions/str_comparison/order_and_equality.py
 __new__ planned print(str(7))
 __reduce__ planned ('ab').__reduce__
 __reduce_ex__ planned print(('ab').__reduce_ex__(2))
 __repr__ planned print(repr('ab'))
 __rmod__ planned print(('ab').__rmod__(1))
-__rmul__ planned print(2 * 'ab')
+__rmul__ runs expressions/str_repetition/counts.py
 __setattr__ planned ('ab').__setattr__
 __sizeof__ planned print(('ab').__sizeof__())
 __str__ runs values/str/literals.py

@@ -1,7 +1,7 @@
 use std::sync::Mutex;
 
-use super::{CAPACITY, flush, set_terminal, typy_write_stdout, write};
-use crate::str::Str;
+use super::{CAPACITY, flush, set_terminal, write};
+use crate::str::{Str, typy_write_stdout};
 use crate::tests::serial;
 
 /// What the tests have written to standard output.
