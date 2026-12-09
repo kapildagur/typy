@@ -60,7 +60,10 @@ const PLANNED_EXPRESSIONS: [(&str, &str); 22] = [
     ("b'x'\n", "bytes are planned for TyPy 0.6"),
     ("...\n", "the ellipsis is planned for TyPy 0.11"),
     ("2j\n", "imaginary numbers are planned for TyPy 0.11"),
-    ("x[0]\n", "subscripts are planned for TyPy 0.5"),
+    (
+        "x = 'ab'\nx[0] = 'c'\n",
+        "assignments to subscripts are planned for TyPy 0.6",
+    ),
     (
         "[1]\n",
         "lists, tuples, dicts and sets are planned for TyPy 0.6",

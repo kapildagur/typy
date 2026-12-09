@@ -164,8 +164,8 @@ never zero. ``BoolNot``, ``bool.not``, is the other ``bool``, as ``not`` gives i
 The operations on two values that may raise are one terminator, ``Raising``, with a
 ``RaisingOperation``, which names its family and gives the types of its operands and
 its result: ``int.lshift``, ``int.rshift``, ``int.floordiv`` and ``int.mod``, and
-``str.repeat`` of a ``str`` and an ``int``, whose ``ok`` block takes the result as its
-first parameter (section 5.2). The operations on ``str`` values that cannot raise are
+``str.repeat`` and ``str.getitem`` of a ``str`` and an ``int``, whose ``ok`` block
+takes the result as its first parameter (section 5.2). The operations on ``str`` values that cannot raise are
 ``StrLen``, ``str.len``, the number of its code points, ``StrConcat``, ``str.concat``,
 and ``StrCompare`` with a ``Comparison``, such as ``str.lt``.
 ``+x`` on an ``int`` is

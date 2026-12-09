@@ -71,3 +71,17 @@ fn a_repetition_takes_the_str_first_whichever_side_it_is_written_on() {
         assert!(text.contains(part), "{part}{text}");
     }
 }
+
+#[test]
+fn an_index_of_a_str_may_raise_and_its_path_that_raises_releases_both_operands() {
+    let text = lowered("def name() -> str:\n    return 'ab'\nprint(name()[len(name()) - 1])\n");
+    assert!(text.contains("str.getitem %"), "{text}");
+    let raised = text
+        .split("str.getitem ")
+        .nth(1)
+        .and_then(|rest| rest.split("error ").nth(1))
+        .and_then(|rest| rest.split('(').next())
+        .expect("the error block of the index");
+    let block = format!("\n{raised}:\n  release %");
+    assert!(text.contains(&block), "{block}{text}");
+}

@@ -6,6 +6,7 @@ mod constants;
 mod constructors;
 mod operators;
 mod power;
+mod subscripts;
 mod unary;
 
 use crate::builtins::Builtins;

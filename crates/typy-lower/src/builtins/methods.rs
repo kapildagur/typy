@@ -24,13 +24,14 @@ const ARITHMETIC: [(&str, &str, bool, IntBinaryOperation); 6] = [
 /// Each built-in method that may raise, by its class, its name and whether it is reached
 /// reflected, with the operation it lowers to, which takes the method's receiver first:
 /// `3 * 'ab'` reaches `str.__rmul__` reflected and repeats `'ab'`.
-const RAISING: [(&str, &str, bool, RaisingOperation); 6] = [
+const RAISING: [(&str, &str, bool, RaisingOperation); 7] = [
     ("int", "__lshift__", false, RaisingOperation::IntLshift),
     ("int", "__rshift__", false, RaisingOperation::IntRshift),
     ("int", "__floordiv__", false, RaisingOperation::IntFloordiv),
     ("int", "__mod__", false, RaisingOperation::IntMod),
     ("str", "__mul__", false, RaisingOperation::StrRepeat),
     ("str", "__rmul__", true, RaisingOperation::StrRepeat),
+    ("str", "__getitem__", false, RaisingOperation::StrGetitem),
 ];
 
 /// Each built-in comparison of two `int` values, by its class, its name and whether it

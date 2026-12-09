@@ -187,3 +187,31 @@ fn the_length_of_a_str_is_the_runtime_s_count_of_its_code_points() {
         "{ir}"
     );
 }
+
+#[test]
+fn an_index_of_a_str_is_the_runtime_s_getitem() {
+    let mut function = FunctionBuilder::new("item", Ty::Str);
+    let text = function.parameter(Ty::Str);
+    let index = function.parameter(Ty::Int);
+    let (done, results) = function.add_block(&[Ty::Str]);
+    let (raised, _) = function.add_block(&[]);
+    function.terminate(Terminator::Raising {
+        operation: typy_ir::RaisingOperation::StrGetitem,
+        left: text,
+        right: index,
+        line: 1,
+        ok: typy_ir::Successor::new(done, Vec::new()),
+        error: typy_ir::Successor::new(raised, Vec::new()),
+    });
+    function.switch_to(raised);
+    function.terminate(Terminator::Propagate);
+    function.switch_to(done);
+    let ir = ir(
+        &module(vec![function.finish(Terminator::Return(Some(results[0])))]),
+        Mode::Debug,
+    );
+    assert!(
+        ir.contains("declare i1 @typy_str_getitem(i64, i64, i64, ptr)\n"),
+        "{ir}"
+    );
+}

@@ -365,6 +365,14 @@ order of evaluation (EXP-01).
        ``TY7000`` with its release, "the operator / on 'int' values is planned for
        TyPy 0.5" (ADR-0051), while ``s + 1``, which CPython refuses too, stays
        ``TY2002``
+   * - ``a[b]``
+     - The ``__getitem__`` ``a``'s class finds, through the same lookup as the
+       operators, on its class or a class it derives from, whose overload takes ``b``:
+       ``str.__getitem__`` of an ``int`` is a ``str``. A slice is planned for 0.6, a
+       ``bool`` index for 0.5, and a class without ``__getitem__`` is ``TY2002``,
+       "'int' object is not subscriptable"; one whose ``__getitem__`` takes no index of
+       the type, "string indices must be integers, not 'str'". The typed tree holds it
+       as a ``MethodCall`` of the value and the index (``expressions/subscripts.rs``)
    * - ``-a``, ``+a``, ``~a``
      - The class's ``__neg__``, ``__pos__`` or ``__invert__`` that takes the operand
        alone; none is ``TY2002``, "bad operand type for unary -: 'NoneType'". ``not a``

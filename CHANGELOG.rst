@@ -49,6 +49,11 @@ Added
   raises ``OverflowError`` with CPython's message.
 - ``len`` counts the code points of a ``str``, and a ``str`` is true when it is not
   empty, in ``if``, ``while``, ``not``, ``and`` and ``or``, as ``str.__len__`` gives it.
+- ``text[i]`` gives the code point of a ``str`` at an ``int`` index, from the end for a
+  negative one, and raises ``IndexError: string index out of range`` outside the text.
+  A subscript finds its class's ``__getitem__`` as an operator finds its method, so a
+  class the stub gives ``__getitem__`` is indexed with no other change; a slice is
+  refused as planned for 0.6.
 - ``//`` and ``%`` divide an ``int`` of any size by another, rounding towards negative
   infinity, so the remainder takes the divisor's sign, as Python does; a divisor of
   zero raises ``ZeroDivisionError: division by zero``.
@@ -58,7 +63,8 @@ Added
   ``Instruction::StrLen``, ``Instruction::StrConcat`` and ``Instruction::StrCompare``
   count, join and compare ``str`` values.
 - ``typy-ir``: ``Terminator::Raising`` with a ``RaisingOperation``, such as
-  ``int.lshift``, ``int.rshift``, ``int.floordiv``, ``int.mod`` or ``str.repeat``, is an
+  ``int.lshift``, ``int.rshift``, ``int.floordiv``, ``int.mod``, ``str.repeat`` or
+  ``str.getitem``, is an
   operation that may raise; the operation gives the types of its operands and its
   result.
 

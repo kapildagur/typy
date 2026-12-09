@@ -49,8 +49,9 @@ pub(crate) fn expression(expression: &Expr) -> Diagnostic {
         {
             ("imaginary numbers are", "0.11")
         }
-        // A slice stands only in a subscript, which is refused whole.
-        Expr::Subscript(_) | Expr::Slice(_) => ("subscripts are", "0.5"),
+        // A subscript comes here only as the target of an assignment, as `items[0] = 1`,
+        // and a slice only inside one.
+        Expr::Subscript(_) | Expr::Slice(_) => ("assignments to subscripts are", "0.6"),
         Expr::Dict(_) | Expr::Set(_) | Expr::List(_) | Expr::Tuple(_) => {
             ("lists, tuples, dicts and sets are", "0.6")
         }

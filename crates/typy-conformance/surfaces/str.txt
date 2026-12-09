@@ -10,7 +10,7 @@ __eq__ runs expressions/str_comparison/order_and_equality.py
 __format__ planned print(format('ab'))
 __ge__ runs expressions/str_comparison/order_and_equality.py
 __getattribute__ planned print(('ab').__getattribute__('__class__'))
-__getitem__ planned print('ab'[0])
+__getitem__ runs expressions/str_index/code_points.py
 __getnewargs__ planned print(('ab').__getnewargs__())
 __getstate__ planned print(('ab').__getstate__())
 __gt__ runs expressions/str_comparison/order_and_equality.py

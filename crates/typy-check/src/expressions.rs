@@ -1,7 +1,7 @@
 //! The type of each expression the checker takes, in the order Python evaluates them
-//! (EXP-01): integer, str, bool and None constants, names, binary and unary operators,
-//! comparisons, `and` and `or`, conditional expressions and calls; the others are
-//! refused as planned.
+//! (EXP-01): integer, str, bool and None constants, names, subscripts, binary and unary
+//! operators, comparisons, `and` and `or`, conditional expressions and calls; the others
+//! are refused as planned.
 
 mod boolean;
 mod calls;
@@ -11,6 +11,7 @@ mod lookup;
 mod operators;
 mod overloads;
 mod power;
+mod subscripts;
 #[cfg(test)]
 mod tests;
 mod truth;
@@ -67,6 +68,7 @@ impl Checker<'_> {
                 Some(called)
             }
             ast::Expr::Name(name) => self.name(name),
+            ast::Expr::Subscript(subscript) => self.subscript(subscript),
             other => self.refuse(planned::expression(other)),
         }
     }

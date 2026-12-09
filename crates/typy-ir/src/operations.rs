@@ -83,6 +83,9 @@ pub enum RaisingOperation {
     /// for a count or a result beyond a machine word and `MemoryError` for one beyond
     /// memory.
     StrRepeat,
+    /// `str.getitem`: the code point of a `str` at an `int` index, a `str` of one, which
+    /// raises `IndexError` for an index outside the text.
+    StrGetitem,
 }
 
 impl RaisingOperation {
@@ -95,6 +98,7 @@ impl RaisingOperation {
             Self::IntFloordiv => "int.floordiv",
             Self::IntMod => "int.mod",
             Self::StrRepeat => "str.repeat",
+            Self::StrGetitem => "str.getitem",
         }
     }
 
@@ -105,7 +109,7 @@ impl RaisingOperation {
             Self::IntLshift | Self::IntRshift | Self::IntFloordiv | Self::IntMod => {
                 [Ty::Int, Ty::Int]
             }
-            Self::StrRepeat => [Ty::Str, Ty::Int],
+            Self::StrRepeat | Self::StrGetitem => [Ty::Str, Ty::Int],
         }
     }
 
@@ -114,7 +118,7 @@ impl RaisingOperation {
     pub const fn result(self) -> Ty {
         match self {
             Self::IntLshift | Self::IntRshift | Self::IntFloordiv | Self::IntMod => Ty::Int,
-            Self::StrRepeat => Ty::Str,
+            Self::StrRepeat | Self::StrGetitem => Ty::Str,
         }
     }
 }
