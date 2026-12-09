@@ -101,7 +101,7 @@ pub(super) fn call<'ctx>(
     branch(generator, flow, caller, raised, &given, &ends);
 }
 
-/// Generates `FAMILY.OPERATION left, right`, a terminator of `caller` that may raise: a
+/// Generates `FAMILY.OPERATION operands`, a terminator of `caller` that may raise: a
 /// call of the runtime's function, with each operand, an aggregate as its fields, and the
 /// address of a slot of the frame it writes the result to, which returns whether it
 /// raised; then the branch on it.
@@ -109,7 +109,7 @@ pub(super) fn operation<'ctx>(
     generator: &mut Generator<'ctx>,
     flow: &Flow<'ctx>,
     caller: &Function,
-    (operation, left, right): (RaisingOperation, Value, Value),
+    (operation, operands): (RaisingOperation, &[Value]),
     ends: &Ends<'_>,
 ) {
     let result_type = generator
@@ -119,7 +119,7 @@ pub(super) fn operation<'ctx>(
     let slot = generator.slot(result_type);
     let function = runtime::raising(&generator.module, &generator.types, operation);
     let mut arguments: Vec<BasicMetadataValueEnum<'ctx>> = Vec::new();
-    for operand in [left, right] {
+    for &operand in operands {
         match generator.value(operand) {
             BasicValueEnum::StructValue(aggregate) => arguments.extend(
                 generator

@@ -62,6 +62,8 @@ Added
 - ``typy-ir``: ``Terminator::Raise`` raises a new exception of a built-in class, and
   ``Instruction::StrLen``, ``Instruction::StrConcat`` and ``Instruction::StrCompare``
   count, join and compare ``str`` values.
+- ``typy-ir``: ``Terminator::Raising`` takes its ``operands`` as a list, as many as its
+  ``RaisingOperation`` takes, and ``RaisingOperation::operands`` gives their types.
 - ``typy-ir``: ``Terminator::Raising`` with a ``RaisingOperation``, such as
   ``int.lshift``, ``int.rshift``, ``int.floordiv``, ``int.mod``, ``str.repeat`` or
   ``str.getitem``, is an

@@ -273,8 +273,7 @@ fn raising(name: &str, operation: RaisingOperation, added: bool) -> typy_ir::Fun
     let (raised, _) = function.add_block(&[]);
     function.terminate(Terminator::Raising {
         operation,
-        left,
-        right,
+        operands: vec![left, right],
         line: 4,
         ok: Successor::new(shifted, Vec::new()),
         error: Successor::new(raised, Vec::new()),

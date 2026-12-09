@@ -48,16 +48,23 @@ impl Checker<'_> {
             Terminator::Raise { error, .. } => self.successor("raise", error),
             Terminator::Raising {
                 operation,
-                left,
-                right,
+                operands,
                 ok,
                 error,
                 ..
             } => {
                 let name = operation.name();
-                let [left_type, right_type] = operation.operands();
-                self.operand(name, *left, &left_type);
-                self.operand(name, *right, &right_type);
+                let types = operation.operands();
+                if operands.len() != types.len() {
+                    self.report(format!(
+                        "{name} takes {} operands, and is given {}",
+                        types.len(),
+                        operands.len()
+                    ));
+                }
+                for (&operand, ty) in operands.iter().zip(types) {
+                    self.operand(name, operand, ty);
+                }
                 self.successor_given(name, ok, &[operation.result()]);
                 self.successor(name, error);
             }

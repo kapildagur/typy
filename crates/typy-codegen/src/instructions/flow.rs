@@ -107,8 +107,7 @@ pub(crate) fn terminator<'ctx>(
         } => raising::raise(generator, flow, function, (class, message), (*line, error)),
         Terminator::Raising {
             operation,
-            left,
-            right,
+            operands,
             line,
             ok,
             error,
@@ -118,13 +117,7 @@ pub(crate) fn terminator<'ctx>(
                 ok,
                 error,
             };
-            raising::operation(
-                generator,
-                flow,
-                function,
-                (*operation, *left, *right),
-                &ends,
-            );
+            raising::operation(generator, flow, function, (*operation, operands), &ends);
         }
         Terminator::Call {
             function: called,

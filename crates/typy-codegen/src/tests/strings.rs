@@ -146,8 +146,7 @@ fn a_repetition_passes_the_text_s_words_and_the_count_and_a_slot_for_the_str() {
     let (raised, _) = function.add_block(&[]);
     function.terminate(Terminator::Raising {
         operation: typy_ir::RaisingOperation::StrRepeat,
-        left: text,
-        right: count,
+        operands: vec![text, count],
         line: 3,
         ok: typy_ir::Successor::new(done, Vec::new()),
         error: typy_ir::Successor::new(raised, Vec::new()),
@@ -197,8 +196,7 @@ fn an_index_of_a_str_is_the_runtime_s_getitem() {
     let (raised, _) = function.add_block(&[]);
     function.terminate(Terminator::Raising {
         operation: typy_ir::RaisingOperation::StrGetitem,
-        left: text,
-        right: index,
+        operands: vec![text, index],
         line: 1,
         ok: typy_ir::Successor::new(done, Vec::new()),
         error: typy_ir::Successor::new(raised, Vec::new()),

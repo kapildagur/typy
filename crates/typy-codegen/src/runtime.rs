@@ -209,7 +209,7 @@ pub(crate) fn raising<'ctx>(
         RaisingOperation::StrGetitem => "typy_str_getitem",
     };
     module.get_function(name).unwrap_or_else(|| {
-        let operands = types.function(&operation.operands(), None);
+        let operands = types.function(operation.operands(), None);
         let mut parameters: Vec<BasicMetadataTypeEnum<'ctx>> = operands.get_param_types();
         parameters.push(types.pointer.into());
         module.add_function(name, types.bit.fn_type(&parameters, false), None)
