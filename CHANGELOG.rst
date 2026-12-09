@@ -47,14 +47,16 @@ Added
 - ``*`` repeats a ``str`` an ``int`` of times, on either side: a count of zero or less
   gives the empty text, and a count beyond a machine word or a result beyond one
   raises ``OverflowError`` with CPython's message.
+- ``len`` counts the code points of a ``str``, and a ``str`` is true when it is not
+  empty, in ``if``, ``while``, ``not``, ``and`` and ``or``, as ``str.__len__`` gives it.
 - ``//`` and ``%`` divide an ``int`` of any size by another, rounding towards negative
   infinity, so the remainder takes the divisor's sign, as Python does; a divisor of
   zero raises ``ZeroDivisionError: division by zero``.
 - The conformance suite compares a program that raises with CPython's run: its
   exit status, its output and its traceback, less the source lines CPython quotes.
 - ``typy-ir``: ``Terminator::Raise`` raises a new exception of a built-in class, and
-  ``Instruction::StrConcat`` and ``Instruction::StrCompare`` join and compare two
-  ``str`` values.
+  ``Instruction::StrLen``, ``Instruction::StrConcat`` and ``Instruction::StrCompare``
+  count, join and compare ``str`` values.
 - ``typy-ir``: ``Terminator::Raising`` with a ``RaisingOperation``, such as
   ``int.lshift``, ``int.rshift``, ``int.floordiv``, ``int.mod`` or ``str.repeat``, is an
   operation that may raise; the operation gives the types of its operands and its

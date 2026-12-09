@@ -92,6 +92,13 @@ pub enum Instruction {
         /// The `int`.
         value: Value,
     },
+    /// `str.len`: the number of code points of a `str`, an `int`, as `len()` counts them.
+    StrLen {
+        /// The `int` defined.
+        result: Value,
+        /// The `str`.
+        operand: Value,
+    },
     /// `str.concat`: the `str` of two `str` values joined, a new reference the frame
     /// owns.
     StrConcat {

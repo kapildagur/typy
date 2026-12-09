@@ -33,8 +33,13 @@ const TEXTS: [(&str, Text); 4] = [
 type Lowering = fn(&mut Lowerer<'_>, &[Expr], &[Fill]) -> Lowered;
 
 /// Each built-in function with its lowering.
-const FUNCTIONS: [(&str, Lowering); 4] =
-    [("print", print), ("abs", abs), ("min", min), ("max", max)];
+const FUNCTIONS: [(&str, Lowering); 5] = [
+    ("print", print),
+    ("abs", abs),
+    ("len", len),
+    ("min", min),
+    ("max", max),
+];
 
 /// Lowers a call of the built-in function `name`.
 pub(crate) fn call(
@@ -58,6 +63,17 @@ fn abs(lowerer: &mut Lowerer<'_>, arguments: &[Expr], fills: &[Fill]) -> Lowered
     let result = lowerer.builder.int_unary(IntUnaryOperation::Abs, value);
     operand.release(&mut lowerer.builder);
     Lowered::owned(result)
+}
+
+/// Lowers a call of `len` with its argument, a `str`: `str.len` of it, an `int` held
+/// inline, as a text has fewer than 2^62 code points, so the frame has nothing to
+/// release; with the argument released.
+fn len(lowerer: &mut Lowerer<'_>, arguments: &[Expr], fills: &[Fill]) -> Lowered {
+    let operand = lowerer.expr(&arguments[fills[0].indexes()[0]]);
+    let value = operand.value.expect("a str has a value");
+    let result = lowerer.builder.str_len(value);
+    operand.release(&mut lowerer.builder);
+    Lowered::borrowed(result)
 }
 
 /// Lowers a call of `min`: the smallest of its values, as `extreme` gives it.

@@ -172,3 +172,18 @@ fn a_repetition_passes_the_text_s_words_and_the_count_and_a_slot_for_the_str() {
         "{ir}"
     );
 }
+
+#[test]
+fn the_length_of_a_str_is_the_runtime_s_count_of_its_code_points() {
+    let mut function = FunctionBuilder::new("length", Ty::Int);
+    let text = function.parameter(Ty::Str);
+    let length = function.str_len(text);
+    let ir = ir(
+        &module(vec![function.finish(Terminator::Return(Some(length)))]),
+        Mode::Debug,
+    );
+    assert!(
+        definition(&ir, "typy.length").contains("  %3 = call i64 @typy_str_len(i64 %1, i64 %2)\n"),
+        "{ir}"
+    );
+}

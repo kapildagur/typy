@@ -7,7 +7,7 @@ Detailed design of TyIR and its lowering
    * - Document
      - Detailed design of TyIR and its lowering
    * - Version
-     - 0.28
+     - 0.29
    * - Status
      - Draft
    * - Owner
@@ -166,8 +166,8 @@ The operations on two values that may raise are one terminator, ``Raising``, wit
 its result: ``int.lshift``, ``int.rshift``, ``int.floordiv`` and ``int.mod``, and
 ``str.repeat`` of a ``str`` and an ``int``, whose ``ok`` block takes the result as its
 first parameter (section 5.2). The operations on ``str`` values that cannot raise are
-``StrConcat``, ``str.concat``, and ``StrCompare`` with a ``Comparison``, such as
-``str.lt``.
+``StrLen``, ``str.len``, the number of its code points, ``StrConcat``, ``str.concat``,
+and ``StrCompare`` with a ``Comparison``, such as ``str.lt``.
 ``+x`` on an ``int`` is
 ``x`` itself, as in CPython, so it lowers to no instruction. Families in 0.5:
 
@@ -404,7 +404,10 @@ place changes; each of them is ``Union(Int, Float)``. ``x: float = 1`` then hold
   operand is evaluated once and none after the first false comparison (EXP-06). A
   ``bool`` that a join takes is not counted, as it holds no reference.
 - ``Truth`` lowers to the test of each type: an ``int`` or a ``float`` not zero, a
-  ``str`` not empty, ``None`` false.
+  ``str`` not empty, ``str.len`` and ``int.truth`` of it, as ``str.__len__`` gives it,
+  ``None`` false.
+- ``len`` of a ``str`` lowers to ``str.len``, an ``int`` held inline, as a text has fewer
+  than 2^62 code points, so the frame has nothing to release.
 - ``for`` over ``range`` lowers to a loop over an ``int`` counter. The range's start,
   stop and step are evaluated once, in order, and held in three slots after the
   function's locals, each owning its value, so the body may assign the target or the

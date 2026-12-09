@@ -145,6 +145,7 @@ fn text(instruction: &Instruction) -> String {
             format!("{result} = const.bool {value}")
         }
         Instruction::StrFromBool { result, value } => format!("{result} = str.from_bool {value}"),
+        Instruction::StrLen { result, operand } => format!("{result} = str.len {operand}"),
         Instruction::StrConcat {
             result,
             left,

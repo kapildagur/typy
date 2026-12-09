@@ -86,6 +86,13 @@ pub(crate) const STR_FROM_INT: Signature = Signature {
     returns: Returns::Value(Ty::Str),
 };
 
+/// `typy_str_len`, the number of code points of a `str`, an `int`.
+pub(crate) const STR_LEN: Signature = Signature {
+    name: "typy_str_len",
+    parameters: &[Ty::Str],
+    returns: Returns::Value(Ty::Int),
+};
+
 /// `typy_str_concat`, the `str` of two joined.
 pub(crate) const STR_CONCAT: Signature = Signature {
     name: "typy_str_concat",
