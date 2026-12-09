@@ -78,12 +78,7 @@ fn bool(lowerer: &mut Lowerer<'_>, call: Call<'_>) -> Lowered {
 /// writes it, which for a `str` is `x` itself.
 fn str(lowerer: &mut Lowerer<'_>, call: Call<'_>) -> Lowered {
     match call.fills[0].indexes() {
-        [index] => {
-            let argument = &call.arguments[*index];
-            let value = lowerer.expr(argument);
-            let how = texts::how(lowerer, argument.ty());
-            texts::text(lowerer, value, how)
-        }
+        [index] => texts::of(lowerer, &call.arguments[*index], call.at, texts::text),
         _ => Lowered::borrowed(lowerer.builder.const_str("")),
     }
 }

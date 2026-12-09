@@ -67,30 +67,54 @@ fn a_longer_str_is_the_address_of_an_immortal_text_and_its_length() {
 }
 
 #[test]
-fn str_from_int_calls_the_runtime_and_a_str_goes_to_it_as_its_two_words() {
+fn str_from_int_calls_the_runtime_with_a_slot_and_a_str_goes_to_it_as_its_two_words() {
     let ir = ir(&print_sum(), Mode::Debug);
     let body = definition(&ir, "typy.__main__");
-    assert!(body.contains("  %5 = call { i64, i64 } @typy_str_from_int(i64 %4)\n"));
-    assert!(body.contains(
-        "  %8 = extractvalue { i64, i64 } %5, 0\n  \
-         %9 = extractvalue { i64, i64 } %5, 1\n  \
-         call void @typy_write_stdout(i64 %8, i64 %9)\n"
-    ));
-    assert!(body.contains("  call void @typy_write_stdout(i64 10, i64 -4539628424389459968)\n"));
+    for part in [
+        "  %8 = call i1 @typy_str_from_int(i64 %7, ptr %slot)\n  \
+         %9 = load { i64, i64 }, ptr %slot, align 8\n  \
+         br i1 %8, label %raised, label %b1\n",
+        "  %10 = extractvalue { i64, i64 } %0, 0\n  \
+         %11 = extractvalue { i64, i64 } %0, 1\n  \
+         call void @typy_write_stdout(i64 %10, i64 %11)\n",
+        "  call void @typy_write_stdout(i64 10, i64 -4539628424389459968)\n",
+    ] {
+        assert!(body.contains(part), "{part}{body}");
+    }
+}
+
+#[test]
+#[allow(
+    deprecated,
+    reason = "the deprecated instruction keeps working until 0.6"
+)]
+fn the_deprecated_str_from_int_calls_the_runtime_for_every_digit() {
+    let mut function = FunctionBuilder::new("whole", Ty::Str);
+    let number = function.parameter(Ty::Int);
+    let text = function.str_from_int(number);
+    let ir = ir(
+        &module(vec![function.finish(Terminator::Return(Some(text)))]),
+        Mode::Debug,
+    );
+    assert!(
+        definition(&ir, "typy.whole")
+            .contains("  %1 = call { i64, i64 } @typy_str_from_int_whole(i64 %0)\n"),
+        "{ir}"
+    );
 }
 
 #[test]
 fn release_of_a_str_calls_the_runtime_only_when_its_second_word_is_not_negative() {
     let ir = ir(&print_sum(), Mode::Debug);
     assert!(definition(&ir, "typy.__main__").contains(
-        "  %10 = extractvalue { i64, i64 } %5, 1\n  \
-         %11 = icmp sge i64 %10, 0\n  \
-         br i1 %11, label %release.runtime1, label %release.done2\n\
+        "  %12 = extractvalue { i64, i64 } %0, 1\n  \
+         %13 = icmp sge i64 %12, 0\n  \
+         br i1 %13, label %release.runtime1, label %release.done2\n\
          \n\
          release.runtime1:                                 ; preds = %release.done\n  \
-         %12 = extractvalue { i64, i64 } %5, 0\n  \
-         %13 = extractvalue { i64, i64 } %5, 1\n  \
-         call void @typy_str_release(i64 %12, i64 %13)\n"
+         %14 = extractvalue { i64, i64 } %0, 0\n  \
+         %15 = extractvalue { i64, i64 } %0, 1\n  \
+         call void @typy_str_release(i64 %14, i64 %15)\n"
     ));
 }
 

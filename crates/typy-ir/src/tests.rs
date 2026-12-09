@@ -2,6 +2,7 @@
 //! builder, the verifier and the text form, through the public API.
 
 mod blocks;
+mod strings;
 
 use crate::builder::FunctionBuilder;
 use crate::instructions::{Instruction, Successor, Terminator};
@@ -90,18 +91,31 @@ fn the_program_of_the_first_slice_has_its_text() {
     let one = main.const_int(1.into());
     let two = main.const_int(2.into());
     let sum = main.int_binary(IntBinaryOperation::Add, one, two);
-    let text = main.str_from_int(sum);
+    let (written, text) = main.add_block(&[Ty::Str]);
+    let (raised, _) = main.add_block(&[]);
+    main.terminate(Terminator::Raising {
+        operation: RaisingOperation::StrFromInt,
+        operands: vec![sum],
+        line: 1,
+        ok: Successor::new(written, Vec::new()),
+        error: Successor::new(raised, Vec::new()),
+    });
+    main.switch_to(raised);
     main.release(sum);
-    main.call_runtime(RuntimeFunction::WriteStdout, vec![text]);
-    main.release(text);
+    main.terminate(Terminator::Propagate);
+    main.switch_to(written);
+    main.release(sum);
+    main.call_runtime(RuntimeFunction::WriteStdout, vec![text[0]]);
+    main.release(text[0]);
     let mut module = Module::new();
     module.add_function(main.finish(Terminator::Return(None)));
     assert_eq!(verify(&module), Vec::<String>::new());
     assert_eq!(
         module.text(),
         "function @__main__() -> None {\nb0:\n  %0 = const.int 1\n  %1 = const.int 2\n  \
-         %2 = int.add %0, %1\n  %3 = str.from_int %2\n  release %2\n  \
-         call.runtime @typy_write_stdout(%3)\n  release %3\n  return\n}\n"
+         %2 = int.add %0, %1\n  str.from_int %2 line 1, ok b1(), error b2()\nb1(%3: Str):\n  \
+         release %2\n  call.runtime @typy_write_stdout(%3)\n  release %3\n  return\nb2:\n  \
+         release %2\n  propagate\n}\n"
     );
 }
 
@@ -224,12 +238,12 @@ fn an_operand_of_another_type_is_reported_with_its_place() {
     let text = builder.const_str("x");
     let number = builder.const_int(1.into());
     builder.int_binary(IntBinaryOperation::Add, number, text);
-    builder.str_from_int(text);
+    builder.str_len(number);
     assert_eq!(
         found(builder.finish(Terminator::Return(None))),
         [
             "function @f, block b0, instruction 2: int.add takes Int for %0, and %0 is Str",
-            "function @f, block b0, instruction 3: str.from_int takes Int for %0, and %0 is Str",
+            "function @f, block b0, instruction 3: str.len takes Str for %1, and %1 is Int",
         ]
     );
 }
@@ -245,7 +259,7 @@ fn a_value_used_before_it_is_defined_or_from_another_function_is_reported() {
     let early = builder.const_int(1.into());
     builder.release(foreign);
     builder.release(early);
-    builder.str_from_int(foreign);
+    builder.int_truth(foreign);
     assert_eq!(
         found(builder.finish(Terminator::Return(None))),
         [
@@ -360,8 +374,7 @@ fn a_function_takes_parameters_and_a_call_passes_arguments_and_gives_its_result(
     let add = add.finish(Terminator::Return(Some(sum)));
     assert_eq!(add.parameters(), [left, right]);
     let mut show = FunctionBuilder::new("show", Ty::None);
-    let text = show.parameter(Ty::Str);
-    show.call_runtime(RuntimeFunction::WriteStdout, vec![text]);
+    show.parameter(Ty::Int);
     let show = show.finish(Terminator::Return(None));
     let mut main = FunctionBuilder::new("__main__", Ty::None);
     let one = main.const_int(1.into());
@@ -371,10 +384,9 @@ fn a_function_takes_parameters_and_a_call_passes_arguments_and_gives_its_result(
     main.switch_to(raised);
     main.terminate(Terminator::Propagate);
     main.switch_to(returned);
-    let text = main.str_from_int(results[0]);
     let (shown, _) = main.add_block(&[]);
     let (failed, _) = main.add_block(&[]);
-    main.terminate(call("show", vec![text], 4, shown, failed));
+    main.terminate(call("show", vec![results[0]], 4, shown, failed));
     main.switch_to(failed);
     main.terminate(Terminator::Propagate);
     main.switch_to(shown);
@@ -401,9 +413,8 @@ fn a_function_takes_parameters_and_a_call_passes_arguments_and_gives_its_result(
          return %2\n\
          }\n\
          \n\
-         function @show(%0: Str) -> None {\n\
+         function @show(%0: Int) -> None {\n\
          b0:\n  \
-         call.runtime @typy_write_stdout(%0)\n  \
          return\n\
          }\n\
          \n\
@@ -412,8 +423,7 @@ fn a_function_takes_parameters_and_a_call_passes_arguments_and_gives_its_result(
          %0 = const.int 1\n  \
          call @add(%0, %0) line 3, ok b1(), error b2()\n\
          b1(%1: Int):\n  \
-         %2 = str.from_int %1\n  \
-         call @show(%2) line 4, ok b3(), error b4()\n\
+         call @show(%1) line 4, ok b3(), error b4()\n\
          b2:\n  \
          propagate\n\
          b3:\n  \
@@ -631,122 +641,4 @@ fn a_bool_is_a_constant_and_its_str_is_true_or_false() {
             .text()
             .contains("  %0 = const.bool True\n  %1 = const.bool False\n  %2 = str.from_bool %0\n")
     );
-}
-
-#[test]
-fn a_str_constant_with_a_lone_surrogate_is_written_with_it_escaped() {
-    let typy_lexer::StringValue::Text(text) =
-        typy_lexer::decode_string(r#""a\ud800""#, 0).value().clone()
-    else {
-        panic!("a str literal")
-    };
-    let mut builder = FunctionBuilder::new("f", Ty::Str);
-    let value = builder.const_str(text);
-    let mut module = Module::new();
-    module.add_function(builder.finish(Terminator::Return(Some(value))));
-    assert!(
-        module.text().contains("  %0 = const.str \"a\\u{d800}\"\n"),
-        "{}",
-        module.text()
-    );
-}
-
-#[test]
-fn str_values_join_and_compare_and_take_only_str_operands() {
-    let mut builder = FunctionBuilder::new("f", Ty::Bool);
-    let left = builder.const_str("ab");
-    let right = builder.const_str("c");
-    let joined = builder.str_concat(left, right);
-    let less = builder.str_compare(Comparison::Lt, joined, right);
-    let number = builder.const_int(1.into());
-    builder.str_concat(number, right);
-    builder.str_compare(Comparison::Eq, left, number);
-    builder.str_len(joined);
-    builder.str_len(number);
-    builder.str_repr(joined);
-    builder.str_repr(number);
-    let mut module = Module::new();
-    module.add_function(builder.finish(Terminator::Return(Some(less))));
-    assert!(
-        module.text().contains(
-            "  %2 = str.concat %0, %1\n  %3 = str.lt %2, %1\n  %4 = const.int 1\n  \
-             %5 = str.concat %4, %1\n  %6 = str.eq %0, %4\n  %7 = str.len %2\n  \
-             %8 = str.len %4\n  %9 = str.repr %2\n"
-        ),
-        "{}",
-        module.text()
-    );
-    assert_eq!(
-        verify(&module),
-        [
-            "function @f, block b0, instruction 5: str.concat takes Str for %4, and %4 is Int",
-            "function @f, block b0, instruction 6: str.eq takes Str for %4, and %4 is Int",
-            "function @f, block b0, instruction 8: str.len takes Str for %4, and %4 is Int",
-            "function @f, block b0, instruction 10: str.repr takes Str for %4, and %4 is Int",
-        ]
-    );
-}
-
-#[test]
-fn str_operations_of_a_str_and_an_int_give_their_ok_block_their_result() {
-    for (operation, name, result) in [
-        (RaisingOperation::StrRepeat, "str.repeat", Ty::Str),
-        (RaisingOperation::StrGetitem, "str.getitem", Ty::Str),
-        (RaisingOperation::StrToInt, "str.to_int", Ty::Int),
-    ] {
-        let mut builder = FunctionBuilder::new("f", result.clone());
-        let text = builder.const_str("ab");
-        let count = builder.const_int(3.into());
-        let (done, results) = builder.add_block(std::slice::from_ref(&result));
-        let (raised, _) = builder.add_block(&[]);
-        builder.terminate(raising(operation, (text, count), done, raised));
-        builder.switch_to(raised);
-        builder.terminate(Terminator::Propagate);
-        builder.switch_to(done);
-        let mut module = Module::new();
-        module.add_function(builder.finish(Terminator::Return(Some(results[0]))));
-        assert_eq!(verify(&module), Vec::<String>::new());
-        assert!(
-            module.text().contains(&format!(
-                "  {name} %0, %1 line 2, ok b1(), error b2()\nb1(%2: {result:?}):\n"
-            )),
-            "{}",
-            module.text()
-        );
-    }
-}
-
-#[test]
-fn ord_chr_and_write_take_one_operand_and_write_gives_its_ok_block_nothing() {
-    let mut builder = FunctionBuilder::new("f", Ty::None);
-    let text = builder.const_str("a");
-    let (counted, code) = builder.add_block(&[Ty::Int]);
-    let (raised, _) = builder.add_block(&[]);
-    let one = |operation, operand, ok| Terminator::Raising {
-        operation,
-        operands: vec![operand],
-        line: 1,
-        ok: Successor::new(ok, Vec::new()),
-        error: Successor::new(raised, Vec::new()),
-    };
-    builder.terminate(one(RaisingOperation::StrOrd, text, counted));
-    builder.switch_to(counted);
-    let (named, character) = builder.add_block(&[Ty::Str]);
-    builder.terminate(one(RaisingOperation::StrChr, code[0], named));
-    builder.switch_to(named);
-    let (written, _) = builder.add_block(&[]);
-    builder.terminate(one(RaisingOperation::StrWrite, character[0], written));
-    builder.switch_to(raised);
-    builder.terminate(Terminator::Propagate);
-    builder.switch_to(written);
-    let mut module = Module::new();
-    module.add_function(builder.finish(Terminator::Return(None)));
-    assert_eq!(verify(&module), Vec::<String>::new());
-    for part in [
-        "  str.ord %0 line 1, ok b1(), error b2()\nb1(%1: Int):\n",
-        "  str.chr %1 line 1, ok b3(), error b2()\n",
-        "  str.write %2 line 1, ok b4(), error b2()\n",
-    ] {
-        assert!(module.text().contains(part), "{part}{}", module.text());
-    }
 }

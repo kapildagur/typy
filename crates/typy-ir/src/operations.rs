@@ -97,6 +97,9 @@ pub enum RaisingOperation {
     /// an `int` in the base, or for more than 4,300 digits in a base that is not a power
     /// of two.
     StrToInt,
+    /// `str.from_int`: the `str` of an `int`, in decimal, as `str()` writes it, which
+    /// raises `ValueError` for more than 4,300 digits.
+    StrFromInt,
     /// `str.write`: a `str` written to standard output, which raises
     /// `UnicodeEncodeError` for one that holds a lone surrogate, as CPython's UTF-8 does;
     /// it gives no value.
@@ -117,6 +120,7 @@ impl RaisingOperation {
             Self::StrOrd => "str.ord",
             Self::StrChr => "str.chr",
             Self::StrToInt => "str.to_int",
+            Self::StrFromInt => "str.from_int",
             Self::StrWrite => "str.write",
         }
     }
@@ -130,7 +134,7 @@ impl RaisingOperation {
             }
             Self::StrRepeat | Self::StrGetitem | Self::StrToInt => &[Ty::Str, Ty::Int],
             Self::StrOrd | Self::StrWrite => &[Ty::Str],
-            Self::StrChr => &[Ty::Int],
+            Self::StrChr | Self::StrFromInt => &[Ty::Int],
         }
     }
 
@@ -144,7 +148,7 @@ impl RaisingOperation {
             | Self::IntMod
             | Self::StrOrd
             | Self::StrToInt => Ty::Int,
-            Self::StrRepeat | Self::StrGetitem | Self::StrChr => Ty::Str,
+            Self::StrRepeat | Self::StrGetitem | Self::StrChr | Self::StrFromInt => Ty::Str,
             Self::StrWrite => Ty::None,
         }
     }

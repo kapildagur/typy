@@ -39,13 +39,17 @@ fn the_program_of_the_first_slice_lowers_to_its_tyir() {
          %0 = const.int 1\n  \
          %1 = const.int 2\n  \
          %2 = int.add %0, %1\n  \
-         %3 = str.from_int %2\n  \
+         str.from_int %2 line 1, ok b1(), error b2()\n\
+         b1(%3: Str):\n  \
          release %2\n  \
          call.runtime @typy_write_stdout(%3)\n  \
          release %3\n  \
          %4 = const.str \"\\n\"\n  \
          call.runtime @typy_write_stdout(%4)\n  \
          return\n\
+         b2:\n  \
+         release %2\n  \
+         propagate\n\
          }\n"
     );
 }
@@ -103,7 +107,7 @@ fn a_power_lowers_to_multiplications_by_squaring_from_the_highest_bit() {
     assert!(
         text.contains(
             "  %0 = const.int 7\n  %1 = int.mul %0, %0\n  %2 = int.mul %1, %1\n  \
-             release %1\n  %3 = int.mul %2, %0\n  release %2\n  %4 = str.from_int %3\n"
+             release %1\n  %3 = int.mul %2, %0\n  release %2\n  str.from_int %3 line 1, ok b1(), error b2()\nb1(%4: Str):\n"
         ),
         "{text}"
     );
@@ -116,11 +120,11 @@ fn a_power_of_zero_is_one_and_of_one_is_the_base_once_the_base_is_evaluated() {
     let cases = [
         (
             "print(7 ** 0)\n",
-            "  %0 = const.int 7\n  %1 = const.int 1\n  %2 = str.from_int %1\n",
+            "  %0 = const.int 7\n  %1 = const.int 1\n  str.from_int %1 line 1, ok b1(), error b2()\nb1(%2: Str):\n",
         ),
         (
             "print(7 ** 1)\n",
-            "  %0 = const.int 7\n  %1 = str.from_int %0\n",
+            "  %0 = const.int 7\n  str.from_int %0 line 1, ok b1(), error b2()\nb1(%1: Str):\n",
         ),
         (
             "print((1 + 2) ** 0)\n",
@@ -128,7 +132,7 @@ fn a_power_of_zero_is_one_and_of_one_is_the_base_once_the_base_is_evaluated() {
         ),
         (
             "print((1 + 2) ** 1)\n",
-            "  %2 = int.add %0, %1\n  %3 = str.from_int %2\n",
+            "  %2 = int.add %0, %1\n  str.from_int %2 line 1, ok b1(), error b2()\nb1(%3: Str):\n",
         ),
         (
             "print((1 + 2) ** 2)\n",
@@ -147,7 +151,7 @@ fn abs_lowers_to_int_abs_of_its_argument_which_it_releases() {
     assert!(
         text.contains(
             "  %0 = const.int 7\n  %1 = int.neg %0\n  %2 = int.abs %1\n  release %1\n  \
-             %3 = str.from_int %2\n"
+             str.from_int %2 line 1, ok b1(), error b2()\nb1(%3: Str):\n"
         ),
         "{text}"
     );
@@ -160,13 +164,15 @@ fn min_and_max_fold_their_values_in_order_and_release_each_partial_result() {
         text.contains(
             "  %0 = const.int 3\n  %1 = const.int 1\n  %2 = const.int 1\n  \
              %3 = int.add %1, %2\n  %4 = const.int 7\n  %5 = int.min %0, %3\n  \
-             %6 = int.min %5, %4\n  release %5\n  release %3\n  %7 = str.from_int %6\n"
+             %6 = int.min %5, %4\n  release %5\n  release %3\n  str.from_int %6 line 1, ok b1(), error b2()\nb1(%7: Str):\n"
         ),
         "{text}"
     );
     let text = lowered("print(max(3, 4))\n");
     assert!(
-        text.contains("  %2 = int.max %0, %1\n  %3 = str.from_int %2\n"),
+        text.contains(
+            "  %2 = int.max %0, %1\n  str.from_int %2 line 1, ok b1(), error b2()\nb1(%3: Str):\n"
+        ),
         "{text}"
     );
 }
@@ -191,15 +197,15 @@ fn int_of_nothing_is_zero_and_of_an_int_is_the_int_itself() {
     let cases = [
         (
             "print(int())\n",
-            "  %0 = const.int 0\n  %1 = str.from_int %0\n",
+            "  %0 = const.int 0\n  str.from_int %0 line 1, ok b1(), error b2()\nb1(%1: Str):\n",
         ),
         (
             "print(int(7))\n",
-            "  %0 = const.int 7\n  %1 = str.from_int %0\n",
+            "  %0 = const.int 7\n  str.from_int %0 line 1, ok b1(), error b2()\nb1(%1: Str):\n",
         ),
         (
             "print(int(1 + 2))\n",
-            "  %2 = int.add %0, %1\n  %3 = str.from_int %2\n  release %2\n",
+            "  %2 = int.add %0, %1\n  str.from_int %2 line 1, ok b1(), error b2()\nb1(%3: Str):\n  release %2\n",
         ),
     ];
     for (source, expected) in cases {
@@ -217,7 +223,7 @@ fn str_of_a_value_is_its_text_and_of_a_str_the_str_itself() {
         ),
         (
             "print(len(str(1 + 2)))\n",
-            "  %2 = int.add %0, %1\n  %3 = str.from_int %2\n  release %2\n  %4 = str.len %3\n  \
+            "  %2 = int.add %0, %1\n  str.from_int %2 line 1, ok b1(), error b2()\nb1(%3: Str):\n  release %2\n  %4 = str.len %3\n  \
              release %3\n",
         ),
         (
@@ -237,6 +243,15 @@ fn str_of_a_value_is_its_text_and_of_a_str_the_str_itself() {
         let text = lowered(source);
         assert!(text.contains(expected), "{source:?}: {text}");
     }
+    let text = lowered("print(str(1 + 2), repr(3 + 4))\n");
+    for part in [
+        "  str.from_int %2 line 1, ok b1(), error b2()\n",
+        "b2:\n  release %2\n  propagate\n",
+        "  str.from_int %6 line 1, ok b3(), error b4()\n",
+        "b4:\n  release %6\n  release %3\n  propagate\n",
+    ] {
+        assert!(text.contains(part), "{part}{text}");
+    }
 }
 
 #[test]
@@ -249,7 +264,7 @@ fn repr_of_a_str_quotes_it_and_of_another_value_is_its_str() {
         ),
         (
             "print(len(repr(7)))\n",
-            "  %0 = const.int 7\n  %1 = str.from_int %0\n  %2 = str.len %1\n  release %1\n",
+            "  %0 = const.int 7\n  str.from_int %0 line 1, ok b1(), error b2()\nb1(%1: Str):\n  %2 = str.len %1\n  release %1\n",
         ),
         (
             "print(len(repr(None)))\n",
@@ -311,12 +326,14 @@ fn a_unary_operator_lowers_to_its_operation_and_plus_to_its_operand() {
     assert!(lowered("print(~7)\n").contains("  %0 = const.int 7\n  %1 = int.invert %0\n"));
     let text = lowered("big = 18446744073709551616\nprint(+big)\n");
     assert!(
-        text.contains("  %1 = global.load @big\n  %2 = str.from_int %1\n"),
+        text.contains(
+            "  %1 = global.load @big\n  str.from_int %1 line 2, ok b1(), error b2()\nb1(%2: Str):\n"
+        ),
         "{text}"
     );
     let text = lowered("print(+(0 - 18446744073709551616))\n");
     assert!(
-        text.contains("  %2 = int.sub %0, %1\n  %3 = str.from_int %2\n  release %2\n"),
+        text.contains("  %2 = int.sub %0, %1\n  str.from_int %2 line 1, ok b1(), error b2()\nb1(%3: Str):\n  release %2\n"),
         "{text}"
     );
 }
@@ -332,7 +349,7 @@ fn print_writes_a_separator_between_values_and_none_as_its_text() {
          call.runtime @typy_write_stdout(%1)\n  \
          %2 = const.str \"\\n\"\n  \
          call.runtime @typy_write_stdout(%2)\n  \
-         %3 = str.from_int %0\n  \
+         str.from_int %0 line 1, ok b1(), error b2()\nb1(%3: Str):\n  \
          call.runtime @typy_write_stdout(%3)\n  \
          release %3\n  \
          %4 = const.str \" \"\n  \
@@ -342,6 +359,8 @@ fn print_writes_a_separator_between_values_and_none_as_its_text() {
          %6 = const.str \"\\n\"\n  \
          call.runtime @typy_write_stdout(%6)\n  \
          return\n\
+         b2:\n  \
+         propagate\n\
          }\n"
     );
 }
@@ -375,7 +394,7 @@ fn a_module_variable_is_a_global_stored_read_and_cleared_last_bound_first() {
          %4 = const.str \"\\n\"\n  \
          call.runtime @typy_write_stdout(%4)\n  \
          %5 = global.load @count\n  \
-         %6 = str.from_int %5\n  \
+         str.from_int %5 line 4, ok b1(), error b2()\nb1(%6: Str):\n  \
          call.runtime @typy_write_stdout(%6)\n  \
          release %6\n  \
          %7 = const.str \" \"\n  \
@@ -387,6 +406,10 @@ fn a_module_variable_is_a_global_stored_read_and_cleared_last_bound_first() {
          global.clear @count\n  \
          global.clear @total\n  \
          return\n\
+         b2:\n  \
+         global.clear @count\n  \
+         global.clear @total\n  \
+         propagate\n\
          }\n"
     );
 }
@@ -428,14 +451,18 @@ fn a_function_takes_its_parameters_and_returns_a_result_its_caller_owns_or_raise
          %1 = const.int 2\n  \
          call @add(%0, %1) line 3, ok b1(), error b2()\n\
          b1(%2: Int):\n  \
-         %3 = str.from_int %2\n  \
+         str.from_int %2 line 3, ok b3(), error b4()\n\
+         b2:\n  \
+         propagate\n\
+         b3(%3: Str):\n  \
          release %2\n  \
          call.runtime @typy_write_stdout(%3)\n  \
          release %3\n  \
          %4 = const.str \"\\n\"\n  \
          call.runtime @typy_write_stdout(%4)\n  \
          return\n\
-         b2:\n  \
+         b4:\n  \
+         release %2\n  \
          propagate\n\
          }\n"
     );
@@ -572,10 +599,11 @@ fn print_writes_a_separator_and_an_end_given_as_str_and_releases_them_at_its_end
     );
     for part in [
         "  %2 = const.str \"-\"\n",
-        "  str.write %2 line 3, ok b3(), error b4()\n",
+        "  str.from_int %0 line 3, ok b3(), error b4()\n",
+        "  str.write %2 line 3, ok b5(), error b6()\n",
         "b4:\n  release %3\n  propagate\n",
-        "  str.write %3 line 3, ok b5(), error b6()\n",
-        "b5:\n  release %3\n  return\n",
+        "  str.write %3 line 3, ok b9(), error b10()\n",
+        "b9:\n  release %3\n  return\n",
     ] {
         assert!(text.contains(part), "{part}{text}");
     }
@@ -606,7 +634,7 @@ fn len_and_the_truth_of_a_str_count_its_code_points() {
     let text = lowered("word = 'caf\\xe9'\nif word:\n    print(len(word))\n");
     for part in [
         "  %1 = global.load @word\n  %2 = str.len %1\n  %3 = int.truth %2\n",
-        "  %4 = global.load @word\n  %5 = str.len %4\n  %6 = str.from_int %5\n",
+        "  %4 = global.load @word\n  %5 = str.len %4\n  str.from_int %5 line 3, ok b3(), error b4()\n",
     ] {
         assert!(text.contains(part), "{part}{text}");
     }

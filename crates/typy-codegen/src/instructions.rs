@@ -68,6 +68,10 @@ pub(crate) fn instruction(
             left,
             right,
         } => strings::compare(generator, *comparison, *result, (*left, *right)),
+        #[allow(
+            deprecated,
+            reason = "the deprecated instruction keeps working until 0.6"
+        )]
         Instruction::StrFromInt { result, value } => {
             strings::from_int(generator, *result, *value);
         }

@@ -63,11 +63,11 @@ pub(super) fn compare(
     generator.define(result, truth.into());
 }
 
-/// Generates `str.from_int value`, a call of `typy_str_from_int`.
+/// Generates `str.from_int value`, a call of `typy_str_from_int_whole`.
 pub(super) fn from_int(generator: &mut Generator<'_>, result: Value, value: Value) {
     let text = generator
         .call(&STR_FROM_INT, &[generator.value(value)])
-        .expect("typy_str_from_int returns a str");
+        .expect("typy_str_from_int_whole returns a str");
     generator.define(result, text);
 }
 
