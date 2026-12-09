@@ -68,14 +68,15 @@ fn a_planned_declaration_is_kept_apart_with_its_release_and_its_result_unread() 
 }
 
 #[test]
-fn the_stub_typy_ships_plans_str_formatting_and_min_of_str() {
+fn the_stub_typy_ships_plans_str_formatting_and_min_of_an_iterable() {
     let builtins = Builtins::load().expect("the shipped stub");
     let str_class = builtins.class("str").expect("str");
     assert_eq!(
         builtins.planned_method(str_class, "__mod__")[0].release,
         "0.7"
     );
-    assert_eq!(builtins.planned_function("min")[0].release, "0.5");
+    assert_eq!(builtins.function("min").map(<[_]>::len), Some(2));
+    assert_eq!(builtins.planned_function("min")[0].release, "0.6");
 }
 
 #[test]

@@ -7,7 +7,7 @@ Detailed design of the type checker
    * - Document
      - Detailed design of the type checker
    * - Version
-     - 0.28
+     - 0.29
    * - Status
      - Draft
    * - Owner
@@ -204,12 +204,12 @@ opens it to programs in 0.11) and ``object`` as a parameter type (TYP-25, 0.11).
 call of an overloaded function takes the first signature that accepts its arguments.
 
 What a later release provides is declared too, with ``@planned("RELEASE")``, alone or
-after ``@overload`` (ADR-0051), such as ``min`` of two ``str`` values or
-``str.__add__``. ``Builtins`` keeps those declarations apart, reads their parameters
+after ``@overload`` (ADR-0051), such as ``min`` of one iterable or
+``str.__mod__``. ``Builtins`` keeps those declarations apart, reads their parameters
 and not their results, and the checker consults them only when nothing TyPy runs
 takes a call or an operator's operands: one that a planned declaration takes is
 ``TY7000`` with its release, "calls of min() with these arguments are planned for
-TyPy 0.5", rather than an error the program does not have. So is a call that an
+TyPy 0.6", rather than an error the program does not have. So is a call that an
 overload refuses only as planned, such as ``range(True)``, whose ``bool`` waits for
 its widening to ``int``, though another overload refuses its number of arguments. An instance finds a
 method on its class or the nearest class it derives from that declares it, planned or
