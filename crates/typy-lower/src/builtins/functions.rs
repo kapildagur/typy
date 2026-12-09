@@ -4,29 +4,9 @@
 use typy_check::{Expr, Fill};
 use typy_ir::{IntBinaryOperation, IntUnaryOperation, RaisingOperation, RuntimeFunction};
 
+use crate::builtins::texts::{self, Text};
 use crate::lowerer::Lowerer;
 use crate::ownership::Lowered;
-
-/// How `str()` of a value of a class is written.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-enum Text {
-    /// An `int` in decimal.
-    Int,
-    /// `True` or `False`.
-    Bool,
-    /// The text `None`.
-    None,
-    /// A `str` itself.
-    Str,
-}
-
-/// Each built-in class whose values `print` writes, with how it writes them.
-const TEXTS: [(&str, Text); 4] = [
-    ("int", Text::Int),
-    ("bool", Text::Bool),
-    ("NoneType", Text::None),
-    ("str", Text::Str),
-];
 
 /// A call of a built-in function: its arguments, what fills each parameter, and the byte
 /// of the source it is written at, which an operation that may raise names.
@@ -168,39 +148,18 @@ fn print(lowerer: &mut Lowerer<'_>, call: Call<'_>) -> Lowered {
             write(lowerer, separator, " ", call.at);
         }
         let argument = values[index];
-        let types = lowerer.types;
-        let class = types
-            .class_of(call.arguments[index].ty())
-            .expect("the checker gives each expression of 0.5 one class");
-        let &(_, how) = TEXTS
-            .iter()
-            .find(|(name, _)| *name == types.class(class).name())
-            .expect("print writes each class the stubs declare");
-        let text = match how {
-            Text::Int => {
-                let value = argument.value.expect("an int has a value");
-                Lowered::owned(lowerer.builder.str_from_int(value))
-            }
-            Text::Bool => {
-                let value = argument.value.expect("a bool has a value");
-                Lowered::borrowed(lowerer.builder.str_from_bool(value))
-            }
-            Text::None => Lowered::borrowed(lowerer.builder.const_str("None")),
-            // The `str` of a `str` is the value itself, released once it is written.
-            Text::Str => {
-                write(lowerer, Some(argument), "", call.at);
-                argument
-            }
-        };
-        if how != Text::Str {
+        let how = texts::how(lowerer, call.arguments[index].ty());
+        if how == Text::Str {
+            write(lowerer, Some(argument), "", call.at);
             argument.release(&mut lowerer.builder);
-            lowerer.held[held + index] = Lowered::NOTHING;
+        } else {
+            let text = texts::text(lowerer, argument, how);
             let text_value = text.value.expect("a str has a value");
             lowerer
                 .builder
                 .call_runtime(RuntimeFunction::WriteStdout, vec![text_value]);
+            text.release(&mut lowerer.builder);
         }
-        text.release(&mut lowerer.builder);
         lowerer.held[held + index] = Lowered::NOTHING;
     }
     write(lowerer, end, "\n", call.at);

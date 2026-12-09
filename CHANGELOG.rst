@@ -57,6 +57,8 @@ Added
   surrogate, as ``'\ud800'`` or ``chr(0xD800)`` makes it, and writing one to standard
   output raises ``UnicodeEncodeError`` with CPython's message, as its UTF-8 cannot
   encode it.
+- ``str()`` gives the empty text, and ``str(x)``, or ``str(object=x)``, the text of an
+  ``int``, a ``bool``, ``None`` or a ``str`` as ``print`` writes it.
 - ``//`` and ``%`` divide an ``int`` of any size by another, rounding towards negative
   infinity, so the remainder takes the divisor's sign, as Python does; a divisor of
   zero raises ``ZeroDivisionError: division by zero``.

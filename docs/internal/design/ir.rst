@@ -435,6 +435,10 @@ place changes; each of them is ``Union(Int, Float)``. ``x: float = 1`` then hold
   ``int``, a ``bool`` or ``None`` holds no surrogate, and ``call.runtime`` writes it.
 - ``ord`` and ``chr`` lower to ``str.ord`` and ``str.chr``, which may raise, with their
   argument held until they give their value.
+- ``str()`` lowers to the empty ``str``, and ``str(x)`` to the ``str`` of ``x`` as
+  ``print`` writes it: ``str.from_int`` of an ``int``, ``str.from_bool`` of a ``bool``,
+  the constant ``"None"``, and a ``str`` itself, still owned as it was, as CPython gives
+  back the same object. The argument is released once its text is made.
 - An assignment ``a = b = value`` stores the value into each target in order: a value
   the frame owns moves into the last target and is retained for each other one, and a
   value it borrows, such as a constant or another variable's, is retained for every

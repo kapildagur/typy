@@ -14,6 +14,23 @@ fn a_call_of_int_is_a_call_of_the_overload_of_its_new_that_takes_the_arguments()
 }
 
 #[test]
+fn a_call_of_str_takes_a_value_of_any_class_by_position_or_by_keyword() {
+    for (text, fills) in [
+        ("str()\n", "default"),
+        ("str(None)\n", "0"),
+        ("str(object=True)\n", "0"),
+    ] {
+        let dump = check(text, &shipped()).expect("accepted");
+        assert!(
+            dump.contains("  Call builtins.str.__new__ overload 0 : str\n"),
+            "{dump}"
+        );
+        assert!(dump.contains(&format!("    fills {fills}\n")), "{dump}");
+    }
+    assert_eq!(refusal("str(x=1)\n", &shipped()).0, "TY2006");
+}
+
+#[test]
 fn arguments_only_a_planned_new_takes_are_planned_and_others_are_refused() {
     let cases = [
         (
@@ -30,11 +47,6 @@ fn arguments_only_a_planned_new_takes_are_planned_and_others_are_refused() {
             "bool(1)\n",
             "TY7000",
             "calls of bool() with these arguments are planned for TyPy 0.5",
-        ),
-        (
-            "str()\n",
-            "TY7000",
-            "calls of str() with these arguments are planned for TyPy 0.5",
         ),
         (
             "int(True)\n",

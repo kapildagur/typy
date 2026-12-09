@@ -194,6 +194,37 @@ fn int_of_nothing_is_zero_and_of_an_int_is_the_int_itself() {
 }
 
 #[test]
+fn str_of_a_value_is_its_text_and_of_a_str_the_str_itself() {
+    let cases = [
+        (
+            "print(len(str()))\n",
+            "  %0 = const.str \"\"\n  %1 = str.len %0\n",
+        ),
+        (
+            "print(len(str(1 + 2)))\n",
+            "  %2 = int.add %0, %1\n  %3 = str.from_int %2\n  release %2\n  %4 = str.len %3\n  \
+             release %3\n",
+        ),
+        (
+            "print(len(str(True)))\n",
+            "  %0 = const.bool True\n  %1 = str.from_bool %0\n  %2 = str.len %1\n",
+        ),
+        (
+            "print(len(str(None)))\n",
+            "  %0 = const.str \"None\"\n  %1 = str.len %0\n",
+        ),
+        (
+            "print(len(str(object='ab' + 'cd')))\n",
+            "  %2 = str.concat %0, %1\n  %3 = str.len %2\n  release %2\n",
+        ),
+    ];
+    for (source, expected) in cases {
+        let text = lowered(source);
+        assert!(text.contains(expected), "{source:?}: {text}");
+    }
+}
+
+#[test]
 fn a_unary_operator_lowers_to_its_operation_and_plus_to_its_operand() {
     assert!(lowered("print(-7)\n").contains("  %0 = const.int 7\n  %1 = int.neg %0\n"));
     assert!(lowered("print(~7)\n").contains("  %0 = const.int 7\n  %1 = int.invert %0\n"));

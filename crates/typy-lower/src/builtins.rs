@@ -4,6 +4,7 @@
 mod classes;
 mod functions;
 mod methods;
+mod texts;
 
 pub(crate) use classes::construct;
 pub(crate) use functions::{Call, call};
