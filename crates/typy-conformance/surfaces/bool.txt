@@ -3,7 +3,7 @@
 __abs__ planned print(abs(True))
 __add__ planned print(True + False)
 __and__ planned print(True & False)
-__bool__ planned print(bool(True))
+__bool__ runs library/bool/classes.py
 __ceil__ planned import math; print(math.ceil(True))
 __class__ planned print(type(True))
 __delattr__ planned (True).__delattr__
@@ -33,7 +33,7 @@ __mod__ planned print(True % 3)
 __mul__ planned print(True * False)
 __ne__ planned print(True != False)
 __neg__ planned print(-True)
-__new__ planned print(bool(True))
+__new__ runs library/bool/classes.py
 __or__ planned print(True | False)
 __pos__ planned print(+True)
 __pow__ planned print(True ** 2)

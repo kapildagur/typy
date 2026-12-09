@@ -7,7 +7,7 @@ Detailed design of the type checker
    * - Document
      - Detailed design of the type checker
    * - Version
-     - 0.27
+     - 0.28
    * - Status
      - Draft
    * - Owner
@@ -435,8 +435,11 @@ typed tree keeps it with the function. Calling a class calls its ``__new__``: th
 one the class finds, on itself or the nearest class it derives from that declares it,
 without its first parameter, ``cls``, which the class fills, and of its overloads the
 first that takes the arguments, as for a built-in function. So ``int(7)`` calls
-``int.__new__``; ``bool`` declares a planned ``__new__`` of its own, which hides
-``int``'s, and a class that declares none, such as ``object``, is refused as planned.
+``int.__new__``; ``bool`` declares a ``__new__`` of its own, which hides ``int``'s and
+takes a value of any class, and a class that declares none, such as ``object``, is
+refused as planned. ``bool.__new__`` reads the truth of its argument, as ``if`` does,
+so the call is given that truth, a ``Truth`` of the ``__bool__`` or the ``__len__`` its
+class finds, or the argument itself when it is a ``bool``.
 ``expressions/overloads.rs`` matches the overloads of both kinds of call. A module
 variable of a function type is called through its signature.
 

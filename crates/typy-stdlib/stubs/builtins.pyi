@@ -40,7 +40,6 @@ class int:
     def __invert__(self) -> int: ...
 
 class bool(int):
-    @planned("0.5")
     def __new__(cls, o: object = ..., /) -> bool: ...
 
 class str:

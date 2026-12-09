@@ -59,6 +59,8 @@ Added
   encode it.
 - ``str()`` gives the empty text, and ``str(x)``, or ``str(object=x)``, the text of an
   ``int``, a ``bool``, ``None`` or a ``str`` as ``print`` writes it.
+- ``bool()`` is ``False``, and ``bool(x)`` the truth of ``x``, as ``if x:`` reads it:
+  through the ``__bool__`` of its class, or its ``__len__``, as for a ``str``.
 - ``repr(x)`` gives the text of an ``int``, a ``bool`` or ``None``, and a ``str``
   between quotes with CPython's escapes: double quotes when it holds a single quote and
   no double one, ``\\``, ``\'``, ``\t``, ``\n`` and ``\r``, and ``\xhh``, ``\uhhhh``
