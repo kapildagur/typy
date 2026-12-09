@@ -1,0 +1,138 @@
+//! The code of `str` values: constants inline or compiled into the program, the text of
+//! an `int`, the release of a text, and the joining and the order of two, which the
+//! runtime takes.
+
+use typy_ir::{FunctionBuilder, Terminator, Ty};
+
+use super::{definition, ir, module, print_sum};
+use crate::Mode;
+
+#[test]
+fn a_str_of_15_bytes_or_fewer_is_held_in_its_two_words_with_its_flags_and_length() {
+    for (text, words) in [
+        ("", "i64 0, i64 -4611686018427387904"),
+        ("\n", "i64 10, i64 -4539628424389459968"),
+        (
+            "abcdefghijklmno",
+            "i64 7523094288207667809, i64 -3499456969194116503",
+        ),
+        ("\u{e9}", "i64 43459, i64 -9079256848778919936"),
+    ] {
+        let mut function = FunctionBuilder::new("text", Ty::Str);
+        let constant = function.const_str(text);
+        let functions = module(vec![function.finish(Terminator::Return(Some(constant)))]);
+        let ir = ir(&functions, Mode::Debug);
+        assert!(
+            definition(&ir, "typy.text").contains(&format!(
+                "  ret {{ {{ i64, i64 }}, i1 }} {{ {{ i64, i64 }} {{ {words} }}, i1 false }}\n"
+            )),
+            "{text:?}"
+        );
+        assert!(!ir.contains("@typy.object"));
+    }
+}
+
+#[test]
+fn a_longer_str_is_the_address_of_an_immortal_text_and_its_length() {
+    for (text, object, length) in [
+        (
+            "abcdefghijklmnop",
+            "{ i32, i32, i64, i64, i64, [16 x i8] } { i32 -1, i32 2, i64 16, i64 16, \
+             i64 1, [16 x i8] c\"abcdefghijklmnop\" }, align 64",
+            16,
+        ),
+        (
+            "caf\u{e9} au lait, s'il vous pla\u{ee}t",
+            "{ i32, i32, i64, i64, i64, [31 x i8] } { i32 -1, i32 2, i64 31, i64 29, \
+             i64 0, [31 x i8] c\"caf\\C3\\A9 au lait, s'il vous pla\\C3\\AEt\" }, align 64",
+            31,
+        ),
+    ] {
+        let mut function = FunctionBuilder::new("text", Ty::Str);
+        let constant = function.const_str(text);
+        let functions = module(vec![function.finish(Terminator::Return(Some(constant)))]);
+        let ir = ir(&functions, Mode::Debug);
+        assert!(
+            ir.contains(&format!(
+                "@typy.object.0 = private unnamed_addr constant {object}\n"
+            )),
+            "{text}"
+        );
+        assert!(definition(&ir, "typy.text").contains(&format!(
+            "  ret {{ {{ i64, i64 }}, i1 }} \
+             {{ {{ i64, i64 }} {{ i64 ptrtoint (ptr @typy.object.0 to i64), i64 {length} }}, \
+             i1 false }}\n"
+        )));
+    }
+}
+
+#[test]
+fn str_from_int_calls_the_runtime_and_a_str_goes_to_it_as_its_two_words() {
+    let ir = ir(&print_sum(), Mode::Debug);
+    let body = definition(&ir, "typy.__main__");
+    assert!(body.contains("  %5 = call { i64, i64 } @typy_str_from_int(i64 %4)\n"));
+    assert!(body.contains(
+        "  %8 = extractvalue { i64, i64 } %5, 0\n  \
+         %9 = extractvalue { i64, i64 } %5, 1\n  \
+         call void @typy_write_stdout(i64 %8, i64 %9)\n"
+    ));
+    assert!(body.contains("  call void @typy_write_stdout(i64 10, i64 -4539628424389459968)\n"));
+}
+
+#[test]
+fn release_of_a_str_calls_the_runtime_only_when_its_second_word_is_not_negative() {
+    let ir = ir(&print_sum(), Mode::Debug);
+    assert!(definition(&ir, "typy.__main__").contains(
+        "  %10 = extractvalue { i64, i64 } %5, 1\n  \
+         %11 = icmp sge i64 %10, 0\n  \
+         br i1 %11, label %release.runtime1, label %release.done2\n\
+         \n\
+         release.runtime1:                                 ; preds = %release.done\n  \
+         %12 = extractvalue { i64, i64 } %5, 0\n  \
+         %13 = extractvalue { i64, i64 } %5, 1\n  \
+         call void @typy_str_release(i64 %12, i64 %13)\n"
+    ));
+}
+
+#[test]
+fn str_values_join_and_compare_through_the_runtime() {
+    let mut function = FunctionBuilder::new("joined", Ty::Bool);
+    let left = function.parameter(Ty::Str);
+    let right = function.parameter(Ty::Str);
+    let joined = function.str_concat(left, right);
+    let mut results = Vec::new();
+    for comparison in [
+        typy_ir::Comparison::Eq,
+        typy_ir::Comparison::Ne,
+        typy_ir::Comparison::Lt,
+        typy_ir::Comparison::Le,
+        typy_ir::Comparison::Gt,
+        typy_ir::Comparison::Ge,
+    ] {
+        results.push(function.str_compare(comparison, joined, right));
+    }
+    function.release(joined);
+    let ir = ir(
+        &module(vec![function.finish(Terminator::Return(Some(results[2])))]),
+        Mode::Debug,
+    );
+    let body = definition(&ir, "typy.joined");
+    for part in [
+        "call { i64, i64 } @typy_str_concat(i64 %2, i64 %3, i64 %4, i64 %5)",
+        "@typy_str_compare(i64 ",
+        "icmp eq i32 ",
+        "icmp ne i32 ",
+        "icmp slt i32 ",
+        "icmp sle i32 ",
+        "icmp sgt i32 ",
+        "icmp sge i32 ",
+    ] {
+        assert!(body.contains(part), "{part}{body}");
+    }
+    for declaration in [
+        "declare { i64, i64 } @typy_str_concat(i64, i64, i64, i64)\n",
+        "declare i32 @typy_str_compare(i64, i64, i64, i64)\n",
+    ] {
+        assert!(ir.contains(declaration), "{declaration}{ir}");
+    }
+}

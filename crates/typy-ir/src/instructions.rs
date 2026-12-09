@@ -92,6 +92,28 @@ pub enum Instruction {
         /// The `int`.
         value: Value,
     },
+    /// `str.concat`: the `str` of two `str` values joined, a new reference the frame
+    /// owns.
+    StrConcat {
+        /// The value defined.
+        result: Value,
+        /// The left operand.
+        left: Value,
+        /// The right operand.
+        right: Value,
+    },
+    /// `str.COMPARISON`: a comparison of two `str` values by their code points, such as
+    /// `str.lt`, which gives a `bool`.
+    StrCompare {
+        /// The comparison.
+        comparison: Comparison,
+        /// The value defined.
+        result: Value,
+        /// The left operand.
+        left: Value,
+        /// The right operand.
+        right: Value,
+    },
     /// `str.from_bool`: the `str` of a `bool`, `True` or `False`.
     StrFromBool {
         /// The value defined.

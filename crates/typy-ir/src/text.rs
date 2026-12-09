@@ -145,6 +145,17 @@ fn text(instruction: &Instruction) -> String {
             format!("{result} = const.bool {value}")
         }
         Instruction::StrFromBool { result, value } => format!("{result} = str.from_bool {value}"),
+        Instruction::StrConcat {
+            result,
+            left,
+            right,
+        } => format!("{result} = str.concat {left}, {right}"),
+        Instruction::StrCompare {
+            comparison,
+            result,
+            left,
+            right,
+        } => format!("{result} = str.{} {left}, {right}", comparison.name()),
         Instruction::IntBinary {
             operation,
             result,

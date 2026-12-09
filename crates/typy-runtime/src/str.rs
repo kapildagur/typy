@@ -7,6 +7,8 @@
     reason = "a text on the heap is read and freed through its address"
 )]
 
+mod compare;
+mod join;
 #[cfg(test)]
 mod tests;
 
@@ -56,10 +58,31 @@ impl Str {
     /// Returns the `str` of the ASCII bytes `bytes`: inline when they are 15 or fewer, else
     /// a new text on the heap.
     pub(crate) fn from_ascii(bytes: &[u8]) -> Self {
-        if bytes.len() <= INLINE_LENGTH {
+        Self::of(bytes, bytes.len(), true)
+    }
+
+    /// Returns the `str` of `bytes`, generalized UTF-8 of `characters` code points, all
+    /// ASCII when `ascii`: inline when they are 15 or fewer, else a new text on the heap.
+    pub(crate) fn of(bytes: &[u8], characters: usize, ascii: bool) -> Self {
+        Self::filled(bytes.len(), characters, ascii, |into| {
+            into.copy_from_slice(bytes);
+        })
+    }
+
+    /// Returns the `str` of `length` bytes that `fill` writes, generalized UTF-8 of
+    /// `characters` code points, all ASCII when `ascii`: inline when they are 15 or fewer,
+    /// else a new text on the heap, which `fill` writes in place.
+    pub(crate) fn filled(
+        length: usize,
+        characters: usize,
+        ascii: bool,
+        fill: impl FnOnce(&mut [u8]),
+    ) -> Self {
+        if length <= INLINE_LENGTH {
             let mut inline = [0_u8; 16];
-            inline[..bytes.len()].copy_from_slice(bytes);
-            inline[15] = INLINE | ASCII | u8::try_from(bytes.len()).expect("15 bytes or fewer");
+            fill(&mut inline[..length]);
+            let flags = if ascii { INLINE | ASCII } else { INLINE };
+            inline[15] = flags | u8::try_from(length).expect("15 bytes or fewer");
             return Self {
                 words: [
                     u64::from_ne_bytes(inline[..8].try_into().expect("8 bytes")),
@@ -67,23 +90,44 @@ impl Str {
                 ],
             };
         }
-        let text = alloc::allocate(size(bytes.len())).cast::<Text>();
-        let length = bytes.len();
-        // SAFETY: the allocation holds the fields and the bytes.
+        let text = alloc::allocate(size(length)).cast::<Text>();
+        // SAFETY: the allocation holds the fields and `length` bytes after them, which
+        // `fill` writes before the text is read.
         unsafe {
             text.write(Text {
                 header: Header::new(KIND),
                 length,
-                characters: length,
-                ascii: 1,
+                characters,
+                ascii: usize::from(ascii),
                 bytes: [],
             });
             let start = ptr::addr_of_mut!((*text).bytes).cast::<u8>();
-            ptr::copy_nonoverlapping(bytes.as_ptr(), start, bytes.len());
+            fill(core::slice::from_raw_parts_mut(start, length));
         }
         Self {
             words: [text as u64, length as u64],
         }
+    }
+
+    /// Returns the number of code points of the text.
+    pub(crate) fn characters(&self) -> usize {
+        if self.is_inline() {
+            let bytes = self.bytes();
+            return bytes.iter().filter(|&&byte| byte & 0xC0 != 0x80).count();
+        }
+        let text = self.words[0] as *const Text;
+        // SAFETY: a `str` not inline refers to a live text.
+        unsafe { (*text).characters }
+    }
+
+    /// Returns whether every code point of the text is ASCII.
+    pub(crate) fn is_ascii(&self) -> bool {
+        if self.is_inline() {
+            return self.words[1].to_ne_bytes()[7] & ASCII != 0;
+        }
+        let text = self.words[0] as *const Text;
+        // SAFETY: a `str` not inline refers to a live text.
+        unsafe { (*text).ascii != 0 }
     }
 
     /// Returns whether the text is held inline.

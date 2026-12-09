@@ -85,6 +85,20 @@ pub(crate) const STR_FROM_INT: Signature = Signature {
     returns: Returns::Value(Ty::Str),
 };
 
+/// `typy_str_concat`, the `str` of two joined.
+pub(crate) const STR_CONCAT: Signature = Signature {
+    name: "typy_str_concat",
+    parameters: &[Ty::Str, Ty::Str],
+    returns: Returns::Value(Ty::Str),
+};
+
+/// `typy_str_compare`, how two `str` values order.
+pub(crate) const STR_COMPARE: Signature = Signature {
+    name: "typy_str_compare",
+    parameters: &[Ty::Str, Ty::Str],
+    returns: Returns::Order,
+};
+
 /// `typy_str_retain`, a new reference to a text on the heap.
 pub(crate) const STR_RETAIN: Signature = Signature {
     name: "typy_str_retain",

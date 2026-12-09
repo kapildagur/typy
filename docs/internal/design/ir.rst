@@ -7,7 +7,7 @@ Detailed design of TyIR and its lowering
    * - Document
      - Detailed design of TyIR and its lowering
    * - Version
-     - 0.27
+     - 0.28
    * - Status
      - Draft
    * - Owner
@@ -351,9 +351,13 @@ place changes; each of them is ``Union(Int, Float)``. ``x: float = 1`` then hold
 
 - Each node lowers in the order the typed tree evaluates it (EXP-01).
 - A ``MethodCall`` of a built-in method lowers to the operation ``builtins/methods.rs`` names
-  for it, such as ``builtins.int.__add__`` to ``int.add``; on a union operand, to a
-  ``switch`` on the tag, the member's operation in each arm, and a block that joins
-  their results.
+  for it, such as ``builtins.int.__add__`` to ``int.add`` and ``builtins.str.__add__``
+  to ``str.concat``; on a union operand, to a ``switch`` on the tag, the member's
+  operation in each arm, and a block that joins their results. ``str.__eq__`` and
+  ``str.__ne__`` of a ``str`` and a value of another class, which ``1 == 'a'`` reaches
+  reflected, lower to the constant ``False`` or ``True`` once both operands are
+  evaluated, as ``str.__eq__`` gives no other answer; of two ``str`` values, to
+  ``str.eq`` and ``str.ne``.
 - A call of a built-in class lowers by the overload of its ``__new__`` it takes, as
   ``builtins/classes.rs`` names it: ``int()`` is the constant 0, and ``int(x)`` of an
   ``int`` is ``x`` itself, as CPython gives it back.

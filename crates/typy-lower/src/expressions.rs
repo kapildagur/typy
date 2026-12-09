@@ -64,31 +64,30 @@ impl Lowerer<'_> {
             ExprKind::BinaryOp {
                 method,
                 reflected,
-                left,
-                right,
+                left: left_operand,
+                right: right_operand,
             } => {
-                let left = self.expr(left);
-                if let Some(exponent) = builtins::exponent(self.types, method, right) {
+                let left = self.expr(left_operand);
+                if let Some(exponent) = builtins::exponent(self.types, method, right_operand) {
                     return builtins::power(&mut self.builder, left, exponent);
                 }
                 let held = self.held.len();
                 self.hold(left);
-                let right = self.expr(right);
+                let right = self.expr(right_operand);
                 self.hold(right);
-                let operands = (
-                    left.value.expect("an operand has a value"),
-                    right.value.expect("an operand has a value"),
-                );
                 let result = match builtins::raising(self.types, method, *reflected) {
                     Some(operation) => {
+                        let operands = (
+                            left.value.expect("an int has a value"),
+                            right.value.expect("an int has a value"),
+                        );
                         self.int_raising(operation, operands, expression.span().start)
                     }
                     None => builtins::method(
                         self.types,
                         &mut self.builder,
-                        method,
-                        *reflected,
-                        operands,
+                        (method, *reflected),
+                        [(left, left_operand.ty()), (right, right_operand.ty())],
                     ),
                 };
                 self.let_go(held);

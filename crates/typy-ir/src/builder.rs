@@ -192,6 +192,29 @@ impl FunctionBuilder {
         result
     }
 
+    /// Adds `str.concat left, right` and returns its `str`.
+    pub fn str_concat(&mut self, left: Value, right: Value) -> Value {
+        let result = self.define(Ty::Str);
+        self.push(Instruction::StrConcat {
+            result,
+            left,
+            right,
+        });
+        result
+    }
+
+    /// Adds `str.COMPARISON left, right` and returns its `Bool`.
+    pub fn str_compare(&mut self, comparison: Comparison, left: Value, right: Value) -> Value {
+        let result = self.define(Ty::Bool);
+        self.push(Instruction::StrCompare {
+            comparison,
+            result,
+            left,
+            right,
+        });
+        result
+    }
+
     /// Adds `str.from_int value` and returns the `str`.
     pub fn str_from_int(&mut self, value: Value) -> Value {
         let result = self.define(Ty::Str);

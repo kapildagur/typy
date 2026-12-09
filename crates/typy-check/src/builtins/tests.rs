@@ -68,11 +68,11 @@ fn a_planned_declaration_is_kept_apart_with_its_release_and_its_result_unread() 
 }
 
 #[test]
-fn the_stub_typy_ships_plans_str_operators_and_min_of_str() {
+fn the_stub_typy_ships_plans_str_repetition_and_formatting_and_min_of_str() {
     let builtins = Builtins::load().expect("the shipped stub");
     let str_class = builtins.class("str").expect("str");
     assert_eq!(
-        builtins.planned_method(str_class, "__add__")[0].release,
+        builtins.planned_method(str_class, "__mul__")[0].release,
         "0.5"
     );
     assert_eq!(

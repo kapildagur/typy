@@ -41,12 +41,17 @@ Added
   hold and ``print`` writes, and ``print``'s ``sep`` and ``end`` given as ``str``. A
   constant that holds a lone surrogate is refused as planned, as CPython refuses to
   write one.
+- ``+`` joins two ``str`` values, and ``<``, ``<=``, ``>`` and ``>=`` order them by
+  their code points; ``==`` and ``!=`` compare a ``str`` with a value of any class,
+  which is never equal to it unless it is a ``str`` of the same code points.
 - ``//`` and ``%`` divide an ``int`` of any size by another, rounding towards negative
   infinity, so the remainder takes the divisor's sign, as Python does; a divisor of
   zero raises ``ZeroDivisionError: division by zero``.
 - The conformance suite compares a program that raises with CPython's run: its
   exit status, its output and its traceback, less the source lines CPython quotes.
-- ``typy-ir``: ``Terminator::Raise`` raises a new exception of a built-in class.
+- ``typy-ir``: ``Terminator::Raise`` raises a new exception of a built-in class, and
+  ``Instruction::StrConcat`` and ``Instruction::StrCompare`` join and compare two
+  ``str`` values.
 - ``typy-ir``: ``Terminator::Raising`` with a ``RaisingOperation``, such as
   ``int.lshift``, ``int.rshift``, ``int.floordiv`` or ``int.mod``, is an operation that
   may raise; the operation gives the types of its operands and its result.

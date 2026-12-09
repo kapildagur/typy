@@ -464,3 +464,23 @@ fn print_writes_a_separator_and_an_end_given_as_str_and_releases_them_at_its_end
         assert!(text.contains(part), "{part}{text}");
     }
 }
+
+#[test]
+fn str_values_join_and_compare_and_equal_another_class_never() {
+    let text = lowered(
+        "def name() -> str:\n    return 'b'\n\
+         word = 'a' + name()\n\
+         print(word < 'c', word == name(), 1 == word, word != None, 'a' <= word <= 'z')\n",
+    );
+    for part in [
+        "  %0 = const.str \"a\"\n  call @name() line 3, ok b1(), error b2()\n\
+         b1(%1: Str):\n  %2 = str.concat %0, %1\n  release %1\n",
+        "  %5 = str.lt %3, %4\n",
+        "  %8 = str.eq %6, %7\n  release %7\n",
+        "  %9 = const.int 1\n  %10 = global.load @word\n  %11 = const.bool False\n",
+        "  %12 = global.load @word\n  %13 = const.bool True\n",
+        "  %17 = str.le %15, %16\n",
+    ] {
+        assert!(text.contains(part), "{part}{text}");
+    }
+}
