@@ -116,7 +116,14 @@ impl Lowerer<'_> {
                 callee: Callee::New(method),
                 arguments,
                 fills,
-            } => builtins::construct(self, method, arguments, fills),
+            } => {
+                let call = builtins::Call {
+                    arguments,
+                    fills,
+                    at: expression.span().start,
+                };
+                builtins::construct(self, method, call)
+            }
         }
     }
 

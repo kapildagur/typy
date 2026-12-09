@@ -19,6 +19,8 @@ mod tests;
 
 use core::ptr;
 
+pub(crate) use scratch::build;
+
 use crate::alloc;
 use crate::object::Header;
 

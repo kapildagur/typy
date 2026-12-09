@@ -16,6 +16,7 @@ mod repeat;
 mod repr;
 #[cfg(test)]
 mod tests;
+mod to_int;
 
 use core::ptr;
 

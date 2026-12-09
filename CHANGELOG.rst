@@ -59,6 +59,12 @@ Added
   encode it.
 - ``str()`` gives the empty text, and ``str(x)``, or ``str(object=x)``, the text of an
   ``int``, a ``bool``, ``None`` or a ``str`` as ``print`` writes it.
+- ``int(text)`` and ``int(text, base)`` read an ``int`` from a ``str`` as CPython
+  does: white space around it, a sign, Unicode decimal digits such as ``'\u0661'``,
+  single underscores between digits, and in base 0 the prefix ``0x``, ``0o`` or
+  ``0b``. A text it does not read raises ``ValueError: invalid literal for int() with
+  base 10: '12a'``, a base other than 0 and 2 to 36 raises ``ValueError``, and so do
+  more than 4,300 digits in a base that is not a power of two.
 - ``min`` and ``max`` take two ``str`` values or more, and give the first of the
   smallest or the largest by their code points. ``min`` and ``max`` of one iterable,
   such as ``min('abc')``, with or without ``default``, are refused as planned for 0.6,

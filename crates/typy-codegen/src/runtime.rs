@@ -216,6 +216,7 @@ pub(crate) fn raising<'ctx>(
         RaisingOperation::StrGetitem => "typy_str_getitem",
         RaisingOperation::StrOrd => "typy_str_ord",
         RaisingOperation::StrChr => "typy_str_chr",
+        RaisingOperation::StrToInt => "typy_str_to_int",
         RaisingOperation::StrWrite => "typy_str_write",
     };
     module.get_function(name).unwrap_or_else(|| {

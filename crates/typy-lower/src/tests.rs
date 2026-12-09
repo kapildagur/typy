@@ -263,6 +263,27 @@ fn repr_of_a_str_quotes_it_and_of_another_value_is_its_str() {
 }
 
 #[test]
+fn int_of_a_str_is_str_to_int_in_base_10_or_the_base_given() {
+    let text = lowered("print(int('12'))\n");
+    assert!(
+        text.contains(
+            "  %0 = const.str \"12\"\n  %1 = const.int 10\n  \
+             str.to_int %0, %1 line 1, ok b1(), error b2()\nb1(%2: Int):\n"
+        ),
+        "{text}"
+    );
+    let text = lowered("print(int('f' * 20, base=2 ** 70))\n");
+    assert!(
+        text.contains("  str.to_int %2, %11 line 1, ok b3(), error b4()\n"),
+        "{text}"
+    );
+    assert!(
+        text.contains("b4:\n  release %11\n  release %2\n  propagate\n"),
+        "{text}"
+    );
+}
+
+#[test]
 fn bool_of_nothing_is_false_and_of_a_value_is_its_truth() {
     let cases = [
         (

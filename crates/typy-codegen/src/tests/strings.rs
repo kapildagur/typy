@@ -265,19 +265,25 @@ fn a_write_that_may_raise_takes_no_slot_as_it_gives_no_value() {
 }
 
 #[test]
-fn ord_and_chr_call_the_runtime_with_a_slot_for_their_value() {
+fn ord_chr_and_to_int_call_the_runtime_with_a_slot_for_their_value() {
     let mut function = FunctionBuilder::new("round_trip", Ty::Str);
     let text = function.parameter(Ty::Str);
     let (counted, code) = function.add_block(&[Ty::Int]);
     let (named, character) = function.add_block(&[Ty::Str]);
+    let (parsed, _) = function.add_block(&[Ty::Int]);
     let (raised, _) = function.add_block(&[]);
-    for (operation, operand, ok) in [
-        (typy_ir::RaisingOperation::StrOrd, text, counted),
-        (typy_ir::RaisingOperation::StrChr, code[0], named),
+    for (operation, operands, ok) in [
+        (typy_ir::RaisingOperation::StrOrd, vec![text], counted),
+        (typy_ir::RaisingOperation::StrChr, vec![code[0]], named),
+        (
+            typy_ir::RaisingOperation::StrToInt,
+            vec![character[0], code[0]],
+            parsed,
+        ),
     ] {
         function.terminate(Terminator::Raising {
             operation,
-            operands: vec![operand],
+            operands,
             line: 1,
             ok: typy_ir::Successor::new(ok, Vec::new()),
             error: typy_ir::Successor::new(raised, Vec::new()),
@@ -293,6 +299,7 @@ fn ord_and_chr_call_the_runtime_with_a_slot_for_their_value() {
     for declaration in [
         "declare i1 @typy_str_ord(i64, i64, ptr)\n",
         "declare i1 @typy_str_chr(i64, ptr)\n",
+        "declare i1 @typy_str_to_int(i64, i64, i64, ptr)\n",
     ] {
         assert!(ir.contains(declaration), "{declaration}{ir}");
     }
