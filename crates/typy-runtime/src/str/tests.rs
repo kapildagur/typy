@@ -70,3 +70,21 @@ fn a_retained_text_is_freed_at_its_last_release_and_an_inline_one_holds_nothing(
     typy_str_retain(Str::from_ascii(b"short"));
     assert_eq!(live(), before);
 }
+
+#[test]
+fn the_length_of_a_text_is_its_code_points_as_an_inline_int() {
+    let _state = serial();
+    let texts = [
+        (Str::of(b"", 0, true), 0),
+        (Str::from_ascii(b"fifteen bytes!!"), 15),
+        (Str::of("caf\u{e9}".as_bytes(), 4, false), 4),
+        (
+            Str::of("a longer text, caf\u{e9}".as_bytes(), 19, false),
+            19,
+        ),
+    ];
+    for (text, characters) in texts {
+        assert_eq!(super::typy_str_len(text), crate::int::inline(characters));
+        typy_str_release(text);
+    }
+}

@@ -179,6 +179,15 @@ impl Str {
     }
 }
 
+/// Returns the number of code points of the `str` `text`, an `int` word, as `len()`
+/// counts them.
+#[unsafe(no_mangle)]
+pub(crate) extern "C" fn typy_str_len(text: Str) -> u64 {
+    // A text of fewer than 2^62 code points is held inline in an `int`'s word.
+    let characters = i64::try_from(text.characters()).unwrap_or(i64::MAX);
+    crate::int::inline(characters)
+}
+
 /// Writes the `str` `text` to standard output.
 #[unsafe(no_mangle)]
 pub(crate) extern "C" fn typy_write_stdout(text: Str) {

@@ -25,9 +25,7 @@ impl Checker<'_> {
         let truth = match self.boolean() {
             Some(boolean) if boolean == ty => None,
             _ => {
-                let class = self.types.class_of(ty);
-                let found = class.and_then(|class| self.receiver_only(class, "__bool__"));
-                let Some((method, _)) = found else {
+                let Some((method, _)) = self.truth_of(ty) else {
                     let feature = format!("the truth of '{}' values is", self.class_name(ty));
                     return self.refuse(planned::planned(&feature, "0.5", span));
                 };

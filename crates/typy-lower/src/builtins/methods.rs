@@ -78,10 +78,17 @@ enum Truth {
     Int,
     /// Always false, as for `None`.
     False,
+    /// Whether the `str` is not empty, by `str.__len__`.
+    Length,
 }
 
-/// Each built-in class that defines `__bool__`, with how it gives a value's truth.
-const TRUTHS: [(&str, Truth); 2] = [("int", Truth::Int), ("NoneType", Truth::False)];
+/// Each built-in class that defines `__bool__`, or `__len__` without it, with how it
+/// gives a value's truth.
+const TRUTHS: [(&str, Truth); 3] = [
+    ("int", Truth::Int),
+    ("NoneType", Truth::False),
+    ("str", Truth::Length),
+];
 
 /// Returns the truth of `operand` that its class's `__bool__`, `method`, gives, a
 /// `bool`, which holds no reference, once `operand` is released.
@@ -112,6 +119,10 @@ pub(crate) fn test(
     match truth {
         Truth::Int => builder.int_truth(value.expect("an int has a value")),
         Truth::False => builder.const_bool(false),
+        Truth::Length => {
+            let length = builder.str_len(value.expect("a str has a value"));
+            builder.int_truth(length)
+        }
     }
 }
 

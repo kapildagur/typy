@@ -192,6 +192,13 @@ impl FunctionBuilder {
         result
     }
 
+    /// Adds `str.len operand` and returns its `int`.
+    pub fn str_len(&mut self, operand: Value) -> Value {
+        let result = self.define(Ty::Int);
+        self.push(Instruction::StrLen { result, operand });
+        result
+    }
+
     /// Adds `str.concat left, right` and returns its `str`.
     pub fn str_concat(&mut self, left: Value, right: Value) -> Value {
         let result = self.define(Ty::Str);

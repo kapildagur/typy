@@ -135,8 +135,7 @@ impl<'walk> Checker<'walk> {
                 self.define(*result);
             }
             Instruction::StrFromBool { result, value } => {
-                self.operand("str.from_bool", *value, &Ty::Bool);
-                self.define(*result);
+                self.unary("str.from_bool", *value, &Ty::Bool, *result);
             }
             Instruction::IntBinary {
                 operation,
@@ -165,12 +164,13 @@ impl<'walk> Checker<'walk> {
                 self.binary(&name, (*left, *right), &Ty::Int, *result);
             }
             Instruction::IntTruth { result, operand } => {
-                self.operand("int.truth", *operand, &Ty::Int);
-                self.define(*result);
+                self.unary("int.truth", *operand, &Ty::Int, *result);
             }
             Instruction::BoolNot { result, operand } => {
-                self.operand("bool.not", *operand, &Ty::Bool);
-                self.define(*result);
+                self.unary("bool.not", *operand, &Ty::Bool, *result);
+            }
+            Instruction::StrLen { result, operand } => {
+                self.unary("str.len", *operand, &Ty::Str, *result);
             }
             Instruction::StrConcat {
                 result,
@@ -187,8 +187,7 @@ impl<'walk> Checker<'walk> {
                 self.binary(&name, (*left, *right), &Ty::Str, *result);
             }
             Instruction::StrFromInt { result, value } => {
-                self.operand("str.from_int", *value, &Ty::Int);
-                self.define(*result);
+                self.unary("str.from_int", *value, &Ty::Int, *result);
             }
             Instruction::CallRuntime {
                 function,
@@ -225,6 +224,12 @@ impl<'walk> Checker<'walk> {
                 self.global(global);
             }
         }
+    }
+
+    /// Checks an operation on one operand, of type `ty`, which defines `result`.
+    fn unary(&mut self, operation: &str, operand: Value, ty: &Ty, result: Value) {
+        self.operand(operation, operand, ty);
+        self.define(result);
     }
 
     /// Checks an operation on two operands, each of type `ty`, which defines `result`.

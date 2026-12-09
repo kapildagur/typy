@@ -19,7 +19,7 @@ __init__ planned print(('ab').__init__())
 __init_subclass__ planned class Name(str): pass
 __iter__ planned print(list(iter('ab')))
 __le__ runs expressions/str_comparison/order_and_equality.py
-__len__ planned print(len('ab'))
+__len__ runs library/len/str.py
 __lt__ runs expressions/str_comparison/order_and_equality.py
 __mod__ planned print('%s' % 'ab')
 __mul__ runs expressions/str_repetition/counts.py

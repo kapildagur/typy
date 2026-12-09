@@ -73,8 +73,8 @@ fn a_value_that_is_no_function_is_not_callable_and_a_refused_callee_is_not_repor
 fn a_built_in_of_python_the_stub_lacks_is_planned_with_its_release() {
     let cases = [
         (
-            "print(len(1))\n",
-            "the built-in 'len' is planned for TyPy 0.5",
+            "print(sorted(1))\n",
+            "the built-in 'sorted' is planned for TyPy 0.6",
         ),
         (
             "items = list\n",

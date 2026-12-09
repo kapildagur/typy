@@ -169,14 +169,14 @@ fn a_member_run_by_no_program_that_runs_is_reported() {
 fn a_planned_line_cpython_does_not_run_is_reported_with_its_exception() {
     let text = changed(
         "NoneType",
-        &[("print(None.__lt__(None))", "print(len(None))")],
+        &[("print(None.__lt__(None))", "print(sorted(None))")],
     );
     let (_folder, found) = problems("NoneType", &text);
     assert_eq!(
         found,
         [
-            "'__lt__': CPython does not run \"print(len(None))\": TypeError: object of type \
-             'NoneType' has no len()"
+            "'__lt__': CPython does not run \"print(sorted(None))\": TypeError: 'NoneType' \
+             object is not iterable"
         ]
     );
 }

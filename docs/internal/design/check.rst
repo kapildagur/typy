@@ -7,13 +7,13 @@ Detailed design of the type checker
    * - Document
      - Detailed design of the type checker
    * - Version
-     - 0.26
+     - 0.27
    * - Status
      - Draft
    * - Owner
      - TyPy contributors
    * - Last updated
-     - 2026-12-08
+     - 2026-12-09
 
 1. Purpose and scope
 --------------------
@@ -237,9 +237,9 @@ CPython's message, "name 'x' is not defined" (``TY2004``).
 Closures, ``global`` and ``nonlocal`` are planned (section 10), so in 0.5 a scope of
 ``Free``, ``Cell`` or ``GlobalExplicit`` is refused with ``TY7000``.
 
-A name of Python's built-ins that the stub does not declare yet, such as ``len`` or
+A name of Python's built-ins that the stub does not declare yet, such as ``sorted`` or
 ``ValueError``, is refused as planned with the release that plans it, "the built-in
-'len' is planned for TyPy 0.5", never as a name Python does not define; the table of
+'sorted' is planned for TyPy 0.6", never as a name Python does not define; the table of
 those names, each with its release, is ``planned/names.rs``, and the conformance suite
 checks it against CPython's ``dir(builtins)``. The names OI-20 leaves unsettled are the
 one exception.
@@ -396,7 +396,8 @@ order of evaluation (EXP-01).
      - ``bool``, from the truth of ``a``
    * - ``a and b``, ``a or b``
      - The join of the operands' types, as the conditional expression takes it, with
-       the ``__bool__`` of that type testing each operand; where only the truth is
+       the truth of that type, its ``__bool__`` or ``__len__``, testing each operand;
+       where only the truth is
        read, in a test or under ``not``, each operand's truth in turn, so operands of
        any types may meet (EXP-09)
    * - ``a if c else b``

@@ -1,5 +1,5 @@
 use super::shipped;
-use crate::tests::{check, refusal};
+use crate::tests::{check, refusal, stub};
 
 /// Returns the line of the typed tree of `text` that holds the `and` or the `or`.
 fn operation(text: &str) -> String {
@@ -50,10 +50,6 @@ fn values_of_different_types_or_without_a_truth_are_planned() {
             "x = True and 1\n",
             "values of type 'bool' where 'int' is expected are planned for TyPy 0.5",
         ),
-        (
-            "def f(s: str) -> str:\n    return s or s\n",
-            "the truth of 'str' values is planned for TyPy 0.5",
-        ),
     ];
     for (text, message) in cases {
         assert_eq!(
@@ -69,4 +65,16 @@ fn a_refused_operand_is_reported_and_the_operation_is_not() {
     for text in ["x = y and 1\n", "if 1 or y:\n    print(1)\n"] {
         assert_eq!(refusal(text, &shipped()).0, "TY2004", "{text:?}");
     }
+}
+
+#[test]
+fn and_or_of_a_class_with_neither_bool_nor_len_is_planned() {
+    let builtins = stub("class str:\n    pass\n");
+    assert_eq!(
+        refusal("def f(s: str) -> str:\n    return s or s\n", &builtins),
+        (
+            "TY7000".to_owned(),
+            "the truth of 'str' values is planned for TyPy 0.5".to_owned()
+        )
+    );
 }

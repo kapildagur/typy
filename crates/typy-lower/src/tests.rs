@@ -484,3 +484,14 @@ fn str_values_join_and_compare_and_equal_another_class_never() {
         assert!(text.contains(part), "{part}{text}");
     }
 }
+
+#[test]
+fn len_and_the_truth_of_a_str_count_its_code_points() {
+    let text = lowered("word = 'caf\\xe9'\nif word:\n    print(len(word))\n");
+    for part in [
+        "  %1 = global.load @word\n  %2 = str.len %1\n  %3 = int.truth %2\n",
+        "  %4 = global.load @word\n  %5 = str.len %4\n  %6 = str.from_int %5\n",
+    ] {
+        assert!(text.contains(part), "{part}{text}");
+    }
+}

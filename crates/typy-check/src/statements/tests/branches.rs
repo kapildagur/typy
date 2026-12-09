@@ -2,7 +2,7 @@
 //! the statement, and what is assigned, and whether the path ends, after it.
 
 use super::builtins;
-use crate::tests::{check, checked};
+use crate::tests::{check, checked, stub};
 
 /// Returns the refusals of `text` as their codes and messages, in order.
 fn refusals(text: &str) -> Vec<(String, String)> {
@@ -49,9 +49,30 @@ fn an_if_reads_its_test_for_its_truth_and_checks_each_branch() {
 }
 
 #[test]
-fn the_truth_of_a_class_that_gives_none_yet_is_planned() {
+fn the_truth_of_a_str_is_whether_its_length_is_not_zero() {
+    let dump = check(
+        "def f(s: str) -> None:\n    if s:\n        print(1)\n",
+        &builtins(),
+    )
+    .expect("accepted");
+    assert!(
+        dump.contains("Truth builtins.str.__len__ overload 0 : bool\n      Local s : str"),
+        "{dump}"
+    );
+}
+
+#[test]
+fn the_truth_of_a_class_with_neither_bool_nor_len_is_planned() {
+    let builtins = stub("class str:\n    pass\n");
     assert_eq!(
-        refusals("def f(s: str) -> None:\n    if s:\n        print(1)\n"),
+        check(
+            "def f(s: str) -> None:\n    if s:\n        pass\n",
+            &builtins
+        )
+        .expect_err("refused")
+        .into_iter()
+        .map(|(code, message, _)| (code, message))
+        .collect::<Vec<_>>(),
         [(
             "TY7000".to_owned(),
             "the truth of 'str' values is planned for TyPy 0.5".to_owned()

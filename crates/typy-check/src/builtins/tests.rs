@@ -23,7 +23,7 @@ fn the_stub_typy_ships_declares_the_classes_and_functions_of_its_release() {
         builtins.types().display_signature(&print[0]),
         "(*values: object, sep: str | None = ..., end: str | None = ...) -> None"
     );
-    assert_eq!(builtins.function("len"), None);
+    assert_eq!(builtins.function("sorted"), None);
     assert_eq!(builtins.class("list"), None);
 }
 
