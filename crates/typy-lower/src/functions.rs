@@ -127,14 +127,17 @@ impl Lowerer<'_> {
         at: u32,
     ) -> Lowered {
         let line = self.source.line(at);
-        let results = self.may_raise(&[operation.result()], |ok, error| Terminator::Raising {
+        let result = Some(operation.result()).filter(|ty| *ty != Ty::None);
+        let results = self.may_raise(result.as_slice(), |ok, error| Terminator::Raising {
             operation,
             operands,
             line,
             ok,
             error,
         });
-        Lowered::owned(results[0])
+        results
+            .first()
+            .map_or(Lowered::NOTHING, |&result| Lowered::owned(result))
     }
 
     /// Ends the block being built by raising a new exception of the built-in class named

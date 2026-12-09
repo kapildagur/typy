@@ -8,6 +8,7 @@
 )]
 
 mod compare;
+mod convert;
 pub(crate) mod from_int;
 mod getitem;
 mod join;

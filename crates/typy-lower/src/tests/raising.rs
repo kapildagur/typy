@@ -85,3 +85,17 @@ fn an_index_of_a_str_may_raise_and_its_path_that_raises_releases_both_operands()
     let block = format!("\n{raised}:\n  release %");
     assert!(text.contains(&block), "{block}{text}");
 }
+
+#[test]
+fn ord_and_chr_may_raise_and_hold_their_argument_until_they_give_a_value() {
+    let text = lowered("def name() -> str:\n    return 'a'\nprint(chr(ord(name()) + 1))\n");
+    for part in [
+        "b1(%0: Str):\n  str.ord %0 line 3, ok b3(), error b4()\n",
+        "b4:\n  release %0\n  propagate\n",
+        "b3(%1: Int):\n  release %0\n",
+        "  str.chr %3 line 3, ok b5(), error b6()\n",
+        "b6:\n  release %3\n  propagate\n",
+    ] {
+        assert!(text.contains(part), "{part}{text}");
+    }
+}

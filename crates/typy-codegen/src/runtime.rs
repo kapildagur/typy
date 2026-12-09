@@ -207,11 +207,16 @@ pub(crate) fn raising<'ctx>(
         RaisingOperation::IntMod => "typy_int_mod",
         RaisingOperation::StrRepeat => "typy_str_repeat",
         RaisingOperation::StrGetitem => "typy_str_getitem",
+        RaisingOperation::StrOrd => "typy_str_ord",
+        RaisingOperation::StrChr => "typy_str_chr",
+        RaisingOperation::StrWrite => "typy_str_write",
     };
     module.get_function(name).unwrap_or_else(|| {
         let operands = types.function(operation.operands(), None);
         let mut parameters: Vec<BasicMetadataTypeEnum<'ctx>> = operands.get_param_types();
-        parameters.push(types.pointer.into());
+        if types.value(&operation.result()).is_some() {
+            parameters.push(types.pointer.into());
+        }
         module.add_function(name, types.bit.fn_type(&parameters, false), None)
     })
 }

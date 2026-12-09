@@ -20,7 +20,7 @@ pub(crate) fn written_error() -> Vec<u8> {
 }
 
 /// Returns what was written since the last call, and forgets it.
-fn written() -> Vec<u8> {
+pub(crate) fn written() -> Vec<u8> {
     std::mem::take(
         &mut *CAPTURED
             .lock()

@@ -246,12 +246,7 @@ fn a_str_constant_is_a_str_variables_and_functions_hold() {
 }
 
 #[test]
-fn a_str_constant_that_holds_a_lone_surrogate_is_planned() {
-    assert_eq!(
-        refusal("print('a\\ud800')\n", &builtins()),
-        (
-            "TY7000".to_owned(),
-            "str constants that hold a lone surrogate are planned for TyPy 0.5".to_owned()
-        )
-    );
+fn a_str_constant_may_hold_a_lone_surrogate() {
+    let dump = check("text = 'a\\ud800'\n", &builtins()).expect("accepted");
+    assert!(dump.contains("Constant 'a\\ud800' : str"), "{dump}");
 }

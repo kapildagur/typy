@@ -86,6 +86,16 @@ pub enum RaisingOperation {
     /// `str.getitem`: the code point of a `str` at an `int` index, a `str` of one, which
     /// raises `IndexError` for an index outside the text.
     StrGetitem,
+    /// `str.ord`: the code point of a `str` of one, an `int`, which raises `TypeError` for
+    /// a `str` of another length.
+    StrOrd,
+    /// `str.chr`: the `str` of one code point an `int` names, which raises `ValueError`
+    /// for one outside 0 to 0x10FFFF.
+    StrChr,
+    /// `str.write`: a `str` written to standard output, which raises
+    /// `UnicodeEncodeError` for one that holds a lone surrogate, as CPython's UTF-8 does;
+    /// it gives no value.
+    StrWrite,
 }
 
 impl RaisingOperation {
@@ -99,6 +109,9 @@ impl RaisingOperation {
             Self::IntMod => "int.mod",
             Self::StrRepeat => "str.repeat",
             Self::StrGetitem => "str.getitem",
+            Self::StrOrd => "str.ord",
+            Self::StrChr => "str.chr",
+            Self::StrWrite => "str.write",
         }
     }
 
@@ -110,15 +123,20 @@ impl RaisingOperation {
                 &[Ty::Int, Ty::Int]
             }
             Self::StrRepeat | Self::StrGetitem => &[Ty::Str, Ty::Int],
+            Self::StrOrd | Self::StrWrite => &[Ty::Str],
+            Self::StrChr => &[Ty::Int],
         }
     }
 
-    /// Returns the type of the operation's result.
+    /// Returns the type of the operation's result, `None` for one that gives no value.
     #[must_use]
     pub const fn result(self) -> Ty {
         match self {
-            Self::IntLshift | Self::IntRshift | Self::IntFloordiv | Self::IntMod => Ty::Int,
-            Self::StrRepeat | Self::StrGetitem => Ty::Str,
+            Self::IntLshift | Self::IntRshift | Self::IntFloordiv | Self::IntMod | Self::StrOrd => {
+                Ty::Int
+            }
+            Self::StrRepeat | Self::StrGetitem | Self::StrChr => Ty::Str,
+            Self::StrWrite => Ty::None,
         }
     }
 }

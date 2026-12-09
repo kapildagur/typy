@@ -439,13 +439,15 @@ fn a_bool_is_a_constant_written_as_true_or_false_and_none_holds_nothing() {
 }
 
 #[test]
-fn print_writes_a_str_as_it_is_and_releases_it_once_written() {
+fn print_writes_a_str_by_a_write_that_may_raise_and_releases_what_it_holds() {
     let text =
         lowered("def name() -> str:\n    return 'a much longer name'\nprint('caf\\xe9', name())\n");
     for part in [
         "  %0 = const.str \"caf\u{e9}\"\n",
-        "b1(%1: Str):\n  call.runtime @typy_write_stdout(%0)\n",
-        "  call.runtime @typy_write_stdout(%1)\n  release %1\n",
+        "b1(%1: Str):\n  str.write %0 line 3, ok b3(), error b4()\n",
+        "b4:\n  release %1\n  propagate\n",
+        "  str.write %1 line 3, ok b5(), error b6()\n",
+        "b5:\n  release %1\n",
     ] {
         assert!(text.contains(part), "{part}{text}");
     }
@@ -458,8 +460,10 @@ fn print_writes_a_separator_and_an_end_given_as_str_and_releases_them_at_its_end
     );
     for part in [
         "  %2 = const.str \"-\"\n",
-        "  call.runtime @typy_write_stdout(%2)\n",
-        "  call.runtime @typy_write_stdout(%3)\n  release %3\n  return\n",
+        "  str.write %2 line 3, ok b3(), error b4()\n",
+        "b4:\n  release %3\n  propagate\n",
+        "  str.write %3 line 3, ok b5(), error b6()\n",
+        "b5:\n  release %3\n  return\n",
     ] {
         assert!(text.contains(part), "{part}{text}");
     }

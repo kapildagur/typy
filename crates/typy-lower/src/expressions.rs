@@ -1,7 +1,7 @@
 //! The lowering of each node of the typed tree, in the order the tree evaluates it
 //! (EXP-01), into the function the builder makes.
 
-use typy_check::{Callee, Constant, Expr, ExprKind, Stmt, Target};
+use typy_check::{Callee, Constant, Expr, ExprKind, MethodRef, Stmt, Target};
 
 use crate::builtins;
 use crate::lowerer::Lowerer;
@@ -64,43 +64,9 @@ impl Lowerer<'_> {
             ExprKind::BinaryOp {
                 method,
                 reflected,
-                left: left_operand,
-                right: right_operand,
-            } => {
-                let left = self.expr(left_operand);
-                if let Some(exponent) = builtins::exponent(self.types, method, right_operand) {
-                    return builtins::power(&mut self.builder, left, exponent);
-                }
-                let held = self.held.len();
-                self.hold(left);
-                let right = self.expr(right_operand);
-                self.hold(right);
-                let result = match builtins::raising(self.types, method, *reflected) {
-                    Some(operation) => {
-                        let (left, right) = (
-                            left.value.expect("an operand has a value"),
-                            right.value.expect("an operand has a value"),
-                        );
-                        // A method reached reflected has the right operand as its receiver.
-                        let operands = if *reflected {
-                            vec![right, left]
-                        } else {
-                            vec![left, right]
-                        };
-                        self.raising(operation, operands, expression.span().start)
-                    }
-                    None => builtins::method(
-                        self.types,
-                        &mut self.builder,
-                        (method, *reflected),
-                        [(left, left_operand.ty()), (right, right_operand.ty())],
-                    ),
-                };
-                self.let_go(held);
-                left.release(&mut self.builder);
-                right.release(&mut self.builder);
-                result
-            }
+                left,
+                right,
+            } => self.method_call(expression, (method, *reflected), left, right),
             ExprKind::Chain { operands, links } => {
                 let ty = self.representation(expression.ty());
                 self.chain(operands, links, &ty)
@@ -133,7 +99,14 @@ impl Lowerer<'_> {
                 callee: Callee::Builtin { name, .. },
                 arguments,
                 fills,
-            } => builtins::call(self, name, arguments, fills),
+            } => {
+                let call = builtins::Call {
+                    arguments,
+                    fills,
+                    at: expression.span().start,
+                };
+                builtins::call(self, name, call)
+            }
             ExprKind::Call {
                 callee: Callee::Function(index),
                 arguments,
@@ -145,5 +118,52 @@ impl Lowerer<'_> {
                 fills,
             } => builtins::construct(self, method, arguments, fills),
         }
+    }
+
+    /// Lowers `expression`, a call of the built-in method `method` reached reflected when
+    /// `reflected`, of the operands `left_operand` and `right_operand` in the order they
+    /// are written: `**` with a literal exponent as multiplications, an operation that
+    /// may raise with both operands held until it gives its result, or the method's
+    /// operation; each operand released after.
+    fn method_call(
+        &mut self,
+        expression: &Expr,
+        (method, reflected): (&MethodRef, bool),
+        left_operand: &Expr,
+        right_operand: &Expr,
+    ) -> Lowered {
+        let left = self.expr(left_operand);
+        if let Some(exponent) = builtins::exponent(self.types, method, right_operand) {
+            return builtins::power(&mut self.builder, left, exponent);
+        }
+        let held = self.held.len();
+        self.hold(left);
+        let right = self.expr(right_operand);
+        self.hold(right);
+        let result = match builtins::raising(self.types, method, reflected) {
+            Some(operation) => {
+                let (left, right) = (
+                    left.value.expect("an operand has a value"),
+                    right.value.expect("an operand has a value"),
+                );
+                // A method reached reflected has the right operand as its receiver.
+                let operands = if reflected {
+                    vec![right, left]
+                } else {
+                    vec![left, right]
+                };
+                self.raising(operation, operands, expression.span().start)
+            }
+            None => builtins::method(
+                self.types,
+                &mut self.builder,
+                (method, reflected),
+                [(left, left_operand.ty()), (right, right_operand.ty())],
+            ),
+        };
+        self.let_go(held);
+        left.release(&mut self.builder);
+        right.release(&mut self.builder);
+        result
     }
 }

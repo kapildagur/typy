@@ -1,11 +1,11 @@
 //! The names of Python's built-ins that the built-ins' stub does not declare yet, each
-//! with the release that plans it (DIA-12): `ord` with LIB-01 in 0.5, `list` with LIB-02
+//! with the release that plans it (DIA-12): `repr` with LIB-01 in 0.5, `list` with LIB-02
 //! in 0.6, each exception class with EXC-02 and EXC-25 in 0.7, `id` with LIB-64 in 0.11,
 //! and so on. The conformance suite checks against CPython 3.15 that every built-in name
 //! is in the stub, in this table, or one of the names OI-20 leaves unsettled.
 
 /// Each name, in the order of CPython's `dir(builtins)`, with the release that plans it.
-pub(super) const NAMES: [(&str, &str); 132] = [
+pub(super) const NAMES: [(&str, &str); 130] = [
     ("ArithmeticError", "0.7"),
     ("AssertionError", "0.7"),
     ("AttributeError", "0.7"),
@@ -88,7 +88,6 @@ pub(super) const NAMES: [(&str, &str); 132] = [
     ("bytearray", "0.11"),
     ("bytes", "0.6"),
     ("callable", "0.11"),
-    ("chr", "0.5"),
     ("classmethod", "0.9"),
     ("complex", "0.11"),
     ("delattr", "0.12"),
@@ -119,7 +118,6 @@ pub(super) const NAMES: [(&str, &str); 132] = [
     ("next", "0.7"),
     ("oct", "0.11"),
     ("open", "0.7"),
-    ("ord", "0.5"),
     ("pow", "0.11"),
     ("property", "0.9"),
     ("quit", "0.7"),
