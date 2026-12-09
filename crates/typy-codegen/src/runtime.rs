@@ -206,6 +206,7 @@ pub(crate) fn raising<'ctx>(
         RaisingOperation::IntFloordiv => "typy_int_floordiv",
         RaisingOperation::IntMod => "typy_int_mod",
         RaisingOperation::StrRepeat => "typy_str_repeat",
+        RaisingOperation::StrGetitem => "typy_str_getitem",
     };
     module.get_function(name).unwrap_or_else(|| {
         let operands = types.function(&operation.operands(), None);

@@ -235,6 +235,11 @@ does. The runtime takes the rest:
   reference when one is empty, as CPython gives it back; and the order of two,
   ``typy_str_compare``, by their bytes, which in generalized UTF-8 is the order of
   their code points, a surrogate's three bytes included;
+- the code point at an index, ``typy_str_getitem``, a ``str`` of one, counted from the
+  end for a negative index: by its byte in a text of ASCII, else by walking the code
+  points, which ADR-0043 accepts for indexing a text that is not ASCII;
+  ``IndexError: string index out of range`` outside the text, and ``IndexError: cannot
+  fit 'int' into an index-sized integer`` past a machine word;
 - the ``str`` repeated, ``typy_str_repeat``, which writes the result to the address it
   takes last and returns whether it raised: the empty text for a count of zero or
   less, the text itself for 1, ``OverflowError: cannot fit 'int' into an index-sized

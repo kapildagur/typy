@@ -9,6 +9,7 @@
 
 mod compare;
 pub(crate) mod from_int;
+mod getitem;
 mod join;
 mod repeat;
 #[cfg(test)]

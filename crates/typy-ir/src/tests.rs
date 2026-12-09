@@ -665,29 +665,29 @@ fn str_values_join_and_compare_and_take_only_str_operands() {
 }
 
 #[test]
-fn str_repeat_takes_a_str_and_an_int_and_gives_its_ok_block_a_str() {
-    let mut builder = FunctionBuilder::new("f", Ty::Str);
-    let text = builder.const_str("ab");
-    let count = builder.const_int(3.into());
-    let (repeated, results) = builder.add_block(&[Ty::Str]);
-    let (raised, _) = builder.add_block(&[]);
-    builder.terminate(raising(
-        RaisingOperation::StrRepeat,
-        (text, count),
-        repeated,
-        raised,
-    ));
-    builder.switch_to(raised);
-    builder.terminate(Terminator::Propagate);
-    builder.switch_to(repeated);
-    let mut module = Module::new();
-    module.add_function(builder.finish(Terminator::Return(Some(results[0]))));
-    assert_eq!(verify(&module), Vec::<String>::new());
-    assert!(
-        module
-            .text()
-            .contains("  str.repeat %0, %1 line 2, ok b1(), error b2()\nb1(%2: Str):\n"),
-        "{}",
-        module.text()
-    );
+fn str_repeat_and_getitem_take_a_str_and_an_int_and_give_their_ok_block_a_str() {
+    for (operation, name) in [
+        (RaisingOperation::StrRepeat, "str.repeat"),
+        (RaisingOperation::StrGetitem, "str.getitem"),
+    ] {
+        let mut builder = FunctionBuilder::new("f", Ty::Str);
+        let text = builder.const_str("ab");
+        let count = builder.const_int(3.into());
+        let (done, results) = builder.add_block(&[Ty::Str]);
+        let (raised, _) = builder.add_block(&[]);
+        builder.terminate(raising(operation, (text, count), done, raised));
+        builder.switch_to(raised);
+        builder.terminate(Terminator::Propagate);
+        builder.switch_to(done);
+        let mut module = Module::new();
+        module.add_function(builder.finish(Terminator::Return(Some(results[0]))));
+        assert_eq!(verify(&module), Vec::<String>::new());
+        assert!(
+            module.text().contains(&format!(
+                "  {name} %0, %1 line 2, ok b1(), error b2()\nb1(%2: Str):\n"
+            )),
+            "{}",
+            module.text()
+        );
+    }
 }
