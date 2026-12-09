@@ -51,10 +51,12 @@ fn a_step_is_checked_once_then_its_sign_chooses_the_test_and_each_way_out_releas
          b5:\n  %11 = int.lt %8, %1\n  jump b7(%11)\n\
          b6:\n  %12 = int.gt %8, %1\n  jump b7(%12)\n\
          b7(%10: Bool):\n  branch %10, b8(), b9()\n",
-        "b9:\n  release %8\n  release %1\n  release %3\n  %21 = str.from_int %0\n",
+        "b9:\n  release %8\n  release %1\n  release %3\n  \
+         str.from_int %0 line 10, ok b20(), error b21()\n",
+        "b21:\n  release %7\n  propagate\n",
         "b10:\n  %15 = int.add %8, %3\n  release %8\n  jump b4(%8, %15)\n",
         "b13:\n  release %8\n  release %1\n  release %3\n  jump b15()\n",
-        "b15:\n  jump b20(%8)\n",
+        "b15:\n  jump b22(%8)\n",
         "b17:\n  retain %8\n  release %8\n  release %8\n  release %1\n  release %3\n  \
          return %8\n",
         "b19:\n  %20 = int.add %8, %3\n  release %8\n  jump b4(%8, %20)\n",
@@ -98,7 +100,8 @@ fn a_module_for_stores_its_target_in_its_global() {
         "  retain %0\n  retain %1\n  retain %2\n  jump b1(%0)\n",
         "b2:\n  retain %3\n  global.store @i, %3\n  %5 = global.load @i\n",
         "  %8 = int.add %3, %2\n  release %3\n  jump b1(%8)\n",
-        "b3:\n  release %3\n  release %1\n  release %2\n  jump b4()\n",
+        "b3:\n  release %3\n  release %1\n  release %2\n  jump b6()\n",
+        "b5:\n  release %3\n  release %1\n  release %2\n  global.clear @i\n  propagate\n",
     ] {
         assert!(text.contains(part), "{part}{text}");
     }

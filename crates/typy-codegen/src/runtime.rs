@@ -79,9 +79,10 @@ pub(crate) const INT_COMPARE: Signature = Signature {
     returns: Returns::Order,
 };
 
-/// `typy_str_from_int`, the `str` of an `int`.
+/// `typy_str_from_int_whole`, the `str` of an `int`, every digit of it, which the
+/// deprecated `StrFromInt` instruction calls.
 pub(crate) const STR_FROM_INT: Signature = Signature {
-    name: "typy_str_from_int",
+    name: "typy_str_from_int_whole",
     parameters: &[Ty::Int],
     returns: Returns::Value(Ty::Str),
 };
@@ -217,6 +218,7 @@ pub(crate) fn raising<'ctx>(
         RaisingOperation::StrOrd => "typy_str_ord",
         RaisingOperation::StrChr => "typy_str_chr",
         RaisingOperation::StrToInt => "typy_str_to_int",
+        RaisingOperation::StrFromInt => "typy_str_from_int",
         RaisingOperation::StrWrite => "typy_str_write",
     };
     module.get_function(name).unwrap_or_else(|| {

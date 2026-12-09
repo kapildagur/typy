@@ -19,7 +19,10 @@ fn a_call_that_raised_releases_the_values_held_and_the_locals_then_propagates() 
         "  call @g(%0) line 10, ok b1(), error b2()\n",
         "b2:\n  global.clear @result\n  propagate\n",
         "  call @g(%5) line 11, ok b3(), error b4()\n",
-        "b4:\n  release %4\n  global.clear @result\n  propagate\n}\n",
+        "b4:\n  release %4\n  global.clear @result\n  propagate\n",
+        "  str.from_int %4 line 11, ok b5(), error b6()\n",
+        "b6:\n  release %6\n  release %4\n  global.clear @result\n  propagate\n",
+        "b8:\n  release %6\n  global.clear @result\n  propagate\n}\n",
     ] {
         assert!(text.contains(part), "{part}{text}");
     }

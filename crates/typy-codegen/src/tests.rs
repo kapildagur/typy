@@ -1,6 +1,6 @@
 use typy_ir::{
-    Function, FunctionBuilder, IntBinaryOperation, Module, RuntimeFunction, Successor, Terminator,
-    Ty, Value,
+    Function, FunctionBuilder, IntBinaryOperation, Module, RaisingOperation, RuntimeFunction,
+    Successor, Terminator, Ty, Value,
 };
 use typy_lexer::{Integer, Number, decode_number};
 
@@ -118,13 +118,31 @@ fn call(
     results.first().copied()
 }
 
+/// Returns the `str` of the `int` `value`, which `builder` makes by `str.from_int`; its
+/// error goes to a block that propagates it.
+fn from_int(builder: &mut FunctionBuilder, value: Value) -> Value {
+    let (written, text) = builder.add_block(&[Ty::Str]);
+    let (raised, _) = builder.add_block(&[]);
+    builder.terminate(Terminator::Raising {
+        operation: RaisingOperation::StrFromInt,
+        operands: vec![value],
+        line: 1,
+        ok: Successor::new(written, Vec::new()),
+        error: Successor::new(raised, Vec::new()),
+    });
+    builder.switch_to(raised);
+    builder.terminate(Terminator::Propagate);
+    builder.switch_to(written);
+    text[0]
+}
+
 /// Returns `__main__` of `print(1 + 2)`, as `typy-lower` lowers it.
 fn print_sum() -> Module {
     let mut main = FunctionBuilder::new("__main__", Ty::None);
     let one = main.const_int(1_u64.into());
     let two = main.const_int(2_u64.into());
     let sum = main.int_binary(IntBinaryOperation::Add, one, two);
-    let text = main.str_from_int(sum);
+    let text = from_int(&mut main, sum);
     main.release(sum);
     main.call_runtime(RuntimeFunction::WriteStdout, vec![text]);
     main.release(text);
@@ -320,21 +338,23 @@ fn a_function_of_the_runtime_is_declared_once_and_only_when_called() {
 #[test]
 fn release_of_an_int_calls_the_runtime_only_when_its_lowest_bit_is_set() {
     let ir = ir(&print_sum(), Mode::Debug);
-    assert!(definition(&ir, "typy.__main__").contains(
-        "  %6 = and i64 %4, 1\n  \
-         %7 = icmp ne i64 %6, 0\n  \
-         br i1 %7, label %release.runtime, label %release.done\n\
-         \n\
-         release.runtime:                                  ; preds = %int.add.done\n  \
-         call void @typy_int_release(i64 %4)\n  \
-         br label %release.done\n"
-    ));
+    let body = definition(&ir, "typy.__main__");
+    for part in [
+        "  %1 = and i64 %7, 1\n  \
+         %2 = icmp ne i64 %1, 0\n  \
+         br i1 %2, label %release.runtime, label %release.done\n",
+        "release.runtime:                                  ; preds = %b1\n  \
+         call void @typy_int_release(i64 %7)\n  \
+         br label %release.done\n",
+    ] {
+        assert!(body.contains(part), "{part}{body}");
+    }
 }
 
 #[test]
 fn release_mode_adds_constants_while_it_compiles() {
     let ir = ir(&print_sum(), Mode::Release);
-    assert!(ir.contains("call { i64, i64 } @typy_str_from_int(i64 6)\n"));
+    assert!(ir.contains("@typy_str_from_int(i64 6, ptr"), "{ir}");
     assert!(!ir.contains("llvm.sadd.with.overflow"));
 }
 
@@ -509,7 +529,7 @@ fn functions() -> Module {
     let mut main = FunctionBuilder::new("__main__", Ty::None);
     let one = main.const_int(1_u64.into());
     let two = call(&mut main, "add", vec![one, one], Ty::Int).expect("a result");
-    let text = main.str_from_int(two);
+    let text = from_int(&mut main, two);
     call(&mut main, "show", vec![text], Ty::None);
     main.release(text);
     let mut add = FunctionBuilder::new("add", Ty::Int);
@@ -550,7 +570,7 @@ fn a_function_takes_its_parameters_as_values_and_a_call_may_precede_its_definiti
          %2 = extractvalue { i64, i1 } %0, 1\n  \
          br i1 %2, label %raised, label %b1\n",
         "  %3 = phi i64 [ %1, %entry ]\n",
-        "  %5 = call i1 @typy.show({ i64, i64 } %4)\n  br i1 %5, label %raised1, label %b3\n",
+        "  %7 = call i1 @typy.show({ i64, i64 } %6)\n  br i1 %7, label %raised2, label %b5\n",
         "raised:                                           ; preds = %entry\n  \
          call void @typy_traceback_add(ptr @typy.site.2)\n  \
          br label %b2\n",
@@ -633,7 +653,7 @@ fn propagate_returns_the_bit_set_with_no_result() {
 fn release_mode_inlines_a_small_function_and_adds_its_constants() {
     let ir = ir(&functions(), Mode::Release);
     assert!(!ir.contains("@typy.add"), "{ir}");
-    assert!(ir.contains("@typy_str_from_int(i64 4)"), "{ir}");
+    assert!(ir.contains("@typy_str_from_int(i64 4, ptr"), "{ir}");
 }
 
 #[test]

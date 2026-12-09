@@ -230,9 +230,19 @@ impl FunctionBuilder {
     }
 
     /// Adds `str.from_int value` and returns the `str`.
+    #[deprecated(
+        since = "0.5.0",
+        note = "use `RaisingOperation::StrFromInt`, which raises `ValueError` past 4,300 \
+                digits as `str()` does"
+    )]
     pub fn str_from_int(&mut self, value: Value) -> Value {
         let result = self.define(Ty::Str);
-        self.push(Instruction::StrFromInt { result, value });
+        #[allow(
+            deprecated,
+            reason = "the deprecated builder adds the deprecated instruction"
+        )]
+        let instruction = Instruction::StrFromInt { result, value };
+        self.push(instruction);
         result
     }
 

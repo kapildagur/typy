@@ -7,7 +7,7 @@ Detailed design of the runtime
    * - Document
      - Detailed design of the runtime
    * - Version
-     - 0.15
+     - 0.16
    * - Status
      - Draft
    * - Owner
@@ -30,7 +30,7 @@ and carries exceptions to the program's end. It follows
 and :doc:`ADR-0052 <../decisions/0052-take-the-runtimes-unicode-properties-from-cpythons-data>`,
 and builds on :doc:`TyIR's design <ir>`, whose types it lays out.
 
-Its requirements are DAT-01 to DAT-05 and DAT-23, the runtime's part of EXP-02,
+Its requirements are DAT-01 to DAT-05, DAT-23 and DAT-24, the runtime's part of EXP-02,
 EXP-03, EXP-05, EXP-06 and EXP-30, the built-ins of LIB-01, MEM-01, FUN-02, STD-07,
 EXC-24, NFR-10, NFR-13, NFR-17, NFR-19 and NFR-41.
 
@@ -268,10 +268,14 @@ does. The runtime takes the rest:
   integer`` for a count outside a signed word, ``OverflowError: repeated string is too
   long`` for more code points than one counts, and ``MemoryError`` when the text's
   memory cannot be had, which ``alloc::try_allocate`` tells rather than end the
-  program; the text of an ``int`` in decimal is ``str``'s too, ``typy_str_from_int``,
-  as ``str`` takes ``int``'s values and not the other way;
-- the text of an ``int`` in decimal, refused past 4,300 digits with CPython's
-  ``ValueError``, as ``sys.get_int_max_str_digits()`` limits it by default;
+  program;
+- the text of an ``int`` in decimal, ``typy_str_from_int``, which is ``str``'s, as
+  ``str`` takes ``int``'s values and not the other way. It writes the result to the
+  address it takes last and raises CPython's ``ValueError: Exceeds the limit (4300
+  digits) for integer string conversion`` past 4,300 digits, not counting the sign, as
+  ``sys.get_int_max_str_digits()`` limits it by default (DAT-24); a magnitude of 14,286 bits or
+  more has more digits, and is refused before it is divided. ``typy_str_from_int_whole``
+  writes every digit, for the instruction TyIR deprecates until 0.6;
 - the ``repr`` of a ``float``, the shortest digits that read back the same, written as
   Python writes them: ``1e+16``, ``1.5e-05``, ``inf``, ``nan`` and ``-0.0``
   (DAT-02); and of a ``complex``, such as ``(1.2246467991473532e-16+2j)`` (DAT-23);
@@ -285,7 +289,7 @@ does. The runtime takes the rest:
   36, or 0``; a text it does not read raises ``ValueError: invalid literal for int()
   with base 10: 'x'``, quoting 200 code points of its ``repr``; more than 4,300 digits
   in a base that is not a power of two raise CPython's ``ValueError: Exceeds the limit
-  (4300 digits) for integer string conversion``. The value is built in ``scratch``: in
+  (4300 digits) for integer string conversion`` (DAT-24). The value is built in ``scratch``: in
   a base that is a power of two each digit's bits go to their place, in linear time,
   and in another the limbs are multiplied by the base to the power of as many digits
   as a word holds, and those digits added;

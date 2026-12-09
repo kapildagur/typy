@@ -3,13 +3,13 @@ use super::{
 };
 use crate::alloc::{allocate, deallocate, live};
 use crate::object::{Header, IMMORTAL};
-use crate::str::from_int::typy_str_from_int;
+use crate::str::from_int::typy_str_from_int_whole;
 use crate::str::typy_str_release;
 use crate::tests::serial;
 
 /// Returns the text of the `int` `word`, releasing the `str` it makes.
 pub(super) fn text(word: u64) -> String {
-    let text = typy_str_from_int(word);
+    let text = typy_str_from_int_whole(word);
     let written = String::from_utf8(text.bytes().to_vec()).expect("ASCII");
     typy_str_release(text);
     written

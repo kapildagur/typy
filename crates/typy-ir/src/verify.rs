@@ -10,6 +10,7 @@ mod terminators;
 
 use crate::instructions::Instruction;
 use crate::module::{Function, Module};
+use crate::operations::RuntimeFunction;
 use crate::types::{Ty, Value};
 
 use dominance::{dominators, immediate_dominator};
@@ -189,26 +190,17 @@ impl<'walk> Checker<'walk> {
                 let name = format!("str.{}", comparison.name());
                 self.binary(&name, (*left, *right), &Ty::Str, *result);
             }
+            #[allow(
+                deprecated,
+                reason = "the deprecated instruction keeps working until 0.6"
+            )]
             Instruction::StrFromInt { result, value } => {
                 self.unary("str.from_int", *value, &Ty::Int, *result);
             }
             Instruction::CallRuntime {
                 function,
                 arguments,
-            } => {
-                let parameters = function.parameters();
-                if arguments.len() != parameters.len() {
-                    self.report(format!(
-                        "@{} takes {} arguments, and is given {}",
-                        function.name(),
-                        parameters.len(),
-                        arguments.len()
-                    ));
-                }
-                for (&argument, ty) in arguments.iter().zip(parameters) {
-                    self.operand(function.name(), argument, ty);
-                }
-            }
+            } => self.runtime_call(*function, arguments),
             Instruction::Retain { value } | Instruction::Release { value } => {
                 self.used(*value);
             }
@@ -226,6 +218,23 @@ impl<'walk> Checker<'walk> {
             Instruction::GlobalClear { global } => {
                 self.global(global);
             }
+        }
+    }
+
+    /// Checks a call of the runtime's `function`: as many `arguments` as it takes, each
+    /// of its parameter's type.
+    fn runtime_call(&mut self, function: RuntimeFunction, arguments: &[Value]) {
+        let parameters = function.parameters();
+        if arguments.len() != parameters.len() {
+            self.report(format!(
+                "@{} takes {} arguments, and is given {}",
+                function.name(),
+                parameters.len(),
+                arguments.len()
+            ));
+        }
+        for (&argument, ty) in arguments.iter().zip(parameters) {
+            self.operand(function.name(), argument, ty);
         }
     }
 

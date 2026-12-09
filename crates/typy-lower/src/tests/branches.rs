@@ -103,7 +103,7 @@ fn the_truth_of_none_is_false_and_a_bool_test_is_its_own() {
         "{text}"
     );
     assert!(
-        text.contains("  %5 = global.load @flag\n  branch %5, b4(), b5()\n"),
+        text.contains("  %5 = global.load @flag\n  branch %5, b6(), b7()\n"),
         "{text}"
     );
 }

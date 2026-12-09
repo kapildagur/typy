@@ -104,6 +104,24 @@ Changed
   checked module, for the line of each call.
 - ``typy-ir``: ``IntComparison`` is now ``Comparison``, as ``str`` values are compared
   too; ``IntComparison`` stays a deprecated alias of it until 0.6.
+- Writing an ``int`` in decimal makes one allocation fewer for a value beyond 63 bits,
+  as its digits go straight into the new ``str``.
+
+Deprecated
+~~~~~~~~~~
+
+- ``typy-ir``: ``Instruction::StrFromInt`` and ``FunctionBuilder::str_from_int``,
+  which write every digit of an ``int``; use ``Terminator::Raising`` with
+  ``RaisingOperation::StrFromInt``, which raises ``ValueError`` past 4,300 digits as
+  ``str()`` does. They keep working until 0.6.
+
+Fixed
+~~~~~
+
+- ``print``, ``str()`` and ``repr()`` of an ``int`` of more than 4,300 decimal digits
+  raise ``ValueError: Exceeds the limit (4300 digits) for integer string conversion;
+  use sys.set_int_max_str_digits() to increase the limit``, as CPython does, where
+  0.5.0-alpha.1 wrote every digit (DAT-24).
 
 0.5.0-alpha.1 - 2026-12-08
 --------------------------

@@ -2,7 +2,7 @@ use super::typy_str_to_int;
 use crate::alloc::live;
 use crate::exception::tests::reported;
 use crate::int::{from_limbs, inline, typy_int_release};
-use crate::str::from_int::typy_str_from_int;
+use crate::str::from_int::typy_str_from_int_whole;
 use crate::str::{Str, typy_str_release};
 use crate::tests::serial;
 
@@ -20,7 +20,7 @@ fn parsed(value: &str, base: u64) -> String {
     if raised {
         return reported();
     }
-    let digits = typy_str_from_int(result);
+    let digits = typy_str_from_int_whole(result);
     let written = String::from_utf8(digits.bytes().to_vec()).expect("ASCII digits");
     typy_str_release(digits);
     typy_int_release(result);

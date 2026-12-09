@@ -101,3 +101,7 @@
      - A ``complex`` value that ``**`` gives (EXP-04) shall be held, written by ``str()``, ``repr()`` and ``print`` as CPython writes it, compared by ``==`` and ``!=``, and tested for its truth; its arithmetic and the rest of DAT-22 are planned for 0.11.
      - M
      - 0.5
+   * - DAT-24
+     - ``str()``, ``repr()`` and ``print`` of an ``int`` of more than 4300 decimal digits, and ``int()`` of a ``str`` of more than 4300 digits in a base that is not a power of two, shall raise ``ValueError`` with CPython's message, as ``sys.get_int_max_str_digits()`` limits them by default.
+     - M
+     - 0.5

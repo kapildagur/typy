@@ -7,7 +7,7 @@ Detailed design of TyIR and its lowering
    * - Document
      - Detailed design of TyIR and its lowering
    * - Version
-     - 0.33
+     - 0.34
    * - Status
      - Draft
    * - Owner
@@ -91,7 +91,9 @@ constant as code generation emits it (ADR-0021). ``typy-lower`` depends on
      - The representation of sections 4 and 5; a ``FunctionBuilder`` adds each
        instruction and numbers the value it defines, so each value is defined once.
        ``IntComparison``, the name ``Comparison`` had in 0.5.0-alpha.1, is a
-       deprecated alias of it until 0.6
+       deprecated alias of it until 0.6. The instruction ``StrFromInt`` and
+       ``FunctionBuilder::str_from_int``, which write every digit of an ``int``, are
+       deprecated until 0.6 too, for the raising operation ``str.from_int``
    * - ``typy_ir::verify(&Module)``
      - A line for every rule of section 6 the module breaks, naming the function,
        the block and the instruction, or none
@@ -164,9 +166,10 @@ never zero. ``BoolNot``, ``bool.not``, is the other ``bool``, as ``not`` gives i
 The operations on two values that may raise are one terminator, ``Raising``, with a
 ``RaisingOperation``, which names its family and gives the types of its operands and
 its result: ``int.lshift``, ``int.rshift``, ``int.floordiv`` and ``int.mod``;
-``str.repeat``, ``str.getitem`` and ``str.to_int`` of a ``str`` and an ``int``; ``str.ord`` of a
-``str`` and ``str.chr`` of an ``int``; and ``str.write`` of a ``str``, which gives no
-value. The ``ok`` block takes the result as its first parameter, unless the result is
+``str.repeat``, ``str.getitem`` and ``str.to_int`` of a ``str`` and an ``int``;
+``str.ord`` of a ``str``; ``str.chr`` and ``str.from_int`` of an ``int``, the latter
+the text ``str()`` writes, which raises ``ValueError`` past 4,300 digits; and
+``str.write`` of a ``str``, which gives no value. The ``ok`` block takes the result as its first parameter, unless the result is
 ``None`` (section 5.2). The operations on ``str`` values that cannot raise are
 ``StrLen``, ``str.len``, the number of its code points, ``StrRepr``, ``str.repr``, the
 text ``repr()`` writes for it, ``StrConcat``, ``str.concat``, and ``StrCompare`` with a
@@ -433,13 +436,16 @@ place changes; each of them is ``Union(Int, Float)``. ``x: float = 1`` then hold
   raises ``UnicodeEncodeError`` for a lone surrogate, as CPython's UTF-8 does; each
   argument stays held until it is written and released, so that path releases what
   is left, and ``sep`` and ``end`` are released after the last write. The text of an
-  ``int``, a ``bool`` or ``None`` holds no surrogate, and ``call.runtime`` writes it.
+  ``int`` is ``str.from_int``, which may raise while the arguments are still held.
+  The text of an ``int``, a ``bool`` or ``None`` holds no surrogate, and
+  ``call.runtime`` writes it.
 - ``ord`` and ``chr`` lower to ``str.ord`` and ``str.chr``, which may raise, with their
   argument held until they give their value.
 - ``str()`` lowers to the empty ``str``, and ``str(x)`` to the ``str`` of ``x`` as
   ``print`` writes it: ``str.from_int`` of an ``int``, ``str.from_bool`` of a ``bool``,
   the constant ``"None"``, and a ``str`` itself, still owned as it was, as CPython gives
-  back the same object. The argument is released once its text is made.
+  back the same object. The argument is held while ``str.from_int``, which may raise,
+  makes its text, and released once the text is made.
 - ``min`` and ``max`` of ``int`` values lower to ``int.min`` and ``int.max`` of the
   result so far and each value in turn. Of ``str`` values, each value in turn is
   compared with the one chosen so far by ``str.lt`` or ``str.gt``, and a branch to two

@@ -85,7 +85,12 @@ pub enum Instruction {
         /// The `bool` turned.
         operand: Value,
     },
-    /// `str.from_int`: the `str` of an `int`, in decimal, as `str()` writes it.
+    /// `str.from_int`: the `str` of an `int`, every digit of it in decimal.
+    #[deprecated(
+        since = "0.5.0",
+        note = "use `RaisingOperation::StrFromInt`, which raises `ValueError` past 4,300 \
+                digits as `str()` does"
+    )]
     StrFromInt {
         /// The value defined.
         result: Value,

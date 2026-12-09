@@ -88,10 +88,7 @@ fn chr(lowerer: &mut Lowerer<'_>, call: Call<'_>) -> Lowered {
 /// Lowers a call of `repr` with its argument, a value of any class: the text `repr()`
 /// gives, with the argument released.
 fn repr(lowerer: &mut Lowerer<'_>, call: Call<'_>) -> Lowered {
-    let argument = call.argument(0);
-    let value = lowerer.expr(argument);
-    let how = texts::how(lowerer, argument.ty());
-    texts::repr(lowerer, value, how)
+    texts::of(lowerer, call.argument(0), call.at, texts::repr)
 }
 
 /// Lowers `operation` of the one argument of `call`, which may raise: the argument held
@@ -226,7 +223,7 @@ fn print(lowerer: &mut Lowerer<'_>, call: Call<'_>) -> Lowered {
             write(lowerer, Some(argument), "", call.at);
             argument.release(&mut lowerer.builder);
         } else {
-            let text = texts::text(lowerer, argument, how);
+            let text = texts::text(lowerer, argument, how, call.at);
             let text_value = text.value.expect("a str has a value");
             lowerer
                 .builder
