@@ -7,7 +7,7 @@ Detailed design of TyIR and its lowering
    * - Document
      - Detailed design of TyIR and its lowering
    * - Version
-     - 0.31
+     - 0.32
    * - Status
      - Draft
    * - Owner
@@ -440,6 +440,11 @@ place changes; each of them is ``Union(Int, Float)``. ``x: float = 1`` then hold
   ``print`` writes it: ``str.from_int`` of an ``int``, ``str.from_bool`` of a ``bool``,
   the constant ``"None"``, and a ``str`` itself, still owned as it was, as CPython gives
   back the same object. The argument is released once its text is made.
+- ``min`` and ``max`` of ``int`` values lower to ``int.min`` and ``int.max`` of the
+  result so far and each value in turn. Of ``str`` values, each value in turn is
+  compared with the one chosen so far by ``str.lt`` or ``str.gt``, and a branch to two
+  blocks gives a join block the one kept, so the first of equal values stays chosen, as
+  in CPython. The value chosen is retained, then the arguments are released.
 - ``bool()`` lowers to the constant ``False``, and ``bool(x)`` to its argument, the
   truth of ``x``, which the checker gives the call.
 - ``repr(x)`` lowers to ``str.repr`` of a ``str``, a new text the frame owns, and to the

@@ -59,6 +59,10 @@ Added
   encode it.
 - ``str()`` gives the empty text, and ``str(x)``, or ``str(object=x)``, the text of an
   ``int``, a ``bool``, ``None`` or a ``str`` as ``print`` writes it.
+- ``min`` and ``max`` take two ``str`` values or more, and give the first of the
+  smallest or the largest by their code points. ``min`` and ``max`` of one iterable,
+  such as ``min('abc')``, with or without ``default``, are refused as planned for 0.6,
+  where they were a type error.
 - ``bool()`` is ``False``, and ``bool(x)`` the truth of ``x``, as ``if x:`` reads it:
   through the ``__bool__`` of its class, or its ``__len__``, as for a ``str``.
 - ``repr(x)`` gives the text of an ``int``, a ``bool`` or ``None``, and a ``str``

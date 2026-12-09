@@ -1,9 +1,13 @@
-//! What each built-in function lowers to: `abs`, `min` and `max` as operations of TyIR,
+//! What each built-in function lowers to: `abs`, and `min` and `max` of `int` values, as
+//! operations of TyIR, `min` and `max` of `str` values as comparisons and branches,
 //! `repr` as the text of its argument, and `print` as the `str` of each value written with
 //! the separator and the end.
 
 use typy_check::{Expr, Fill};
-use typy_ir::{IntBinaryOperation, IntUnaryOperation, RaisingOperation, RuntimeFunction};
+use typy_ir::{
+    Comparison, IntBinaryOperation, IntUnaryOperation, RaisingOperation, RuntimeFunction,
+    Successor, Terminator, Ty,
+};
 
 use crate::builtins::texts::{self, Text};
 use crate::lowerer::Lowerer;
@@ -106,41 +110,99 @@ fn converted(lowerer: &mut Lowerer<'_>, call: Call<'_>, operation: RaisingOperat
 
 /// Lowers a call of `min`: the smallest of its values, as `extreme` gives it.
 fn min(lowerer: &mut Lowerer<'_>, call: Call<'_>) -> Lowered {
-    extreme(lowerer, call, IntBinaryOperation::Min)
+    extreme(lowerer, call, (IntBinaryOperation::Min, Comparison::Lt))
 }
 
 /// Lowers a call of `max`: the largest of its values, as `extreme` gives it.
 fn max(lowerer: &mut Lowerer<'_>, call: Call<'_>) -> Lowered {
-    extreme(lowerer, call, IntBinaryOperation::Max)
+    extreme(lowerer, call, (IntBinaryOperation::Max, Comparison::Gt))
 }
 
 /// Lowers a call of `min` or `max` with its arguments and what fills its parameters
-/// `arg1`, `arg2`, `*args` and `key`: each argument evaluated in order, then `operation`,
-/// `int.min` or `int.max`, of the result so far and each value in turn, so the first of
-/// equal values is kept, as in CPython. Each partial result is released once used, and
-/// the arguments at the end. `key` is `None`, the only value it takes, and changes
-/// nothing.
-fn extreme(lowerer: &mut Lowerer<'_>, call: Call<'_>, operation: IntBinaryOperation) -> Lowered {
+/// `arg1`, `arg2`, `*args` and `key`: each argument evaluated in order, then the values
+/// taken in turn, by `operation`, `int.min` or `int.max`, for `int` values, and by
+/// `comparison`, `str.lt` or `str.gt`, for `str` values; the first of equal values is
+/// kept, as in CPython. The arguments are released at the end. `key` is `None`, the only
+/// value it takes, and changes nothing.
+fn extreme(
+    lowerer: &mut Lowerer<'_>,
+    call: Call<'_>,
+    (operation, comparison): (IntBinaryOperation, Comparison),
+) -> Lowered {
     let held = lowerer.held.len();
     let values = lowerer.evaluate_all(call.arguments);
     lowerer.let_go(held);
-    let mut order = call.fills[..3].iter().flat_map(Fill::indexes);
-    let first = order.next().expect("min and max take two values or more");
+    let order: Vec<usize> = call.fills[..3]
+        .iter()
+        .flat_map(Fill::indexes)
+        .copied()
+        .collect();
+    let result = if texts::how(lowerer, call.arguments[order[0]].ty()) == Text::Str {
+        chosen(lowerer, &values, &order, comparison)
+    } else {
+        folded(lowerer, &values, &order, operation)
+    };
+    for value in values {
+        value.release(&mut lowerer.builder);
+    }
+    result
+}
+
+/// Returns `operation`, `int.min` or `int.max`, of the result so far and each of the
+/// `int` values `values` in `order`, each partial result released once used.
+fn folded(
+    lowerer: &mut Lowerer<'_>,
+    values: &[Lowered],
+    order: &[usize],
+    operation: IntBinaryOperation,
+) -> Lowered {
     let mut result = Lowered {
         owned: false,
-        ..values[*first]
+        ..values[order[0]]
     };
-    for &index in order {
+    for &index in &order[1..] {
         let so_far = result.value.expect("an int has a value");
         let value = values[index].value.expect("an int has a value");
         let next = lowerer.builder.int_binary(operation, so_far, value);
         result.release(&mut lowerer.builder);
         result = Lowered::owned(next);
     }
-    for value in values {
-        value.release(&mut lowerer.builder);
-    }
     result
+}
+
+/// Returns the one of the `str` values `values`, in `order`, that `comparison` chooses:
+/// each value in turn takes the place of the one chosen so far when `str.lt` or `str.gt`
+/// of the two holds, through a block that joins the one kept. The value chosen is
+/// retained, as the frame releases the arguments after.
+fn chosen(
+    lowerer: &mut Lowerer<'_>,
+    values: &[Lowered],
+    order: &[usize],
+    comparison: Comparison,
+) -> Lowered {
+    let value_of = |index: usize| values[index].value.expect("a str has a value");
+    let builder = &mut lowerer.builder;
+    let mut so_far = value_of(order[0]);
+    for &index in &order[1..] {
+        let value = value_of(index);
+        let better = builder.str_compare(comparison, value, so_far);
+        let (take, _) = builder.add_block(&[]);
+        let (keep, _) = builder.add_block(&[]);
+        let (join, parameters) = builder.add_block(&[Ty::Str]);
+        builder.terminate(Terminator::Branch {
+            condition: better,
+            then: Successor::new(take, Vec::new()),
+            otherwise: Successor::new(keep, Vec::new()),
+        });
+        for (block, kept) in [(take, value), (keep, so_far)] {
+            builder.switch_to(block);
+            builder.terminate(Terminator::Jump(Successor::new(join, vec![kept])));
+        }
+        builder.switch_to(join);
+        so_far = parameters[0];
+    }
+    builder.retain(so_far);
+    Lowered::owned(so_far)
 }
 
 /// Lowers a call of `print` with its arguments and what fills its parameters `values`,

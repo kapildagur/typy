@@ -172,6 +172,21 @@ fn min_and_max_fold_their_values_in_order_and_release_each_partial_result() {
 }
 
 #[test]
+fn min_of_str_values_joins_the_one_kept_and_retains_it() {
+    let text = lowered("print(min('b', 'a'))\n");
+    assert!(
+        text.contains(
+            "  %2 = str.lt %1, %0\n  branch %2, b1(), b2()\nb1:\n  jump b3(%1)\nb2:\n  \
+             jump b3(%0)\nb3(%3: Str):\n  retain %3\n"
+        ),
+        "{text}"
+    );
+    let text = lowered("print(max('b', 'a', 'c' * 20))\n");
+    assert!(text.contains("  %7 = str.gt %4, %6\n"), "{text}");
+    assert!(text.contains("  retain %8\n  release %4\n"), "{text}");
+}
+
+#[test]
 fn int_of_nothing_is_zero_and_of_an_int_is_the_int_itself() {
     let cases = [
         (
