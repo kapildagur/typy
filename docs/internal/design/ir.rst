@@ -7,13 +7,13 @@ Detailed design of TyIR and its lowering
    * - Document
      - Detailed design of TyIR and its lowering
    * - Version
-     - 0.26
+     - 0.27
    * - Status
      - Draft
    * - Owner
      - TyPy contributors
    * - Last updated
-     - 2026-12-08
+     - 2026-12-09
 
 1. Purpose and scope
 --------------------
@@ -407,8 +407,15 @@ place changes; each of them is ``Union(Int, Float)``. ``x: float = 1`` then hold
   of the call, as ``range`` does, and the step's sign, ``int.gt`` of it and zero, is
   taken once; the header branches on it to ``int.lt`` or ``int.gt``. A literal step
   makes both tests constants, which LLVM folds.
-- ``print`` lowers to the ``str`` of each value and the runtime's write of each piece
-  with ``sep`` and ``end``.
+- ``print`` lowers to the ``str`` of each value, a ``str`` being its own, and the
+  runtime's write of each piece, with ``sep`` between two values and ``end`` after
+  them: the ``str`` given for each, written as it is, or ``" "`` and ``"\n"`` for the
+  default or ``None``. Every argument is evaluated before the first write, as CPython
+  evaluates a call's arguments, and ``sep`` and ``end`` are released after the last.
+  A ``str`` constant is the lexer's ``Text``, generalized UTF-8; the checker refuses one
+  that holds a lone surrogate as planned, as CPython refuses to write it to standard
+  output with ``UnicodeEncodeError``, which waits for messages built as the program
+  runs.
 - An assignment ``a = b = value`` stores the value into each target in order: a value
   the frame owns moves into the last target and is retained for each other one, and a
   value it borrows, such as a constant or another variable's, is retained for every

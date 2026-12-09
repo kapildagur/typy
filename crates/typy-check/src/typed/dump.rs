@@ -168,6 +168,9 @@ fn expr(names: &Names<'_>, expression: &Expr, depth: usize, out: &mut String) {
             let value = if *value { "True" } else { "False" };
             let _ = writeln!(out, "{indent}Constant {value} : {ty}");
         }
+        ExprKind::Constant(Constant::Str(text)) => {
+            let _ = writeln!(out, "{indent}Constant {} : {ty}", text.repr());
+        }
         ExprKind::Constant(Constant::None) => {
             let _ = writeln!(out, "{indent}Constant None : {ty}");
         }

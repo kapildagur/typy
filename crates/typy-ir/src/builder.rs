@@ -2,7 +2,7 @@
 //! defines it, so a value is defined once, and each block as it adds it; instructions go
 //! into one block at a time, until a terminator ends it.
 
-use typy_lexer::Integer;
+use typy_lexer::{Integer, Text};
 
 use crate::instructions::{
     Instruction, IntBinaryOperation, IntComparison, IntUnaryOperation, RuntimeFunction, Terminator,
@@ -123,7 +123,7 @@ impl FunctionBuilder {
     }
 
     /// Adds `const.str text` and returns its value.
-    pub fn const_str(&mut self, text: impl Into<String>) -> Value {
+    pub fn const_str(&mut self, text: impl Into<Text>) -> Value {
         let result = self.define(Ty::Str);
         self.push(Instruction::ConstStr {
             result,

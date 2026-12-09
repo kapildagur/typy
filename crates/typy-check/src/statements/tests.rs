@@ -224,3 +224,34 @@ fn pass_does_nothing_and_leaves_no_statement() {
         Ok("Function f -> None\n".to_owned())
     );
 }
+
+#[test]
+fn a_str_constant_is_a_str_variables_and_functions_hold() {
+    assert_eq!(
+        check(
+            "def greet(name: str) -> str:\n    return name\nword = greet('caf\\xe9 \"x\"')\n",
+            &builtins()
+        ),
+        Ok("Variable word : str\n\
+            Function greet -> str\n  \
+              Parameter name : str\n  \
+              Return\n    \
+                Local name : str\n\
+            Assign word\n  \
+              Call greet : str\n    \
+                Constant 'caf\u{e9} \"x\"' : str\n    \
+                fills 0\n"
+            .to_owned())
+    );
+}
+
+#[test]
+fn a_str_constant_that_holds_a_lone_surrogate_is_planned() {
+    assert_eq!(
+        refusal("print('a\\ud800')\n", &builtins()),
+        (
+            "TY7000".to_owned(),
+            "str constants that hold a lone surrogate are planned for TyPy 0.5".to_owned()
+        )
+    );
+}

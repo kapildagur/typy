@@ -33,7 +33,7 @@ pub(crate) fn statement(statement: &Stmt) -> Diagnostic {
 }
 
 /// Returns the refusal of the expression `expression`, whose kind the checker does not
-/// take yet: the checker takes integer, bool and None constants, binary and unary
+/// take yet: the checker takes integer, str, bool and None constants, binary and unary
 /// operators, comparisons, `and` and `or`, conditional expressions, calls and names
 /// itself.
 pub(crate) fn expression(expression: &Expr) -> Diagnostic {
@@ -64,10 +64,10 @@ pub(crate) fn expression(expression: &Expr) -> Diagnostic {
         Expr::Yield(_) | Expr::YieldFrom(_) => ("yield is", "0.9"),
         Expr::TemplateStr(_) | Expr::Interpolation(_) => ("t-strings are", "0.11"),
         Expr::Await(_) => ("await is", "0.12"),
-        // Integer, bool and None constants, operators, comparisons, `and` and `or`,
+        // Integer, str, bool and None constants, operators, comparisons, `and` and `or`,
         // conditional expressions, calls and names, which the checker takes, never come
         // here.
-        _ => ("float and str constants are", "0.5"),
+        _ => ("float constants are", "0.5"),
     };
     planned(feature, release, expression.span())
 }

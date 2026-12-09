@@ -8,7 +8,7 @@ mod tests;
 
 use std::ops::Range;
 
-use typy_lexer::Integer;
+use typy_lexer::{Integer, Text};
 use typy_types::{ClassId, TypeId, TypeTable};
 
 // The enums of the typed tree are exhaustive, so a node a release adds fails to compile
@@ -316,6 +316,8 @@ pub enum Constant {
     Int(Integer),
     /// `True` or `False`.
     Bool(bool),
+    /// A `str`, its code points in generalized UTF-8, lone surrogates included.
+    Str(Text),
     /// `None`.
     None,
 }

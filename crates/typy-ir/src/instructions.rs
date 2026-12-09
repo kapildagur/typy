@@ -4,7 +4,7 @@
 // The enums of TyIR are exhaustive, so an instruction a release adds fails to compile
 // wherever the code generator does not handle it yet.
 
-use typy_lexer::Integer;
+use typy_lexer::{Integer, Text};
 
 use crate::types::{BlockId, Ty, Value};
 
@@ -22,8 +22,8 @@ pub enum Instruction {
     ConstStr {
         /// The value defined.
         result: Value,
-        /// The text, as UTF-8 that may hold lone surrogates (ADR-0043).
-        text: String,
+        /// The text, as generalized UTF-8, which may hold lone surrogates (ADR-0043).
+        text: Text,
     },
     /// `const.bool`: `True` or `False`.
     ConstBool {

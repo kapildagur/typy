@@ -3,7 +3,7 @@
 
 use inkwell::values::StructValue;
 use typy_ir::Value;
-use typy_lexer::Integer;
+use typy_lexer::{Integer, Text};
 
 use crate::generator::Generator;
 use crate::layout::{BIG_INT_KIND, IMMORTAL, TEXT_KIND};
@@ -71,11 +71,12 @@ pub(super) fn inline_str<'ctx>(generator: &Generator<'ctx>, text: &str) -> Struc
 
 /// Generates `const.str text`: its bytes held in the two words when they are 15 or
 /// fewer, else the address of an immortal text and its length.
-pub(super) fn str(generator: &mut Generator<'_>, result: Value, text: &str) {
+pub(super) fn str(generator: &mut Generator<'_>, result: Value, text: &Text) {
     let bytes = text.as_bytes();
+    let ascii = bytes.is_ascii();
     let word = generator.types.word;
     let words = if bytes.len() <= INLINE_LENGTH {
-        let [first, second] = inline(bytes, text.is_ascii());
+        let [first, second] = inline(bytes, ascii);
         [word.const_int(first, false), word.const_int(second, false)]
     } else {
         let length = word.const_int(bytes.len() as u64, false);
@@ -91,8 +92,8 @@ pub(super) fn str(generator: &mut Generator<'_>, result: Value, text: &str) {
                 .const_int(TEXT_KIND.into(), false)
                 .into(),
             length.into(),
-            word.const_int(text.chars().count() as u64, false).into(),
-            word.const_int(text.is_ascii().into(), false).into(),
+            word.const_int(text.len() as u64, false).into(),
+            word.const_int(ascii.into(), false).into(),
             generator.context.const_string(bytes, false).into(),
         ];
         let size = u32::try_from(bytes.len()).expect("a text of less than 4 GiB");

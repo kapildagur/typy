@@ -1,5 +1,5 @@
 //! The type of each expression the checker takes, in the order Python evaluates them
-//! (EXP-01): integer, bool and None constants, names, binary and unary operators,
+//! (EXP-01): integer, str, bool and None constants, names, binary and unary operators,
 //! comparisons, `and` and `or`, conditional expressions and calls; the others are
 //! refused as planned.
 
@@ -36,6 +36,13 @@ impl Checker<'_> {
                     ConstantValue::Number(Number::Integer(value)) => {
                         (Constant::Int(value.clone()), "int")
                     }
+                    // CPython refuses to write a lone surrogate to standard output, with
+                    // `UnicodeEncodeError`, which a str holding one waits for.
+                    ConstantValue::Text(text) if text.as_str().is_none() => {
+                        let feature = "str constants that hold a lone surrogate are";
+                        return self.refuse(planned::planned(feature, "0.5", span));
+                    }
+                    ConstantValue::Text(text) => (Constant::Str(text.clone()), "str"),
                     ConstantValue::True => (Constant::Bool(true), "bool"),
                     ConstantValue::False => (Constant::Bool(false), "bool"),
                     ConstantValue::None => (Constant::None, "NoneType"),

@@ -32,7 +32,7 @@ __rmod__ planned print(('ab').__rmod__(1))
 __rmul__ planned print(2 * 'ab')
 __setattr__ planned ('ab').__setattr__
 __sizeof__ planned print(('ab').__sizeof__())
-__str__ planned print(str('ab'))
+__str__ runs values/str/literals.py
 __subclasshook__ planned print(str.__subclasshook__(str))
 capitalize planned print('ab'.capitalize())
 casefold planned print('ab'.casefold())
