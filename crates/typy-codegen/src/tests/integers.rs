@@ -1,7 +1,7 @@
 //! The code of each `int` operation: its inline path and its call of the runtime.
 
 use typy_ir::{
-    FunctionBuilder, IntBinaryOperation, IntComparison, IntRaisingOperation, IntUnaryOperation,
+    Comparison, FunctionBuilder, IntBinaryOperation, IntUnaryOperation, RaisingOperation,
     Successor, Terminator, Ty,
 };
 
@@ -160,7 +160,7 @@ fn a_comparison_compares_inline_words_and_the_runtime_s_order_otherwise() {
     let mut function = FunctionBuilder::new("less", Ty::Bool);
     let left = function.parameter(Ty::Int);
     let right = function.parameter(Ty::Int);
-    let result = function.int_compare(IntComparison::Lt, left, right);
+    let result = function.int_compare(Comparison::Lt, left, right);
     let functions = module(vec![function.finish(Terminator::Return(Some(result)))]);
     let ir = ir(&functions, Mode::Debug);
     let body = definition(&ir, "typy.less");
@@ -196,12 +196,12 @@ fn a_comparison_compares_inline_words_and_the_runtime_s_order_otherwise() {
 #[test]
 fn each_comparison_compares_the_words_and_the_order_with_its_signed_predicate() {
     for (comparison, predicate) in [
-        (IntComparison::Eq, "eq"),
-        (IntComparison::Ne, "ne"),
-        (IntComparison::Lt, "slt"),
-        (IntComparison::Le, "sle"),
-        (IntComparison::Gt, "sgt"),
-        (IntComparison::Ge, "sge"),
+        (Comparison::Eq, "eq"),
+        (Comparison::Ne, "ne"),
+        (Comparison::Lt, "slt"),
+        (Comparison::Le, "sle"),
+        (Comparison::Gt, "sgt"),
+        (Comparison::Ge, "sge"),
     ] {
         let mut function = FunctionBuilder::new("compare", Ty::Bool);
         let left = function.parameter(Ty::Int);
@@ -260,7 +260,7 @@ fn the_truth_of_an_int_is_whether_its_word_is_not_zero() {
 /// Returns the function `name` of `(left, right)` that ends its entry with
 /// `int.OPERATION left, right`, or of `left` alone, by `left + 1`, when `added`, and
 /// returns the result or propagates.
-fn raising(name: &str, operation: IntRaisingOperation, added: bool) -> typy_ir::Function {
+fn raising(name: &str, operation: RaisingOperation, added: bool) -> typy_ir::Function {
     let mut function = FunctionBuilder::new(name, Ty::Int);
     let left = function.parameter(Ty::Int);
     let right = if added {
@@ -271,7 +271,7 @@ fn raising(name: &str, operation: IntRaisingOperation, added: bool) -> typy_ir::
     };
     let (shifted, results) = function.add_block(&[Ty::Int]);
     let (raised, _) = function.add_block(&[]);
-    function.terminate(Terminator::IntRaising {
+    function.terminate(Terminator::Raising {
         operation,
         left,
         right,
@@ -288,10 +288,10 @@ fn raising(name: &str, operation: IntRaisingOperation, added: bool) -> typy_ir::
 #[test]
 fn a_raising_operation_calls_the_runtime_with_a_slot_of_the_frame_for_its_result() {
     let functions = module(vec![
-        raising("shift", IntRaisingOperation::Lshift, false),
-        raising("halve", IntRaisingOperation::Rshift, true),
-        raising("quotient", IntRaisingOperation::Floordiv, false),
-        raising("remainder", IntRaisingOperation::Mod, false),
+        raising("shift", RaisingOperation::IntLshift, false),
+        raising("halve", RaisingOperation::IntRshift, true),
+        raising("quotient", RaisingOperation::IntFloordiv, false),
+        raising("remainder", RaisingOperation::IntMod, false),
     ]);
     let ir = ir(&functions, Mode::Debug);
     let shift = definition(&ir, "typy.shift");

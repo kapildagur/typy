@@ -4,8 +4,7 @@
 
 use typy_check::{Constant, Expr, ExprKind, MethodRef};
 use typy_ir::{
-    FunctionBuilder, IntBinaryOperation, IntComparison, IntRaisingOperation, IntUnaryOperation,
-    Value,
+    Comparison, FunctionBuilder, IntBinaryOperation, IntUnaryOperation, RaisingOperation, Value,
 };
 use typy_types::TypeTable;
 
@@ -24,22 +23,22 @@ const ARITHMETIC: [(&str, &str, bool, IntBinaryOperation); 6] = [
 
 /// Each built-in method on two `int` values that may raise, by its class, its name and
 /// whether it is reached reflected, with the operation it lowers to.
-const RAISING: [(&str, &str, bool, IntRaisingOperation); 4] = [
-    ("int", "__lshift__", false, IntRaisingOperation::Lshift),
-    ("int", "__rshift__", false, IntRaisingOperation::Rshift),
-    ("int", "__floordiv__", false, IntRaisingOperation::Floordiv),
-    ("int", "__mod__", false, IntRaisingOperation::Mod),
+const RAISING: [(&str, &str, bool, RaisingOperation); 4] = [
+    ("int", "__lshift__", false, RaisingOperation::IntLshift),
+    ("int", "__rshift__", false, RaisingOperation::IntRshift),
+    ("int", "__floordiv__", false, RaisingOperation::IntFloordiv),
+    ("int", "__mod__", false, RaisingOperation::IntMod),
 ];
 
 /// Each built-in comparison of two `int` values, by its class, its name and whether it
 /// is reached reflected, with the comparison it lowers to.
-const COMPARISONS: [(&str, &str, bool, IntComparison); 6] = [
-    ("int", "__eq__", false, IntComparison::Eq),
-    ("int", "__ne__", false, IntComparison::Ne),
-    ("int", "__lt__", false, IntComparison::Lt),
-    ("int", "__le__", false, IntComparison::Le),
-    ("int", "__gt__", false, IntComparison::Gt),
-    ("int", "__ge__", false, IntComparison::Ge),
+const COMPARISONS: [(&str, &str, bool, Comparison); 6] = [
+    ("int", "__eq__", false, Comparison::Eq),
+    ("int", "__ne__", false, Comparison::Ne),
+    ("int", "__lt__", false, Comparison::Lt),
+    ("int", "__le__", false, Comparison::Le),
+    ("int", "__gt__", false, Comparison::Gt),
+    ("int", "__ge__", false, Comparison::Ge),
 ];
 
 /// Each built-in method that takes its receiver alone, by its class and its name, with
@@ -123,7 +122,7 @@ pub(crate) fn raising(
     types: &TypeTable,
     method: &MethodRef,
     reflected: bool,
-) -> Option<IntRaisingOperation> {
+) -> Option<RaisingOperation> {
     let key = (
         types.class(method.class).name(),
         method.name.as_str(),

@@ -24,11 +24,12 @@ folder-modules = 20
 # test may use any module. Generated code is a module of its own, `generated`.
 [layers."crates/typy-ir"]
 types = []
-instructions = ["types"]
+operations = ["types"]
+instructions = ["operations", "types"]
 module = ["instructions", "types"]
-builder = ["instructions", "module", "types"]
-verify = ["instructions", "module", "types"]
-text = ["instructions", "module"]
+builder = ["instructions", "module", "operations", "types"]
+verify = ["instructions", "module", "operations", "types"]
+text = ["instructions", "module", "operations"]
 
 [layers."crates/typy-lexer"]
 source = []

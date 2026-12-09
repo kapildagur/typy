@@ -1,12 +1,15 @@
-//! The instructions of TyIR, each of which defines at most one value, the terminators
-//! that end a block, and the functions of the runtime an instruction calls.
+//! The instructions of TyIR, each of which defines at most one value, and the
+//! terminators that end a block.
 
 // The enums of TyIR are exhaustive, so an instruction a release adds fails to compile
 // wherever the code generator does not handle it yet.
 
 use typy_lexer::{Integer, Text};
 
-use crate::types::{BlockId, Ty, Value};
+use crate::operations::{
+    Comparison, IntBinaryOperation, IntUnaryOperation, RaisingOperation, RuntimeFunction,
+};
+use crate::types::{BlockId, Value};
 
 /// An operation that cannot raise, inside a block.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -59,7 +62,7 @@ pub enum Instruction {
     /// a `bool` and never allocates.
     IntCompare {
         /// The comparison.
-        comparison: IntComparison,
+        comparison: Comparison,
         /// The value defined.
         result: Value,
         /// The left operand.
@@ -137,127 +140,6 @@ pub enum Instruction {
     },
 }
 
-/// An operation on two `int` values that cannot raise, named as TyIR's text writes it.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
-pub enum IntBinaryOperation {
-    /// `int.add`: the sum.
-    Add,
-    /// `int.sub`: the difference.
-    Sub,
-    /// `int.mul`: the product.
-    Mul,
-    /// `int.and`: the bitwise and.
-    And,
-    /// `int.or`: the bitwise or.
-    Or,
-    /// `int.xor`: the bitwise exclusive or.
-    Xor,
-    /// `int.min`: the smaller operand, the left when they are equal, as `min` gives it.
-    Min,
-    /// `int.max`: the larger operand, the left when they are equal, as `max` gives it.
-    Max,
-}
-
-impl IntBinaryOperation {
-    /// Returns the operation's name, such as `add`.
-    #[must_use]
-    pub const fn name(self) -> &'static str {
-        match self {
-            Self::Add => "add",
-            Self::Sub => "sub",
-            Self::Mul => "mul",
-            Self::And => "and",
-            Self::Or => "or",
-            Self::Xor => "xor",
-            Self::Min => "min",
-            Self::Max => "max",
-        }
-    }
-}
-
-/// An operation on one `int` value that cannot raise, named as TyIR's text writes it.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
-pub enum IntUnaryOperation {
-    /// `int.neg`: the negation, `-x`.
-    Neg,
-    /// `int.invert`: the bitwise inversion, `~x`, which is `-x - 1`.
-    Invert,
-    /// `int.abs`: the absolute value, `abs(x)`.
-    Abs,
-}
-
-impl IntUnaryOperation {
-    /// Returns the operation's name, such as `neg`.
-    #[must_use]
-    pub const fn name(self) -> &'static str {
-        match self {
-            Self::Neg => "neg",
-            Self::Invert => "invert",
-            Self::Abs => "abs",
-        }
-    }
-}
-
-/// An operation on two `int` values that may raise, named as TyIR's text writes it.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
-pub enum IntRaisingOperation {
-    /// `int.lshift`: `left << right`, which raises `ValueError` for a negative count.
-    Lshift,
-    /// `int.rshift`: `left >> right`, which raises `ValueError` for a negative count.
-    Rshift,
-    /// `int.floordiv`: `left // right`, which raises `ZeroDivisionError` for a divisor of
-    /// zero.
-    Floordiv,
-    /// `int.mod`: `left % right`, of the divisor's sign, which raises
-    /// `ZeroDivisionError` for a divisor of zero.
-    Mod,
-}
-
-impl IntRaisingOperation {
-    /// Returns the operation's name, such as `lshift`.
-    #[must_use]
-    pub const fn name(self) -> &'static str {
-        match self {
-            Self::Lshift => "lshift",
-            Self::Rshift => "rshift",
-            Self::Floordiv => "floordiv",
-            Self::Mod => "mod",
-        }
-    }
-}
-
-/// A comparison of two `int` values, named as TyIR's text writes it.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
-pub enum IntComparison {
-    /// `int.eq`: `left == right`.
-    Eq,
-    /// `int.ne`: `left != right`.
-    Ne,
-    /// `int.lt`: `left < right`.
-    Lt,
-    /// `int.le`: `left <= right`.
-    Le,
-    /// `int.gt`: `left > right`.
-    Gt,
-    /// `int.ge`: `left >= right`.
-    Ge,
-}
-
-impl IntComparison {
-    /// Returns the comparison's name, such as `lt`.
-    #[must_use]
-    pub const fn name(self) -> &'static str {
-        match self {
-            Self::Eq => "eq",
-            Self::Ne => "ne",
-            Self::Lt => "lt",
-            Self::Le => "le",
-            Self::Gt => "gt",
-            Self::Ge => "ge",
-        }
-    }
-}
-
 /// What ends a block.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Terminator {
@@ -294,14 +176,14 @@ pub enum Terminator {
         /// The block gone to when it raises.
         error: Successor,
     },
-    /// `int.OPERATION left, right line N, ok b1(args), error b2(args)`: an operation on
-    /// two `int` values that may raise, such as `int.lshift`. When it gives a value,
-    /// `ok`'s block takes it, a new reference the frame owns, as its first parameter, then
-    /// the successor's arguments; when it raises, `error`'s block runs, and the frame
-    /// adds the source's line `line` to the traceback.
-    IntRaising {
+    /// `FAMILY.OPERATION left, right line N, ok b1(args), error b2(args)`: an operation
+    /// on two values that may raise, such as `int.lshift`. When it gives a value, `ok`'s
+    /// block takes it, a new reference the frame owns, as its first parameter, then the
+    /// successor's arguments; when it raises, `error`'s block runs, and the frame adds
+    /// the source's line `line` to the traceback.
+    Raising {
         /// The operation.
-        operation: IntRaisingOperation,
+        operation: RaisingOperation,
         /// The left operand.
         left: Value,
         /// The right operand.
@@ -355,30 +237,5 @@ impl Successor {
     #[must_use]
     pub fn arguments(&self) -> &[Value] {
         &self.arguments
-    }
-}
-
-/// A function of the runtime that generated code calls, by its C name.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
-pub enum RuntimeFunction {
-    /// `typy_write_stdout`: writes a `str` to standard output's buffer.
-    WriteStdout,
-}
-
-impl RuntimeFunction {
-    /// Returns the function's C name, such as `typy_write_stdout`.
-    #[must_use]
-    pub const fn name(self) -> &'static str {
-        match self {
-            Self::WriteStdout => "typy_write_stdout",
-        }
-    }
-
-    /// Returns the types of the function's parameters.
-    #[must_use]
-    pub const fn parameters(self) -> &'static [Ty] {
-        match self {
-            Self::WriteStdout => &[Ty::Str],
-        }
     }
 }

@@ -86,18 +86,21 @@ constant as code generation emits it (ADR-0021). ``typy-lower`` depends on
    * - Name
      - What it is
    * - ``typy_ir::{Module, Function, Block, BlockId, Value, Ty, Instruction,
-       IntBinaryOperation, IntUnaryOperation, IntComparison, IntRaisingOperation,
+       IntBinaryOperation, IntUnaryOperation, Comparison, RaisingOperation,
        Terminator, Successor, RuntimeFunction, FunctionBuilder}``
      - The representation of sections 4 and 5; a ``FunctionBuilder`` adds each
-       instruction and numbers the value it defines, so each value is defined once
+       instruction and numbers the value it defines, so each value is defined once.
+       ``IntComparison``, the name ``Comparison`` had in 0.5.0-alpha.1, is a
+       deprecated alias of it until 0.6
    * - ``typy_ir::verify(&Module)``
      - A line for every rule of section 6 the module breaks, naming the function,
        the block and the instruction, or none
    * - ``Module::text()``
      - The text ``--emit=tyir`` writes (section 7)
-   * - ``typy_lower::lower(&TypedModule)``
-     - The TyIR of a checked module, which the verifier accepts; a module it refuses
-       is an internal error of the compiler (``TY9000``)
+   * - ``typy_lower::lower(&TypedModule, path, text)``
+     - The TyIR of a checked module whose source, at ``path``, is ``text``, which the
+       verifier accepts; a module it refuses is an internal error of the compiler
+       (``TY9000``)
 
 4. Values and types
 -------------------
@@ -153,15 +156,15 @@ take the same operands and cannot raise are one instruction with the operation a
 field, so the verifier, the text form and the code generator treat them alike:
 ``IntBinary`` with an ``IntBinaryOperation``, such as ``int.add``; ``IntUnary``
 with an ``IntUnaryOperation``, ``int.neg``, ``int.invert`` or ``int.abs``; and
-``IntCompare``
-with an ``IntComparison``, ``int.eq``, ``int.ne``, ``int.lt``, ``int.le``,
-``int.gt`` or ``int.ge``, which gives a ``Bool``; and ``IntTruth``, ``int.truth``,
+``IntCompare`` with a ``Comparison``, ``int.eq``, ``int.ne``, ``int.lt``,
+``int.le``, ``int.gt`` or ``int.ge``, which gives a ``Bool``; and ``IntTruth``,
+``int.truth``,
 whether an ``int`` is not zero, which is one test of its word, as a big integer is
 never zero. ``BoolNot``, ``bool.not``, is the other ``bool``, as ``not`` gives it.
-The operations on two ``int`` values that may raise are one terminator,
-``IntRaising``, with an ``IntRaisingOperation``, ``int.lshift``, ``int.rshift``,
-``int.floordiv`` or ``int.mod``, whose ``ok`` block takes the result as its first
-parameter (section 5.2).
+The operations on two values that may raise are one terminator, ``Raising``, with a
+``RaisingOperation``, which names its family and gives the types of its operands and
+its result: ``int.lshift``, ``int.rshift``, ``int.floordiv`` and ``int.mod``, whose
+``ok`` block takes the result as its first parameter (section 5.2).
 ``+x`` on an ``int`` is
 ``x`` itself, as in CPython, so it lowers to no instruction. Families in 0.5:
 

@@ -4,10 +4,9 @@
 
 use typy_lexer::{Integer, Text};
 
-use crate::instructions::{
-    Instruction, IntBinaryOperation, IntComparison, IntUnaryOperation, RuntimeFunction, Terminator,
-};
+use crate::instructions::{Instruction, Terminator};
 use crate::module::{Block, Function};
+use crate::operations::{Comparison, IntBinaryOperation, IntUnaryOperation, RuntimeFunction};
 use crate::types::{BlockId, Ty, Value};
 
 /// A function being built, one instruction after another.
@@ -168,7 +167,7 @@ impl FunctionBuilder {
     }
 
     /// Adds `int.COMPARISON left, right`, such as `int.lt`, and returns its `bool`.
-    pub fn int_compare(&mut self, comparison: IntComparison, left: Value, right: Value) -> Value {
+    pub fn int_compare(&mut self, comparison: Comparison, left: Value, right: Value) -> Value {
         let result = self.define(Ty::Bool);
         self.push(Instruction::IntCompare {
             comparison,

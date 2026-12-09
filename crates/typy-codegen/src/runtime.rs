@@ -3,7 +3,7 @@
 
 use inkwell::module::Module;
 use inkwell::values::FunctionValue;
-use typy_ir::{IntBinaryOperation, IntRaisingOperation, IntUnaryOperation, RuntimeFunction, Ty};
+use typy_ir::{IntBinaryOperation, IntUnaryOperation, RaisingOperation, RuntimeFunction, Ty};
 
 use crate::layout::Types;
 
@@ -175,13 +175,13 @@ pub(crate) fn traceback_add<'ctx>(
 pub(crate) fn int_raising<'ctx>(
     module: &Module<'ctx>,
     types: &Types<'ctx>,
-    operation: IntRaisingOperation,
+    operation: RaisingOperation,
 ) -> FunctionValue<'ctx> {
     let name = match operation {
-        IntRaisingOperation::Lshift => "typy_int_lshift",
-        IntRaisingOperation::Rshift => "typy_int_rshift",
-        IntRaisingOperation::Floordiv => "typy_int_floordiv",
-        IntRaisingOperation::Mod => "typy_int_mod",
+        RaisingOperation::IntLshift => "typy_int_lshift",
+        RaisingOperation::IntRshift => "typy_int_rshift",
+        RaisingOperation::IntFloordiv => "typy_int_floordiv",
+        RaisingOperation::IntMod => "typy_int_mod",
     };
     module.get_function(name).unwrap_or_else(|| {
         let parameters = [types.word.into(), types.word.into(), types.pointer.into()];

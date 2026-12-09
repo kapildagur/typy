@@ -97,7 +97,7 @@ fn terminator(terminator: &Terminator) -> String {
                 successor(error)
             )
         }
-        Terminator::IntRaising {
+        Terminator::Raising {
             operation,
             left,
             right,
@@ -105,7 +105,7 @@ fn terminator(terminator: &Terminator) -> String {
             ok,
             error,
         } => format!(
-            "int.{} {left}, {right} line {line}, ok {}, error {}",
+            "{} {left}, {right} line {line}, ok {}, error {}",
             operation.name(),
             successor(ok),
             successor(error)

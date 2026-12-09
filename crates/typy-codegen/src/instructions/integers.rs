@@ -6,7 +6,7 @@ use inkwell::IntPredicate;
 use inkwell::basic_block::BasicBlock;
 use inkwell::intrinsics::Intrinsic;
 use inkwell::values::{BasicMetadataValueEnum, BasicValueEnum, IntValue};
-use typy_ir::{IntBinaryOperation, IntComparison, IntUnaryOperation, Value};
+use typy_ir::{Comparison, IntBinaryOperation, IntUnaryOperation, Value};
 
 use crate::generator::{BUILT, Generator};
 use crate::runtime::{self, Signature};
@@ -61,7 +61,7 @@ pub(super) fn unary(
 /// its result is compared with zero in the same way.
 pub(super) fn compare(
     generator: &mut Generator<'_>,
-    comparison: IntComparison,
+    comparison: Comparison,
     result: Value,
     left: Value,
     right: Value,
@@ -69,12 +69,12 @@ pub(super) fn compare(
     let left = generator.value(left).into_int_value();
     let right = generator.value(right).into_int_value();
     let predicate = match comparison {
-        IntComparison::Eq => IntPredicate::EQ,
-        IntComparison::Ne => IntPredicate::NE,
-        IntComparison::Lt => IntPredicate::SLT,
-        IntComparison::Le => IntPredicate::SLE,
-        IntComparison::Gt => IntPredicate::SGT,
-        IntComparison::Ge => IntPredicate::SGE,
+        Comparison::Eq => IntPredicate::EQ,
+        Comparison::Ne => IntPredicate::NE,
+        Comparison::Lt => IntPredicate::SLT,
+        Comparison::Le => IntPredicate::SLE,
+        Comparison::Gt => IntPredicate::SGT,
+        Comparison::Ge => IntPredicate::SGE,
     };
     let name = comparison.name();
     let (inline_block, call) = branch(generator, name, &[left, right]);
