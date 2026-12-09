@@ -56,6 +56,7 @@ pub(crate) fn instruction(
             booleans::not(generator, *result, *operand);
         }
         Instruction::StrLen { result, operand } => strings::len(generator, *result, *operand),
+        Instruction::StrRepr { result, operand } => strings::repr(generator, *result, *operand),
         Instruction::StrConcat {
             result,
             left,

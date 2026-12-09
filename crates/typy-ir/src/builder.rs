@@ -199,6 +199,13 @@ impl FunctionBuilder {
         result
     }
 
+    /// Adds `str.repr operand` and returns its `str`.
+    pub fn str_repr(&mut self, operand: Value) -> Value {
+        let result = self.define(Ty::Str);
+        self.push(Instruction::StrRepr { result, operand });
+        result
+    }
+
     /// Adds `str.concat left, right` and returns its `str`.
     pub fn str_concat(&mut self, left: Value, right: Value) -> Value {
         let result = self.define(Ty::Str);

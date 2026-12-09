@@ -13,6 +13,7 @@ pub(crate) mod from_int;
 mod getitem;
 mod join;
 mod repeat;
+mod repr;
 #[cfg(test)]
 mod tests;
 

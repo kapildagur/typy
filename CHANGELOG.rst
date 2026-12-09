@@ -59,6 +59,12 @@ Added
   encode it.
 - ``str()`` gives the empty text, and ``str(x)``, or ``str(object=x)``, the text of an
   ``int``, a ``bool``, ``None`` or a ``str`` as ``print`` writes it.
+- ``repr(x)`` gives the text of an ``int``, a ``bool`` or ``None``, and a ``str``
+  between quotes with CPython's escapes: double quotes when it holds a single quote and
+  no double one, ``\\``, ``\'``, ``\t``, ``\n`` and ``\r``, and ``\xhh``, ``\uhhhh``
+  or ``\Uhhhhhhhh`` for a code point CPython 3.15 does not print, a lone surrogate
+  among them. What is printable comes from CPython's Unicode 17.0.0 data, and the
+  ``repr`` of every code point is checked against CPython's.
 - ``//`` and ``%`` divide an ``int`` of any size by another, rounding towards negative
   infinity, so the remainder takes the divisor's sign, as Python does; a divisor of
   zero raises ``ZeroDivisionError: division by zero``.

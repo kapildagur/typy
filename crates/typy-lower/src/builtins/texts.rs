@@ -1,6 +1,6 @@
 //! The `str` of a value of each built-in class, as `str()` gives it and `print` writes it:
 //! an `int` in decimal, a `bool` as `True` or `False`, `None` as its name, and a `str` as
-//! the value itself.
+//! the value itself; and its `repr()`, the same text but for a `str`, which it quotes.
 
 use typy_types::TypeId;
 
@@ -59,4 +59,16 @@ pub(crate) fn text(lowerer: &mut Lowerer<'_>, value: Lowered, how: Text) -> Lowe
     };
     value.release(&mut lowerer.builder);
     text
+}
+
+/// Returns `repr()` of `value`, made as `how` says, and releases `value`: `str.repr` of a
+/// `str`, and the `str` of a value of another class, which is the same text.
+pub(crate) fn repr(lowerer: &mut Lowerer<'_>, value: Lowered, how: Text) -> Lowered {
+    if how != Text::Str {
+        return text(lowerer, value, how);
+    }
+    let unquoted = value.value.expect("a str has a value");
+    let quoted = lowerer.builder.str_repr(unquoted);
+    value.release(&mut lowerer.builder);
+    Lowered::owned(quoted)
 }

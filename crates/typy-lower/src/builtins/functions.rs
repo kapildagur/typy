@@ -1,5 +1,6 @@
 //! What each built-in function lowers to: `abs`, `min` and `max` as operations of TyIR,
-//! and `print` as the `str` of each value written with the separator and the end.
+//! `repr` as the text of its argument, and `print` as the `str` of each value written with
+//! the separator and the end.
 
 use typy_check::{Expr, Fill};
 use typy_ir::{IntBinaryOperation, IntUnaryOperation, RaisingOperation, RuntimeFunction};
@@ -28,7 +29,7 @@ impl<'tree> Call<'tree> {
 type Lowering = fn(&mut Lowerer<'_>, Call<'_>) -> Lowered;
 
 /// Each built-in function with its lowering.
-const FUNCTIONS: [(&str, Lowering); 7] = [
+const FUNCTIONS: [(&str, Lowering); 8] = [
     ("print", print),
     ("abs", abs),
     ("len", len),
@@ -36,6 +37,7 @@ const FUNCTIONS: [(&str, Lowering); 7] = [
     ("max", max),
     ("ord", ord),
     ("chr", chr),
+    ("repr", repr),
 ];
 
 /// Lowers `call`, a call of the built-in function `name`.
@@ -77,6 +79,15 @@ fn ord(lowerer: &mut Lowerer<'_>, call: Call<'_>) -> Lowered {
 /// Lowers a call of `chr` with its argument, an `int`: `str.chr` of it, which may raise.
 fn chr(lowerer: &mut Lowerer<'_>, call: Call<'_>) -> Lowered {
     converted(lowerer, call, RaisingOperation::StrChr)
+}
+
+/// Lowers a call of `repr` with its argument, a value of any class: the text `repr()`
+/// gives, with the argument released.
+fn repr(lowerer: &mut Lowerer<'_>, call: Call<'_>) -> Lowered {
+    let argument = call.argument(0);
+    let value = lowerer.expr(argument);
+    let how = texts::how(lowerer, argument.ty());
+    texts::repr(lowerer, value, how)
 }
 
 /// Lowers `operation` of the one argument of `call`, which may raise: the argument held

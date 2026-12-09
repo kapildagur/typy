@@ -225,6 +225,29 @@ fn str_of_a_value_is_its_text_and_of_a_str_the_str_itself() {
 }
 
 #[test]
+fn repr_of_a_str_quotes_it_and_of_another_value_is_its_str() {
+    let cases = [
+        (
+            "print(len(repr('ab' + 'c')))\n",
+            "  %2 = str.concat %0, %1\n  %3 = str.repr %2\n  release %2\n  %4 = str.len %3\n  \
+             release %3\n",
+        ),
+        (
+            "print(len(repr(7)))\n",
+            "  %0 = const.int 7\n  %1 = str.from_int %0\n  %2 = str.len %1\n  release %1\n",
+        ),
+        (
+            "print(len(repr(None)))\n",
+            "  %0 = const.str \"None\"\n  %1 = str.len %0\n",
+        ),
+    ];
+    for (source, expected) in cases {
+        let text = lowered(source);
+        assert!(text.contains(expected), "{source:?}: {text}");
+    }
+}
+
+#[test]
 fn a_unary_operator_lowers_to_its_operation_and_plus_to_its_operand() {
     assert!(lowered("print(-7)\n").contains("  %0 = const.int 7\n  %1 = int.neg %0\n"));
     assert!(lowered("print(~7)\n").contains("  %0 = const.int 7\n  %1 = int.invert %0\n"));

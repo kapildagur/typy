@@ -7,7 +7,7 @@ Detailed design of the runtime
    * - Document
      - Detailed design of the runtime
    * - Version
-     - 0.13
+     - 0.14
    * - Status
      - Draft
    * - Owner
@@ -25,8 +25,9 @@ and carries exceptions to the program's end. It follows
 :doc:`ADR-0036 <../decisions/0036-hold-scalars-short-strings-and-small-tuples-without-the-heap>`,
 :doc:`ADR-0037 <../decisions/0037-keep-each-small-object-within-one-cache-line>`,
 :doc:`ADR-0041 <../decisions/0041-carry-exceptions-by-error-return>`,
-:doc:`ADR-0042 <../decisions/0042-link-programs-statically-with-musl-by-default>` and
-:doc:`ADR-0043 <../decisions/0043-hold-a-strings-text-as-utf-8-with-an-ascii-flag>`,
+:doc:`ADR-0042 <../decisions/0042-link-programs-statically-with-musl-by-default>`,
+:doc:`ADR-0043 <../decisions/0043-hold-a-strings-text-as-utf-8-with-an-ascii-flag>`
+and :doc:`ADR-0052 <../decisions/0052-take-the-runtimes-unicode-properties-from-cpythons-data>`,
 and builds on :doc:`TyIR's design <ir>`, whose types it lays out.
 
 Its requirements are DAT-01 to DAT-05 and DAT-23, the runtime's part of EXP-02,
@@ -83,7 +84,11 @@ EXC-24, NFR-10, NFR-13, NFR-17, NFR-19 and NFR-41.
      - The ``complex`` values of DAT-23: equality, truth and ``repr``
    * - ``src/str.rs``, ``src/str/``
      - ``str``: the 16-byte value, the heap text, ``index``, ``concat``,
-       ``compare`` and ``from``, the text of each value
+       ``compare`` and ``from``, the text of each value, and ``repr``
+   * - ``src/unicode.rs``, ``src/unicode/``
+     - The Unicode properties of code points, in tables of ranges that
+       ``scripts/generate-unicode-tables.py`` writes from CPython 3.15's data
+       (ADR-0052): what is printable
    * - ``src/builtins.rs``
      - ``len``, ``abs``, ``min``, ``max``, ``ord``, ``chr``, ``int()``, ``float()``,
        ``str()``, ``bool()`` and ``repr()``
@@ -246,6 +251,14 @@ does. The runtime takes the rest:
   ``typy_str_write``, which refuses a lone surrogate with ``UnicodeEncodeError: 'utf-8'
   codec can't encode character '\ud800' in position 1: surrogates not allowed``,
   writing none of the text, as CPython encodes a text whole before it writes it;
+- the ``repr`` of a ``str``, ``typy_str_repr``, as CPython's ``unicode_repr`` writes it:
+  the text between single quotes, or double quotes when it holds a single quote and no
+  double one; a backslash before each backslash and each quote like those around it;
+  ``\t``, ``\n`` and ``\r``; and ``\xhh``, ``\uhhhh`` or ``\Uhhhhhhhh``, in lowercase
+  digits, for each other code point ``unicode::printable`` refuses, a lone surrogate
+  among them. It measures the result in one pass and writes it in a second; a quote is
+  one ASCII byte, which no other code point's UTF-8 holds, so a search of the bytes
+  chooses the quotes first;
 - the ``str`` repeated, ``typy_str_repeat``, which writes the result to the address it
   takes last and returns whether it raised: the empty text for a count of zero or
   less, the text itself for 1, ``OverflowError: cannot fit 'int' into an index-sized
@@ -345,7 +358,8 @@ uncaught exception.
      - The allocator's slots and alignment (NFR-41), each operation of big integers
        against a reference written with ``u128`` and with property tests, the text of
        every number against CPython's for a table of values, strings' layout,
-       indexing and comparison
+       indexing and comparison, and the ``repr`` of every code point against the
+       checksums of CPython's that ``make unicode-tables`` writes (ADR-0052)
    * - Miri
      - ``make miri``
      - The unit tests under Miri, which finds undefined behaviour in the runtime's
@@ -382,3 +396,7 @@ the resolver is.
    * - Indexing a long non-ASCII string is slow
      - It walks the text, as PyPy did before it kept an index; an index of every
        64th code point is the remedy if a benchmark shows the need.
+   * - The Unicode tables grow the programs that read them
+     - The printable table is 5,920 bytes, linked only where ``repr`` of a ``str`` is;
+       once several properties are needed, one two-stage table for all of them takes
+       less, as ADR-0052 records.

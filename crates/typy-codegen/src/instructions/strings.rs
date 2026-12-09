@@ -1,13 +1,13 @@
 //! `str.from_int`, whose digits the runtime writes, `str.from_bool`, one of two
-//! constant texts, and `str.concat` and the comparisons of two `str` values, which the
-//! runtime makes and orders.
+//! constant texts, `str.repr`, which the runtime writes, and `str.concat` and the
+//! comparisons of two `str` values, which the runtime makes and orders.
 
 use inkwell::IntPredicate;
 use typy_ir::{Comparison, Value};
 
 use crate::generator::{BUILT, Generator};
 use crate::instructions::constants::inline_str;
-use crate::runtime::{STR_COMPARE, STR_CONCAT, STR_FROM_INT, STR_LEN};
+use crate::runtime::{STR_COMPARE, STR_CONCAT, STR_FROM_INT, STR_LEN, STR_REPR};
 
 /// Generates `str.len operand`, a call of `typy_str_len`.
 pub(super) fn len(generator: &mut Generator<'_>, result: Value, operand: Value) {
@@ -15,6 +15,14 @@ pub(super) fn len(generator: &mut Generator<'_>, result: Value, operand: Value) 
         .call(&STR_LEN, &[generator.value(operand)])
         .expect("typy_str_len returns an int");
     generator.define(result, length);
+}
+
+/// Generates `str.repr operand`, a call of `typy_str_repr`.
+pub(super) fn repr(generator: &mut Generator<'_>, result: Value, operand: Value) {
+    let text = generator
+        .call(&STR_REPR, &[generator.value(operand)])
+        .expect("typy_str_repr returns a str");
+    generator.define(result, text);
 }
 
 /// Generates `str.concat left, right`, a call of `typy_str_concat`.
