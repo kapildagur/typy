@@ -4,6 +4,8 @@
 
 use std::fmt::Write as _;
 
+use typy_lexer::Text;
+
 use crate::instructions::{Instruction, Successor, Terminator};
 use crate::module::{Function, Module};
 
@@ -135,7 +137,9 @@ fn successor(successor: &Successor) -> String {
 fn text(instruction: &Instruction) -> String {
     match instruction {
         Instruction::ConstInt { result, value } => format!("{result} = const.int {value}"),
-        Instruction::ConstStr { result, text } => format!("{result} = const.str {text:?}"),
+        Instruction::ConstStr { result, text } => {
+            format!("{result} = const.str {}", quoted(text))
+        }
         Instruction::ConstBool { result, value } => {
             let value = if *value { "True" } else { "False" };
             format!("{result} = const.bool {value}")
@@ -178,4 +182,17 @@ fn text(instruction: &Instruction) -> String {
         Instruction::GlobalStore { global, value } => format!("global.store @{global}, {value}"),
         Instruction::GlobalClear { global } => format!("global.clear @{global}"),
     }
+}
+
+/// Returns `text` in double quotes, each code point as Rust's `escape_debug` writes it,
+/// and a lone surrogate as `\u{d800}`.
+fn quoted(text: &Text) -> String {
+    let inside: String = text
+        .code_points()
+        .map(|code_point| match char::from_u32(code_point) {
+            Some(character) => character.escape_debug().to_string(),
+            None => format!("\\u{{{code_point:x}}}"),
+        })
+        .collect();
+    format!("\"{inside}\"")
 }

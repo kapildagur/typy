@@ -612,3 +612,21 @@ fn a_bool_is_a_constant_and_its_str_is_true_or_false() {
             .contains("  %0 = const.bool True\n  %1 = const.bool False\n  %2 = str.from_bool %0\n")
     );
 }
+
+#[test]
+fn a_str_constant_with_a_lone_surrogate_is_written_with_it_escaped() {
+    let typy_lexer::StringValue::Text(text) =
+        typy_lexer::decode_string(r#""a\ud800""#, 0).value().clone()
+    else {
+        panic!("a str literal")
+    };
+    let mut builder = FunctionBuilder::new("f", Ty::Str);
+    let value = builder.const_str(text);
+    let mut module = Module::new();
+    module.add_function(builder.finish(Terminator::Return(Some(value))));
+    assert!(
+        module.text().contains("  %0 = const.str \"a\\u{d800}\"\n"),
+        "{}",
+        module.text()
+    );
+}

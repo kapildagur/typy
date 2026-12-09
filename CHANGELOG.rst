@@ -37,6 +37,10 @@ Added
   exceeded``, which the program reports with its traceback, rather than ending with a
   segmentation fault. The depth depends on the stack's size, about 100,000 calls of a
   small function on a stack of 8 MiB, not on CPython's limit of 1,000.
+- ``str`` values: constants of any text, which variables, parameters and results
+  hold and ``print`` writes, and ``print``'s ``sep`` and ``end`` given as ``str``. A
+  constant that holds a lone surrogate is refused as planned, as CPython refuses to
+  write one.
 - ``//`` and ``%`` divide an ``int`` of any size by another, rounding towards negative
   infinity, so the remainder takes the divisor's sign, as Python does; a divisor of
   zero raises ``ZeroDivisionError: division by zero``.

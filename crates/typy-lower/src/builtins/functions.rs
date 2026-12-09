@@ -16,13 +16,16 @@ enum Text {
     Bool,
     /// The text `None`.
     None,
+    /// A `str` itself.
+    Str,
 }
 
 /// Each built-in class whose values `print` writes, with how it writes them.
-const TEXTS: [(&str, Text); 3] = [
+const TEXTS: [(&str, Text); 4] = [
     ("int", Text::Int),
     ("bool", Text::Bool),
     ("NoneType", Text::None),
+    ("str", Text::Str),
 ];
 
 /// The lowering of a call of a built-in function, with its arguments and what fills
@@ -109,9 +112,11 @@ fn print(lowerer: &mut Lowerer<'_>, arguments: &[Expr], fills: &[Fill]) -> Lower
     let held = lowerer.held.len();
     let values = lowerer.evaluate_all(arguments);
     lowerer.let_go(held);
+    let separator = given(&values, &fills[1]);
+    let end = given(&values, &fills[2]);
     for (position, &index) in fills[0].indexes().iter().enumerate() {
         if position > 0 {
-            lowerer.write(" ");
+            write(lowerer, separator, " ");
         }
         let argument = values[index];
         let types = lowerer.types;
@@ -132,14 +137,40 @@ fn print(lowerer: &mut Lowerer<'_>, arguments: &[Expr], fills: &[Fill]) -> Lower
                 Lowered::borrowed(lowerer.builder.str_from_bool(value))
             }
             Text::None => Lowered::borrowed(lowerer.builder.const_str("None")),
+            // The `str` of a `str` is the value itself, released once it is written.
+            Text::Str => argument,
         };
-        argument.release(&mut lowerer.builder);
+        if how != Text::Str {
+            argument.release(&mut lowerer.builder);
+        }
         let text_value = text.value.expect("a str has a value");
         lowerer
             .builder
             .call_runtime(RuntimeFunction::WriteStdout, vec![text_value]);
         text.release(&mut lowerer.builder);
     }
-    lowerer.write("\n");
+    write(lowerer, end, "\n");
+    for text in [separator, end].into_iter().flatten() {
+        text.release(&mut lowerer.builder);
+    }
     Lowered::NOTHING
+}
+
+/// Returns the `str` given for the parameter `sep` or `end` of `print`, filled by `fill`
+/// with one of `values`, or `None` for the parameter's default or a `None` given.
+fn given(values: &[Lowered], fill: &Fill) -> Option<Lowered> {
+    match fill.indexes() {
+        [index] if values[*index].value.is_some() => Some(values[*index]),
+        _ => None,
+    }
+}
+
+/// Writes `text`, a `str` given, or else the constant `default`, to standard output.
+fn write(lowerer: &mut Lowerer<'_>, text: Option<Lowered>, default: &str) {
+    match text.and_then(|text| text.value) {
+        Some(text) => lowerer
+            .builder
+            .call_runtime(RuntimeFunction::WriteStdout, vec![text]),
+        None => lowerer.write(default),
+    }
 }
