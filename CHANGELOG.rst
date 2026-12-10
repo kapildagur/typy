@@ -106,6 +106,8 @@ Changed
   too; ``IntComparison`` stays a deprecated alias of it until 0.6.
 - Writing an ``int`` in decimal makes one allocation fewer for a value beyond 63 bits,
   as its digits go straight into the new ``str``.
+- ``//`` and ``%`` of two ``int`` values that fit in 63 bits divide inline, without a
+  call of the runtime: ``x % p`` takes about 20 instructions where it took about 300.
 
 Deprecated
 ~~~~~~~~~~

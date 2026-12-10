@@ -7,13 +7,13 @@ Detailed design of the back end
    * - Document
      - Detailed design of the back end
    * - Version
-     - 0.10
+     - 0.11
    * - Status
      - Draft
    * - Owner
      - TyPy contributors
    * - Last updated
-     - 2026-12-08
+     - 2026-12-10
 
 1. Purpose and scope
 --------------------
@@ -138,7 +138,12 @@ writing a ``bool`` calls nothing and allocates nothing.
 
 The fast paths are inline: ``int.add``, ``int.sub`` and ``int.mul`` of two inline
 ints use LLVM's overflow intrinsics on the shifted values and call the runtime only on
-overflow or a big operand; ``int`` comparisons compare words when both are inline;
+overflow or a big operand; ``int.floordiv`` and ``int.mod`` of two inline ints, which
+may raise, divide the words with ``sdiv`` and ``srem`` when the divisor is not zero
+and round the quotient and the remainder towards negative infinity, as the words'
+quotient is the values' and their remainder the word of the values', and call the
+runtime for a divisor of zero, a big operand, or the quotient of ``-2**62 // -1``,
+which overflows 63 bits; ``int`` comparisons compare words when both are inline;
 ``float`` arithmetic is LLVM's, with the division by zero tested before. Every other
 operation calls its runtime function. One that may raise, such as ``int.lshift``,
 passes the address of a slot of the frame, made at the start of the function's entry
