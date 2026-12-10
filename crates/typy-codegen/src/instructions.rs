@@ -5,6 +5,7 @@
 mod booleans;
 mod calls;
 mod constants;
+mod division;
 pub(crate) mod flow;
 mod globals;
 mod integers;

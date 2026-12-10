@@ -1,8 +1,9 @@
 //! The terminators that end a function or may raise (ADR-0041): `return` and
 //! `propagate`, which give the caller the function's result with a bit that tells whether
-//! it raised; `call`, which tests that bit of the function it calls; and the `int`
-//! operations that may raise, which call the runtime. When the bit is set, the frame adds
-//! the site to the traceback before it goes to its error block (EXC-24).
+//! it raised; `call`, which tests that bit of the function it calls; and the operations
+//! that may raise, which call the runtime, `int.floordiv` and `int.mod` after an inline
+//! path for two inline words. When the bit is set, the frame adds the site to the
+//! traceback before it goes to its error block (EXC-24).
 
 use inkwell::IntPredicate;
 use inkwell::intrinsics::Intrinsic;
@@ -11,6 +12,7 @@ use inkwell::values::{BasicMetadataValueEnum, BasicValueEnum, IntValue, PointerV
 use typy_ir::{Function, RaisingOperation, Successor, Value};
 
 use crate::generator::{BUILT, Generator};
+use crate::instructions::division;
 use crate::instructions::flow::Flow;
 use crate::runtime::{self, RAISE_RECURSION};
 
@@ -101,8 +103,9 @@ pub(super) fn call<'ctx>(
     branch(generator, flow, caller, raised, &given, &ends);
 }
 
-/// Generates `FAMILY.OPERATION operands`, a terminator of `caller` that may raise: a
-/// call of the runtime's function, with each operand, an aggregate as its fields, and the
+/// Generates `FAMILY.OPERATION operands`, a terminator of `caller` that may raise: for
+/// `int.floordiv` and `int.mod`, the inline path of two inline words first; then a call
+/// of the runtime's function, with each operand, an aggregate as its fields, and the
 /// address of a slot of the frame it writes the result to, which returns whether it
 /// raised; then the branch on it.
 pub(super) fn operation<'ctx>(
@@ -112,6 +115,14 @@ pub(super) fn operation<'ctx>(
     (operation, operands): (RaisingOperation, &[Value]),
     ends: &Ends<'_>,
 ) {
+    if matches!(
+        operation,
+        RaisingOperation::IntFloordiv | RaisingOperation::IntMod
+    ) {
+        let left = generator.value(operands[0]).into_int_value();
+        let right = generator.value(operands[1]).into_int_value();
+        division::inline_path(generator, flow, operation, (left, right), ends.ok);
+    }
     let result_type = generator.types.value(&operation.result());
     let slot = result_type.map(|ty| generator.slot(ty));
     let function = runtime::raising(&generator.module, &generator.types, operation);

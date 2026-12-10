@@ -322,3 +322,35 @@ fn a_raising_operation_calls_the_runtime_with_a_slot_of_the_frame_for_its_result
         assert!(ir.contains(declaration), "{declaration}{ir}");
     }
 }
+
+#[test]
+fn floor_division_and_modulo_divide_two_inline_words_and_call_the_runtime_otherwise() {
+    let functions = module(vec![
+        raising("quotient", RaisingOperation::IntFloordiv, false),
+        raising("remainder", RaisingOperation::IntMod, false),
+    ]);
+    let ir = ir(&functions, Mode::Debug);
+    let quotient = definition(&ir, "typy.quotient");
+    for part in [
+        "  br i1 %4, label %int.floordiv.inline, label %int.floordiv.runtime\n",
+        "  %5 = phi i64 [ %20, %int.floordiv.divide ], [ %10, %int.floordiv.runtime ]\n",
+        "int.floordiv.inline:                              ; preds = %entry\n  \
+         %8 = icmp eq i64 %1, 0\n  \
+         br i1 %8, label %int.floordiv.runtime, label %int.floordiv.divide\n",
+        "  %9 = call i1 @typy_int_floordiv(i64 %0, i64 %1, ptr %slot)\n",
+        "  %11 = sdiv i64 %0, %1\n  %12 = srem i64 %0, %1\n",
+        "@llvm.sadd.with.overflow.i64(i64 %18, i64 %18)",
+        "  br i1 %21, label %int.floordiv.runtime, label %b1\n",
+    ] {
+        assert!(quotient.contains(part), "{part}{quotient}");
+    }
+    let remainder = definition(&ir, "typy.remainder");
+    for part in [
+        "  %5 = phi i64 [ %18, %int.mod.divide ], [ %10, %int.mod.runtime ]\n",
+        "  %9 = call i1 @typy_int_mod(i64 %0, i64 %1, ptr %slot)\n",
+        "  %17 = add i64 %12, %1\n  %18 = select i1 %16, i64 %17, i64 %12\n  \
+         br i1 false, label %int.mod.runtime, label %b1\n",
+    ] {
+        assert!(remainder.contains(part), "{part}{remainder}");
+    }
+}

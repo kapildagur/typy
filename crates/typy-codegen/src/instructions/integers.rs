@@ -121,7 +121,7 @@ pub(super) fn truth(generator: &mut Generator<'_>, result: Value, operand: Value
 /// `operands` is 0, so each word is its value shifted left by one: to the block it
 /// returns first, `int.NAME.inline`, when it is, and to the second, `int.NAME.runtime`,
 /// when a word is a big integer's.
-fn branch<'ctx>(
+pub(super) fn branch<'ctx>(
     generator: &Generator<'ctx>,
     name: &str,
     operands: &[IntValue<'ctx>],
@@ -269,7 +269,7 @@ fn inline<'ctx>(
 
 /// Returns the result of LLVM's checked arithmetic `name` on `left` and `right`, and
 /// whether it overflows.
-fn checked<'ctx>(
+pub(super) fn checked<'ctx>(
     generator: &Generator<'ctx>,
     name: &str,
     left: IntValue<'ctx>,
