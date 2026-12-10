@@ -32,6 +32,18 @@ pub(crate) fn instruction(
         Instruction::ConstStr { result, text } => constants::str(generator, *result, text),
         Instruction::ConstBool { result, value } => constants::bool(generator, *result, *value),
         Instruction::ConstFloat { result, bits } => floats::constant(generator, *result, *bits),
+        Instruction::FloatBinary {
+            operation,
+            result,
+            left,
+            right,
+        } => floats::binary(generator, *operation, *result, (*left, *right)),
+        Instruction::FloatCompare {
+            comparison,
+            result,
+            left,
+            right,
+        } => floats::compare(generator, *comparison, *result, (*left, *right)),
         Instruction::FloatUnary {
             operation,
             result,

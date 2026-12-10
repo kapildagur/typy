@@ -63,8 +63,13 @@ Added
   ``.5``, ``1e-5`` and ``1_000.5``, which variables, parameters and results hold;
   ``-x``, ``+x`` and ``abs(x)`` of them; and their text, as ``print``, ``str()`` and
   ``repr()`` write it, in CPython's shortest digits (ADR-0053), such as ``0.1``,
-  ``1e+16``, ``-0.0`` and ``inf``. Their arithmetic, comparisons and truth, ``float()``,
-  and an ``int`` where a ``float`` is expected are refused as planned for 0.5.
+  ``1e+16``, ``-0.0`` and ``inf``.
+- ``+``, ``-``, ``*`` and ``/`` of two ``float`` values, rounded as IEEE 754 rounds,
+  with ``ZeroDivisionError: division by zero`` for a divisor of zero; their
+  comparisons, in which a NaN is equal to nothing; their truth, false only for a zero;
+  and ``min`` and ``max`` of ``float`` values, which keep a NaN given first, as CPython
+  does. ``//``, ``%`` and ``**`` of a ``float``, ``float()``, and an ``int`` where a
+  ``float`` is expected or among its operands are refused as planned for 0.5.
 - ``int(text)`` and ``int(text, base)`` read an ``int`` from a ``str`` as CPython
   does: white space around it, a sign, Unicode decimal digits such as ``'\u0661'``,
   single underscores between digits, and in base 0 the prefix ``0x``, ``0o`` or
@@ -112,8 +117,10 @@ Changed
   too; ``IntComparison`` stays a deprecated alias of it until 0.6.
 - Writing an ``int`` in decimal makes one allocation fewer for a value beyond 63 bits,
   as its digits go straight into the new ``str``.
-- ``typy-ir``: ``Ty::Float``, ``Instruction::ConstFloat``, ``Instruction::FloatUnary``
-  with ``FloatUnaryOperation``, ``Instruction::StrFromFloat``, and
+- ``typy-ir``: ``Ty::Float``, ``Instruction::ConstFloat``, ``Instruction::FloatBinary``
+  with ``FloatBinaryOperation``, ``Instruction::FloatCompare``,
+  ``Instruction::FloatUnary`` with ``FloatUnaryOperation``,
+  ``RaisingOperation::FloatTruediv``, ``Instruction::StrFromFloat``, and
   ``FunctionBuilder::ty``, the type of a value the builder defined. The verifier
   refuses a ``retain`` or a ``release`` of a value of a type that holds no reference,
   and the lowering no longer makes one for a ``bool``.

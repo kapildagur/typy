@@ -7,7 +7,7 @@ Detailed design of the type checker
    * - Document
      - Detailed design of the type checker
    * - Version
-     - 0.30
+     - 0.31
    * - Status
      - Draft
    * - Owner
@@ -282,8 +282,11 @@ reported again (DIA-07).
 In 0.5 a variable holds an ``int``, a ``bool``, a ``float``, a ``str`` or ``None``,
 the types TyIR lays out so far; a variable of another type, such as ``object``
 (TYP-25) or a union, is refused as planned with its release. A ``float`` constant is
-the double the lexer rounds its literal to (NUM-03); the stub declares ``__neg__`` and
-``__pos__`` of ``float`` and plans its other operators for 0.5. An annotation that
+the double the lexer rounds its literal to (NUM-03); the stub declares ``__neg__``,
+``__pos__``, ``__bool__``, ``+``, ``-``, ``*``, ``/`` and the comparisons of two
+``float`` values, and plans the rest of its operators for 0.5. An ``int`` that reaches
+a method of ``float``, as ``1.5 + 1`` does through the promotion of TYP-11, is refused
+as planned, "arithmetic on int and float values", until the step that converts it. An annotation that
 names a class of Python's built-ins the stub does not declare yet, such as
 ``list[int]``, is refused as planned
 too, and one that names nothing is ``TY2009``, "name 'amount' is not defined". A

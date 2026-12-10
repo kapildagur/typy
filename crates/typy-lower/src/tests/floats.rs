@@ -33,3 +33,29 @@ fn a_float_variable_is_a_global_and_an_unassigned_local_starts_at_zero() {
         assert!(text.contains(part), "{part}{text}");
     }
 }
+
+#[test]
+fn float_arithmetic_comparisons_truth_and_division_lower_to_float_operations() {
+    let text = lowered("x = 1.5\nprint(x + x, x < 2.0, x / 0.5)\nif x:\n    pass\n");
+    for part in [
+        "  %3 = float.add %1, %2\n",
+        "  %6 = float.lt %4, %5\n",
+        "  float.truediv %7, %8 line 2, ok b1(), error b2()\nb1(%9: Float):\n",
+        "  %17 = const.float 0.0\n  %18 = float.ne %16, %17\n  branch %18, b3(), b4()\n",
+        "b2:\n  global.clear @x\n  propagate\n",
+    ] {
+        assert!(text.contains(part), "{part}{text}");
+    }
+}
+
+#[test]
+fn min_of_floats_joins_the_one_kept_and_counts_no_reference() {
+    let text = lowered("print(min(1.5, 0.5))\n");
+    assert!(
+        text.contains(
+            "  %2 = float.lt %1, %0\n  branch %2, b1(), b2()\nb1:\n  jump b3(%1)\n\
+             b2:\n  jump b3(%0)\nb3(%3: Float):\n  %4 = str.from_float %3\n"
+        ),
+        "{text}"
+    );
+}

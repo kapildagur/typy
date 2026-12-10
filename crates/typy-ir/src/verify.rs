@@ -146,6 +146,24 @@ impl<'walk> Checker<'walk> {
             Instruction::StrFromFloat { result, value } => {
                 self.unary("str.from_float", *value, &Ty::Float, *result);
             }
+            Instruction::FloatBinary {
+                operation,
+                result,
+                left,
+                right,
+            } => {
+                let name = format!("float.{}", operation.name());
+                self.binary(&name, (*left, *right), &Ty::Float, *result);
+            }
+            Instruction::FloatCompare {
+                comparison,
+                result,
+                left,
+                right,
+            } => {
+                let name = format!("float.{}", comparison.name());
+                self.binary(&name, (*left, *right), &Ty::Float, *result);
+            }
             Instruction::FloatUnary {
                 operation,
                 result,

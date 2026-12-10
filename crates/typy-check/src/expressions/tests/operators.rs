@@ -28,7 +28,7 @@ fn numbers() -> Builtins {
              @planned(\"0.6\")\n    \
              def __add__(self, value: int, /) -> small: ...\n\
          class float:\n    \
-             def __rmul__(self, value: float, /) -> float: ...\n\
+             def __rmul__(self, value: str, /) -> float: ...\n\
          class str:\n    \
              @planned(\"0.5\")\n    \
              def __add__(self, value: str, /) -> str: ...\n    \
@@ -73,7 +73,7 @@ fn the_left_operand_s_method_takes_the_first_overload_that_takes_the_right() {
 #[test]
 fn the_right_operand_s_reflected_method_is_tried_when_the_left_has_none() {
     assert_eq!(
-        operator("one() * real()\n"),
+        operator("text() * real()\n"),
         "BinaryOp builtins.float.__rmul__ overload 0 reflected : float"
     );
 }

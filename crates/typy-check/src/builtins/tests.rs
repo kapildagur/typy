@@ -75,13 +75,13 @@ fn the_stub_typy_ships_plans_str_formatting_and_min_of_an_iterable() {
         builtins.planned_method(str_class, "__mod__")[0].release,
         "0.7"
     );
-    assert_eq!(builtins.function("min").map(<[_]>::len), Some(2));
+    assert_eq!(builtins.function("min").map(<[_]>::len), Some(3));
     let releases: Vec<&str> = builtins
         .planned_function("min")
         .iter()
         .map(|planned| planned.release.as_str())
         .collect();
-    assert_eq!(releases, ["0.5", "0.6", "0.6"]);
+    assert_eq!(releases, ["0.6", "0.6"]);
 }
 
 #[test]

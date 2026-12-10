@@ -7,8 +7,8 @@
 use typy_lexer::{Integer, Text};
 
 use crate::operations::{
-    Comparison, FloatUnaryOperation, IntBinaryOperation, IntUnaryOperation, RaisingOperation,
-    RuntimeFunction,
+    Comparison, FloatBinaryOperation, FloatUnaryOperation, IntBinaryOperation, IntUnaryOperation,
+    RaisingOperation, RuntimeFunction,
 };
 use crate::types::{BlockId, Value};
 
@@ -42,6 +42,30 @@ pub enum Instruction {
         result: Value,
         /// The bits of the double, as `f64::to_bits` gives them, so a NaN keeps its own.
         bits: u64,
+    },
+    /// `float.OPERATION`: an operation on two `float` values that cannot raise, such as
+    /// `float.add`.
+    FloatBinary {
+        /// The operation.
+        operation: FloatBinaryOperation,
+        /// The value defined.
+        result: Value,
+        /// The left operand.
+        left: Value,
+        /// The right operand.
+        right: Value,
+    },
+    /// `float.COMPARISON`: a comparison of two `float` values, such as `float.lt`, which
+    /// gives a `bool`; only `float.ne` holds of a NaN, as in Python.
+    FloatCompare {
+        /// The comparison.
+        comparison: Comparison,
+        /// The value defined.
+        result: Value,
+        /// The left operand.
+        left: Value,
+        /// The right operand.
+        right: Value,
     },
     /// `float.OPERATION`: an operation on one `float` value, such as `float.neg`.
     FloatUnary {

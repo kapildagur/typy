@@ -226,6 +226,7 @@ pub(crate) fn raising<'ctx>(
         RaisingOperation::StrChr => "typy_str_chr",
         RaisingOperation::StrToInt => "typy_str_to_int",
         RaisingOperation::StrFromInt => "typy_str_from_int",
+        RaisingOperation::FloatTruediv => "typy_float_truediv",
         RaisingOperation::StrWrite => "typy_str_write",
     };
     module.get_function(name).unwrap_or_else(|| {

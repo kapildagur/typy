@@ -1,9 +1,10 @@
-//! `float` values: constants, their negation and absolute value, and their text.
+//! `float` values: constants, their arithmetic, comparisons and division, their negation
+//! and absolute value, and their text.
 
 use crate::builder::FunctionBuilder;
-use crate::instructions::Terminator;
+use crate::instructions::{Successor, Terminator};
 use crate::module::Module;
-use crate::operations::FloatUnaryOperation;
+use crate::operations::{Comparison, FloatBinaryOperation, FloatUnaryOperation, RaisingOperation};
 use crate::types::Ty;
 use crate::verify::verify;
 
@@ -66,5 +67,46 @@ fn a_function_takes_and_returns_a_float() {
             .starts_with("function @negate(%0: Float) -> Float {\nb0:\n  %1 = float.neg %0\n"),
         "{}",
         module.text()
+    );
+}
+
+#[test]
+fn float_arithmetic_and_comparisons_take_floats_and_division_may_raise() {
+    let mut builder = FunctionBuilder::new("f", Ty::Float);
+    let half = builder.const_float(0.5);
+    let sum = builder.float_binary(FloatBinaryOperation::Add, half, half);
+    let difference = builder.float_binary(FloatBinaryOperation::Sub, sum, half);
+    let product = builder.float_binary(FloatBinaryOperation::Mul, difference, half);
+    builder.float_compare(Comparison::Lt, product, half);
+    let number = builder.const_int(1.into());
+    builder.float_binary(FloatBinaryOperation::Add, number, half);
+    builder.float_compare(Comparison::Ne, half, number);
+    let (divided, quotient) = builder.add_block(&[Ty::Float]);
+    let (raised, _) = builder.add_block(&[]);
+    builder.terminate(Terminator::Raising {
+        operation: RaisingOperation::FloatTruediv,
+        operands: vec![product, half],
+        line: 4,
+        ok: Successor::new(divided, Vec::new()),
+        error: Successor::new(raised, Vec::new()),
+    });
+    builder.switch_to(raised);
+    builder.terminate(Terminator::Propagate);
+    builder.switch_to(divided);
+    let mut module = Module::new();
+    module.add_function(builder.finish(Terminator::Return(Some(quotient[0]))));
+    for part in [
+        "  %1 = float.add %0, %0\n  %2 = float.sub %1, %0\n  %3 = float.mul %2, %0\n  \
+         %4 = float.lt %3, %0\n",
+        "  float.truediv %3, %0 line 4, ok b1(), error b2()\nb1(%8: Float):\n",
+    ] {
+        assert!(module.text().contains(part), "{part}{}", module.text());
+    }
+    assert_eq!(
+        verify(&module),
+        [
+            "function @f, block b0, instruction 6: float.add takes Float for %5, and %5 is Int",
+            "function @f, block b0, instruction 7: float.ne takes Float for %5, and %5 is Int",
+        ]
     );
 }

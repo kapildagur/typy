@@ -12,8 +12,8 @@ use inkwell::values::{BasicMetadataValueEnum, BasicValueEnum, IntValue, PointerV
 use typy_ir::{Function, RaisingOperation, Successor, Value};
 
 use crate::generator::{BUILT, Generator};
-use crate::instructions::division;
 use crate::instructions::flow::Flow;
+use crate::instructions::{division, floats};
 use crate::runtime::{self, RAISE_RECURSION};
 
 /// The parts of a `call` terminator.
@@ -104,7 +104,8 @@ pub(super) fn call<'ctx>(
 }
 
 /// Generates `FAMILY.OPERATION operands`, a terminator of `caller` that may raise: for
-/// `int.floordiv` and `int.mod`, the inline path of two inline words first; then a call
+/// `int.floordiv` and `int.mod`, the inline path of two inline words first, and for
+/// `float.truediv` that of a divisor not zero; then a call
 /// of the runtime's function, with each operand, an aggregate as its fields, and the
 /// address of a slot of the frame it writes the result to, which returns whether it
 /// raised; then the branch on it.
@@ -115,13 +116,18 @@ pub(super) fn operation<'ctx>(
     (operation, operands): (RaisingOperation, &[Value]),
     ends: &Ends<'_>,
 ) {
-    if matches!(
-        operation,
-        RaisingOperation::IntFloordiv | RaisingOperation::IntMod
-    ) {
-        let left = generator.value(operands[0]).into_int_value();
-        let right = generator.value(operands[1]).into_int_value();
-        division::inline_path(generator, flow, operation, (left, right), ends.ok);
+    match operation {
+        RaisingOperation::IntFloordiv | RaisingOperation::IntMod => {
+            let left = generator.value(operands[0]).into_int_value();
+            let right = generator.value(operands[1]).into_int_value();
+            division::inline_path(generator, flow, operation, (left, right), ends.ok);
+        }
+        RaisingOperation::FloatTruediv => {
+            let left = generator.value(operands[0]).into_float_value();
+            let right = generator.value(operands[1]).into_float_value();
+            floats::inline_division(generator, flow, (left, right), ends.ok);
+        }
+        _ => {}
     }
     let result_type = generator.types.value(&operation.result());
     let slot = result_type.map(|ty| generator.slot(ty));
