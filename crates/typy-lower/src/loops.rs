@@ -181,7 +181,7 @@ impl Lowerer<'_> {
         self.again(header, &carried, None);
         self.builder.switch_to(header);
         for (&index, &parameter) in carried.iter().zip(&parameters) {
-            self.locals[index] = Lowered::owned(parameter);
+            self.locals[index] = self.owning(parameter);
         }
         Loop {
             header,

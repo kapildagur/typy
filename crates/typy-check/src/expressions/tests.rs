@@ -4,6 +4,7 @@ mod comparisons;
 mod conditional;
 mod constants;
 mod constructors;
+mod floats;
 mod operators;
 mod power;
 mod subscripts;

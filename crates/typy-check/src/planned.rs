@@ -5,7 +5,7 @@ mod names;
 
 use typy_diagnostics::{Code, Diagnostic};
 
-use typy_lexer::{Number, Span};
+use typy_lexer::Span;
 use typy_parser::ast::{ConstantValue, Expr, Stmt};
 
 use names::NAMES;
@@ -33,7 +33,7 @@ pub(crate) fn statement(statement: &Stmt) -> Diagnostic {
 }
 
 /// Returns the refusal of the expression `expression`, whose kind the checker does not
-/// take yet: the checker takes integer, str, bool and None constants, binary and unary
+/// take yet: the checker takes integer, float, str, bool and None constants, binary and unary
 /// operators, comparisons, `and` and `or`, conditional expressions, calls and names
 /// itself.
 pub(crate) fn expression(expression: &Expr) -> Diagnostic {
@@ -43,11 +43,6 @@ pub(crate) fn expression(expression: &Expr) -> Diagnostic {
         }
         Expr::Constant(constant) if constant.value == ConstantValue::Ellipsis => {
             ("the ellipsis is", "0.11")
-        }
-        Expr::Constant(constant)
-            if matches!(constant.value, ConstantValue::Number(Number::Imaginary(_))) =>
-        {
-            ("imaginary numbers are", "0.11")
         }
         // A subscript comes here only as the target of an assignment, as `items[0] = 1`,
         // and a slice only inside one.
@@ -65,10 +60,10 @@ pub(crate) fn expression(expression: &Expr) -> Diagnostic {
         Expr::Yield(_) | Expr::YieldFrom(_) => ("yield is", "0.9"),
         Expr::TemplateStr(_) | Expr::Interpolation(_) => ("t-strings are", "0.11"),
         Expr::Await(_) => ("await is", "0.12"),
-        // Integer, str, bool and None constants, operators, comparisons, `and` and `or`,
-        // conditional expressions, calls and names, which the checker takes, never come
-        // here.
-        _ => ("float constants are", "0.5"),
+        // An imaginary number is the one constant left: integer, float, str, bool and
+        // None constants, operators, comparisons, `and` and `or`, conditional
+        // expressions, calls and names, which the checker takes, never come here.
+        _ => ("imaginary numbers are", "0.11"),
     };
     planned(feature, release, expression.span())
 }

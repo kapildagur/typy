@@ -7,7 +7,7 @@ Detailed design of TyIR and its lowering
    * - Document
      - Detailed design of TyIR and its lowering
    * - Version
-     - 0.34
+     - 0.35
    * - Status
      - Draft
    * - Owner
@@ -86,8 +86,8 @@ constant as code generation emits it (ADR-0021). ``typy-lower`` depends on
    * - Name
      - What it is
    * - ``typy_ir::{Module, Function, Block, BlockId, Value, Ty, Instruction,
-       IntBinaryOperation, IntUnaryOperation, Comparison, RaisingOperation,
-       Terminator, Successor, RuntimeFunction, FunctionBuilder}``
+       IntBinaryOperation, IntUnaryOperation, FloatUnaryOperation, Comparison,
+       RaisingOperation, Terminator, Successor, RuntimeFunction, FunctionBuilder}``
      - The representation of sections 4 and 5; a ``FunctionBuilder`` adds each
        instruction and numbers the value it defines, so each value is defined once.
        ``IntComparison``, the name ``Comparison`` had in 0.5.0-alpha.1, is a
@@ -163,6 +163,10 @@ with an ``IntUnaryOperation``, ``int.neg``, ``int.invert`` or ``int.abs``; and
 ``int.truth``,
 whether an ``int`` is not zero, which is one test of its word, as a big integer is
 never zero. ``BoolNot``, ``bool.not``, is the other ``bool``, as ``not`` gives it.
+``ConstFloat``, ``const.float``, holds a double by its bits, so a NaN keeps its own;
+``FloatUnary`` with a ``FloatUnaryOperation``, ``float.neg`` or ``float.abs``, turns or
+clears its sign; and ``StrFromFloat``, ``str.from_float``, is the text ``repr()``
+writes of it, a new ``str`` the frame owns (ADR-0053).
 The operations on two values that may raise are one terminator, ``Raising``, with a
 ``RaisingOperation``, which names its family and gives the types of its operands and
 its result: ``int.lshift``, ``int.rshift``, ``int.floordiv`` and ``int.mod``;
@@ -193,7 +197,7 @@ text ``repr()`` writes for it, ``StrConcat``, ``str.concat``, and ``StrCompare``
    * - ``bool``
      - ``not``
    * - ``float``
-     - Arithmetic, comparisons and ``to_complex``
+     - ``neg``, ``abs``, arithmetic, comparisons and ``to_complex``
    * - ``str``
      - ``len``, ``getitem``, ``concat``, ``repr``, comparisons, and ``from`` each
        type, as ``str()`` and ``repr()`` write it
@@ -462,7 +466,12 @@ place changes; each of them is ``Union(Int, Float)``. ``x: float = 1`` then hold
 - An assignment ``a = b = value`` stores the value into each target in order: a value
   the frame owns moves into the last target and is retained for each other one, and a
   value it borrows, such as a constant or another variable's, is retained for every
-  target. A read of a variable borrows its value.
+  target. A read of a variable borrows its value. A value of a type that holds no
+  reference, a ``bool`` or a ``float``, is never retained, released or owned, as rule 5
+  of section 6 requires.
+- A ``float`` constant lowers to ``const.float``, ``-x`` to ``float.neg``, ``+x`` to
+  ``x`` itself and ``abs(x)`` to ``float.abs``, and its text, as ``print``, ``str()``
+  and ``repr()`` write it, to ``str.from_float``.
 
 8.3 Exceptions
 ~~~~~~~~~~~~~~

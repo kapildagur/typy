@@ -96,8 +96,8 @@ fn a_part_of_a_signature_a_later_release_plans_is_refused() {
             "default values of parameters are planned for TyPy 0.5",
         ),
         (
-            "def f(x: float) -> int:\n    return 1\n",
-            "values of type 'float' are planned for TyPy 0.5",
+            "def f(x: list[int]) -> int:\n    return 1\n",
+            "values of type 'list' are planned for TyPy 0.6",
         ),
         (
             "def f() -> None:\n    def g() -> None:\n        print(1)\n",

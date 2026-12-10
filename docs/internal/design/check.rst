@@ -7,13 +7,13 @@ Detailed design of the type checker
    * - Document
      - Detailed design of the type checker
    * - Version
-     - 0.29
+     - 0.30
    * - Status
      - Draft
    * - Owner
      - TyPy contributors
    * - Last updated
-     - 2026-12-09
+     - 2026-12-10
 
 1. Purpose and scope
 --------------------
@@ -273,13 +273,19 @@ the typed tree marks with a ``Widen`` node (section 9).
 ``True``, ``False`` and ``None`` are constants of ``bool`` and ``NoneType``. A ``bool``
 keeps its class where an ``int`` is expected, so ``x: int = True`` makes ``print(x)``
 write ``True``; until a place of ``int`` can hold either, as section 8.1 of TyIR's
-design tags a ``float`` place an ``int`` reaches, a ``bool`` going to an ``int`` place,
-or to an operator of ``int``, is refused as planned rather than written ``1``.
+design tags a ``float`` place an ``int`` reaches, a ``bool`` going to an ``int`` or a
+``float`` place, or to an operator of ``int``, and an ``int`` going to a ``float``
+place, are refused as planned rather than written ``1`` or held as a double. A
+variable whose assignment is refused so is still assigned, so its reads are not
+reported again (DIA-07).
 
-In 0.5 a variable holds an ``int``, a ``bool``, a ``str`` or ``None``, the types TyIR
-lays out so far; a variable of another type, such as ``object`` (TYP-25) or a union, is refused as
-planned with its release. An annotation that names a class of Python's built-ins the
-stub does not declare yet, such as ``float`` or ``list[int]``, is refused as planned
+In 0.5 a variable holds an ``int``, a ``bool``, a ``float``, a ``str`` or ``None``,
+the types TyIR lays out so far; a variable of another type, such as ``object``
+(TYP-25) or a union, is refused as planned with its release. A ``float`` constant is
+the double the lexer rounds its literal to (NUM-03); the stub declares ``__neg__`` and
+``__pos__`` of ``float`` and plans its other operators for 0.5. An annotation that
+names a class of Python's built-ins the stub does not declare yet, such as
+``list[int]``, is refused as planned
 too, and one that names nothing is ``TY2009``, "name 'amount' is not defined". A
 binding the checker refuses gives its variable the type ``Error``, so its reads are not
 reported again (DIA-07).

@@ -7,7 +7,7 @@ mod tests;
 use inkwell::AddressSpace;
 use inkwell::context::Context;
 use inkwell::types::{
-    BasicMetadataTypeEnum, BasicType, BasicTypeEnum, FunctionType, IntType, PointerType,
+    BasicMetadataTypeEnum, BasicType, BasicTypeEnum, FloatType, FunctionType, IntType, PointerType,
     StructType, VoidType,
 };
 use typy_ir::Ty;
@@ -34,6 +34,8 @@ pub(crate) struct Types<'ctx> {
     pub(crate) byte: IntType<'ctx>,
     /// A bit: a `bool`, or whether a global is set.
     pub(crate) bit: IntType<'ctx>,
+    /// A double: a `float`.
+    pub(crate) double: FloatType<'ctx>,
     /// A `str`: two words.
     pub(crate) str: StructType<'ctx>,
     /// No value, the result of a function that returns `None`.
@@ -64,6 +66,7 @@ impl<'ctx> Types<'ctx> {
             half,
             byte: context.i8_type(),
             bit: context.bool_type(),
+            double: context.f64_type(),
             str: context.struct_type(&[word.into(), word.into()], false),
             void: context.void_type(),
             pointer,
@@ -90,6 +93,7 @@ impl<'ctx> Types<'ctx> {
             Ty::Int => Some(self.word.into()),
             Ty::Str => Some(self.str.into()),
             Ty::Bool => Some(self.bit.into()),
+            Ty::Float => Some(self.double.into()),
             Ty::None => None,
         }
     }

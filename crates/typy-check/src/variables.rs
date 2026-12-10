@@ -14,7 +14,7 @@ use crate::program::{Bound, Checker};
 use crate::typed::Target;
 
 /// The classes a variable may hold in this release, which TyIR lays out.
-const HELD: [&str; 4] = ["int", "bool", "str", "NoneType"];
+const HELD: [&str; 5] = ["int", "bool", "float", "str", "NoneType"];
 
 /// The release that lets a variable hold a class of the stub not in `HELD`, by the
 /// class's name; any other waits for 0.5.
@@ -100,6 +100,9 @@ impl Checker<'_> {
         let bound = self.bound(place);
         let (name, fixed) = (bound.name.clone(), bound.ty);
         if let Some(refusal) = self.widening(ty, fixed, value.clone()) {
+            // The value is of the right kind, so a read of the variable is not reported
+            // again as unassigned (DIA-07).
+            self.assigned(place);
             return self.refuse(refusal);
         }
         if !self.types.is_assignable(ty, fixed) {
@@ -116,17 +119,24 @@ impl Checker<'_> {
             let fixed = self.bound(place).fixed.clone();
             return self.refuse(fixed_here(diagnostic, fixed));
         }
+        self.assigned(place);
+        Some(place)
+    }
+
+    /// Marks the variable at `place` assigned by the statement being checked.
+    fn assigned(&mut self, place: Target) {
         let statement = self.statement;
         let bound = self.bound_mut(place);
         bound.assigned = true;
         bound.assigned_at.get_or_insert(statement);
-        Some(place)
     }
 
     /// Returns the refusal of a value of `from` going to a place of `to`, written at
-    /// `span`, when `from` is `bool` and `to` a class it derives from, such as `int`:
-    /// the place would write `1` where CPython writes `True` until it can hold either,
-    /// which a later step of this release plans.
+    /// `span`, when the place is of a class the value's widens to: a `bool` where a class
+    /// it derives from, such as `int`, or a `float` is expected, or an `int` where a
+    /// `float` is. The place would write `1` where CPython writes `True`, or hold a
+    /// double where CPython keeps the `int` (ADR-0015), until it can hold either, which
+    /// a later step of this release plans.
     pub(crate) fn widening(
         &mut self,
         from: TypeId,
@@ -135,10 +145,19 @@ impl Checker<'_> {
     ) -> Option<Diagnostic> {
         let boolean = self.boolean()?;
         let error = self.types.intern(Type::Error);
-        let widens = from == boolean && ![boolean, error].contains(&to);
-        (widens && self.types.display(to) != "object").then(|| {
+        let instance = |checker: &mut Self, name: &str| {
+            let class = checker.builtins.class(name)?;
+            Some(checker.types.instance(class))
+        };
+        let (integer, float) = (instance(self, "int"), instance(self, "float"));
+        let bool_widens = from == boolean
+            && ![boolean, error].contains(&to)
+            && self.types.display(to) != "object";
+        let int_widens = Some(from) == integer && Some(to) == float;
+        (bool_widens || int_widens).then(|| {
             let feature = format!(
-                "values of type 'bool' where '{}' is expected are",
+                "values of type '{}' where '{}' is expected are",
+                self.types.display(from),
                 self.types.display(to)
             );
             planned::planned(&feature, "0.5", typy_lexer::Span::new(span.start, span.end))

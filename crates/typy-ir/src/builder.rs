@@ -6,7 +6,9 @@ use typy_lexer::{Integer, Text};
 
 use crate::instructions::{Instruction, Terminator};
 use crate::module::{Block, Function};
-use crate::operations::{Comparison, IntBinaryOperation, IntUnaryOperation, RuntimeFunction};
+use crate::operations::{
+    Comparison, FloatUnaryOperation, IntBinaryOperation, IntUnaryOperation, RuntimeFunction,
+};
 use crate::types::{BlockId, Ty, Value};
 
 /// A function being built, one instruction after another.
@@ -107,6 +109,12 @@ impl FunctionBuilder {
         value
     }
 
+    /// Returns the type of `value`, a value this builder defined.
+    #[must_use]
+    pub fn ty(&self, value: Value) -> &Ty {
+        &self.values[value.0 as usize]
+    }
+
     /// Adds a parameter of type `ty` and returns its value, which the caller lends.
     pub fn parameter(&mut self, ty: Ty) -> Value {
         let value = self.define(ty);
@@ -189,6 +197,32 @@ impl FunctionBuilder {
     pub fn bool_not(&mut self, operand: Value) -> Value {
         let result = self.define(Ty::Bool);
         self.push(Instruction::BoolNot { result, operand });
+        result
+    }
+
+    /// Adds `const.float value` and returns the `float`.
+    pub fn const_float(&mut self, value: f64) -> Value {
+        let result = self.define(Ty::Float);
+        let bits = value.to_bits();
+        self.push(Instruction::ConstFloat { result, bits });
+        result
+    }
+
+    /// Adds `float.OPERATION operand` and returns its `float`.
+    pub fn float_unary(&mut self, operation: FloatUnaryOperation, operand: Value) -> Value {
+        let result = self.define(Ty::Float);
+        self.push(Instruction::FloatUnary {
+            operation,
+            result,
+            operand,
+        });
+        result
+    }
+
+    /// Adds `str.from_float value` and returns the `str`.
+    pub fn str_from_float(&mut self, value: Value) -> Value {
+        let result = self.define(Ty::Str);
+        self.push(Instruction::StrFromFloat { result, value });
         result
     }
 

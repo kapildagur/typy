@@ -2,6 +2,7 @@
 //! it.
 
 mod branches;
+mod floats;
 mod iteration;
 mod loops;
 mod raising;
@@ -555,7 +556,6 @@ fn a_bool_is_a_constant_written_as_true_or_false_and_none_holds_nothing() {
          function @__main__() -> None {\n\
          b0:\n  \
          %0 = const.bool True\n  \
-         retain %0\n  \
          global.store @flag, %0\n  \
          %1 = global.load @flag\n  \
          %2 = const.bool False\n  \

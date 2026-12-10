@@ -7,7 +7,7 @@ Detailed design of the back end
    * - Document
      - Detailed design of the back end
    * - Version
-     - 0.11
+     - 0.12
    * - Status
      - Draft
    * - Owner
@@ -144,7 +144,9 @@ and round the quotient and the remainder towards negative infinity, as the words
 quotient is the values' and their remainder the word of the values', and call the
 runtime for a divisor of zero, a big operand, or the quotient of ``-2**62 // -1``,
 which overflows 63 bits; ``int`` comparisons compare words when both are inline;
-``float`` arithmetic is LLVM's, with the division by zero tested before. Every other
+a ``float`` is a ``double``, ``float.neg`` LLVM's ``fneg`` and ``float.abs``
+``llvm.fabs``, and its text the runtime's ``typy_str_from_float``; ``float``
+arithmetic is LLVM's, with the division by zero tested before. Every other
 operation calls its runtime function. One that may raise, such as ``int.lshift``,
 passes the address of a slot of the frame, made at the start of the function's entry
 block so a loop does not grow the stack, for its result, and tests the flag it

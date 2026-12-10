@@ -2,6 +2,7 @@
 //! builder, the verifier and the text form, through the public API.
 
 mod blocks;
+mod floats;
 mod strings;
 
 use crate::builder::FunctionBuilder;
@@ -18,7 +19,7 @@ const PUBLIC_NAMES: [&str; 6] = [
     "builder::FunctionBuilder",
     "instructions::{Instruction, Successor, Terminator}",
     "module::{Block, Function, Global, Module}",
-    "operations::{Comparison, IntBinaryOperation, IntComparison, IntUnaryOperation, RaisingOperation, RuntimeFunction}",
+    "operations::{Comparison, FloatUnaryOperation, IntBinaryOperation, IntComparison, IntUnaryOperation, RaisingOperation, RuntimeFunction}",
     "types::{BlockId, Ty, Value}",
     "verify::verify",
 ];

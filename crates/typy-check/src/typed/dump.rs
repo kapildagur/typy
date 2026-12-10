@@ -155,24 +155,27 @@ fn clauses(
 }
 
 /// Writes `expression` and the nodes inside it, `depth` levels in.
+/// Returns `constant` as the dump writes it: an `int` in decimal, a `float` as Rust
+/// writes a double, a `str` by its `repr()`, and `True`, `False` and `None`.
+fn constant_text(constant: &Constant) -> String {
+    match constant {
+        Constant::Int(value) => value.to_string(),
+        Constant::Bool(true) => "True".to_owned(),
+        Constant::Bool(false) => "False".to_owned(),
+        Constant::Float(value) => format!("{value:?}"),
+        Constant::Str(text) => text.repr(),
+        Constant::None => "None".to_owned(),
+    }
+}
+
 fn expr(names: &Names<'_>, expression: &Expr, depth: usize, out: &mut String) {
     let module = names.module;
     let types = &module.types;
     let indent = "  ".repeat(depth);
     let ty = types.display(expression.ty);
     match &expression.kind {
-        ExprKind::Constant(Constant::Int(value)) => {
-            let _ = writeln!(out, "{indent}Constant {value} : {ty}");
-        }
-        ExprKind::Constant(Constant::Bool(value)) => {
-            let value = if *value { "True" } else { "False" };
-            let _ = writeln!(out, "{indent}Constant {value} : {ty}");
-        }
-        ExprKind::Constant(Constant::Str(text)) => {
-            let _ = writeln!(out, "{indent}Constant {} : {ty}", text.repr());
-        }
-        ExprKind::Constant(Constant::None) => {
-            let _ = writeln!(out, "{indent}Constant None : {ty}");
+        ExprKind::Constant(constant) => {
+            let _ = writeln!(out, "{indent}Constant {} : {ty}", constant_text(constant));
         }
         ExprKind::Global(index) => {
             let name = names.of(Target::Global(*index));

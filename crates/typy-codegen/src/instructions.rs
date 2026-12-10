@@ -6,6 +6,7 @@ mod booleans;
 mod calls;
 mod constants;
 mod division;
+mod floats;
 pub(crate) mod flow;
 mod globals;
 mod integers;
@@ -30,6 +31,15 @@ pub(crate) fn instruction(
         Instruction::ConstInt { result, value } => constants::int(generator, *result, value),
         Instruction::ConstStr { result, text } => constants::str(generator, *result, text),
         Instruction::ConstBool { result, value } => constants::bool(generator, *result, *value),
+        Instruction::ConstFloat { result, bits } => floats::constant(generator, *result, *bits),
+        Instruction::FloatUnary {
+            operation,
+            result,
+            operand,
+        } => floats::unary(generator, *operation, *result, *operand),
+        Instruction::StrFromFloat { result, value } => {
+            floats::text(generator, *result, *value);
+        }
         Instruction::StrFromBool { result, value } => {
             strings::from_bool(generator, *result, *value);
         }
