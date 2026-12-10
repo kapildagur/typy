@@ -9,6 +9,7 @@
 
 mod compare;
 mod convert;
+mod from_float;
 pub(crate) mod from_int;
 mod getitem;
 mod join;

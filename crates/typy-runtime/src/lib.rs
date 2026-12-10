@@ -11,6 +11,7 @@
 mod alloc;
 mod entry;
 mod exception;
+mod float;
 mod int;
 mod io;
 mod libc;

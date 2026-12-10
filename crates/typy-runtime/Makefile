@@ -14,7 +14,7 @@ COVERAGE_FLOOR := 100
 HOME_DIR := $(TOP)/build/home
 ARCHIVE := $(HOME_DIR)/lib/typy/x86_64-unknown-linux-musl/libtypy_runtime.a
 
-.PHONY: test archive coverage unicode-tables tables-check check clean
+.PHONY: test archive coverage unicode-tables float-tables tables-check check clean
 
 test: dev ## Run the unit tests and the doc tests
 	@$(EXEC) cargo test -p typy-runtime --locked --lib
@@ -37,9 +37,15 @@ coverage: dev ## Measure coverage of every test; fail under COVERAGE_FLOOR perce
 unicode-tables: dev ## Write the Unicode tables from CPython 3.15's data (ADR-0052)
 	@$(EXEC) $(PYTHON) scripts/generate-unicode-tables.py src/unicode/tables.rs src/str/repr/tests/cpython.rs
 
-tables-check: dev ## Fail when the committed Unicode tables differ from CPython 3.15's
+float-tables: dev ## Write the tables of a float's shortest digits and CPython's answers (ADR-0053)
+	@$(EXEC) $(PYTHON) scripts/generate-float-tables.py src/float/tables.rs \
+		src/str/from_float/tests/cpython.rs
+
+tables-check: dev ## Fail when the committed Unicode or float tables differ from CPython 3.15's
 	@$(EXEC) $(PYTHON) scripts/generate-unicode-tables.py --check src/unicode/tables.rs \
 		src/str/repr/tests/cpython.rs
+	@$(EXEC) $(PYTHON) scripts/generate-float-tables.py --check src/float/tables.rs \
+		src/str/from_float/tests/cpython.rs
 
 check: test ## Run the runtime's part of the commit gate
 

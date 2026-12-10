@@ -7,7 +7,7 @@ Detailed design of the runtime
    * - Document
      - Detailed design of the runtime
    * - Version
-     - 0.16
+     - 0.17
    * - Status
      - Draft
    * - Owner
@@ -26,8 +26,9 @@ and carries exceptions to the program's end. It follows
 :doc:`ADR-0037 <../decisions/0037-keep-each-small-object-within-one-cache-line>`,
 :doc:`ADR-0041 <../decisions/0041-carry-exceptions-by-error-return>`,
 :doc:`ADR-0042 <../decisions/0042-link-programs-statically-with-musl-by-default>`,
-:doc:`ADR-0043 <../decisions/0043-hold-a-strings-text-as-utf-8-with-an-ascii-flag>`
-and :doc:`ADR-0052 <../decisions/0052-take-the-runtimes-unicode-properties-from-cpythons-data>`,
+:doc:`ADR-0043 <../decisions/0043-hold-a-strings-text-as-utf-8-with-an-ascii-flag>`,
+:doc:`ADR-0052 <../decisions/0052-take-the-runtimes-unicode-properties-from-cpythons-data>`
+and :doc:`ADR-0053 <../decisions/0053-write-a-floats-shortest-digits-with-ryu>`,
 and builds on :doc:`TyIR's design <ir>`, whose types it lays out.
 
 Its requirements are DAT-01 to DAT-05, DAT-23 and DAT-24, the runtime's part of EXP-02,
@@ -79,7 +80,9 @@ EXC-24, NFR-10, NFR-13, NFR-17, NFR-19 and NFR-41.
        ``divide``, ``shift``, ``power`` and ``bits``; ``bits`` reads a negative value
        in the infinite two's complement form Python gives it
    * - ``src/float.rs``, ``src/float/``
-     - ``float``: Python's division, modulo and power, its ``repr`` and its parsing
+     - ``float``: the shortest decimal digits of a double, which Ryu finds with the
+       tables ``scripts/generate-float-tables.py`` writes (ADR-0053); Python's
+       division, modulo and power, and its parsing
    * - ``src/complex.rs``
      - The ``complex`` values of DAT-23: equality, truth and ``repr``
    * - ``src/str.rs``, ``src/str/``
@@ -276,9 +279,14 @@ does. The runtime takes the rest:
   ``sys.get_int_max_str_digits()`` limits it by default (DAT-24); a magnitude of 14,286 bits or
   more has more digits, and is refused before it is divided. ``typy_str_from_int_whole``
   writes every digit, for the instruction TyIR deprecates until 0.6;
-- the ``repr`` of a ``float``, the shortest digits that read back the same, written as
-  Python writes them: ``1e+16``, ``1.5e-05``, ``inf``, ``nan`` and ``-0.0``
-  (DAT-02); and of a ``complex``, such as ``(1.2246467991473532e-16+2j)`` (DAT-23);
+- the ``repr`` of a ``float``, ``typy_str_from_float``: the shortest digits that read
+  back the same, the closest of them, and of two as close the one whose last digit is
+  even, as Ryu finds them (ADR-0053), laid out as CPython's ``format_float_short``
+  lays them out in mode ``'r'``: an exponent with its sign and two digits or more when
+  the point falls 16 places or more after the first digit or four or more before it,
+  ``.0`` after a whole number, as in ``1e+16``, ``1.5e-05``, ``100.0`` and ``-0.0``,
+  and ``inf``, ``-inf`` and ``nan`` (DAT-02); and of a ``complex``, such as
+  ``(1.2246467991473532e-16+2j)`` (DAT-23);
 - ``int()`` of a ``str``, ``typy_str_to_int``, which takes the base, 10 for a text
   alone, and writes the result to the address it takes last, as CPython's
   ``PyLong_FromUnicodeObject`` reads it: each code point is first an ASCII byte,
@@ -381,16 +389,18 @@ uncaught exception.
      - The allocator's slots and alignment (NFR-41), each operation of big integers
        against a reference written with ``u128`` and with property tests, the text of
        every number against CPython's for a table of values, strings' layout,
-       indexing and comparison, and the ``repr`` of every code point against the
-       checksums of CPython's that ``make unicode-tables`` writes (ADR-0052)
+       indexing and comparison, the ``repr`` of every code point against the
+       checksums of CPython's that ``make unicode-tables`` writes (ADR-0052), and the
+       ``repr`` of 262,144 pseudo-random doubles, of the ends of each binary exponent,
+       of ties and of the powers of ten against those ``make float-tables`` writes
+       (ADR-0053)
    * - Miri
      - ``make miri``
      - The unit tests under Miri, which finds undefined behaviour in the runtime's
        unsafe code (NFR-10)
    * - Oracle
      - ``tests/oracle.rs``
-     - The ``repr`` of a million generated floats, and the text and arithmetic of
-       generated big integers, equal CPython's
+     - The text and arithmetic of generated big integers equal CPython's
    * - Conformance
      - ``typy-conformance``
      - Every accepted program runs with output, error stream and status equal to

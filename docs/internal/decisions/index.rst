@@ -234,6 +234,10 @@ accepted record is not rewritten; a later record supersedes it.
      - Take the runtime's Unicode properties from CPython's data
      - Accepted
      - 2026-12-09
+   * - :doc:`ADR-0053 <0053-write-a-floats-shortest-digits-with-ryu>`
+     - Write a float's shortest digits with Ryu
+     - Accepted
+     - 2026-12-10
 
 .. toctree::
    :hidden:
