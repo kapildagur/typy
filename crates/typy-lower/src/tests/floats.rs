@@ -59,3 +59,17 @@ fn min_of_floats_joins_the_one_kept_and_counts_no_reference() {
         "{text}"
     );
 }
+
+#[test]
+fn an_int_operand_converts_for_arithmetic_and_compares_exactly() {
+    let text = lowered("n = 3\nprint(1.5 + n, n / 2.5, n < 2.5)\n");
+    for part in [
+        "  float.from_int %2 line 2, ok b1(), error b2()\nb1(%3: Float):\n  \
+         %4 = float.add %1, %3\n",
+        "  float.from_int %5 line 2, ok b3(), error b4()\n",
+        "b3(%7: Float):\n  float.truediv %7, %6 line 2, ok b5(), error b6()\n",
+        "  %11 = float.gt_int %10, %9\n",
+    ] {
+        assert!(text.contains(part), "{part}{text}");
+    }
+}

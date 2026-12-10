@@ -8,4 +8,6 @@ mod texts;
 
 pub(crate) use classes::construct;
 pub(crate) use functions::{Call, call};
-pub(crate) use methods::{exponent, method, power, raising, test, truth, unary};
+pub(crate) use methods::{
+    Order, converts_int, exponent, method, power, raising, test, truth, unary,
+};

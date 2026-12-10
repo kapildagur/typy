@@ -7,7 +7,7 @@ Detailed design of the runtime
    * - Document
      - Detailed design of the runtime
    * - Version
-     - 0.18
+     - 0.19
    * - Status
      - Draft
    * - Owner
@@ -78,7 +78,11 @@ EXC-24, NFR-10, NFR-13, NFR-17, NFR-19 and NFR-41.
      - ``int``: the inline form, the limbs on the heap, ``scratch``, the area a result
        is built in, on the stack when two limbs hold it, and ``arith``, ``compare``,
        ``divide``, ``shift``, ``power`` and ``bits``; ``bits`` reads a negative value
-       in the infinite two's complement form Python gives it
+       in the infinite two's complement form Python gives it; and ``float``, an
+       ``int`` with a ``float``: ``typy_float_from_int``, the nearest double from the 64
+       highest bits with a last bit set when any bit below them is, ``OverflowError``
+       past the largest; and ``typy_float_compare_int``, the exact order of the two, by
+       their bit lengths and then the double's whole part as limbs
    * - ``src/float.rs``, ``src/float/``
      - ``float``: the shortest decimal digits of a double, which Ryu finds with the
        tables ``scripts/generate-float-tables.py`` writes (ADR-0053);

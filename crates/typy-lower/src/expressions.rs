@@ -2,6 +2,8 @@
 //! (EXP-01), into the function the builder makes.
 
 use typy_check::{Callee, Constant, Expr, ExprKind, MethodRef, Stmt, Target};
+use typy_ir::{RaisingOperation, Ty};
+use typy_types::TypeId;
 
 use crate::builtins;
 use crate::lowerer::Lowerer;
@@ -150,30 +152,48 @@ impl Lowerer<'_> {
         self.hold(left);
         let right = self.expr(right_operand);
         self.hold(right);
+        let at = expression.span().start;
+        let (mut taken_left, mut taken_right) = (left, right);
+        if builtins::converts_int(self.types, method) {
+            taken_left = self.as_float(left, left_operand.ty(), at);
+            taken_right = self.as_float(right, right_operand.ty(), at);
+        }
         let result = match builtins::raising(self.types, method, reflected) {
-            Some(operation) => {
+            Some((operation, order)) => {
                 let (left, right) = (
-                    left.value.expect("an operand has a value"),
-                    right.value.expect("an operand has a value"),
+                    taken_left.value.expect("an operand has a value"),
+                    taken_right.value.expect("an operand has a value"),
                 );
-                // A method reached reflected has the right operand as its receiver.
-                let operands = if reflected {
-                    vec![right, left]
-                } else {
-                    vec![left, right]
+                let operands = match order {
+                    builtins::Order::Receiver => vec![right, left],
+                    builtins::Order::Written => vec![left, right],
                 };
-                self.raising(operation, operands, expression.span().start)
+                self.raising(operation, operands, at)
             }
             None => builtins::method(
                 self.types,
                 &mut self.builder,
                 (method, reflected),
-                [(left, left_operand.ty()), (right, right_operand.ty())],
+                [
+                    (taken_left, left_operand.ty()),
+                    (taken_right, right_operand.ty()),
+                ],
             ),
         };
         self.let_go(held);
         left.release(&mut self.builder);
         right.release(&mut self.builder);
         result
+    }
+
+    /// Returns `operand`, of type `ty`, as a `float`: an `int` converted by
+    /// `float.from_int`, written at the byte `at`, which may raise `OverflowError`, and a
+    /// value of another type as it is.
+    fn as_float(&mut self, operand: Lowered, ty: TypeId, at: u32) -> Lowered {
+        if self.representation(ty) != Ty::Int {
+            return operand;
+        }
+        let value = operand.value.expect("an int has a value");
+        self.raising(RaisingOperation::FloatFromInt, vec![value], at)
     }
 }

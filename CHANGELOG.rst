@@ -68,8 +68,13 @@ Added
   with ``ZeroDivisionError: division by zero`` for a divisor of zero; their
   comparisons, in which a NaN is equal to nothing; their truth, false only for a zero;
   and ``min`` and ``max`` of ``float`` values, which keep a NaN given first, as CPython
-  does. ``//``, ``%`` and ``**`` of a ``float``, ``float()``, and an ``int`` where a
-  ``float`` is expected or among its operands are refused as planned for 0.5.
+  does.
+- An ``int`` and a ``float`` in ``+``, ``-``, ``*`` and ``/``, on either side: the
+  ``int`` becomes the nearest double, a tie to the even one, and one past the largest
+  double raises ``OverflowError: int too large to convert to float``. Compared, the two
+  are taken exactly, so ``2**53 + 1 == 2.0**53`` is ``False`` and ``10**400 > 1e308``.
+  ``//``, ``%`` and ``**`` of a ``float``, ``int / int``, ``float()``, and an ``int``
+  where a ``float`` is expected are refused as planned for 0.5.
 - ``int(text)`` and ``int(text, base)`` read an ``int`` from a ``str`` as CPython
   does: white space around it, a sign, Unicode decimal digits such as ``'\u0661'``,
   single underscores between digits, and in base 0 the prefix ``0x``, ``0o`` or
@@ -119,8 +124,9 @@ Changed
   as its digits go straight into the new ``str``.
 - ``typy-ir``: ``Ty::Float``, ``Instruction::ConstFloat``, ``Instruction::FloatBinary``
   with ``FloatBinaryOperation``, ``Instruction::FloatCompare``,
-  ``Instruction::FloatUnary`` with ``FloatUnaryOperation``,
-  ``RaisingOperation::FloatTruediv``, ``Instruction::StrFromFloat``, and
+  ``Instruction::FloatIntCompare``, ``Instruction::FloatUnary`` with
+  ``FloatUnaryOperation``, ``RaisingOperation::FloatTruediv``,
+  ``RaisingOperation::FloatFromInt``, ``Instruction::StrFromFloat``, and
   ``FunctionBuilder::ty``, the type of a value the builder defined. The verifier
   refuses a ``retain`` or a ``release`` of a value of a type that holds no reference,
   and the lowering no longer makes one for a ``bool``.

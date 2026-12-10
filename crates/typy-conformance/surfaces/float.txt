@@ -33,18 +33,18 @@ __neg__ runs values/float/constants.py
 __new__ planned print(float())
 __pos__ runs values/float/constants.py
 __pow__ planned print(1.5 ** 2.5)
-__radd__ planned print(1 + 1.5)
+__radd__ runs expressions/float_arithmetic/mixed.py
 __rdivmod__ planned print(divmod(1, 1.5))
 __reduce__ planned (1.5).__reduce__
 __reduce_ex__ planned print((1.5).__reduce_ex__(2))
 __repr__ runs values/float/constants.py
 __rfloordiv__ planned print(1 // 1.5)
 __rmod__ planned print(1 % 1.5)
-__rmul__ planned print(2 * 1.5)
+__rmul__ runs expressions/float_arithmetic/mixed.py
 __round__ planned print(round(1.5))
 __rpow__ planned print(2 ** 1.5)
-__rsub__ planned print(1 - 1.5)
-__rtruediv__ planned print(1 / 1.5)
+__rsub__ runs expressions/float_arithmetic/mixed.py
+__rtruediv__ runs expressions/float_arithmetic/mixed.py
 __setattr__ planned (1.5).__setattr__
 __sizeof__ planned print((1.5).__sizeof__())
 __str__ runs values/float/constants.py

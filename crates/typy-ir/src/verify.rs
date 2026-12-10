@@ -164,6 +164,17 @@ impl<'walk> Checker<'walk> {
                 let name = format!("float.{}", comparison.name());
                 self.binary(&name, (*left, *right), &Ty::Float, *result);
             }
+            Instruction::FloatIntCompare {
+                comparison,
+                result,
+                left,
+                right,
+            } => {
+                let name = format!("float.{}_int", comparison.name());
+                self.operand(&name, *left, &Ty::Float);
+                self.operand(&name, *right, &Ty::Int);
+                self.define(*result);
+            }
             Instruction::FloatUnary {
                 operation,
                 result,

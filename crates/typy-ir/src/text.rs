@@ -155,6 +155,12 @@ fn text(instruction: &Instruction) -> String {
             left,
             right,
         } => format!("{result} = float.{} {left}, {right}", comparison.name()),
+        Instruction::FloatIntCompare {
+            comparison,
+            result,
+            left,
+            right,
+        } => format!("{result} = float.{}_int {left}, {right}", comparison.name()),
         Instruction::FloatUnary {
             operation,
             result,

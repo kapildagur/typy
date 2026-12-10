@@ -12,6 +12,7 @@ mod arith;
 mod bits;
 mod compare;
 mod divide;
+mod float;
 mod scratch;
 mod shift;
 #[cfg(test)]
