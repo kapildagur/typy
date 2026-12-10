@@ -143,6 +143,18 @@ fn text(instruction: &Instruction) -> String {
         Instruction::ConstFloat { result, bits } => {
             format!("{result} = const.float {:?}", f64::from_bits(*bits))
         }
+        Instruction::FloatBinary {
+            operation,
+            result,
+            left,
+            right,
+        } => format!("{result} = float.{} {left}, {right}", operation.name()),
+        Instruction::FloatCompare {
+            comparison,
+            result,
+            left,
+            right,
+        } => format!("{result} = float.{} {left}, {right}", comparison.name()),
         Instruction::FloatUnary {
             operation,
             result,

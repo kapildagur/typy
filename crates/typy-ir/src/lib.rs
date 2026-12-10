@@ -67,8 +67,8 @@ pub use module::{Block, Function, Global, Module};
 )]
 pub use operations::IntComparison;
 pub use operations::{
-    Comparison, FloatUnaryOperation, IntBinaryOperation, IntUnaryOperation, RaisingOperation,
-    RuntimeFunction,
+    Comparison, FloatBinaryOperation, FloatUnaryOperation, IntBinaryOperation, IntUnaryOperation,
+    RaisingOperation, RuntimeFunction,
 };
 pub use types::{BlockId, Ty, Value};
 pub use verify::verify;

@@ -1,4 +1,7 @@
+use super::divide::typy_float_truediv;
 use super::{Decimal, shortest};
+use crate::exception::tests::reported;
+use crate::tests::serial;
 
 #[test]
 fn the_shortest_decimal_is_the_closest_and_a_tie_takes_the_even_digit() {
@@ -22,5 +25,17 @@ fn the_shortest_decimal_is_the_closest_and_a_tie_takes_the_even_digit() {
     ];
     for (value, digits, exponent) in cases {
         assert_eq!(shortest(value), Decimal { digits, exponent }, "{value:e}");
+    }
+}
+
+#[test]
+fn a_division_by_zero_of_either_sign_raises_zero_division_error() {
+    let _state = serial();
+    let mut result = 0.0;
+    assert!(!typy_float_truediv(1.5, 0.5, &mut result));
+    assert!((result - 3.0).abs() < f64::EPSILON);
+    for divisor in [0.0, -0.0] {
+        assert!(typy_float_truediv(1.5, divisor, &mut result));
+        assert_eq!(reported(), "ZeroDivisionError: division by zero\n");
     }
 }

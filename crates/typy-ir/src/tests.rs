@@ -19,7 +19,7 @@ const PUBLIC_NAMES: [&str; 6] = [
     "builder::FunctionBuilder",
     "instructions::{Instruction, Successor, Terminator}",
     "module::{Block, Function, Global, Module}",
-    "operations::{Comparison, FloatUnaryOperation, IntBinaryOperation, IntComparison, IntUnaryOperation, RaisingOperation, RuntimeFunction}",
+    "operations::{Comparison, FloatBinaryOperation, FloatUnaryOperation, IntBinaryOperation, IntComparison, IntUnaryOperation, RaisingOperation, RuntimeFunction}",
     "types::{BlockId, Ty, Value}",
     "verify::verify",
 ];

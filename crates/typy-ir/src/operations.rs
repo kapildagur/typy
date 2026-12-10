@@ -65,6 +65,29 @@ impl IntUnaryOperation {
     }
 }
 
+/// An operation on two `float` values that cannot raise, named as TyIR's text writes it.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+pub enum FloatBinaryOperation {
+    /// `float.add`: the sum, rounded to the nearest double.
+    Add,
+    /// `float.sub`: the difference, rounded to the nearest double.
+    Sub,
+    /// `float.mul`: the product, rounded to the nearest double.
+    Mul,
+}
+
+impl FloatBinaryOperation {
+    /// Returns the operation's name, such as `add`.
+    #[must_use]
+    pub const fn name(self) -> &'static str {
+        match self {
+            Self::Add => "add",
+            Self::Sub => "sub",
+            Self::Mul => "mul",
+        }
+    }
+}
+
 /// An operation on one `float` value, named as TyIR's text writes it.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum FloatUnaryOperation {
@@ -120,6 +143,9 @@ pub enum RaisingOperation {
     /// `str.from_int`: the `str` of an `int`, in decimal, as `str()` writes it, which
     /// raises `ValueError` for more than 4,300 digits.
     StrFromInt,
+    /// `float.truediv`: `left / right` of two `float` values, which raises
+    /// `ZeroDivisionError` for a divisor of zero.
+    FloatTruediv,
     /// `str.write`: a `str` written to standard output, which raises
     /// `UnicodeEncodeError` for one that holds a lone surrogate, as CPython's UTF-8 does;
     /// it gives no value.
@@ -141,6 +167,7 @@ impl RaisingOperation {
             Self::StrChr => "str.chr",
             Self::StrToInt => "str.to_int",
             Self::StrFromInt => "str.from_int",
+            Self::FloatTruediv => "float.truediv",
             Self::StrWrite => "str.write",
         }
     }
@@ -155,6 +182,7 @@ impl RaisingOperation {
             Self::StrRepeat | Self::StrGetitem | Self::StrToInt => &[Ty::Str, Ty::Int],
             Self::StrOrd | Self::StrWrite => &[Ty::Str],
             Self::StrChr | Self::StrFromInt => &[Ty::Int],
+            Self::FloatTruediv => &[Ty::Float, Ty::Float],
         }
     }
 
@@ -169,6 +197,7 @@ impl RaisingOperation {
             | Self::StrOrd
             | Self::StrToInt => Ty::Int,
             Self::StrRepeat | Self::StrGetitem | Self::StrChr | Self::StrFromInt => Ty::Str,
+            Self::FloatTruediv => Ty::Float,
             Self::StrWrite => Ty::None,
         }
     }

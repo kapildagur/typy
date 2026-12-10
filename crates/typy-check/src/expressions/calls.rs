@@ -4,7 +4,7 @@
 
 use typy_diagnostics::{Code, Diagnostic};
 use typy_parser::ast;
-use typy_types::{ParameterKind, Signature};
+use typy_types::{Parameter, ParameterKind, Signature};
 
 use super::undefined;
 use crate::planned;
@@ -122,28 +122,36 @@ impl Checker<'_> {
         arguments: &[Expr],
         function: &str,
     ) -> Option<Diagnostic> {
-        for (parameter, fill) in signature.parameters().iter().zip(fills) {
-            for &index in fill.indexes() {
-                let argument = &arguments[index];
-                if let Some(refusal) = self.widening(argument.ty, parameter.ty(), argument.span()) {
-                    return Some(refusal);
-                }
-                if !self.types.is_assignable(argument.ty, parameter.ty()) {
-                    let message = format!(
-                        "argument '{}' of {function}() has type '{}', where '{}' is expected",
-                        parameter.name(),
-                        self.types.display(argument.ty),
-                        self.types.display(parameter.ty())
-                    );
-                    return Some(Diagnostic::error(
-                        Code::NOT_ASSIGNABLE,
-                        message,
-                        argument.span(),
-                    ));
-                }
+        let filled: Vec<(&Parameter, &Expr)> = signature
+            .parameters()
+            .iter()
+            .zip(fills)
+            .flat_map(|(parameter, fill)| {
+                fill.indexes()
+                    .iter()
+                    .map(move |&index| (parameter, &arguments[index]))
+            })
+            .collect();
+        // An argument of a type the parameter never takes is CPython's `TypeError`, which
+        // a widening another argument waits for does not hide.
+        for &(parameter, argument) in &filled {
+            if !self.types.is_assignable(argument.ty, parameter.ty()) {
+                let message = format!(
+                    "argument '{}' of {function}() has type '{}', where '{}' is expected",
+                    parameter.name(),
+                    self.types.display(argument.ty),
+                    self.types.display(parameter.ty())
+                );
+                return Some(Diagnostic::error(
+                    Code::NOT_ASSIGNABLE,
+                    message,
+                    argument.span(),
+                ));
             }
         }
-        None
+        filled.iter().find_map(|&(parameter, argument)| {
+            self.widening(argument.ty, parameter.ty(), argument.span())
+        })
     }
 }
 

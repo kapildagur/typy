@@ -1,8 +1,9 @@
-//! `float`: an IEEE 754 double, and its shortest decimal digits as Ryu finds them
-//! (ADR-0053): the fewest digits that read back as the same double, of those the closest
-//! to its exact value, and of two as close the one whose last digit is even, as CPython's
-//! `repr()` writes it.
+//! `float`: an IEEE 754 double, its division, which raises for a divisor of zero, and its
+//! shortest decimal digits as Ryu finds them (ADR-0053): the fewest digits that read back
+//! as the same double, of those the closest to its exact value, and of two as close the
+//! one whose last digit is even, as CPython's `repr()` writes it.
 
+mod divide;
 mod tables;
 
 #[cfg(test)]

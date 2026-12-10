@@ -7,7 +7,7 @@ Detailed design of the runtime
    * - Document
      - Detailed design of the runtime
    * - Version
-     - 0.17
+     - 0.18
    * - Status
      - Draft
    * - Owner
@@ -81,7 +81,9 @@ EXC-24, NFR-10, NFR-13, NFR-17, NFR-19 and NFR-41.
        in the infinite two's complement form Python gives it
    * - ``src/float.rs``, ``src/float/``
      - ``float``: the shortest decimal digits of a double, which Ryu finds with the
-       tables ``scripts/generate-float-tables.py`` writes (ADR-0053); Python's
+       tables ``scripts/generate-float-tables.py`` writes (ADR-0053);
+       ``typy_float_truediv``, which the generated code calls only for a divisor of
+       zero, to raise ``ZeroDivisionError: division by zero``; Python's floor
        division, modulo and power, and its parsing
    * - ``src/complex.rs``
      - The ``complex`` values of DAT-23: equality, truth and ``repr``

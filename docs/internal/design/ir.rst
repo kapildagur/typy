@@ -7,7 +7,7 @@ Detailed design of TyIR and its lowering
    * - Document
      - Detailed design of TyIR and its lowering
    * - Version
-     - 0.35
+     - 0.36
    * - Status
      - Draft
    * - Owner
@@ -86,7 +86,7 @@ constant as code generation emits it (ADR-0021). ``typy-lower`` depends on
    * - Name
      - What it is
    * - ``typy_ir::{Module, Function, Block, BlockId, Value, Ty, Instruction,
-       IntBinaryOperation, IntUnaryOperation, FloatUnaryOperation, Comparison,
+       IntBinaryOperation, IntUnaryOperation, FloatBinaryOperation, FloatUnaryOperation, Comparison,
        RaisingOperation, Terminator, Successor, RuntimeFunction, FunctionBuilder}``
      - The representation of sections 4 and 5; a ``FunctionBuilder`` adds each
        instruction and numbers the value it defines, so each value is defined once.
@@ -164,15 +164,20 @@ with an ``IntUnaryOperation``, ``int.neg``, ``int.invert`` or ``int.abs``; and
 whether an ``int`` is not zero, which is one test of its word, as a big integer is
 never zero. ``BoolNot``, ``bool.not``, is the other ``bool``, as ``not`` gives it.
 ``ConstFloat``, ``const.float``, holds a double by its bits, so a NaN keeps its own;
-``FloatUnary`` with a ``FloatUnaryOperation``, ``float.neg`` or ``float.abs``, turns or
-clears its sign; and ``StrFromFloat``, ``str.from_float``, is the text ``repr()``
-writes of it, a new ``str`` the frame owns (ADR-0053).
+``FloatBinary`` with a ``FloatBinaryOperation``, ``float.add``, ``float.sub`` or
+``float.mul``, rounds to the nearest double; ``FloatCompare`` with a ``Comparison``,
+such as ``float.lt``, gives a ``Bool``, false of a NaN but for ``float.ne``, as Python
+compares; ``FloatUnary`` with a ``FloatUnaryOperation``, ``float.neg`` or
+``float.abs``, turns or clears its sign; and ``StrFromFloat``, ``str.from_float``, is
+the text ``repr()`` writes of it, a new ``str`` the frame owns (ADR-0053).
 The operations on two values that may raise are one terminator, ``Raising``, with a
 ``RaisingOperation``, which names its family and gives the types of its operands and
 its result: ``int.lshift``, ``int.rshift``, ``int.floordiv`` and ``int.mod``;
 ``str.repeat``, ``str.getitem`` and ``str.to_int`` of a ``str`` and an ``int``;
 ``str.ord`` of a ``str``; ``str.chr`` and ``str.from_int`` of an ``int``, the latter
-the text ``str()`` writes, which raises ``ValueError`` past 4,300 digits; and
+the text ``str()`` writes, which raises ``ValueError`` past 4,300 digits;
+``float.truediv`` of two ``float`` values, which raises ``ZeroDivisionError`` for a
+divisor of zero; and
 ``str.write`` of a ``str``, which gives no value. The ``ok`` block takes the result as its first parameter, unless the result is
 ``None`` (section 5.2). The operations on ``str`` values that cannot raise are
 ``StrLen``, ``str.len``, the number of its code points, ``StrRepr``, ``str.repr``, the
@@ -471,7 +476,12 @@ place changes; each of them is ``Union(Int, Float)``. ``x: float = 1`` then hold
   of section 6 requires.
 - A ``float`` constant lowers to ``const.float``, ``-x`` to ``float.neg``, ``+x`` to
   ``x`` itself and ``abs(x)`` to ``float.abs``, and its text, as ``print``, ``str()``
-  and ``repr()`` write it, to ``str.from_float``.
+  and ``repr()`` write it, to ``str.from_float``. ``+``, ``-`` and ``*`` of two
+  ``float`` values lower to ``float.add``, ``float.sub`` and ``float.mul``, a
+  comparison to ``float.eq`` and the rest, ``/`` to ``float.truediv``, which may raise,
+  and the truth of a ``float`` to ``float.ne`` of it and ``0.0``, so a NaN is true.
+  ``min`` and ``max`` of ``float`` values choose as of ``str`` values, by ``float.lt``
+  or ``float.gt`` and a join, so a NaN chosen first stays chosen, as in CPython.
 
 8.3 Exceptions
 ~~~~~~~~~~~~~~

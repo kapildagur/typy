@@ -5,8 +5,8 @@
 
 use typy_check::{Expr, Fill};
 use typy_ir::{
-    Comparison, FloatUnaryOperation, IntBinaryOperation, IntUnaryOperation, RaisingOperation,
-    RuntimeFunction, Successor, Terminator, Ty,
+    Comparison, FloatUnaryOperation, FunctionBuilder, IntBinaryOperation, IntUnaryOperation,
+    RaisingOperation, RuntimeFunction, Successor, Terminator, Ty, Value,
 };
 
 use crate::builtins::texts::{self, Text};
@@ -139,10 +139,18 @@ fn extreme(
         .flat_map(Fill::indexes)
         .copied()
         .collect();
-    let result = if texts::how(lowerer, call.arguments[order[0]].ty()) == Text::Str {
-        chosen(lowerer, &values, &order, comparison)
-    } else {
-        folded(lowerer, &values, &order, operation)
+    let result = match texts::how(lowerer, call.arguments[order[0]].ty()) {
+        Text::Str => chosen(
+            lowerer,
+            &values,
+            &order,
+            (comparison, FunctionBuilder::str_compare),
+        ),
+        Text::Float => {
+            let compare = FunctionBuilder::float_compare;
+            chosen(lowerer, &values, &order, (comparison, compare))
+        }
+        _ => folded(lowerer, &values, &order, operation),
     };
     for value in values {
         value.release(&mut lowerer.builder);
@@ -172,25 +180,31 @@ fn folded(
     result
 }
 
-/// Returns the one of the `str` values `values`, in `order`, that `comparison` chooses:
-/// each value in turn takes the place of the one chosen so far when `str.lt` or `str.gt`
-/// of the two holds, through a block that joins the one kept. The value chosen is
+/// How two values of `min` or `max` are compared: `str.lt` or `str.gt`, or `float.lt` or
+/// `float.gt`.
+type Compare = fn(&mut FunctionBuilder, Comparison, Value, Value) -> Value;
+
+/// Returns the one of the `str` or `float` values `values`, in `order`, that the
+/// comparison chooses: each value in turn takes the place of the one chosen so far when
+/// `str.lt` or `str.gt`, or the `float` one, of the two holds, through a block that joins
+/// the one kept, so a NaN chosen first stays chosen, as in CPython. A `str` chosen is
 /// retained, as the frame releases the arguments after.
 fn chosen(
     lowerer: &mut Lowerer<'_>,
     values: &[Lowered],
     order: &[usize],
-    comparison: Comparison,
+    (comparison, compare): (Comparison, Compare),
 ) -> Lowered {
-    let value_of = |index: usize| values[index].value.expect("a str has a value");
-    let builder = &mut lowerer.builder;
+    let value_of = |index: usize| values[index].value.expect("a str or a float has a value");
     let mut so_far = value_of(order[0]);
+    let ty = lowerer.builder.ty(so_far).clone();
     for &index in &order[1..] {
         let value = value_of(index);
-        let better = builder.str_compare(comparison, value, so_far);
+        let builder = &mut lowerer.builder;
+        let better = compare(builder, comparison, value, so_far);
         let (take, _) = builder.add_block(&[]);
         let (keep, _) = builder.add_block(&[]);
-        let (join, parameters) = builder.add_block(&[Ty::Str]);
+        let (join, parameters) = builder.add_block(std::slice::from_ref(&ty));
         builder.terminate(Terminator::Branch {
             condition: better,
             then: Successor::new(take, Vec::new()),
@@ -203,8 +217,8 @@ fn chosen(
         builder.switch_to(join);
         so_far = parameters[0];
     }
-    builder.retain(so_far);
-    Lowered::owned(so_far)
+    lowerer.retain(so_far);
+    lowerer.owning(so_far)
 }
 
 /// Lowers a call of `print` with its arguments and what fills its parameters `values`,

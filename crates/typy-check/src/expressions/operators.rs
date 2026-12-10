@@ -64,6 +64,10 @@ impl Checker<'_> {
                         span,
                     ));
                 }
+                if self.int_reaches_float(method.class, &[left.ty, right.ty]) {
+                    let feature = "arithmetic on int and float values is";
+                    return self.refuse(planned::planned(feature, "0.5", span));
+                }
                 if let Some(refusal) = self.exponent(&method, &operation.right, span) {
                     return self.refuse(refusal);
                 }
@@ -92,6 +96,15 @@ impl Checker<'_> {
     /// other than `bool` defines, `owner`, such as `int.__add__`. It would act on `1` where
     /// CPython keeps `True` until a value can be either, which a later step of this
     /// release adds, so the operator is refused as planned until then.
+    pub(super) fn int_reaches_float(&mut self, owner: ClassId, operands: &[TypeId]) -> bool {
+        let float = self.builtins.class("float");
+        let int = self
+            .builtins
+            .class("int")
+            .map(|class| self.types.instance(class));
+        float == Some(owner) && int.is_some_and(|int| operands.contains(&int))
+    }
+
     pub(super) fn bool_reaches(&mut self, owner: ClassId, operands: &[TypeId]) -> bool {
         let boolean = self.boolean();
         let owner = self.types.instance(owner);

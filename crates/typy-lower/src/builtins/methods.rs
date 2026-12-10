@@ -4,8 +4,8 @@
 
 use typy_check::{Constant, Expr, ExprKind, MethodRef};
 use typy_ir::{
-    Comparison, FloatUnaryOperation, FunctionBuilder, IntBinaryOperation, IntUnaryOperation,
-    RaisingOperation, Value,
+    Comparison, FloatBinaryOperation, FloatUnaryOperation, FunctionBuilder, IntBinaryOperation,
+    IntUnaryOperation, RaisingOperation, Value,
 };
 use typy_types::{TypeId, TypeTable};
 
@@ -22,10 +22,29 @@ const ARITHMETIC: [(&str, &str, bool, IntBinaryOperation); 6] = [
     ("int", "__xor__", false, IntBinaryOperation::Xor),
 ];
 
+/// Each built-in method on two `float` values whose result is a `float`, by its class,
+/// its name and whether it is reached reflected, with the operation it lowers to.
+const FLOAT_ARITHMETIC: [(&str, &str, bool, FloatBinaryOperation); 3] = [
+    ("float", "__add__", false, FloatBinaryOperation::Add),
+    ("float", "__sub__", false, FloatBinaryOperation::Sub),
+    ("float", "__mul__", false, FloatBinaryOperation::Mul),
+];
+
+/// Each built-in comparison of two `float` values, by its class, its name and whether it
+/// is reached reflected, with the comparison it lowers to.
+const FLOAT_COMPARISONS: [(&str, &str, bool, Comparison); 6] = [
+    ("float", "__eq__", false, Comparison::Eq),
+    ("float", "__ne__", false, Comparison::Ne),
+    ("float", "__lt__", false, Comparison::Lt),
+    ("float", "__le__", false, Comparison::Le),
+    ("float", "__gt__", false, Comparison::Gt),
+    ("float", "__ge__", false, Comparison::Ge),
+];
+
 /// Each built-in method that may raise, by its class, its name and whether it is reached
 /// reflected, with the operation it lowers to, which takes the method's receiver first:
 /// `3 * 'ab'` reaches `str.__rmul__` reflected and repeats `'ab'`.
-const RAISING: [(&str, &str, bool, RaisingOperation); 7] = [
+const RAISING: [(&str, &str, bool, RaisingOperation); 8] = [
     ("int", "__lshift__", false, RaisingOperation::IntLshift),
     ("int", "__rshift__", false, RaisingOperation::IntRshift),
     ("int", "__floordiv__", false, RaisingOperation::IntFloordiv),
@@ -33,6 +52,12 @@ const RAISING: [(&str, &str, bool, RaisingOperation); 7] = [
     ("str", "__mul__", false, RaisingOperation::StrRepeat),
     ("str", "__rmul__", true, RaisingOperation::StrRepeat),
     ("str", "__getitem__", false, RaisingOperation::StrGetitem),
+    (
+        "float",
+        "__truediv__",
+        false,
+        RaisingOperation::FloatTruediv,
+    ),
 ];
 
 /// Each built-in comparison of two `int` values, by its class, its name and whether it
@@ -95,12 +120,15 @@ enum Truth {
     False,
     /// Whether the `str` is not empty, by `str.__len__`.
     Length,
+    /// Whether the `float` is not zero, `float.ne` of it and `0.0`, which holds of a NaN.
+    Float,
 }
 
 /// Each built-in class that defines `__bool__`, or `__len__` without it, with how it
 /// gives a value's truth.
-const TRUTHS: [(&str, Truth); 3] = [
+const TRUTHS: [(&str, Truth); 4] = [
     ("int", Truth::Int),
+    ("float", Truth::Float),
     ("NoneType", Truth::False),
     ("str", Truth::Length),
 ];
@@ -137,6 +165,10 @@ pub(crate) fn test(
         Truth::Length => {
             let length = builder.str_len(value.expect("a str has a value"));
             builder.int_truth(length)
+        }
+        Truth::Float => {
+            let zero = builder.const_float(0.0);
+            builder.float_compare(Comparison::Ne, value.expect("a float has a value"), zero)
         }
     }
 }
@@ -183,8 +215,8 @@ pub(crate) fn raising(
 
 /// Returns the value of the method `method`, reached reflected when `reflected`, applied
 /// to its receiver and its argument, the two `operands` with their types in the order
-/// they are written: an `int` or a `str` the frame owns, or a `bool`, which holds no
-/// reference, so the frame has nothing to release. `==` and `!=` of a `str` and a value
+/// they are written: an `int` or a `str` the frame owns, or a `bool` or a `float`, which
+/// holds no reference, so the frame has nothing to release. `==` and `!=` of a `str` and a value
 /// of another class give `False` and `True`, as `str.__eq__` gives no other answer.
 pub(crate) fn method(
     types: &TypeTable,
@@ -217,6 +249,12 @@ pub(crate) fn method(
     if let Some(operation) = row(&ARITHMETIC, key) {
         return Lowered::owned(builder.int_binary(operation, left, right));
     }
+    if let Some(operation) = row(&FLOAT_ARITHMETIC, key) {
+        return Lowered::borrowed(builder.float_binary(operation, left, right));
+    }
+    if let Some(comparison) = row(&FLOAT_COMPARISONS, key) {
+        return Lowered::borrowed(builder.float_compare(comparison, left, right));
+    }
     let comparison =
         row(&COMPARISONS, key).expect("the stubs declare only methods the lowering implements");
     Lowered::borrowed(builder.int_compare(comparison, left, right))
@@ -226,7 +264,7 @@ pub(crate) fn method(
 fn value(operand: Lowered) -> Value {
     operand
         .value
-        .expect("an operand of an int or a str method has a value")
+        .expect("an operand of a method of a number or of a str has a value")
 }
 
 /// Returns what the row of `table` for the method `key`, its class, its name and whether

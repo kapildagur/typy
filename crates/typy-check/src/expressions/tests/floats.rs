@@ -33,7 +33,7 @@ fn a_variable_a_parameter_and_a_result_hold_a_float() {
 }
 
 #[test]
-fn an_int_where_a_float_is_expected_and_float_arithmetic_are_planned() {
+fn an_int_where_a_float_is_expected_and_mixed_arithmetic_are_planned() {
     let cases = [
         (
             "total: float = 1\n",
@@ -48,20 +48,24 @@ fn an_int_where_a_float_is_expected_and_float_arithmetic_are_planned() {
             "values of type 'int' where 'float' is expected are planned for TyPy 0.5",
         ),
         (
-            "print(1.5 + 1.5)\n",
-            "the operator + on 'float' values is planned for TyPy 0.5",
+            "print(1.5 + 1)\n",
+            "arithmetic on int and float values is planned for TyPy 0.5",
         ),
         (
-            "print(1.5 < 2.5)\n",
-            "the operator < on 'float' values is planned for TyPy 0.5",
+            "print(1 < 2.5)\n",
+            "comparisons of int and float values are planned for TyPy 0.5",
+        ),
+        (
+            "print(1.5 // 2.5)\n",
+            "the operator // on 'float' values is planned for TyPy 0.5",
+        ),
+        (
+            "print(min(1, 2.5))\n",
+            "values of type 'int' where 'float' is expected are planned for TyPy 0.5",
         ),
         (
             "print(float('1.5'))\n",
             "calls of float() with these arguments are planned for TyPy 0.5",
-        ),
-        (
-            "if 1.5:\n    pass\n",
-            "the truth of 'float' values is planned for TyPy 0.5",
         ),
     ];
     for (text, message) in cases {
@@ -72,4 +76,24 @@ fn an_int_where_a_float_is_expected_and_float_arithmetic_are_planned() {
         );
     }
     assert_eq!(refusal("print(1.5 + 'a')\n", &shipped()).0, "TY2002");
+    // An argument no overload takes is the `TypeError`, not the widening of another.
+    assert_eq!(refusal("print(min(1, None))\n", &shipped()).0, "TY2001");
+}
+
+#[test]
+fn float_arithmetic_comparisons_truth_and_min_take_floats() {
+    let text = "x = 1.5\nprint(x + 2.5, x - 1.0, x * x, x / 0.5, x < 2.0 <= x, -x == x)\n\
+                print(x != 0.5, min(x, 0.5), max(1.0, x, 3.0), x == 'a')\nif x:\n    print(x)\n";
+    let dump = check(text, &shipped()).expect("accepted");
+    for part in [
+        "BinaryOp builtins.float.__add__ overload 0 : float",
+        "BinaryOp builtins.float.__truediv__ overload 0 : float",
+        "Chain builtins.float.__lt__ overload 0, builtins.float.__le__ overload 0 : bool",
+        "BinaryOp builtins.float.__eq__ overload 0 : bool",
+        "BinaryOp builtins.str.__eq__ overload 0 reflected : bool",
+        "Call builtins.min overload 2 : float",
+        "Truth builtins.float.__bool__ overload 0 : bool",
+    ] {
+        assert!(dump.contains(part), "{part}{dump}");
+    }
 }
