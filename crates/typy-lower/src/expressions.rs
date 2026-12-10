@@ -52,6 +52,9 @@ impl Lowerer<'_> {
             ExprKind::Constant(Constant::Int(value)) => {
                 Lowered::borrowed(self.builder.const_int(value.clone()))
             }
+            ExprKind::Constant(Constant::Float(value)) => {
+                Lowered::borrowed(self.builder.const_float(*value))
+            }
             ExprKind::Constant(Constant::Bool(value)) => {
                 Lowered::borrowed(self.builder.const_bool(*value))
             }

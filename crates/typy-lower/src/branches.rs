@@ -203,7 +203,7 @@ impl Lowerer<'_> {
         self.builder.switch_to(join);
         self.locals.clone_from(first);
         for (&index, &parameter) in differing.iter().zip(&parameters) {
-            self.locals[index] = Lowered::owned(parameter);
+            self.locals[index] = self.owning(parameter);
         }
     }
 
@@ -221,6 +221,7 @@ impl Lowerer<'_> {
         match ty {
             Ty::Int => self.builder.const_int(0_u64.into()),
             Ty::Bool => self.builder.const_bool(false),
+            Ty::Float => self.builder.const_float(0.0),
             // A local of `None` holds nothing on any path, so it never differs.
             _ => self.builder.const_str(""),
         }

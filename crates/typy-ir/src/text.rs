@@ -140,6 +140,17 @@ fn successor(successor: &Successor) -> String {
 fn text(instruction: &Instruction) -> String {
     match instruction {
         Instruction::ConstInt { result, value } => format!("{result} = const.int {value}"),
+        Instruction::ConstFloat { result, bits } => {
+            format!("{result} = const.float {:?}", f64::from_bits(*bits))
+        }
+        Instruction::FloatUnary {
+            operation,
+            result,
+            operand,
+        } => format!("{result} = float.{} {operand}", operation.name()),
+        Instruction::StrFromFloat { result, value } => {
+            format!("{result} = str.from_float {value}")
+        }
         Instruction::ConstStr { result, text } => {
             format!("{result} = const.str {}", quoted(text))
         }

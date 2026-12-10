@@ -4,7 +4,8 @@
 
 use typy_check::{Constant, Expr, ExprKind, MethodRef};
 use typy_ir::{
-    Comparison, FunctionBuilder, IntBinaryOperation, IntUnaryOperation, RaisingOperation, Value,
+    Comparison, FloatUnaryOperation, FunctionBuilder, IntBinaryOperation, IntUnaryOperation,
+    RaisingOperation, Value,
 };
 use typy_types::{TypeId, TypeTable};
 
@@ -66,11 +67,24 @@ const TEXT_COMPARISONS: [(&str, &str, bool, Comparison); 8] = [
 /// Each built-in method that takes its receiver alone, by its class and its name, with
 /// the `int` operation it lowers to, or none for one that returns its receiver, as
 /// `int.__pos__` does.
-const UNARY: [(&str, &str, Option<IntUnaryOperation>); 3] = [
-    ("int", "__neg__", Some(IntUnaryOperation::Neg)),
-    ("int", "__pos__", None),
-    ("int", "__invert__", Some(IntUnaryOperation::Invert)),
+const UNARY: [(&str, &str, Unary); 5] = [
+    ("int", "__neg__", Unary::Int(IntUnaryOperation::Neg)),
+    ("int", "__pos__", Unary::Itself),
+    ("int", "__invert__", Unary::Int(IntUnaryOperation::Invert)),
+    ("float", "__neg__", Unary::Float(FloatUnaryOperation::Neg)),
+    ("float", "__pos__", Unary::Itself),
 ];
+
+/// What a method of a built-in class on one value lowers to.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum Unary {
+    /// An operation on an `int`, whose result the frame owns.
+    Int(IntUnaryOperation),
+    /// An operation on a `float`, which holds no reference.
+    Float(FloatUnaryOperation),
+    /// The operand itself, as `+x` gives it.
+    Itself,
+}
 
 /// How each built-in class's `__bool__` gives a value's truth.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -140,13 +154,16 @@ pub(crate) fn unary(
         .iter()
         .find(|&&(owner, name, _)| (owner, name) == key)
         .expect("the stubs declare only methods the lowering implements");
-    let Some(operation) = operation else {
-        return operand;
-    };
     let value = operand.value.expect("an operand has a value");
-    let result = builder.int_unary(operation, value);
-    operand.release(builder);
-    Lowered::owned(result)
+    match operation {
+        Unary::Itself => operand,
+        Unary::Float(operation) => Lowered::borrowed(builder.float_unary(operation, value)),
+        Unary::Int(operation) => {
+            let result = builder.int_unary(operation, value);
+            operand.release(builder);
+            Lowered::owned(result)
+        }
+    }
 }
 
 /// Returns the operation that may raise the method `method`, reached reflected when

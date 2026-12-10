@@ -48,7 +48,7 @@ impl Lowerer<'_> {
         let result = value.and_then(|value| {
             let held = value.value?;
             if !value.owned {
-                self.builder.retain(held);
+                self.retain(held);
             }
             Some(held)
         });
@@ -115,7 +115,7 @@ impl Lowerer<'_> {
         }
         results
             .first()
-            .map_or(Lowered::NOTHING, |&result| Lowered::owned(result))
+            .map_or(Lowered::NOTHING, |&result| self.owning(result))
     }
 
     /// Lowers `FAMILY.OPERATION operands`, written at the byte `at` of the source, which
@@ -137,7 +137,7 @@ impl Lowerer<'_> {
         });
         results
             .first()
-            .map_or(Lowered::NOTHING, |&result| Lowered::owned(result))
+            .map_or(Lowered::NOTHING, |&result| self.owning(result))
     }
 
     /// Ends the block being built by raising a new exception of the built-in class named

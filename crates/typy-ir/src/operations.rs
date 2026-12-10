@@ -65,6 +65,26 @@ impl IntUnaryOperation {
     }
 }
 
+/// An operation on one `float` value, named as TyIR's text writes it.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+pub enum FloatUnaryOperation {
+    /// `float.neg`: the negation, `-x`, which turns the sign of zero too.
+    Neg,
+    /// `float.abs`: the absolute value, `abs(x)`, which clears the sign.
+    Abs,
+}
+
+impl FloatUnaryOperation {
+    /// Returns the operation's name, such as `neg`.
+    #[must_use]
+    pub const fn name(self) -> &'static str {
+        match self {
+            Self::Neg => "neg",
+            Self::Abs => "abs",
+        }
+    }
+}
+
 /// An operation on two values that may raise, named as TyIR's text writes it, with the
 /// types of its operands and of its result.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]

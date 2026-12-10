@@ -37,6 +37,9 @@ impl Checker<'_> {
                     ConstantValue::Number(Number::Integer(value)) => {
                         (Constant::Int(value.clone()), "int")
                     }
+                    ConstantValue::Number(Number::Float(value)) => {
+                        (Constant::Float(*value), "float")
+                    }
                     ConstantValue::Text(text) => (Constant::Str(text.clone()), "str"),
                     ConstantValue::True => (Constant::Bool(true), "bool"),
                     ConstantValue::False => (Constant::Bool(false), "bool"),

@@ -3,10 +3,10 @@
 //! values it holds while it evaluates an expression, and how it ends.
 
 use typy_check::{Function, Variable};
-use typy_ir::{BlockId, FunctionBuilder, RuntimeFunction, Ty};
+use typy_ir::{BlockId, FunctionBuilder, RuntimeFunction, Ty, Value};
 use typy_lexer::LineIndex;
 
-use crate::ownership::Lowered;
+use crate::ownership::{Lowered, holds_reference};
 use typy_types::{TypeId, TypeTable};
 
 /// The text of the module's source and the index of its lines, which give the line of
@@ -25,9 +25,10 @@ impl Source<'_> {
 }
 
 /// The TyIR type of each class a value of TyIR holds.
-const REPRESENTATIONS: [(&str, Ty); 4] = [
+const REPRESENTATIONS: [(&str, Ty); 5] = [
     ("int", Ty::Int),
     ("bool", Ty::Bool),
+    ("float", Ty::Float),
     ("str", Ty::Str),
     ("NoneType", Ty::None),
 ];
@@ -129,6 +130,19 @@ impl<'module> Lowerer<'module> {
     /// Returns the TyIR type of a value of `ty`, a class the checker lets a variable hold.
     pub(crate) fn representation(&self, ty: TypeId) -> Ty {
         representation(self.types, ty)
+    }
+
+    /// Returns `value`, which the frame owns when its type may hold a reference, as an
+    /// `int` or a `str` does; a value of another type, such as a `float`, holds none.
+    pub(crate) fn owning(&self, value: Value) -> Lowered {
+        Lowered::of(value, self.builder.ty(value))
+    }
+
+    /// Adds a reference to `value` when its type may hold one.
+    pub(crate) fn retain(&mut self, value: Value) {
+        if holds_reference(self.builder.ty(value)) {
+            self.builder.retain(value);
+        }
     }
 
     /// Writes the constant `text` to standard output.

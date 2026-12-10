@@ -1,11 +1,10 @@
 //! The names of Python's built-ins that the built-ins' stub does not declare yet, each
-//! with the release that plans it (DIA-12): `float` with LIB-01 in 0.5, `list` with
-//! LIB-02 in 0.6, each exception class with EXC-02 and EXC-25 in 0.7, `id` with LIB-64 in
-//! 0.11, and so on. The conformance suite checks against CPython 3.15 that every built-in name
+//! with the release that plans it (DIA-12): `list` with LIB-02 in 0.6, each exception
+//! class with EXC-02 and EXC-25 in 0.7, `id` with LIB-64 in 0.11, and so on. The conformance suite checks against CPython 3.15 that every built-in name
 //! is in the stub, in this table, or one of the names OI-20 leaves unsettled.
 
 /// Each name, in the order of CPython's `dir(builtins)`, with the release that plans it.
-pub(super) const NAMES: [(&str, &str); 129] = [
+pub(super) const NAMES: [(&str, &str); 128] = [
     ("ArithmeticError", "0.7"),
     ("AssertionError", "0.7"),
     ("AttributeError", "0.7"),
@@ -97,7 +96,6 @@ pub(super) const NAMES: [(&str, &str); 129] = [
     ("enumerate", "0.6"),
     ("exit", "0.7"),
     ("filter", "0.11"),
-    ("float", "0.5"),
     ("format", "0.11"),
     ("frozendict", "0.11"),
     ("frozenset", "0.11"),

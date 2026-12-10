@@ -7,6 +7,7 @@ use typy_lexer::{Integer, Number, decode_number};
 use crate::{Emit, Mode, compile};
 
 mod booleans;
+mod floats;
 mod flow;
 mod integers;
 mod strings;

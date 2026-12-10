@@ -94,6 +94,13 @@ pub(crate) const STR_LEN: Signature = Signature {
     returns: Returns::Value(Ty::Int),
 };
 
+/// `typy_str_from_float`, the `str` of a `float`.
+pub(crate) const STR_FROM_FLOAT: Signature = Signature {
+    name: "typy_str_from_float",
+    parameters: &[Ty::Float],
+    returns: Returns::Value(Ty::Str),
+};
+
 /// `typy_str_repr`, the `str` `repr()` writes for a `str`.
 pub(crate) const STR_REPR: Signature = Signature {
     name: "typy_str_repr",

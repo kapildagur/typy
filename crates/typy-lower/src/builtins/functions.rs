@@ -5,8 +5,8 @@
 
 use typy_check::{Expr, Fill};
 use typy_ir::{
-    Comparison, IntBinaryOperation, IntUnaryOperation, RaisingOperation, RuntimeFunction,
-    Successor, Terminator, Ty,
+    Comparison, FloatUnaryOperation, IntBinaryOperation, IntUnaryOperation, RaisingOperation,
+    RuntimeFunction, Successor, Terminator, Ty,
 };
 
 use crate::builtins::texts::{self, Text};
@@ -53,11 +53,16 @@ pub(crate) fn call(lowerer: &mut Lowerer<'_>, name: &str, call: Call<'_>) -> Low
     lowering(lowerer, call)
 }
 
-/// Lowers a call of `abs` with its argument, which fills its one parameter, an `int`:
-/// `int.abs` of it, owned by the frame, with the argument released.
+/// Lowers a call of `abs` with its argument, which fills its one parameter: `float.abs` of
+/// a `float`, or `int.abs` of an `int`, owned by the frame, with the argument released.
 fn abs(lowerer: &mut Lowerer<'_>, call: Call<'_>) -> Lowered {
-    let operand = lowerer.expr(call.argument(0));
-    let value = operand.value.expect("an int has a value");
+    let argument = call.argument(0);
+    let operand = lowerer.expr(argument);
+    let value = operand.value.expect("a number has a value");
+    if lowerer.representation(argument.ty()) == Ty::Float {
+        let result = lowerer.builder.float_unary(FloatUnaryOperation::Abs, value);
+        return Lowered::borrowed(result);
+    }
     let result = lowerer.builder.int_unary(IntUnaryOperation::Abs, value);
     operand.release(&mut lowerer.builder);
     Lowered::owned(result)

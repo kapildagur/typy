@@ -59,6 +59,12 @@ Added
   encode it.
 - ``str()`` gives the empty text, and ``str(x)``, or ``str(object=x)``, the text of an
   ``int``, a ``bool``, ``None`` or a ``str`` as ``print`` writes it.
+- ``float`` values: constants in every form Python writes them, such as ``1.``,
+  ``.5``, ``1e-5`` and ``1_000.5``, which variables, parameters and results hold;
+  ``-x``, ``+x`` and ``abs(x)`` of them; and their text, as ``print``, ``str()`` and
+  ``repr()`` write it, in CPython's shortest digits (ADR-0053), such as ``0.1``,
+  ``1e+16``, ``-0.0`` and ``inf``. Their arithmetic, comparisons and truth, ``float()``,
+  and an ``int`` where a ``float`` is expected are refused as planned for 0.5.
 - ``int(text)`` and ``int(text, base)`` read an ``int`` from a ``str`` as CPython
   does: white space around it, a sign, Unicode decimal digits such as ``'\u0661'``,
   single underscores between digits, and in base 0 the prefix ``0x``, ``0o`` or
@@ -106,6 +112,11 @@ Changed
   too; ``IntComparison`` stays a deprecated alias of it until 0.6.
 - Writing an ``int`` in decimal makes one allocation fewer for a value beyond 63 bits,
   as its digits go straight into the new ``str``.
+- ``typy-ir``: ``Ty::Float``, ``Instruction::ConstFloat``, ``Instruction::FloatUnary``
+  with ``FloatUnaryOperation``, ``Instruction::StrFromFloat``, and
+  ``FunctionBuilder::ty``, the type of a value the builder defined. The verifier
+  refuses a ``retain`` or a ``release`` of a value of a type that holds no reference,
+  and the lowering no longer makes one for a ``bool``.
 - ``//`` and ``%`` of two ``int`` values that fit in 63 bits divide inline, without a
   call of the runtime: ``x % p`` takes about 20 instructions where it took about 300.
 
@@ -119,6 +130,9 @@ Deprecated
 
 Fixed
 ~~~~~
+
+- A variable whose assignment is refused because a ``bool`` goes where an ``int`` is
+  expected is no longer reported a second time as not defined where it is read.
 
 - ``print``, ``str()`` and ``repr()`` of an ``int`` of more than 4,300 decimal digits
   raise ``ValueError: Exceeds the limit (4300 digits) for integer string conversion;
@@ -332,6 +346,9 @@ its two release candidates describe.
 Fixed
 ~~~~~
 
+- A variable whose assignment is refused because a ``bool`` goes where an ``int`` is
+  expected is no longer reported a second time as not defined where it is read.
+
 - A syntax tree of any depth drops on any stack. The tree of a chain such as
   ``a + a + ... + a`` of 40,000 terms aborted the process with a stack overflow
   when it was dropped on a thread with a stack of 2 MiB.
@@ -370,6 +387,9 @@ Changed
 
 Fixed
 ~~~~~
+
+- A variable whose assignment is refused because a ``bool`` goes where an ``int`` is
+  expected is no longer reported a second time as not defined where it is read.
 
 - ``decode_interpolated_text`` ends a piece after a ``\N{...}`` escape, as CPython
   does, so an error after one is placed at its own piece and its message counts

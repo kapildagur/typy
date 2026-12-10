@@ -7,7 +7,8 @@
 use typy_lexer::{Integer, Text};
 
 use crate::operations::{
-    Comparison, IntBinaryOperation, IntUnaryOperation, RaisingOperation, RuntimeFunction,
+    Comparison, FloatUnaryOperation, IntBinaryOperation, IntUnaryOperation, RaisingOperation,
+    RuntimeFunction,
 };
 use crate::types::{BlockId, Value};
 
@@ -34,6 +35,30 @@ pub enum Instruction {
         result: Value,
         /// The constant.
         value: bool,
+    },
+    /// `const.float`: a `float` constant.
+    ConstFloat {
+        /// The value defined.
+        result: Value,
+        /// The bits of the double, as `f64::to_bits` gives them, so a NaN keeps its own.
+        bits: u64,
+    },
+    /// `float.OPERATION`: an operation on one `float` value, such as `float.neg`.
+    FloatUnary {
+        /// The operation.
+        operation: FloatUnaryOperation,
+        /// The value defined.
+        result: Value,
+        /// The operand.
+        operand: Value,
+    },
+    /// `str.from_float`: the `str` of a `float`, as `repr()` writes it, a new reference
+    /// the frame owns.
+    StrFromFloat {
+        /// The value defined.
+        result: Value,
+        /// The `float`.
+        value: Value,
     },
     /// `int.OPERATION`: an operation on two `int` values that cannot raise, such as
     /// `int.add`, whose result, a new reference the frame owns, may be a big one it

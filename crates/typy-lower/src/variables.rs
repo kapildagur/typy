@@ -30,7 +30,7 @@ impl Lowerer<'_> {
         for (position, &target) in targets.iter().enumerate() {
             let moves = value.owned && position == targets.len() - 1;
             if !moves {
-                self.builder.retain(held);
+                self.retain(held);
             }
             match target {
                 Target::Global(index) => {
@@ -38,7 +38,8 @@ impl Lowerer<'_> {
                         .global_store(self.variables[index].name(), held);
                 }
                 Target::Local(index) => {
-                    let old = std::mem::replace(&mut self.locals[index], Lowered::owned(held));
+                    let owned = self.owning(held);
+                    let old = std::mem::replace(&mut self.locals[index], owned);
                     old.release(&mut self.builder);
                 }
             }

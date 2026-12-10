@@ -16,6 +16,8 @@ pub(crate) enum Text {
     Int,
     /// `True` or `False`.
     Bool,
+    /// A `float`, in its shortest digits (ADR-0053).
+    Float,
     /// The text `None`.
     None,
     /// A `str` itself.
@@ -23,9 +25,10 @@ pub(crate) enum Text {
 }
 
 /// Each built-in class whose values have a `str`, with how it is made.
-const TEXTS: [(&str, Text); 4] = [
+const TEXTS: [(&str, Text); 5] = [
     ("int", Text::Int),
     ("bool", Text::Bool),
+    ("float", Text::Float),
     ("NoneType", Text::None),
     ("str", Text::Str),
 ];
@@ -56,6 +59,10 @@ pub(crate) fn text(lowerer: &mut Lowerer<'_>, value: Lowered, how: Text, at: u32
         Text::Bool => {
             let truth = value.value.expect("a bool has a value");
             Lowered::borrowed(lowerer.builder.str_from_bool(truth))
+        }
+        Text::Float => {
+            let number = value.value.expect("a float has a value");
+            Lowered::owned(lowerer.builder.str_from_float(number))
         }
         Text::None => Lowered::borrowed(lowerer.builder.const_str("None")),
         Text::Str => return value,

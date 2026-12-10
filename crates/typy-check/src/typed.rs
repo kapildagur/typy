@@ -316,6 +316,8 @@ pub enum Constant {
     Int(Integer),
     /// `True` or `False`.
     Bool(bool),
+    /// A `float`, as the lexer rounds its literal.
+    Float(f64),
     /// A `str`, its code points in generalized UTF-8, lone surrogates included.
     Str(Text),
     /// `None`.

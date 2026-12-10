@@ -43,6 +43,8 @@ pub enum Ty {
     Str,
     /// A `bool`: `True` or `False`.
     Bool,
+    /// A `float`: an IEEE 754 double.
+    Float,
     /// `None`, which takes no storage, the result of a function that returns no value.
     None,
 }
@@ -54,6 +56,7 @@ impl fmt::Display for Ty {
             Self::Int => "Int",
             Self::Str => "Str",
             Self::Bool => "Bool",
+            Self::Float => "Float",
             Self::None => "None",
         })
     }

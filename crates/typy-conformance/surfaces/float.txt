@@ -1,0 +1,62 @@
+# The members of float in CPython 3.15. Each runs, in the program of the suite
+# named, or is planned, used by a line CPython runs and TyPy refuses as planned.
+__abs__ runs values/float/constants.py
+__add__ planned print(1.5 + 2.5)
+__bool__ planned print(bool(1.5))
+__ceil__ planned import math; print(math.ceil(1.5))
+__class__ planned print(type(1.5))
+__delattr__ planned (1.5).__delattr__
+__dir__ planned print(dir(1.5))
+__divmod__ planned print(divmod(1.5, 2.5))
+__doc__ planned print((1.5).__doc__)
+__eq__ planned print(1.5 == 2.5)
+__float__ planned print(float(1.5))
+__floor__ planned import math; print(math.floor(1.5))
+__floordiv__ planned print(1.5 // 2.5)
+__format__ planned print(format(1.5))
+__ge__ planned print(1.5 >= 2.5)
+__getattribute__ planned print((1.5).__getattribute__('real'))
+__getformat__ planned print(float.__getformat__('double'))
+__getnewargs__ planned print((1.5).__getnewargs__())
+__getstate__ planned print((1.5).__getstate__())
+__gt__ planned print(1.5 > 2.5)
+__hash__ planned print(hash(1.5))
+__init__ planned print((1.5).__init__())
+__init_subclass__ planned class Amount(float): pass
+__int__ planned print(int(1.5))
+__le__ planned print(1.5 <= 2.5)
+__lt__ planned print(1.5 < 2.5)
+__mod__ planned print(1.5 % 2.5)
+__mul__ planned print(1.5 * 2.5)
+__ne__ planned print(1.5 != 2.5)
+__neg__ runs values/float/constants.py
+__new__ planned print(float())
+__pos__ runs values/float/constants.py
+__pow__ planned print(1.5 ** 2.5)
+__radd__ planned print(1 + 1.5)
+__rdivmod__ planned print(divmod(1, 1.5))
+__reduce__ planned (1.5).__reduce__
+__reduce_ex__ planned print((1.5).__reduce_ex__(2))
+__repr__ runs values/float/constants.py
+__rfloordiv__ planned print(1 // 1.5)
+__rmod__ planned print(1 % 1.5)
+__rmul__ planned print(2 * 1.5)
+__round__ planned print(round(1.5))
+__rpow__ planned print(2 ** 1.5)
+__rsub__ planned print(1 - 1.5)
+__rtruediv__ planned print(1 / 1.5)
+__setattr__ planned (1.5).__setattr__
+__sizeof__ planned print((1.5).__sizeof__())
+__str__ runs values/float/constants.py
+__sub__ planned print(1.5 - 2.5)
+__subclasshook__ planned print(float.__subclasshook__(float))
+__truediv__ planned print(1.5 / 2.5)
+__trunc__ planned import math; print(math.trunc(1.5))
+as_integer_ratio planned print((1.5).as_integer_ratio())
+conjugate planned print((1.5).conjugate())
+from_number planned print(float.from_number(1.5))
+fromhex planned print(float.fromhex('0x1p1'))
+hex planned print((1.5).hex())
+imag planned print((1.5).imag)
+is_integer planned print((1.5).is_integer())
+real planned print((1.5).real)

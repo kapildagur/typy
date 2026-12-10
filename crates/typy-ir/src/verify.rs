@@ -128,15 +128,31 @@ struct Checker<'walk> {
 }
 
 impl<'walk> Checker<'walk> {
+    #[allow(
+        clippy::too_many_lines,
+        reason = "one arm for each instruction of TyIR, which grows with the instructions"
+    )]
     fn instruction(&mut self, instruction: &Instruction) {
         match instruction {
             Instruction::ConstInt { result, .. }
+            | Instruction::ConstFloat { result, .. }
             | Instruction::ConstStr { result, .. }
             | Instruction::ConstBool { result, .. } => {
                 self.define(*result);
             }
             Instruction::StrFromBool { result, value } => {
                 self.unary("str.from_bool", *value, &Ty::Bool, *result);
+            }
+            Instruction::StrFromFloat { result, value } => {
+                self.unary("str.from_float", *value, &Ty::Float, *result);
+            }
+            Instruction::FloatUnary {
+                operation,
+                result,
+                operand,
+            } => {
+                let name = format!("float.{}", operation.name());
+                self.unary(&name, *operand, &Ty::Float, *result);
             }
             Instruction::IntBinary {
                 operation,
@@ -201,9 +217,8 @@ impl<'walk> Checker<'walk> {
                 function,
                 arguments,
             } => self.runtime_call(*function, arguments),
-            Instruction::Retain { value } | Instruction::Release { value } => {
-                self.used(*value);
-            }
+            Instruction::Retain { value } => self.counted("retain", *value),
+            Instruction::Release { value } => self.counted("release", *value),
             Instruction::GlobalLoad { result, global } => {
                 if let Some(ty) = self.global(global) {
                     self.typed("global.load", *result, ty);
@@ -304,6 +319,18 @@ impl<'walk> Checker<'walk> {
             let actual = self.function.ty(value).clone();
             self.report(format!(
                 "{operation} takes {ty} for {value}, and {value} is {actual}"
+            ));
+        }
+    }
+
+    /// Checks that `value`, which `operation`, `retain` or `release`, counts a reference
+    /// to, is defined before this use and of a type that may hold one: an `Int` or a
+    /// `Str`.
+    fn counted(&mut self, operation: &str, value: Value) {
+        if self.used(value) && !matches!(self.function.ty(value), Ty::Int | Ty::Str) {
+            let actual = self.function.ty(value).clone();
+            self.report(format!(
+                "{operation} takes a type that may hold a reference, and {value} is {actual}"
             ));
         }
     }
