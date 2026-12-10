@@ -122,6 +122,10 @@ pub(super) fn operation<'ctx>(
             let right = generator.value(operands[1]).into_int_value();
             division::inline_path(generator, flow, operation, (left, right), ends.ok);
         }
+        RaisingOperation::FloatFromInt => {
+            let word = generator.value(operands[0]).into_int_value();
+            floats::inline_conversion(generator, flow, word, ends.ok);
+        }
         RaisingOperation::FloatTruediv => {
             let left = generator.value(operands[0]).into_float_value();
             let right = generator.value(operands[1]).into_float_value();

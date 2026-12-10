@@ -143,6 +143,9 @@ pub enum RaisingOperation {
     /// `str.from_int`: the `str` of an `int`, in decimal, as `str()` writes it, which
     /// raises `ValueError` for more than 4,300 digits.
     StrFromInt,
+    /// `float.from_int`: the `float` nearest an `int`, a tie to the even one, which raises
+    /// `OverflowError` past the largest double.
+    FloatFromInt,
     /// `float.truediv`: `left / right` of two `float` values, which raises
     /// `ZeroDivisionError` for a divisor of zero.
     FloatTruediv,
@@ -167,6 +170,7 @@ impl RaisingOperation {
             Self::StrChr => "str.chr",
             Self::StrToInt => "str.to_int",
             Self::StrFromInt => "str.from_int",
+            Self::FloatFromInt => "float.from_int",
             Self::FloatTruediv => "float.truediv",
             Self::StrWrite => "str.write",
         }
@@ -181,7 +185,7 @@ impl RaisingOperation {
             }
             Self::StrRepeat | Self::StrGetitem | Self::StrToInt => &[Ty::Str, Ty::Int],
             Self::StrOrd | Self::StrWrite => &[Ty::Str],
-            Self::StrChr | Self::StrFromInt => &[Ty::Int],
+            Self::StrChr | Self::StrFromInt | Self::FloatFromInt => &[Ty::Int],
             Self::FloatTruediv => &[Ty::Float, Ty::Float],
         }
     }
@@ -197,7 +201,7 @@ impl RaisingOperation {
             | Self::StrOrd
             | Self::StrToInt => Ty::Int,
             Self::StrRepeat | Self::StrGetitem | Self::StrChr | Self::StrFromInt => Ty::Str,
-            Self::FloatTruediv => Ty::Float,
+            Self::FloatFromInt | Self::FloatTruediv => Ty::Float,
             Self::StrWrite => Ty::None,
         }
     }

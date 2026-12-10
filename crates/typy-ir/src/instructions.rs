@@ -67,6 +67,19 @@ pub enum Instruction {
         /// The right operand.
         right: Value,
     },
+    /// `float.COMPARISON_int`: a comparison of a `float` with an `int`, such as
+    /// `float.lt_int`, exact, as Python compares them, with no conversion of the `int`;
+    /// only `float.ne_int` holds of a NaN.
+    FloatIntCompare {
+        /// The comparison, of the `float` to the `int`.
+        comparison: Comparison,
+        /// The value defined.
+        result: Value,
+        /// The `float`.
+        left: Value,
+        /// The `int`.
+        right: Value,
+    },
     /// `float.OPERATION`: an operation on one `float` value, such as `float.neg`.
     FloatUnary {
         /// The operation.

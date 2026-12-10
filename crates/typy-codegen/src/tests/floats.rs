@@ -100,3 +100,86 @@ fn float_arithmetic_and_comparisons_are_llvm_s_and_a_division_by_zero_calls_the_
         assert!(body.contains(part), "{part}{body}");
     }
 }
+
+#[test]
+fn an_inline_int_converts_and_compares_inline_and_a_big_one_through_the_runtime() {
+    let mut function = FunctionBuilder::new("mixed", Ty::Bool);
+    let value = function.parameter(Ty::Float);
+    let count = function.parameter(Ty::Int);
+    let (converted, double) = function.add_block(&[Ty::Float]);
+    let (raised, _) = function.add_block(&[]);
+    function.terminate(Terminator::Raising {
+        operation: RaisingOperation::FloatFromInt,
+        operands: vec![count],
+        line: 1,
+        ok: Successor::new(converted, Vec::new()),
+        error: Successor::new(raised, Vec::new()),
+    });
+    function.switch_to(raised);
+    function.terminate(Terminator::Propagate);
+    function.switch_to(converted);
+    function.float_binary(FloatBinaryOperation::Add, value, double[0]);
+    let below = function.float_int_compare(Comparison::Lt, value, count);
+    let ir = ir(
+        &module(vec![function.finish(Terminator::Return(Some(below)))]),
+        Mode::Debug,
+    );
+    let body = definition(&ir, "typy.mixed");
+    for part in [
+        "float.from_int.inline:",
+        "  %12 = ashr i64 %1, 1\n  %13 = sitofp i64 %12 to double\n",
+        "  %14 = call i1 @typy_float_from_int(i64 %1, ptr %slot)\n",
+        "  %4 = phi double [ %13, %float.from_int.inline ], [ %15, %float.from_int.runtime ]\n",
+        "  %10 = icmp ule i64 %9, 18014398509481984\n",
+        "float.lt_int.exact:",
+        "  %16 = sitofp i64 %8 to double\n  %17 = fcmp olt double %0, %16\n",
+        "  %18 = call i32 @typy_float_compare_int(double %0, i64 %1)\n  \
+         %19 = icmp eq i32 %18, -1\n",
+        "  %20 = phi i1 [ %17, %float.lt_int.exact ], [ %19, %float.lt_int.runtime ]\n",
+    ] {
+        assert!(body.contains(part), "{part}{body}");
+    }
+}
+
+#[test]
+fn each_comparison_with_an_int_tests_the_runtime_s_order_so_a_nan_holds_only_ne() {
+    let mut function = FunctionBuilder::new("orders", Ty::None);
+    let value = function.parameter(Ty::Float);
+    let count = function.parameter(Ty::Int);
+    for comparison in [
+        Comparison::Eq,
+        Comparison::Ne,
+        Comparison::Le,
+        Comparison::Gt,
+        Comparison::Ge,
+    ] {
+        function.float_int_compare(comparison, value, count);
+    }
+    let ir = ir(
+        &module(vec![function.finish(Terminator::Return(None))]),
+        Mode::Debug,
+    );
+    let body = definition(&ir, "typy.orders");
+    for (comparison, test) in [
+        ("eq", "icmp eq i32 %"),
+        ("ne", "icmp ne i32 %"),
+        ("le", "icmp sle i32 %"),
+        ("gt", "icmp eq i32 %"),
+        ("ge", "icmp ule i32 %"),
+    ] {
+        let runtime = body
+            .split(&format!("float.{comparison}_int.runtime:"))
+            .nth(1)
+            .expect("a runtime block");
+        let line = runtime.lines().nth(2).expect("the test of the order");
+        let against = if comparison == "gt" || comparison == "ge" {
+            ", 1"
+        } else {
+            ", 0"
+        };
+        assert!(
+            line.contains(test) && line.ends_with(against),
+            "{comparison}: {line}"
+        );
+    }
+}

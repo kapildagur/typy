@@ -94,6 +94,13 @@ pub(crate) const STR_LEN: Signature = Signature {
     returns: Returns::Value(Ty::Int),
 };
 
+/// `typy_float_compare_int`, how a `float` orders against an `int` exactly, 2 for a NaN.
+pub(crate) const FLOAT_COMPARE_INT: Signature = Signature {
+    name: "typy_float_compare_int",
+    parameters: &[Ty::Float, Ty::Int],
+    returns: Returns::Order,
+};
+
 /// `typy_str_from_float`, the `str` of a `float`.
 pub(crate) const STR_FROM_FLOAT: Signature = Signature {
     name: "typy_str_from_float",
@@ -227,6 +234,7 @@ pub(crate) fn raising<'ctx>(
         RaisingOperation::StrToInt => "typy_str_to_int",
         RaisingOperation::StrFromInt => "typy_str_from_int",
         RaisingOperation::FloatTruediv => "typy_float_truediv",
+        RaisingOperation::FloatFromInt => "typy_float_from_int",
         RaisingOperation::StrWrite => "typy_str_write",
     };
     module.get_function(name).unwrap_or_else(|| {

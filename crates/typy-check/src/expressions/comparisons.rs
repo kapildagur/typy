@@ -110,10 +110,6 @@ impl Checker<'_> {
                         span,
                     ));
                 }
-                if self.int_reaches_float(method.class, &[left, right]) {
-                    let feature = "comparisons of int and float values are";
-                    return Err(planned::planned(feature, "0.5", span));
-                }
                 return Ok((method, attempt.reflected, ty));
             }
         }

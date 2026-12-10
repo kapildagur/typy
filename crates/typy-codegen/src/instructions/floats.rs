@@ -1,18 +1,20 @@
 //! `float` values: constants as LLVM's doubles; `float.add`, `float.sub` and `float.mul`
 //! as its arithmetic, rounded to the nearest double; the comparisons as its ordered
 //! ones, false when either value is a NaN, but for `float.ne`, unordered, as Python
-//! compares; `float.truediv` as `fdiv` once the divisor is known not to be zero;
+//! compares, and of a `float` with an `int` as exactly as Python compares them;
+//! `float.from_int` as `sitofp` of an inline `int`; `float.truediv` as `fdiv` once the
+//! divisor is known not to be zero;
 //! `float.neg` as its negation, `float.abs` as `llvm.fabs`; and `str.from_float`, whose
 //! digits the runtime writes (ADR-0053).
 
-use inkwell::FloatPredicate;
 use inkwell::intrinsics::Intrinsic;
-use inkwell::values::FloatValue;
+use inkwell::values::{FloatValue, IntValue};
+use inkwell::{FloatPredicate, IntPredicate};
 use typy_ir::{Comparison, FloatBinaryOperation, FloatUnaryOperation, Successor, Value};
 
 use crate::generator::{BUILT, Generator};
 use crate::instructions::flow::Flow;
-use crate::runtime::STR_FROM_FLOAT;
+use crate::runtime::{FLOAT_COMPARE_INT, STR_FROM_FLOAT};
 
 /// Generates `const.float`, the double of the bits `bits`.
 pub(super) fn constant(generator: &mut Generator<'_>, result: Value, bits: u64) {
@@ -84,21 +86,132 @@ pub(super) fn compare(
     result: Value,
     (left, right): (Value, Value),
 ) {
-    let predicate = match comparison {
+    let left = generator.value(left).into_float_value();
+    let right = generator.value(right).into_float_value();
+    let truth = generator
+        .builder
+        .build_float_compare(predicate(comparison), left, right, "")
+        .expect(BUILT);
+    generator.define(result, truth.into());
+}
+
+/// Returns LLVM's predicate for `comparison` of two doubles: ordered, so false of a NaN,
+/// but for `!=`, unordered, so true of one, as Python compares.
+const fn predicate(comparison: Comparison) -> FloatPredicate {
+    match comparison {
         Comparison::Eq => FloatPredicate::OEQ,
         Comparison::Ne => FloatPredicate::UNE,
         Comparison::Lt => FloatPredicate::OLT,
         Comparison::Le => FloatPredicate::OLE,
         Comparison::Gt => FloatPredicate::OGT,
         Comparison::Ge => FloatPredicate::OGE,
-    };
-    let left = generator.value(left).into_float_value();
-    let right = generator.value(right).into_float_value();
-    let truth = generator
-        .builder
-        .build_float_compare(predicate, left, right, "")
+    }
+}
+
+/// Generates `float.COMPARISON_int left, right` of a `float` and an `int`. An inline
+/// `int` of 53 bits or fewer converts to a double exactly, so LLVM compares the
+/// doubles; another goes to the runtime's `typy_float_compare_int`, whose order, 2 for
+/// a NaN, is tested so that a NaN holds only `!=`.
+pub(super) fn compare_int(
+    generator: &mut Generator<'_>,
+    comparison: Comparison,
+    result: Value,
+    (left, right): (Value, Value),
+) {
+    let float = generator.value(left).into_float_value();
+    let word = generator.value(right).into_int_value();
+    let name = comparison.name();
+    let exact = generator.block(&format!("float.{name}_int.exact"));
+    let call = generator.block(&format!("float.{name}_int.runtime"));
+    let done = generator.block(&format!("float.{name}_int.done"));
+    let types = &generator.types;
+    let (one, limit) = (
+        types.word.const_int(1, false),
+        types.word.const_int(1 << 54, false),
+    );
+    let builder = &generator.builder;
+    let tag = builder.build_and(word, one, "").expect(BUILT);
+    let inline = builder
+        .build_int_compare(IntPredicate::EQ, tag, types.word.const_zero(), "")
         .expect(BUILT);
-    generator.define(result, truth.into());
+    let value = builder.build_right_shift(word, one, true, "").expect(BUILT);
+    let biased = builder
+        .build_int_add(value, types.word.const_int(1 << 53, false), "")
+        .expect(BUILT);
+    let small = builder
+        .build_int_compare(IntPredicate::ULE, biased, limit, "")
+        .expect(BUILT);
+    let fast = builder.build_and(inline, small, "").expect(BUILT);
+    builder
+        .build_conditional_branch(fast, exact, call)
+        .expect(BUILT);
+
+    builder.position_at_end(exact);
+    let converted = builder
+        .build_signed_int_to_float(value, types.double, "")
+        .expect(BUILT);
+    let inline_truth = builder
+        .build_float_compare(predicate(comparison), float, converted, "")
+        .expect(BUILT);
+    builder.build_unconditional_branch(done).expect(BUILT);
+
+    builder.position_at_end(call);
+    let order = generator
+        .call(&FLOAT_COMPARE_INT, &[float.into(), word.into()])
+        .expect("the runtime's comparison returns an order")
+        .into_int_value();
+    let half = generator.types.half;
+    let (test, against) = match comparison {
+        Comparison::Eq => (IntPredicate::EQ, 0),
+        Comparison::Ne => (IntPredicate::NE, 0),
+        Comparison::Lt => (IntPredicate::EQ, u64::from(u32::MAX)),
+        Comparison::Le => (IntPredicate::SLE, 0),
+        Comparison::Gt => (IntPredicate::EQ, 1),
+        Comparison::Ge => (IntPredicate::ULE, 1),
+    };
+    let builder = &generator.builder;
+    let runtime_truth = builder
+        .build_int_compare(test, order, half.const_int(against, false), "")
+        .expect(BUILT);
+    builder.build_unconditional_branch(done).expect(BUILT);
+
+    builder.position_at_end(done);
+    let phi = builder.build_phi(generator.types.bit, "").expect(BUILT);
+    phi.add_incoming(&[(&inline_truth, exact), (&runtime_truth, call)]);
+    generator.define(result, phi.as_basic_value());
+}
+
+/// Generates the inline path of `float.from_int` of `word`: an inline `int` converts with
+/// LLVM's `sitofp`, which rounds a value past 53 bits to the nearest double, a tie to the
+/// even one, as Python does; the builder is left in the block that calls the runtime for
+/// a big one, which may raise.
+pub(super) fn inline_conversion<'ctx>(
+    generator: &mut Generator<'ctx>,
+    flow: &Flow<'ctx>,
+    word: IntValue<'ctx>,
+    ok: &Successor,
+) {
+    let convert = generator.block("float.from_int.inline");
+    let call = generator.block("float.from_int.runtime");
+    let types = &generator.types;
+    let one = types.word.const_int(1, false);
+    let builder = &generator.builder;
+    let tag = builder.build_and(word, one, "").expect(BUILT);
+    let inline = builder
+        .build_int_compare(IntPredicate::EQ, tag, types.word.const_zero(), "")
+        .expect(BUILT);
+    builder
+        .build_conditional_branch(inline, convert, call)
+        .expect(BUILT);
+    builder.position_at_end(convert);
+    let value = builder.build_right_shift(word, one, true, "").expect(BUILT);
+    let converted = builder
+        .build_signed_int_to_float(value, types.double, "")
+        .expect(BUILT);
+    let done = flow.enter_given(generator, ok, &[converted.into()]);
+    let builder = &generator.builder;
+    builder.build_unconditional_branch(done).expect(BUILT);
+    builder.position_at_end(call);
 }
 
 /// Generates the inline path of `float.truediv` of `left` and `right`: when the divisor

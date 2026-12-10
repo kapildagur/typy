@@ -44,6 +44,12 @@ pub(crate) fn instruction(
             left,
             right,
         } => floats::compare(generator, *comparison, *result, (*left, *right)),
+        Instruction::FloatIntCompare {
+            comparison,
+            result,
+            left,
+            right,
+        } => floats::compare_int(generator, *comparison, *result, (*left, *right)),
         Instruction::FloatUnary {
             operation,
             result,

@@ -7,7 +7,7 @@ Detailed design of TyIR and its lowering
    * - Document
      - Detailed design of TyIR and its lowering
    * - Version
-     - 0.36
+     - 0.37
    * - Status
      - Draft
    * - Owner
@@ -167,7 +167,8 @@ never zero. ``BoolNot``, ``bool.not``, is the other ``bool``, as ``not`` gives i
 ``FloatBinary`` with a ``FloatBinaryOperation``, ``float.add``, ``float.sub`` or
 ``float.mul``, rounds to the nearest double; ``FloatCompare`` with a ``Comparison``,
 such as ``float.lt``, gives a ``Bool``, false of a NaN but for ``float.ne``, as Python
-compares; ``FloatUnary`` with a ``FloatUnaryOperation``, ``float.neg`` or
+compares; ``FloatIntCompare``, such as ``float.lt_int``, compares a ``float`` with an
+``int`` exactly, with no conversion; ``FloatUnary`` with a ``FloatUnaryOperation``, ``float.neg`` or
 ``float.abs``, turns or clears its sign; and ``StrFromFloat``, ``str.from_float``, is
 the text ``repr()`` writes of it, a new ``str`` the frame owns (ADR-0053).
 The operations on two values that may raise are one terminator, ``Raising``, with a
@@ -177,7 +178,8 @@ its result: ``int.lshift``, ``int.rshift``, ``int.floordiv`` and ``int.mod``;
 ``str.ord`` of a ``str``; ``str.chr`` and ``str.from_int`` of an ``int``, the latter
 the text ``str()`` writes, which raises ``ValueError`` past 4,300 digits;
 ``float.truediv`` of two ``float`` values, which raises ``ZeroDivisionError`` for a
-divisor of zero; and
+divisor of zero; ``float.from_int``, the ``float`` nearest an ``int``, which raises
+``OverflowError`` past the largest double; and
 ``str.write`` of a ``str``, which gives no value. The ``ok`` block takes the result as its first parameter, unless the result is
 ``None`` (section 5.2). The operations on ``str`` values that cannot raise are
 ``StrLen``, ``str.len``, the number of its code points, ``StrRepr``, ``str.repr``, the
@@ -482,6 +484,12 @@ place changes; each of them is ``Union(Int, Float)``. ``x: float = 1`` then hold
   and the truth of a ``float`` to ``float.ne`` of it and ``0.0``, so a NaN is true.
   ``min`` and ``max`` of ``float`` values choose as of ``str`` values, by ``float.lt``
   or ``float.gt`` and a join, so a NaN chosen first stays chosen, as in CPython.
+- An ``int`` operand of a ``float`` method, as in ``1.5 + n`` or ``n / 2.5``, which
+  reaches ``float.__rtruediv__`` reflected, is first ``float.from_int``, which may
+  raise, with both operands held; the operation then takes them as they are written,
+  ``n`` divided by 2.5. A comparison of a ``float`` with an ``int`` converts nothing: it
+  lowers to ``float.COMPARISON_int`` with the ``float`` first, so ``n < 2.5`` is
+  ``float.gt_int`` of 2.5 and ``n``.
 
 8.3 Exceptions
 ~~~~~~~~~~~~~~

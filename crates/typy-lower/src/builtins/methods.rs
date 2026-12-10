@@ -23,42 +23,62 @@ const ARITHMETIC: [(&str, &str, bool, IntBinaryOperation); 6] = [
 ];
 
 /// Each built-in method on two `float` values whose result is a `float`, by its class,
-/// its name and whether it is reached reflected, with the operation it lowers to.
-const FLOAT_ARITHMETIC: [(&str, &str, bool, FloatBinaryOperation); 3] = [
+/// its name and whether it is reached reflected, with the operation it lowers to, which
+/// takes the operands as they are written: `1 - 1.5` reaches `float.__rsub__`
+/// reflected, and is `float.sub` of 1 and 1.5.
+const FLOAT_ARITHMETIC: [(&str, &str, bool, FloatBinaryOperation); 6] = [
     ("float", "__add__", false, FloatBinaryOperation::Add),
     ("float", "__sub__", false, FloatBinaryOperation::Sub),
     ("float", "__mul__", false, FloatBinaryOperation::Mul),
+    ("float", "__radd__", true, FloatBinaryOperation::Add),
+    ("float", "__rsub__", true, FloatBinaryOperation::Sub),
+    ("float", "__rmul__", true, FloatBinaryOperation::Mul),
 ];
 
-/// Each built-in comparison of two `float` values, by its class, its name and whether it
-/// is reached reflected, with the comparison it lowers to.
-const FLOAT_COMPARISONS: [(&str, &str, bool, Comparison); 6] = [
+/// Each built-in comparison of a `float` with a `float` or an `int`, by its class, its
+/// name and whether it is reached reflected, with the comparison of the `float`, its
+/// receiver, to the other it lowers to: `1 < 1.5` reaches `float.__gt__` reflected.
+const FLOAT_COMPARISONS: [(&str, &str, bool, Comparison); 12] = [
     ("float", "__eq__", false, Comparison::Eq),
     ("float", "__ne__", false, Comparison::Ne),
     ("float", "__lt__", false, Comparison::Lt),
     ("float", "__le__", false, Comparison::Le),
     ("float", "__gt__", false, Comparison::Gt),
     ("float", "__ge__", false, Comparison::Ge),
+    ("float", "__eq__", true, Comparison::Eq),
+    ("float", "__ne__", true, Comparison::Ne),
+    ("float", "__lt__", true, Comparison::Lt),
+    ("float", "__le__", true, Comparison::Le),
+    ("float", "__gt__", true, Comparison::Gt),
+    ("float", "__ge__", true, Comparison::Ge),
 ];
 
 /// Each built-in method that may raise, by its class, its name and whether it is reached
-/// reflected, with the operation it lowers to, which takes the method's receiver first:
-/// `3 * 'ab'` reaches `str.__rmul__` reflected and repeats `'ab'`.
-const RAISING: [(&str, &str, bool, RaisingOperation); 8] = [
-    ("int", "__lshift__", false, RaisingOperation::IntLshift),
-    ("int", "__rshift__", false, RaisingOperation::IntRshift),
-    ("int", "__floordiv__", false, RaisingOperation::IntFloordiv),
-    ("int", "__mod__", false, RaisingOperation::IntMod),
-    ("str", "__mul__", false, RaisingOperation::StrRepeat),
-    ("str", "__rmul__", true, RaisingOperation::StrRepeat),
-    ("str", "__getitem__", false, RaisingOperation::StrGetitem),
-    (
-        "float",
-        "__truediv__",
-        false,
-        RaisingOperation::FloatTruediv,
-    ),
+/// reflected, with the operation it lowers to and the order it takes the operands in:
+/// `3 * 'ab'` reaches `str.__rmul__` reflected and repeats `'ab'`, its receiver first,
+/// and `1 / 1.5` reaches `float.__rtruediv__` reflected and divides 1 by 1.5, as written.
+#[rustfmt::skip]
+const RAISING: [(&str, &str, bool, (RaisingOperation, Order)); 9] = [
+    ("int", "__lshift__", false, (RaisingOperation::IntLshift, Order::Written)),
+    ("int", "__rshift__", false, (RaisingOperation::IntRshift, Order::Written)),
+    ("int", "__floordiv__", false, (RaisingOperation::IntFloordiv, Order::Written)),
+    ("int", "__mod__", false, (RaisingOperation::IntMod, Order::Written)),
+    ("str", "__mul__", false, (RaisingOperation::StrRepeat, Order::Written)),
+    ("str", "__rmul__", true, (RaisingOperation::StrRepeat, Order::Receiver)),
+    ("str", "__getitem__", false, (RaisingOperation::StrGetitem, Order::Written)),
+    ("float", "__truediv__", false, (RaisingOperation::FloatTruediv, Order::Written)),
+    ("float", "__rtruediv__", true, (RaisingOperation::FloatTruediv, Order::Written)),
 ];
+
+/// The order an operation that may raise takes its two operands in.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) enum Order {
+    /// As they are written, left then right.
+    Written,
+    /// The method's receiver first, which the rows of methods reached reflected take:
+    /// the right operand, then the left.
+    Receiver,
+}
 
 /// Each built-in comparison of two `int` values, by its class, its name and whether it
 /// is reached reflected, with the comparison it lowers to.
@@ -204,7 +224,7 @@ pub(crate) fn raising(
     types: &TypeTable,
     method: &MethodRef,
     reflected: bool,
-) -> Option<RaisingOperation> {
+) -> Option<(RaisingOperation, Order)> {
     let key = (
         types.class(method.class).name(),
         method.name.as_str(),
@@ -253,11 +273,37 @@ pub(crate) fn method(
         return Lowered::borrowed(builder.float_binary(operation, left, right));
     }
     if let Some(comparison) = row(&FLOAT_COMPARISONS, key) {
-        return Lowered::borrowed(builder.float_compare(comparison, left, right));
+        let (receiver, other, other_type) = if reflected {
+            (right, left, left_type)
+        } else {
+            (left, right, right_type)
+        };
+        let compared = if is_int(types, other_type) {
+            builder.float_int_compare(comparison, receiver, other)
+        } else {
+            builder.float_compare(comparison, receiver, other)
+        };
+        return Lowered::borrowed(compared);
     }
     let comparison =
         row(&COMPARISONS, key).expect("the stubs declare only methods the lowering implements");
     Lowered::borrowed(builder.int_compare(comparison, left, right))
+}
+
+/// Returns whether the method `method` takes an `int` operand as the `float` nearest it,
+/// as each method of `float` does but its comparisons, which compare an `int` exactly.
+pub(crate) fn converts_int(types: &TypeTable, method: &MethodRef) -> bool {
+    types.class(method.class).name() == "float"
+        && !FLOAT_COMPARISONS
+            .iter()
+            .any(|&(_, name, ..)| name == method.name)
+}
+
+/// Returns whether `ty` is the type of an `int`.
+fn is_int(types: &TypeTable, ty: TypeId) -> bool {
+    types
+        .class_of(ty)
+        .is_some_and(|class| types.class(class).name() == "int")
 }
 
 /// Returns the value an operand of a method other than `==` and `!=` of a `str` holds.

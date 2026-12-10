@@ -110,3 +110,39 @@ fn float_arithmetic_and_comparisons_take_floats_and_division_may_raise() {
         ]
     );
 }
+
+#[test]
+fn a_float_compares_with_an_int_and_converts_from_one_which_may_raise() {
+    let mut builder = FunctionBuilder::new("f", Ty::Float);
+    let half = builder.const_float(0.5);
+    let one = builder.const_int(1.into());
+    builder.float_int_compare(Comparison::Le, half, one);
+    builder.float_int_compare(Comparison::Le, one, half);
+    let (converted, value) = builder.add_block(&[Ty::Float]);
+    let (raised, _) = builder.add_block(&[]);
+    builder.terminate(Terminator::Raising {
+        operation: RaisingOperation::FloatFromInt,
+        operands: vec![one],
+        line: 2,
+        ok: Successor::new(converted, Vec::new()),
+        error: Successor::new(raised, Vec::new()),
+    });
+    builder.switch_to(raised);
+    builder.terminate(Terminator::Propagate);
+    builder.switch_to(converted);
+    let mut module = Module::new();
+    module.add_function(builder.finish(Terminator::Return(Some(value[0]))));
+    for part in [
+        "  %2 = float.le_int %0, %1\n",
+        "  float.from_int %1 line 2, ok b1(), error b2()\nb1(%4: Float):\n",
+    ] {
+        assert!(module.text().contains(part), "{part}{}", module.text());
+    }
+    assert_eq!(
+        verify(&module),
+        [
+            "function @f, block b0, instruction 3: float.le_int takes Float for %1, and %1 is Int",
+            "function @f, block b0, instruction 3: float.le_int takes Int for %0, and %0 is Float",
+        ]
+    );
+}

@@ -33,7 +33,7 @@ fn a_variable_a_parameter_and_a_result_hold_a_float() {
 }
 
 #[test]
-fn an_int_where_a_float_is_expected_and_mixed_arithmetic_are_planned() {
+fn an_int_where_a_float_is_expected_and_float_floor_division_are_planned() {
     let cases = [
         (
             "total: float = 1\n",
@@ -46,14 +46,6 @@ fn an_int_where_a_float_is_expected_and_mixed_arithmetic_are_planned() {
         (
             "def f() -> float:\n    return 1\n",
             "values of type 'int' where 'float' is expected are planned for TyPy 0.5",
-        ),
-        (
-            "print(1.5 + 1)\n",
-            "arithmetic on int and float values is planned for TyPy 0.5",
-        ),
-        (
-            "print(1 < 2.5)\n",
-            "comparisons of int and float values are planned for TyPy 0.5",
         ),
         (
             "print(1.5 // 2.5)\n",
@@ -93,6 +85,23 @@ fn float_arithmetic_comparisons_truth_and_min_take_floats() {
         "BinaryOp builtins.str.__eq__ overload 0 reflected : bool",
         "Call builtins.min overload 2 : float",
         "Truth builtins.float.__bool__ overload 0 : bool",
+    ] {
+        assert!(dump.contains(part), "{part}{dump}");
+    }
+}
+
+#[test]
+fn an_int_operand_reaches_a_float_method_or_its_reflected_one() {
+    let text = "n = 3\nprint(1.5 + n, n - 1.5, n * 0.5, n / 2.5, n < 2.5, 2.5 == n)\n";
+    let dump = check(text, &shipped()).expect("accepted");
+    for part in [
+        "BinaryOp builtins.float.__add__ overload 0 : float\n      Constant 1.5 : float\n      \
+         Global n : int\n",
+        "BinaryOp builtins.float.__rsub__ overload 0 reflected : float\n",
+        "BinaryOp builtins.float.__rmul__ overload 0 reflected : float\n",
+        "BinaryOp builtins.float.__rtruediv__ overload 0 reflected : float\n",
+        "BinaryOp builtins.float.__gt__ overload 0 reflected : bool\n",
+        "BinaryOp builtins.float.__eq__ overload 0 : bool\n",
     ] {
         assert!(dump.contains(part), "{part}{dump}");
     }
