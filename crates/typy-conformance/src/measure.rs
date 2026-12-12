@@ -48,6 +48,26 @@ pub(crate) fn cpython(python: &OsStr, source: &Path) -> Ran {
     output(Command::new(python).arg("-I").arg(source)).into()
 }
 
+/// Returns what names the CPython `python` exactly: its version and build, and the path,
+/// size and modification time of its executable, so a rebuilt or replaced interpreter
+/// is told apart.
+///
+/// # Panics
+///
+/// Panics when the interpreter does not start or fails, which fails the suite.
+#[must_use]
+pub fn interpreter(python: &OsStr) -> String {
+    let probe = "import os, sys; s = os.stat(sys.executable); \
+                 print(sys.version.replace('\\n', ' '), sys.executable, s.st_size, s.st_mtime_ns)";
+    let ran = output(Command::new(python).args(["-I", "-c", probe]));
+    assert!(
+        ran.status.success(),
+        "{} does not name itself: {ran:?}",
+        python.display()
+    );
+    String::from_utf8_lossy(&ran.stdout).trim_end().to_owned()
+}
+
 /// Builds `source` in `mode` into `program`, linking with the runtime of the TyPy home
 /// `home`.
 #[must_use]

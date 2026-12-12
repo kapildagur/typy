@@ -238,6 +238,11 @@ accepted record is not rewritten; a later record supersedes it.
      - Write a float's shortest digits with Ryu
      - Accepted
      - 2026-12-10
+   * - :doc:`ADR-0054 <0054-reuse-cpythons-instruction-count-while-the-program-and-interpreter-are-unchanged>`
+     - Reuse CPython's instruction count while the program and the interpreter are
+       unchanged
+     - Accepted
+     - 2026-12-12
 
 .. toctree::
    :hidden:
