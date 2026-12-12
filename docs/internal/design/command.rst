@@ -7,13 +7,13 @@ Detailed design of the command and its driver
    * - Document
      - Detailed design of the command and its driver
    * - Version
-     - 0.8
+     - 0.9
    * - Status
      - Draft
    * - Owner
      - TyPy contributors
    * - Last updated
-     - 2026-12-06
+     - 2026-12-12
 
 1. Purpose and scope
 --------------------
@@ -230,7 +230,7 @@ is untouched.
 ~~~~~~~~~~~~~~~~~~~~
 
 Each run program has two files of figures, one a line, a name and a number, with the
-mode first where it differs by mode (ADR-0048):
+mode first where it differs by mode (ADR-0048), and a kept count of CPython's:
 
 - ``NAME.figures``, committed beside the program, holds its memory figures, which the
   runtime counts the same on every machine:
@@ -245,13 +245,19 @@ mode first where it differs by mode (ADR-0048):
   CPython's instructions. A run that finds none writes them, as a machine's first run
   or CI's does; a later run checks against them.
 
+- ``build/conformance/figures/AREA/OBJECT/NAME.cpython`` keeps CPython's instructions
+  on the program, the interpreter they were counted with, and the program's whole
+  text. A run reuses the count while the interpreter and the text are the same byte
+  for byte, and counts again otherwise (ADR-0054), as cachegrind takes about 2.8
+  seconds a program on CPython, three quarters of what checking it took.
+
 ``make -C crates/typy-conformance record`` builds and measures every program and
 writes both files again; a change of the committed files is reviewed as part of the
 change that makes it. A figure that moves more than 5 percent either way, or the peak
 resident memory more than 8 KiB when that is more (ADR-0047), fails with the figure and
 the recorded one, so the figures follow each improvement and leave no room for a
-regression. CPython's instructions are counted on every run, so every machine, CI's
-included, holds the release build below them (NFR-43).
+regression. Every machine, CI's included, holds the release build below CPython's
+instructions on that machine (NFR-43).
 
 5.4 Surfaces of the built-in classes
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~

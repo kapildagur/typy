@@ -4,7 +4,7 @@
 #[cfg(test)]
 mod tests;
 
-use std::ffi::{OsStr, OsString};
+use std::ffi::OsString;
 use std::fmt::Write as _;
 use std::fs;
 use std::path::{Path, PathBuf};
@@ -15,6 +15,7 @@ use typy_driver::{Mode, Outcome, Request, Stage, Status};
 use crate::figures::Figures;
 use crate::measure::{self, Ran};
 use crate::program::{Expect, Program};
+use crate::reused;
 
 /// The modes each program is built in, with the name its figures carry.
 const MODES: [(Mode, &str); 3] = [
@@ -28,6 +29,9 @@ const MODES: [(Mode, &str); 3] = [
 pub struct Settings {
     /// The CPython the programs are compared with.
     pub python: OsString,
+    /// What names that CPython exactly, as `interpreter` gives it, so its counts are
+    /// reused only while it is the same (ADR-0054).
+    pub interpreter: String,
     /// The TyPy home whose runtime programs normally link.
     pub home: PathBuf,
     /// The TyPy home whose runtime, built with `leak-check`, counts and reports.
@@ -113,8 +117,9 @@ fn runs(program: &Program, settings: &Settings) -> Vec<String> {
     problems.extend(same_in_every_mode(&memory));
     figures.insert("allocations", memory[0].0);
     figures.insert("peak-heap-bytes", memory[0].1);
-    let source = program.path.as_os_str();
-    let cpython = measure::instructions(&[&settings.python, OsStr::new("-I"), source]);
+    let kept = settings.machine_figures(program).with_extension("cpython");
+    let interpreter = (settings.python.as_os_str(), settings.interpreter.as_str());
+    let cpython = reused::cpython_instructions(program, interpreter, &kept);
     figures.insert("cpython-instructions", cpython);
     let release = figures.get("release instructions").unwrap_or(0);
     problems.extend(faster_than_cpython(release, cpython));

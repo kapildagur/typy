@@ -11,6 +11,7 @@ mod figures;
 mod measure;
 mod program;
 mod requirements;
+mod reused;
 mod surface;
 
 use std::path::PathBuf;
@@ -20,6 +21,7 @@ use std::thread;
 
 pub use check::{Settings, check};
 pub use figures::Figures;
+pub use measure::interpreter;
 pub use program::{Expect, Program, discover};
 pub use requirements::{planned, uncovered};
 pub use surface::{Member, Surface, Usage, check_surface};

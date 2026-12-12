@@ -121,6 +121,10 @@ Added
 Changed
 ~~~~~~~
 
+- The conformance suite keeps CPython's instruction count of each program beside this
+  machine's figures and reuses it while the program's text and the interpreter are
+  unchanged (ADR-0054), so a full run takes about a minute instead of about four, with
+  every check still made.
 - ``typy-ir``: ``Terminator::Call``, which may raise, takes the place of
   ``Instruction::Call`` and ``FunctionBuilder::call``; its ``ok`` block takes the
   result as its first parameter. ``Terminator::Propagate`` passes an exception to the
