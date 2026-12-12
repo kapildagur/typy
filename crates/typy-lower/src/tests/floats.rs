@@ -82,3 +82,15 @@ fn an_int_divided_by_an_int_is_int_truediv_which_may_raise() {
         "{text}"
     );
 }
+
+#[test]
+fn floor_division_and_modulo_of_floats_may_raise_and_keep_the_written_order() {
+    let text = lowered("def f(x: float, n: int) -> float:\n    return x // 2.5 + n % x\n");
+    for part in [
+        "  float.floordiv %0, %2 line 2, ok b1(), error b2()\n",
+        "  float.from_int %1 line 2, ok b3(), error b4()\n",
+        "b3(%4: Float):\n  float.mod %4, %0 line 2, ok b5(), error b6()\n",
+    ] {
+        assert!(text.contains(part), "{part}{text}");
+    }
+}

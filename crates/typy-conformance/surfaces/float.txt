@@ -12,7 +12,7 @@ __doc__ planned print((1.5).__doc__)
 __eq__ runs expressions/float_comparison/inline.py
 __float__ planned print(float(1.5))
 __floor__ planned import math; print(math.floor(1.5))
-__floordiv__ planned print(1.5 // 2.5)
+__floordiv__ runs expressions/float_floor_division/inline.py
 __format__ planned print(format(1.5))
 __ge__ runs expressions/float_comparison/inline.py
 __getattribute__ planned print((1.5).__getattribute__('real'))
@@ -26,7 +26,7 @@ __init_subclass__ planned class Amount(float): pass
 __int__ planned print(int(1.5))
 __le__ runs expressions/float_comparison/inline.py
 __lt__ runs expressions/float_comparison/inline.py
-__mod__ planned print(1.5 % 2.5)
+__mod__ runs expressions/float_floor_division/inline.py
 __mul__ runs expressions/float_arithmetic/inline.py
 __ne__ runs expressions/float_comparison/inline.py
 __neg__ runs values/float/constants.py
@@ -38,8 +38,8 @@ __rdivmod__ planned print(divmod(1, 1.5))
 __reduce__ planned (1.5).__reduce__
 __reduce_ex__ planned print((1.5).__reduce_ex__(2))
 __repr__ runs values/float/constants.py
-__rfloordiv__ planned print(1 // 1.5)
-__rmod__ planned print(1 % 1.5)
+__rfloordiv__ runs expressions/float_floor_division/inline.py
+__rmod__ runs expressions/float_floor_division/inline.py
 __rmul__ runs expressions/float_arithmetic/mixed.py
 __round__ planned print(round(1.5))
 __rpow__ planned print(2 ** 1.5)

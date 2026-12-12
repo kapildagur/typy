@@ -73,8 +73,14 @@ Added
   ``int`` becomes the nearest double, a tie to the even one, and one past the largest
   double raises ``OverflowError: int too large to convert to float``. Compared, the two
   are taken exactly, so ``2**53 + 1 == 2.0**53`` is ``False`` and ``10**400 > 1e308``.
-  ``//``, ``%`` and ``**`` of a ``float``, ``float()``, and an ``int`` where a
-  ``float`` is expected are refused as planned for 0.5.
+  ``**`` of a ``float``, ``float()``, and an ``int`` where a ``float`` is expected
+  are refused as planned for 0.5.
+- ``//`` and ``%`` of two ``float`` values, or of a ``float`` and an ``int``, as
+  CPython gives them: the remainder takes the sign of the divisor, so ``-7.5 % 2.0``
+  is ``0.5``; the floor quotient is the whole number nearest
+  ``(x - x % y) / y``, so ``0.7 // 0.1`` is ``6.0``; a zero keeps its sign, as in
+  ``-0.0 // 2.0``; and a divisor of zero raises ``ZeroDivisionError: division by
+  zero``.
 - ``int / int`` gives the ``float`` nearest the exact quotient, a tie to the even one,
   for ``int`` values of any size, as CPython does, with ``ZeroDivisionError: division
   by zero`` and ``OverflowError: integer division result too large for a float``.

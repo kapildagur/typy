@@ -153,6 +153,12 @@ pub enum RaisingOperation {
     /// `float.truediv`: `left / right` of two `float` values, which raises
     /// `ZeroDivisionError` for a divisor of zero.
     FloatTruediv,
+    /// `float.floordiv`: `left // right` of two `float` values, the whole number at or
+    /// below the quotient, which raises `ZeroDivisionError` for a divisor of zero.
+    FloatFloordiv,
+    /// `float.mod`: `left % right` of two `float` values, with the sign of the divisor,
+    /// which raises `ZeroDivisionError` for a divisor of zero.
+    FloatMod,
     /// `str.write`: a `str` written to standard output, which raises
     /// `UnicodeEncodeError` for one that holds a lone surrogate, as CPython's UTF-8 does;
     /// it gives no value.
@@ -177,6 +183,8 @@ impl RaisingOperation {
             Self::IntTruediv => "int.truediv",
             Self::FloatFromInt => "float.from_int",
             Self::FloatTruediv => "float.truediv",
+            Self::FloatFloordiv => "float.floordiv",
+            Self::FloatMod => "float.mod",
             Self::StrWrite => "str.write",
         }
     }
@@ -193,7 +201,7 @@ impl RaisingOperation {
             Self::StrRepeat | Self::StrGetitem | Self::StrToInt => &[Ty::Str, Ty::Int],
             Self::StrOrd | Self::StrWrite => &[Ty::Str],
             Self::StrChr | Self::StrFromInt | Self::FloatFromInt => &[Ty::Int],
-            Self::FloatTruediv => &[Ty::Float, Ty::Float],
+            Self::FloatTruediv | Self::FloatFloordiv | Self::FloatMod => &[Ty::Float, Ty::Float],
         }
     }
 
@@ -208,7 +216,11 @@ impl RaisingOperation {
             | Self::StrOrd
             | Self::StrToInt => Ty::Int,
             Self::StrRepeat | Self::StrGetitem | Self::StrChr | Self::StrFromInt => Ty::Str,
-            Self::IntTruediv | Self::FloatFromInt | Self::FloatTruediv => Ty::Float,
+            Self::IntTruediv
+            | Self::FloatFromInt
+            | Self::FloatTruediv
+            | Self::FloatFloordiv
+            | Self::FloatMod => Ty::Float,
             Self::StrWrite => Ty::None,
         }
     }

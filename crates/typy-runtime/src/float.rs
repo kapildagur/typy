@@ -4,6 +4,7 @@
 //! one whose last digit is even, as CPython's `repr()` writes it.
 
 mod divide;
+mod math;
 mod tables;
 
 #[cfg(test)]
