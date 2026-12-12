@@ -216,3 +216,39 @@ fn an_int_division_of_two_small_inline_words_divides_their_doubles_inline() {
         assert!(body.contains(part), "{part}{body}");
     }
 }
+
+#[test]
+fn a_float_floor_division_and_modulo_call_the_runtime() {
+    for (operation, call) in [
+        (
+            RaisingOperation::FloatFloordiv,
+            "call i1 @typy_float_floordiv(double %0, double %1, ptr %slot)",
+        ),
+        (
+            RaisingOperation::FloatMod,
+            "call i1 @typy_float_mod(double %0, double %1, ptr %slot)",
+        ),
+    ] {
+        let mut function = FunctionBuilder::new("divided", Ty::Float);
+        let left = function.parameter(Ty::Float);
+        let right = function.parameter(Ty::Float);
+        let (divided, result) = function.add_block(&[Ty::Float]);
+        let (raised, _) = function.add_block(&[]);
+        function.terminate(Terminator::Raising {
+            operation,
+            operands: vec![left, right],
+            line: 1,
+            ok: Successor::new(divided, Vec::new()),
+            error: Successor::new(raised, Vec::new()),
+        });
+        function.switch_to(raised);
+        function.terminate(Terminator::Propagate);
+        function.switch_to(divided);
+        let ir = ir(
+            &module(vec![function.finish(Terminator::Return(Some(result[0])))]),
+            Mode::Debug,
+        );
+        let body = definition(&ir, "typy.divided");
+        assert!(body.contains(call), "{call}{body}");
+    }
+}

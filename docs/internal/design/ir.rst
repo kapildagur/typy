@@ -7,13 +7,13 @@ Detailed design of TyIR and its lowering
    * - Document
      - Detailed design of TyIR and its lowering
    * - Version
-     - 0.37
+     - 0.38
    * - Status
      - Draft
    * - Owner
      - TyPy contributors
    * - Last updated
-     - 2026-12-09
+     - 2026-12-12
 
 1. Purpose and scope
 --------------------
@@ -177,8 +177,8 @@ its result: ``int.lshift``, ``int.rshift``, ``int.floordiv`` and ``int.mod``;
 ``str.repeat``, ``str.getitem`` and ``str.to_int`` of a ``str`` and an ``int``;
 ``str.ord`` of a ``str``; ``str.chr`` and ``str.from_int`` of an ``int``, the latter
 the text ``str()`` writes, which raises ``ValueError`` past 4,300 digits;
-``float.truediv`` of two ``float`` values, which raises ``ZeroDivisionError`` for a
-divisor of zero; ``int.truediv`` of two ``int`` values, the ``float`` nearest the exact
+``float.truediv``, ``float.floordiv`` and ``float.mod`` of two ``float`` values, which
+raise ``ZeroDivisionError`` for a divisor of zero; ``int.truediv`` of two ``int`` values, the ``float`` nearest the exact
 quotient, which raises ``ZeroDivisionError`` and ``OverflowError``; ``float.from_int``, the ``float`` nearest an ``int``, which raises
 ``OverflowError`` past the largest double; and
 ``str.write`` of a ``str``, which gives no value. The ``ok`` block takes the result as its first parameter, unless the result is
@@ -481,7 +481,8 @@ place changes; each of them is ``Union(Int, Float)``. ``x: float = 1`` then hold
   ``x`` itself and ``abs(x)`` to ``float.abs``, and its text, as ``print``, ``str()``
   and ``repr()`` write it, to ``str.from_float``. ``+``, ``-`` and ``*`` of two
   ``float`` values lower to ``float.add``, ``float.sub`` and ``float.mul``, a
-  comparison to ``float.eq`` and the rest, ``/`` to ``float.truediv``, which may raise,
+  comparison to ``float.eq`` and the rest, ``/``, ``//`` and ``%`` to ``float.truediv``,
+  ``float.floordiv`` and ``float.mod``, which may raise,
   and the truth of a ``float`` to ``float.ne`` of it and ``0.0``, so a NaN is true.
   ``min`` and ``max`` of ``float`` values choose as of ``str`` values, by ``float.lt``
   or ``float.gt`` and a join, so a NaN chosen first stays chosen, as in CPython.

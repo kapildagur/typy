@@ -7,13 +7,13 @@ Detailed design of the runtime
    * - Document
      - Detailed design of the runtime
    * - Version
-     - 0.19
+     - 0.20
    * - Status
      - Draft
    * - Owner
      - TyPy contributors
    * - Last updated
-     - 2026-12-09
+     - 2026-12-12
 
 1. Purpose and scope
 --------------------
@@ -91,8 +91,12 @@ EXC-24, NFR-10, NFR-13, NFR-17, NFR-19 and NFR-41.
      - ``float``: the shortest decimal digits of a double, which Ryu finds with the
        tables ``scripts/generate-float-tables.py`` writes (ADR-0053);
        ``typy_float_truediv``, which the generated code calls only for a divisor of
-       zero, to raise ``ZeroDivisionError: division by zero``; Python's floor
-       division, modulo and power, and its parsing
+       zero, to raise ``ZeroDivisionError: division by zero``;
+       ``typy_float_floordiv`` and ``typy_float_mod``, CPython's ``_float_div_mod``,
+       which raise the same; ``floor`` and an exact ``fmod``, computed in
+       ``float/math.rs``, as the archive's ``compiler_builtins`` defines both too
+       and its ``fmod`` brings in Rust's unwinding, which the link cannot resolve;
+       Python's power, and its parsing
    * - ``src/complex.rs``
      - The ``complex`` values of DAT-23: equality, truth and ``repr``
    * - ``src/str.rs``, ``src/str/``
