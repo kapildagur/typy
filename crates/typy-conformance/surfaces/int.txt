@@ -60,7 +60,7 @@ __sizeof__ planned print((7).__sizeof__())
 __str__ runs values/int/literal_forms.py
 __sub__ runs expressions/subtraction/inline.py
 __subclasshook__ planned print(int.__subclasshook__(int))
-__truediv__ planned print(7 / 2)
+__truediv__ runs expressions/true_division/inline.py
 __trunc__ planned import math; print(math.trunc(7))
 __xor__ runs expressions/bitwise_xor/inline.py
 as_integer_ratio planned print((7).as_integer_ratio())

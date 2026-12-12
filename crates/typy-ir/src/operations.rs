@@ -143,6 +143,10 @@ pub enum RaisingOperation {
     /// `str.from_int`: the `str` of an `int`, in decimal, as `str()` writes it, which
     /// raises `ValueError` for more than 4,300 digits.
     StrFromInt,
+    /// `int.truediv`: `left / right` of two `int` values, the `float` nearest the exact
+    /// quotient, which raises `ZeroDivisionError` for a divisor of zero and
+    /// `OverflowError` past the largest double.
+    IntTruediv,
     /// `float.from_int`: the `float` nearest an `int`, a tie to the even one, which raises
     /// `OverflowError` past the largest double.
     FloatFromInt,
@@ -170,6 +174,7 @@ impl RaisingOperation {
             Self::StrChr => "str.chr",
             Self::StrToInt => "str.to_int",
             Self::StrFromInt => "str.from_int",
+            Self::IntTruediv => "int.truediv",
             Self::FloatFromInt => "float.from_int",
             Self::FloatTruediv => "float.truediv",
             Self::StrWrite => "str.write",
@@ -180,9 +185,11 @@ impl RaisingOperation {
     #[must_use]
     pub const fn operands(self) -> &'static [Ty] {
         match self {
-            Self::IntLshift | Self::IntRshift | Self::IntFloordiv | Self::IntMod => {
-                &[Ty::Int, Ty::Int]
-            }
+            Self::IntLshift
+            | Self::IntRshift
+            | Self::IntFloordiv
+            | Self::IntMod
+            | Self::IntTruediv => &[Ty::Int, Ty::Int],
             Self::StrRepeat | Self::StrGetitem | Self::StrToInt => &[Ty::Str, Ty::Int],
             Self::StrOrd | Self::StrWrite => &[Ty::Str],
             Self::StrChr | Self::StrFromInt | Self::FloatFromInt => &[Ty::Int],
@@ -201,7 +208,7 @@ impl RaisingOperation {
             | Self::StrOrd
             | Self::StrToInt => Ty::Int,
             Self::StrRepeat | Self::StrGetitem | Self::StrChr | Self::StrFromInt => Ty::Str,
-            Self::FloatFromInt | Self::FloatTruediv => Ty::Float,
+            Self::IntTruediv | Self::FloatFromInt | Self::FloatTruediv => Ty::Float,
             Self::StrWrite => Ty::None,
         }
     }

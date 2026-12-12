@@ -146,3 +146,11 @@ fn a_float_compares_with_an_int_and_converts_from_one_which_may_raise() {
         ]
     );
 }
+
+#[test]
+fn int_truediv_takes_two_ints_and_gives_a_float() {
+    let operation = RaisingOperation::IntTruediv;
+    assert_eq!(operation.name(), "int.truediv");
+    assert_eq!(operation.operands(), [Ty::Int, Ty::Int]);
+    assert_eq!(operation.result(), Ty::Float);
+}

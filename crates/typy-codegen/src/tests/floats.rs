@@ -183,3 +183,36 @@ fn each_comparison_with_an_int_tests_the_runtime_s_order_so_a_nan_holds_only_ne(
         );
     }
 }
+
+#[test]
+fn an_int_division_of_two_small_inline_words_divides_their_doubles_inline() {
+    let mut function = FunctionBuilder::new("ratio", Ty::Float);
+    let left = function.parameter(Ty::Int);
+    let right = function.parameter(Ty::Int);
+    let (divided, quotient) = function.add_block(&[Ty::Float]);
+    let (raised, _) = function.add_block(&[]);
+    function.terminate(Terminator::Raising {
+        operation: RaisingOperation::IntTruediv,
+        operands: vec![left, right],
+        line: 1,
+        ok: Successor::new(divided, Vec::new()),
+        error: Successor::new(raised, Vec::new()),
+    });
+    function.switch_to(raised);
+    function.terminate(Terminator::Propagate);
+    function.switch_to(divided);
+    let ir = ir(
+        &module(vec![function.finish(Terminator::Return(Some(quotient[0])))]),
+        Mode::Debug,
+    );
+    let body = definition(&ir, "typy.ratio");
+    for part in [
+        "int.truediv.inline:",
+        "sitofp i64",
+        "fdiv double",
+        "call i1 @typy_int_truediv(i64 %0, i64 %1, ptr %slot)",
+        "icmp ne i64 %1, 0",
+    ] {
+        assert!(body.contains(part), "{part}{body}");
+    }
+}

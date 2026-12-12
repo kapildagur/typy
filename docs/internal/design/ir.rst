@@ -178,7 +178,8 @@ its result: ``int.lshift``, ``int.rshift``, ``int.floordiv`` and ``int.mod``;
 ``str.ord`` of a ``str``; ``str.chr`` and ``str.from_int`` of an ``int``, the latter
 the text ``str()`` writes, which raises ``ValueError`` past 4,300 digits;
 ``float.truediv`` of two ``float`` values, which raises ``ZeroDivisionError`` for a
-divisor of zero; ``float.from_int``, the ``float`` nearest an ``int``, which raises
+divisor of zero; ``int.truediv`` of two ``int`` values, the ``float`` nearest the exact
+quotient, which raises ``ZeroDivisionError`` and ``OverflowError``; ``float.from_int``, the ``float`` nearest an ``int``, which raises
 ``OverflowError`` past the largest double; and
 ``str.write`` of a ``str``, which gives no value. The ``ok`` block takes the result as its first parameter, unless the result is
 ``None`` (section 5.2). The operations on ``str`` values that cannot raise are

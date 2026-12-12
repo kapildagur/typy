@@ -58,11 +58,12 @@ const FLOAT_COMPARISONS: [(&str, &str, bool, Comparison); 12] = [
 /// `3 * 'ab'` reaches `str.__rmul__` reflected and repeats `'ab'`, its receiver first,
 /// and `1 / 1.5` reaches `float.__rtruediv__` reflected and divides 1 by 1.5, as written.
 #[rustfmt::skip]
-const RAISING: [(&str, &str, bool, (RaisingOperation, Order)); 9] = [
+const RAISING: [(&str, &str, bool, (RaisingOperation, Order)); 10] = [
     ("int", "__lshift__", false, (RaisingOperation::IntLshift, Order::Written)),
     ("int", "__rshift__", false, (RaisingOperation::IntRshift, Order::Written)),
     ("int", "__floordiv__", false, (RaisingOperation::IntFloordiv, Order::Written)),
     ("int", "__mod__", false, (RaisingOperation::IntMod, Order::Written)),
+    ("int", "__truediv__", false, (RaisingOperation::IntTruediv, Order::Written)),
     ("str", "__mul__", false, (RaisingOperation::StrRepeat, Order::Written)),
     ("str", "__rmul__", true, (RaisingOperation::StrRepeat, Order::Receiver)),
     ("str", "__getitem__", false, (RaisingOperation::StrGetitem, Order::Written)),

@@ -73,3 +73,12 @@ fn an_int_operand_converts_for_arithmetic_and_compares_exactly() {
         assert!(text.contains(part), "{part}{text}");
     }
 }
+
+#[test]
+fn an_int_divided_by_an_int_is_int_truediv_which_may_raise() {
+    let text = lowered("def ratio(a: int, b: int) -> float:\n    return a / b\n");
+    assert!(
+        text.contains("  int.truediv %0, %1 line 2, ok b1(), error b2()\nb1(%2: Float):\n"),
+        "{text}"
+    );
+}
