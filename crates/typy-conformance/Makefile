@@ -10,7 +10,10 @@ COVERAGE_FLOOR := 100
 # The TyPy home of the runtime programs link, and the one of the runtime built with
 # leak-check, which counts and reports each program's memory.
 MEASURED_HOME := $(TOP)/build/conformance/home
-SUITE := env TYPY_CONFORMANCE_PYTHON=$(PYTHON)
+# ONLY names programs, or folders of them, under programs/, separated by commas, to run
+# those alone: `make test-int ONLY=expressions/float_division`. The whole suite runs
+# when it is empty, as before a release.
+SUITE := env TYPY_CONFORMANCE_PYTHON=$(PYTHON) TYPY_CONFORMANCE_ONLY=$(ONLY)
 
 .PHONY: test runtimes test-int record coverage check clean
 
