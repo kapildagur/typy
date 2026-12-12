@@ -17,6 +17,7 @@ mod scratch;
 mod shift;
 #[cfg(test)]
 mod tests;
+mod truediv;
 
 use core::ptr;
 

@@ -73,8 +73,11 @@ Added
   ``int`` becomes the nearest double, a tie to the even one, and one past the largest
   double raises ``OverflowError: int too large to convert to float``. Compared, the two
   are taken exactly, so ``2**53 + 1 == 2.0**53`` is ``False`` and ``10**400 > 1e308``.
-  ``//``, ``%`` and ``**`` of a ``float``, ``int / int``, ``float()``, and an ``int``
-  where a ``float`` is expected are refused as planned for 0.5.
+  ``//``, ``%`` and ``**`` of a ``float``, ``float()``, and an ``int`` where a
+  ``float`` is expected are refused as planned for 0.5.
+- ``int / int`` gives the ``float`` nearest the exact quotient, a tie to the even one,
+  for ``int`` values of any size, as CPython does, with ``ZeroDivisionError: division
+  by zero`` and ``OverflowError: integer division result too large for a float``.
 - ``int(text)`` and ``int(text, base)`` read an ``int`` from a ``str`` as CPython
   does: white space around it, a sign, Unicode decimal digits such as ``'\u0661'``,
   single underscores between digits, and in base 0 the prefix ``0x``, ``0o`` or
@@ -126,7 +129,8 @@ Changed
   with ``FloatBinaryOperation``, ``Instruction::FloatCompare``,
   ``Instruction::FloatIntCompare``, ``Instruction::FloatUnary`` with
   ``FloatUnaryOperation``, ``RaisingOperation::FloatTruediv``,
-  ``RaisingOperation::FloatFromInt``, ``Instruction::StrFromFloat``, and
+  ``RaisingOperation::FloatFromInt``, ``RaisingOperation::IntTruediv``,
+  ``Instruction::StrFromFloat``, and
   ``FunctionBuilder::ty``, the type of a value the builder defined. The verifier
   refuses a ``retain`` or a ``release`` of a value of a type that holds no reference,
   and the lowering no longer makes one for a ``bool``.

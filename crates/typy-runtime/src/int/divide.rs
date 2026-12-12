@@ -71,7 +71,12 @@ fn divided(left: u64, right: u64, result: &mut u64, wanted: Wanted) -> bool {
 /// and their remainder to `remainder` when it is given, each least significant first in
 /// zeroed limbs, at least as many as `a` and `b` have; and returns whether the remainder
 /// is not zero.
-fn divide(a: &[u64], b: &[u64], quotient: &mut [u64], remainder: Option<&mut [u64]>) -> bool {
+pub(super) fn divide(
+    a: &[u64],
+    b: &[u64],
+    quotient: &mut [u64],
+    remainder: Option<&mut [u64]>,
+) -> bool {
     if magnitudes(a, b) == Ordering::Less {
         if let Some(remainder) = remainder {
             remainder[..a.len()].copy_from_slice(a);
@@ -125,7 +130,7 @@ fn by_limb(a: &[u64], divisor: u64, quotient: &mut [u64]) -> u64 {
 
 /// Writes `limbs` shifted left by `shift` bits, below 64, to `into`, which has room for
 /// the limb the shift may carry out.
-fn shifted_left(limbs: &[u64], shift: u32, into: &mut [u64]) {
+pub(super) fn shifted_left(limbs: &[u64], shift: u32, into: &mut [u64]) {
     let mut carried = 0;
     for (index, &limb) in limbs.iter().enumerate() {
         into[index] = (limb << shift) | carried;

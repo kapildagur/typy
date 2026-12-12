@@ -147,7 +147,9 @@ which overflows 63 bits; ``int`` comparisons compare words when both are inline;
 a ``float`` is a ``double``, ``float.neg`` LLVM's ``fneg`` and ``float.abs``
 ``llvm.fabs``, and its text the runtime's ``typy_str_from_float``; ``float.from_int``
 of an inline ``int`` is ``sitofp`` and calls the runtime for a big one, and
-``float.COMPARISON_int`` compares doubles when the ``int`` is inline and of 53 bits or
+``int.truediv`` of two inline ``int`` values of 53 bits or fewer and a divisor not
+zero divides their doubles with ``fdiv``, which rounds as the exact quotient would,
+and calls the runtime otherwise; ``float.COMPARISON_int`` compares doubles when the ``int`` is inline and of 53 bits or
 fewer, which convert exactly, and tests the runtime's order otherwise; ``float``
 arithmetic is LLVM's, with the division by zero tested before. Every other
 operation calls its runtime function. One that may raise, such as ``int.lshift``,

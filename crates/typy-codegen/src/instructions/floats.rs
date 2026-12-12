@@ -240,3 +240,65 @@ pub(super) fn inline_division<'ctx>(
     builder.build_unconditional_branch(done).expect(BUILT);
     builder.position_at_end(call);
 }
+
+/// Generates the inline path of `int.truediv` of the words `left` and `right`: when both
+/// are inline and of 53 bits or fewer, and the divisor is not zero, each converts to a
+/// double exactly, so LLVM's `fdiv` rounds the quotient as the exact one would round, and
+/// gives it to the block of `ok`; the builder is left in the block that calls the
+/// runtime for the rest.
+pub(super) fn inline_int_division<'ctx>(
+    generator: &mut Generator<'ctx>,
+    flow: &Flow<'ctx>,
+    (left, right): (IntValue<'ctx>, IntValue<'ctx>),
+    ok: &Successor,
+) {
+    let divide = generator.block("int.truediv.inline");
+    let call = generator.block("int.truediv.runtime");
+    let types = &generator.types;
+    let word = types.word;
+    let one = word.const_int(1, false);
+    let builder = &generator.builder;
+    let mut fast = types.bit.const_int(1, false);
+    let mut values = Vec::new();
+    for operand in [left, right] {
+        let tag = builder.build_and(operand, one, "").expect(BUILT);
+        let inline = builder
+            .build_int_compare(IntPredicate::EQ, tag, word.const_zero(), "")
+            .expect(BUILT);
+        let value = builder
+            .build_right_shift(operand, one, true, "")
+            .expect(BUILT);
+        let biased = builder
+            .build_int_add(value, word.const_int(1 << 53, false), "")
+            .expect(BUILT);
+        let small = builder
+            .build_int_compare(
+                IntPredicate::ULE,
+                biased,
+                word.const_int(1 << 54, false),
+                "",
+            )
+            .expect(BUILT);
+        fast = builder.build_and(fast, inline, "").expect(BUILT);
+        fast = builder.build_and(fast, small, "").expect(BUILT);
+        values.push(value);
+    }
+    let not_zero = builder
+        .build_int_compare(IntPredicate::NE, right, word.const_zero(), "")
+        .expect(BUILT);
+    fast = builder.build_and(fast, not_zero, "").expect(BUILT);
+    builder
+        .build_conditional_branch(fast, divide, call)
+        .expect(BUILT);
+    builder.position_at_end(divide);
+    let [dividend, divisor] = [values[0], values[1]].map(|value| {
+        builder
+            .build_signed_int_to_float(value, types.double, "")
+            .expect(BUILT)
+    });
+    let quotient = builder.build_float_div(dividend, divisor, "").expect(BUILT);
+    let done = flow.enter_given(generator, ok, &[quotient.into()]);
+    let builder = &generator.builder;
+    builder.build_unconditional_branch(done).expect(BUILT);
+    builder.position_at_end(call);
+}
