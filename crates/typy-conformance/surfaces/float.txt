@@ -10,7 +10,7 @@ __dir__ planned print(dir(1.5))
 __divmod__ planned print(divmod(1.5, 2.5))
 __doc__ planned print((1.5).__doc__)
 __eq__ runs expressions/float_comparison/inline.py
-__float__ planned print(float(1.5))
+__float__ runs library/float/new.py
 __floor__ planned import math; print(math.floor(1.5))
 __floordiv__ runs expressions/float_floor_division/inline.py
 __format__ planned print(format(1.5))
@@ -30,7 +30,7 @@ __mod__ runs expressions/float_floor_division/inline.py
 __mul__ runs expressions/float_arithmetic/inline.py
 __ne__ runs expressions/float_comparison/inline.py
 __neg__ runs values/float/constants.py
-__new__ planned print(float())
+__new__ runs library/float/new.py
 __pos__ runs values/float/constants.py
 __pow__ runs expressions/float_power/inline.py
 __radd__ runs expressions/float_arithmetic/mixed.py

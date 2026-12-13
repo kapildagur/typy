@@ -9,12 +9,15 @@ bits, and 2^j // 5^i + 1 for the inverse, from Python's exact integers. The seco
 holds checksums of CPython's `repr()` of four groups of doubles, which the runtime's
 tests compare its own text with: a fixed pseudo-random sequence, the bit patterns at
 each end of every binary exponent, exact ties of seventeen digits, and the doubles
-nearest each power of ten.
+nearest each power of ten. The third holds CPython's `float()` of texts: checksums of
+texts of the characters its grammar turns on and of decimals with long digits and
+exponents, and the exact midpoint between two doubles, and a digit above and below it.
 """
 
 from __future__ import annotations
 
 import argparse
+import decimal
 import pathlib
 import struct
 import sys
@@ -30,6 +33,14 @@ FNV_PRIME = 0x100000001B3
 RANDOM_GROUPS = 16
 RANDOM_GROUP_SIZE = 16384
 TIES = 4096
+TEXTS = 65536
+MIDPOINTS = 16
+# The pieces a text of the grammar group is made of, chosen at random: the characters
+# CPython's `float()` reads, a Unicode digit, a Unicode space, and one it refuses.
+PIECES = [
+    "0", "1", "5", "9", ".", "e", "E", "+", "-", "_", " ", "\t", "i", "n", "f", "a", "t",
+    "y", "I", "N", "F", "A", "\u0661", "\u3000", "\u00e9", "\x00",
+]  # fmt: skip
 
 
 def split(value: int) -> str:
@@ -140,6 +151,86 @@ def checksum(values: list[float]) -> int:
     return hashed
 
 
+def grammar_texts() -> list[str]:
+    """Returns texts of up to ten pieces each, in the order the tests make them."""
+    state, texts = 1, []
+    for _ in range(TEXTS):
+        state, word = splitmix(state)
+        count = 1 + word % 10
+        pieces = []
+        for _ in range(count):
+            state, word = splitmix(state)
+            pieces.append(PIECES[word % len(PIECES)])
+        texts.append("".join(pieces))
+    return texts
+
+
+def decimal_texts() -> list[str]:
+    """Returns decimals of up to 25 digits with a point among them, and an exponent."""
+    state, texts = 2, []
+    for _ in range(TEXTS):
+        state, word = splitmix(state)
+        count = 1 + word % 25
+        state, word = splitmix(state)
+        digits = "".join("0123456789"[(word >> (2 * index)) % 10] for index in range(count))
+        point = word % (count + 1)
+        exponent = (word >> 54) % 701 - 350
+        texts.append(f"{digits[:point]}.{digits[point:]}e{exponent}")
+    return texts
+
+
+def parsed_checksum(texts: list[str]) -> int:
+    """Returns the FNV-1a hash of the bits of CPython's `float()` of each text, or of `V`
+    for one it raises `ValueError` for."""
+    hashed = FNV_OFFSET
+    for text in texts:
+        try:
+            data = struct.pack("<d", float(text))
+        except ValueError:
+            data = b"V"
+        for byte in data:
+            hashed = ((hashed ^ byte) * FNV_PRIME) & WORD
+    return hashed
+
+
+def midpoints() -> list[tuple[str, int]]:
+    """Returns the exact decimal midpoint between a double and the next, and the numbers
+    one unit of the next decimal place above and below it, with the bits CPython reads."""
+    decimal.getcontext().prec = 400
+    state, found = 3, []
+    for _ in range(MIDPOINTS):
+        state, word = splitmix(state)
+        bits = ((1023 - 60 + word % 121) << 52) | (word >> 12)
+        low, high = decimal.Decimal(double(bits)), decimal.Decimal(double(bits + 1))
+        middle = (low + high) / 2
+        unit = decimal.Decimal(1).scaleb(middle.as_tuple().exponent - 1)
+        for value in (middle, middle + unit, middle - unit):
+            text = format(value, "f")
+            found.append((text, struct.unpack("<Q", struct.pack("<d", float(text)))[0]))
+    return found
+
+
+def render_parses() -> str:
+    """Returns the module of CPython's `float()` of texts."""
+    header = generated("CPython's `float()` of texts, which the tests compare their own with.")
+    lines = [
+        "/// The FNV-1a hash, 64 bits, of the bits of each result, or of `V` for",
+        "/// `ValueError`: of texts of the pieces of `PIECES`, then of decimals.",
+        "pub(super) static GROUPS: [u64; 2] = ["
+        f"0x{parsed_checksum(grammar_texts()):019_X}, "
+        f"0x{parsed_checksum(decimal_texts()):019_X}];",
+        "",
+        "/// The exact midpoint between two doubles, which rounds to the even one, then the",
+        "/// numbers a unit of the next decimal place above and below it, with the bits of the",
+        "/// double each reads as.",
+        "#[rustfmt::skip]",
+        f"pub(super) static MIDPOINTS: [(&str, u64); {3 * MIDPOINTS}] = [",
+    ]
+    lines.extend(f'    ("{text}", 0x{bits:019_X}),' for text, bits in midpoints())
+    lines.append("];")
+    return header + "\n" + "\n".join(lines) + "\n"
+
+
 def render_reprs() -> str:
     """Returns the module of the checksums of CPython's `repr()` of each group."""
     sums = [checksum(group) for group in groups()]
@@ -160,9 +251,14 @@ def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("tables", type=pathlib.Path, help="the module of the tables")
     parser.add_argument("reprs", type=pathlib.Path, help="the module of the repr checksums")
+    parser.add_argument("parses", type=pathlib.Path, help="the module of float()'s answers")
     parser.add_argument("--check", action="store_true", help="fail when a file differs")
     arguments = parser.parse_args()
-    outputs = [(arguments.tables, render_tables()), (arguments.reprs, render_reprs())]
+    outputs = [
+        (arguments.tables, render_tables()),
+        (arguments.reprs, render_reprs()),
+        (arguments.parses, render_parses()),
+    ]
     if not arguments.check:
         for path, expected in outputs:
             path.write_text(expected, encoding="utf-8")

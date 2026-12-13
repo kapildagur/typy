@@ -124,3 +124,34 @@ fn arguments_only_a_planned_new_takes_are_planned_and_others_are_refused() {
     // A refused argument is reported, and the call is not.
     assert_eq!(refusal("int(x)\n", &shipped()).0, "TY2004");
 }
+
+#[test]
+fn a_call_of_float_takes_an_int_a_float_or_a_str_and_nothing_else() {
+    for (text, overload, fills) in [
+        ("float(7)\n", 0, "0"),
+        ("float()\n", 1, "default"),
+        ("float(1.5)\n", 1, "0"),
+        ("float('1.5')\n", 2, "0"),
+    ] {
+        let dump = check(text, &shipped()).expect("accepted");
+        assert!(
+            dump.contains(&format!(
+                "  Call builtins.float.__new__ overload {overload} : float\n"
+            )),
+            "{text:?}: {dump}"
+        );
+        assert!(dump.contains(&format!("    fills {fills}\n")), "{dump}");
+    }
+    assert_eq!(
+        refusal("float(None)\n", &shipped()),
+        (
+            "TY2001".to_owned(),
+            "no overload of float() takes these arguments".to_owned()
+        )
+    );
+    assert_eq!(
+        refusal("float(True)\n", &shipped()).1,
+        "values of type 'bool' where 'int' is expected are planned for TyPy 0.5"
+    );
+    assert_eq!(refusal("float('1', 2)\n", &shipped()).0, "TY2001");
+}

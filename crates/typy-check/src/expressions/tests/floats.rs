@@ -33,7 +33,7 @@ fn a_variable_a_parameter_and_a_result_hold_a_float() {
 }
 
 #[test]
-fn an_int_where_a_float_is_expected_and_float_of_a_str_are_planned() {
+fn an_int_where_a_float_is_expected_is_planned() {
     let cases = [
         (
             "total: float = 1\n",
@@ -50,10 +50,6 @@ fn an_int_where_a_float_is_expected_and_float_of_a_str_are_planned() {
         (
             "print(min(1, 2.5))\n",
             "values of type 'int' where 'float' is expected are planned for TyPy 0.5",
-        ),
-        (
-            "print(float('1.5'))\n",
-            "calls of float() with these arguments are planned for TyPy 0.5",
         ),
     ];
     for (text, message) in cases {

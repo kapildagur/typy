@@ -7,7 +7,7 @@ Detailed design of the runtime
    * - Document
      - Detailed design of the runtime
    * - Version
-     - 0.22
+     - 0.23
    * - Status
      - Draft
    * - Owner
@@ -111,9 +111,9 @@ EXC-24, NFR-10, NFR-13, NFR-17, NFR-19 and NFR-41.
        (ADR-0055)
    * - ``src/str.rs``, ``src/str/``
      - ``str``: the 16-byte value, the heap text, ``index``, ``concat``,
-       ``compare`` and ``from``, the text of each value, ``repr``, and ``to_int``,
-       the ``int`` a text writes, here as ``str`` takes ``int``'s values and not the
-       other way
+       ``compare`` and ``from``, the text of each value, ``repr``, and ``to_int`` and
+       ``to_float``, the ``int`` and the ``float`` a text writes, here as ``str``
+       takes the numbers' values and not the other way
    * - ``src/unicode.rs``, ``src/unicode/``
      - The Unicode properties of code points, in tables of ranges that
        ``scripts/generate-unicode-tables.py`` writes from CPython 3.15's data
@@ -324,8 +324,17 @@ does. The runtime takes the rest:
   a base that is a power of two each digit's bits go to their place, in linear time,
   and in another the limbs are multiplied by the base to the power of as many digits
   as a word holds, and those digits added;
-- ``float()`` of a ``str``, with CPython's messages, such as ``could not convert
-  string to float: 'x'``.
+- ``float()`` of a ``str``, ``typy_str_to_float``, as CPython's
+  ``PyFloat_FromString`` reads it: each code point read as an ASCII byte as for
+  ``int()``, into a scratch area on the stack for 64 bytes or fewer and allocated for
+  more; ASCII white space dropped at either end, then single underscores between
+  digits; and the rest a decimal number, ``inf``, ``infinity`` or ``nan`` in any case,
+  with a sign or without, which ``core``'s parser rounds to the nearest double, a tie
+  to the even one, as CPython's ``dtoa`` does. A text it does not read raises
+  ``ValueError: could not convert string to float: 'x'``, quoting the whole ``repr()``
+  of the text. The tests compare it with CPython's answers for texts of the characters
+  the grammar turns on, for decimals of up to 25 digits and exponents to 350 either
+  way, and for exact midpoints between two doubles.
 
 7. Output
 ---------
@@ -342,7 +351,8 @@ streams on a pipe is CPython's.
 The runtime keeps the exception being raised: the name of its built-in class, such as
 ``ZeroDivisionError``, its message, and its traceback. ``typy_raise(class, message)``
 sets it, each a ``Text``, the address and the length of a constant, so raising
-allocates nothing, and a raising function then returns ``true``. Each frame the
+allocates nothing but for a long message, and a raising function then returns
+``true``. Each frame the
 exception leaves adds a line to its traceback before it returns:
 ``typy_traceback_add(site)`` takes a ``Site``, a constant the code generator lays out
 for each raising site with the source's path, the function's name, ``<module>`` for
@@ -350,9 +360,12 @@ the module's code, and the line (EXC-24).
 
 A message that holds a value, such as the length ``ord`` names, is built by
 ``raise_built`` from its parts into a buffer of 1,024 bytes that lives as long as the
-program, which every such message of the runtime fits, the longest being ``int()``'s
-for an invalid literal, which quotes 200 code points of a ``repr()``; a longer one is
-cut there.
+program, which each such message fits, the longest being ``int()``'s for an invalid
+literal, which quotes 200 code points of a ``repr()``. ``float()``'s message quotes the
+whole text, so ``raise_allocated`` writes it to an allocation of its length, with the
+function that frees it, which the exception calls once it is written or when another
+replaces it, so the leak check finds nothing live. Only a program that makes such a
+message links that function.
 
 The traceback keeps runs, a place and the number of frames in a row at it, as a
 recursion repeats one place, compared by path, line and function as CPython compares

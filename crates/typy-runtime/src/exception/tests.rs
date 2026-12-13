@@ -162,7 +162,7 @@ fn a_frame_past_the_stack_s_limit_raises_recursion_error() {
 }
 
 #[test]
-fn a_message_built_from_parts_is_their_join_cut_to_the_buffer() {
+fn a_message_built_from_parts_is_their_join_cut_to_the_buffer_unless_allocated() {
     let _state = serial();
     let mut digits = [0_u8; 20];
     let length = super::decimal(2, &mut digits);
@@ -181,6 +181,16 @@ fn a_message_built_from_parts_is_their_join_cut_to_the_buffer() {
     let long = [b'x'; 1100];
     super::raise_built(b"ValueError", &[&long[..800], &long[..300]]);
     assert_eq!(reported(), format!("ValueError: {}\n", "x".repeat(1024)));
+    // An allocated message is whole, and freed once written or replaced.
+    let live = crate::alloc::live();
+    super::raise_allocated(b"ValueError", &[&long[..800], &long[..300]]);
+    assert_eq!(crate::alloc::live(), live + 1);
+    assert_eq!(reported(), format!("ValueError: {}\n", "x".repeat(1100)));
+    assert_eq!(crate::alloc::live(), live);
+    super::raise_allocated(b"ValueError", &[&long[..]]);
+    super::raise_built(b"ValueError", &[b"short"]);
+    assert_eq!(crate::alloc::live(), live);
+    assert_eq!(reported(), "ValueError: short\n");
     assert_eq!(
         super::decimal(u64::MAX, &mut digits),
         b"18446744073709551615"

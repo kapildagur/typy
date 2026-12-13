@@ -11,6 +11,13 @@ Unreleased
 Added
 ~~~~~
 
+- ``float()`` is 0.0, ``float(x)`` of a ``float`` is ``x``, ``float(n)`` of an ``int``
+  is the nearest ``float``, raising ``OverflowError: int too large to convert to float``
+  past the largest, and ``float(text)`` reads a ``str`` as CPython does: white space and
+  Unicode digits, single underscores between digits, ``inf``, ``infinity`` and ``nan``
+  in any case, and the nearest double, a tie to the even one. A text it does not read
+  raises ``ValueError: could not convert string to float: 'x'``. ``float(None)`` is
+  ``TY2001``, "no overload of float() takes these arguments".
 - ``**`` raises a ``float`` to a power, or an ``int`` to a ``float`` power, where the
   result cannot be a ``complex``: an ``int`` exponent or a literal with no fraction,
   as in ``x ** 2`` and ``x ** -3.0``, or a base that is a literal of zero or more, as
