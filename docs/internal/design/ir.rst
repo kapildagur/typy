@@ -7,13 +7,13 @@ Detailed design of TyIR and its lowering
    * - Document
      - Detailed design of TyIR and its lowering
    * - Version
-     - 0.38
+     - 0.39
    * - Status
      - Draft
    * - Owner
      - TyPy contributors
    * - Last updated
-     - 2026-12-12
+     - 2026-12-13
 
 1. Purpose and scope
 --------------------
@@ -132,8 +132,6 @@ once and a value that differs by path enters a block as its parameter.
      - ``None``, which takes no storage
    * - ``Str``
      - A ``str`` of 16 bytes: its text inline, or a reference to its text on the heap
-   * - ``Complex``
-     - Two doubles, the result of ``**`` that DAT-23 holds
    * - ``Union(members)``
      - One of the member types and which one it is, for a value of a union type and
        for a ``float`` place an ``int`` reaches (section 8.1)
@@ -178,7 +176,9 @@ its result: ``int.lshift``, ``int.rshift``, ``int.floordiv`` and ``int.mod``;
 ``str.ord`` of a ``str``; ``str.chr`` and ``str.from_int`` of an ``int``, the latter
 the text ``str()`` writes, which raises ``ValueError`` past 4,300 digits;
 ``float.truediv``, ``float.floordiv`` and ``float.mod`` of two ``float`` values, which
-raise ``ZeroDivisionError`` for a divisor of zero; ``int.truediv`` of two ``int`` values, the ``float`` nearest the exact
+raise ``ZeroDivisionError`` for a divisor of zero; ``float.pow``, which raises
+``ZeroDivisionError`` for zero to a negative power and ``OverflowError`` past the
+largest double; ``int.truediv`` of two ``int`` values, the ``float`` nearest the exact
 quotient, which raises ``ZeroDivisionError`` and ``OverflowError``; ``float.from_int``, the ``float`` nearest an ``int``, which raises
 ``OverflowError`` past the largest double; and
 ``str.write`` of a ``str``, which gives no value. The ``ok`` block takes the result as its first parameter, unless the result is
@@ -481,8 +481,8 @@ place changes; each of them is ``Union(Int, Float)``. ``x: float = 1`` then hold
   ``x`` itself and ``abs(x)`` to ``float.abs``, and its text, as ``print``, ``str()``
   and ``repr()`` write it, to ``str.from_float``. ``+``, ``-`` and ``*`` of two
   ``float`` values lower to ``float.add``, ``float.sub`` and ``float.mul``, a
-  comparison to ``float.eq`` and the rest, ``/``, ``//`` and ``%`` to ``float.truediv``,
-  ``float.floordiv`` and ``float.mod``, which may raise,
+  comparison to ``float.eq`` and the rest, ``/``, ``//``, ``%`` and ``**`` to
+  ``float.truediv``, ``float.floordiv``, ``float.mod`` and ``float.pow``, which may raise,
   and the truth of a ``float`` to ``float.ne`` of it and ``0.0``, so a NaN is true.
   ``min`` and ``max`` of ``float`` values choose as of ``str`` values, by ``float.lt``
   or ``float.gt`` and a join, so a NaN chosen first stays chosen, as in CPython.

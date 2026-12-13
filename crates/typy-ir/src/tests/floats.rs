@@ -156,10 +156,11 @@ fn int_truediv_takes_two_ints_and_gives_a_float() {
 }
 
 #[test]
-fn float_floordiv_and_mod_take_two_floats_and_give_a_float() {
+fn float_floordiv_mod_and_pow_take_two_floats_and_give_a_float() {
     for (operation, name) in [
         (RaisingOperation::FloatFloordiv, "float.floordiv"),
         (RaisingOperation::FloatMod, "float.mod"),
+        (RaisingOperation::FloatPow, "float.pow"),
     ] {
         assert_eq!(operation.name(), name);
         assert_eq!(operation.operands(), [Ty::Float, Ty::Float]);

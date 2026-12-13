@@ -32,7 +32,7 @@ __ne__ runs expressions/float_comparison/inline.py
 __neg__ runs values/float/constants.py
 __new__ planned print(float())
 __pos__ runs values/float/constants.py
-__pow__ planned print(1.5 ** 2.5)
+__pow__ runs expressions/float_power/inline.py
 __radd__ runs expressions/float_arithmetic/mixed.py
 __rdivmod__ planned print(divmod(1, 1.5))
 __reduce__ planned (1.5).__reduce__
@@ -42,7 +42,7 @@ __rfloordiv__ runs expressions/float_floor_division/inline.py
 __rmod__ runs expressions/float_floor_division/inline.py
 __rmul__ runs expressions/float_arithmetic/mixed.py
 __round__ planned print(round(1.5))
-__rpow__ planned print(2 ** 1.5)
+__rpow__ runs expressions/float_power/inline.py
 __rsub__ runs expressions/float_arithmetic/mixed.py
 __rtruediv__ runs expressions/float_arithmetic/mixed.py
 __setattr__ planned (1.5).__setattr__

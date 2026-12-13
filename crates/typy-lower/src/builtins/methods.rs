@@ -58,7 +58,7 @@ const FLOAT_COMPARISONS: [(&str, &str, bool, Comparison); 12] = [
 /// `3 * 'ab'` reaches `str.__rmul__` reflected and repeats `'ab'`, its receiver first,
 /// and `1 / 1.5` reaches `float.__rtruediv__` reflected and divides 1 by 1.5, as written.
 #[rustfmt::skip]
-const RAISING: [(&str, &str, bool, (RaisingOperation, Order)); 14] = [
+const RAISING: [(&str, &str, bool, (RaisingOperation, Order)); 16] = [
     ("int", "__lshift__", false, (RaisingOperation::IntLshift, Order::Written)),
     ("int", "__rshift__", false, (RaisingOperation::IntRshift, Order::Written)),
     ("int", "__floordiv__", false, (RaisingOperation::IntFloordiv, Order::Written)),
@@ -73,6 +73,8 @@ const RAISING: [(&str, &str, bool, (RaisingOperation, Order)); 14] = [
     ("float", "__rfloordiv__", true, (RaisingOperation::FloatFloordiv, Order::Written)),
     ("float", "__mod__", false, (RaisingOperation::FloatMod, Order::Written)),
     ("float", "__rmod__", true, (RaisingOperation::FloatMod, Order::Written)),
+    ("float", "__pow__", false, (RaisingOperation::FloatPow, Order::Written)),
+    ("float", "__rpow__", true, (RaisingOperation::FloatPow, Order::Written)),
 ];
 
 /// The order an operation that may raise takes its two operands in.

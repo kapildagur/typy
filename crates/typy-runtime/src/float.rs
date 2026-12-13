@@ -5,6 +5,7 @@
 
 mod divide;
 mod math;
+mod power;
 mod tables;
 
 #[cfg(test)]

@@ -7,7 +7,7 @@ Detailed design of the runtime
    * - Document
      - Detailed design of the runtime
    * - Version
-     - 0.21
+     - 0.22
    * - Status
      - Draft
    * - Owner
@@ -31,7 +31,7 @@ and carries exceptions to the program's end. It follows
 and :doc:`ADR-0053 <../decisions/0053-write-a-floats-shortest-digits-with-ryu>`,
 and builds on :doc:`TyIR's design <ir>`, whose types it lays out.
 
-Its requirements are DAT-01 to DAT-05, DAT-23 and DAT-24, the runtime's part of EXP-02,
+Its requirements are DAT-01 to DAT-05 and DAT-24, the runtime's part of EXP-02,
 EXP-03, EXP-05, EXP-06 and EXP-30, the built-ins of LIB-01, MEM-01, FUN-02, STD-07,
 EXC-24, NFR-10, NFR-13, NFR-17, NFR-19 and NFR-41.
 
@@ -50,8 +50,10 @@ EXC-24, NFR-10, NFR-13, NFR-17, NFR-19 and NFR-41.
 - **A static archive for each target.** The crate builds as a ``staticlib`` with
   ``panic = "abort"`` and one codegen unit. With several, an edit anywhere in the
   crate repartitions it and changes what is inlined, so the size of a program moved
-  by whole pages with code it does not use; with one, it moves only with the code it
-  links. Being free of the standard library, the archive built for
+  by whole pages with code it does not use. With one, the linker keeps each function
+  a program calls and drops the rest; only the unit's pools of 8- and 16-byte
+  constants are kept whole, so a constant added anywhere adds its bytes to every
+  program. Being free of the standard library, the archive built for
   ``x86_64-unknown-linux-gnu`` links unchanged against musl, so no other Rust target
   is installed.
 - **One thread.** Programs run on one thread until 1.0 (ADR-0014), so the runtime's
@@ -99,9 +101,14 @@ EXC-24, NFR-10, NFR-13, NFR-17, NFR-19 and NFR-41.
        which raise the same; ``floor`` and an exact ``fmod``, computed in
        ``float/math.rs``, as the archive's ``compiler_builtins`` defines both too
        and its ``fmod`` brings in Rust's unwinding, which the link cannot resolve;
-       Python's power, and its parsing
-   * - ``src/complex.rs``
-     - The ``complex`` values of DAT-23: equality, truth and ``repr``
+       and its parsing
+   * - ``src/float/power.rs``, ``src/float/power/``
+     - ``typy_float_pow``, CPython's ``float_pow``, which raises
+       ``ZeroDivisionError: zero to a negative power`` and ``OverflowError: (34,
+       'Numerical result out of range')``; Arm's ``pow`` in ``power/arm.rs``, in the
+       plain and the fused variant ``power/variant.rs`` chooses by the CPU's features
+       as glibc does, with the tables ``scripts/generate-pow-tables.py`` derives
+       (ADR-0055)
    * - ``src/str.rs``, ``src/str/``
      - ``str``: the 16-byte value, the heap text, ``index``, ``concat``,
        ``compare`` and ``from``, the text of each value, ``repr``, and ``to_int``,
@@ -302,8 +309,7 @@ does. The runtime takes the rest:
   lays them out in mode ``'r'``: an exponent with its sign and two digits or more when
   the point falls 16 places or more after the first digit or four or more before it,
   ``.0`` after a whole number, as in ``1e+16``, ``1.5e-05``, ``100.0`` and ``-0.0``,
-  and ``inf``, ``-inf`` and ``nan`` (DAT-02); and of a ``complex``, such as
-  ``(1.2246467991473532e-16+2j)`` (DAT-23);
+  and ``inf``, ``-inf`` and ``nan`` (DAT-02);
 - ``int()`` of a ``str``, ``typy_str_to_int``, which takes the base, 10 for a text
   alone, and writes the result to the address it takes last, as CPython's
   ``PyLong_FromUnicodeObject`` reads it: each code point is first an ASCII byte,

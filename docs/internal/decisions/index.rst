@@ -7,13 +7,13 @@ Architecture decision records
    * - Document
      - Architecture decision records
    * - Version
-     - 0.13
+     - 0.14
    * - Status
      - Draft
    * - Owner
      - TyPy contributors
    * - Last updated
-     - 2026-12-07
+     - 2026-12-13
 
 Each record states one decision, the options weighed, and why one was chosen. An
 accepted record is not rewritten; a later record supersedes it.
@@ -243,6 +243,10 @@ accepted record is not rewritten; a later record supersedes it.
        unchanged
      - Accepted
      - 2026-12-12
+   * - :doc:`ADR-0055 <0055-raise-a-float-to-a-power-as-glibc-does-on-the-same-cpu>`
+     - Raise a float to a power as glibc does on the same CPU
+     - Accepted
+     - 2026-12-13
 
 .. toctree::
    :hidden:

@@ -94,3 +94,15 @@ fn floor_division_and_modulo_of_floats_may_raise_and_keep_the_written_order() {
         assert!(text.contains(part), "{part}{text}");
     }
 }
+
+#[test]
+fn a_float_power_may_raise_and_keeps_the_written_order() {
+    let text = lowered("def f(x: float, n: int) -> float:\n    return x ** n + 2 ** x\n");
+    for part in [
+        "  float.from_int %1 line 2, ok b1(), error b2()\n",
+        "b1(%2: Float):\n  float.pow %0, %2 line 2, ok b3(), error b4()\n",
+        "b5(%5: Float):\n  float.pow %5, %0 line 2, ok b7(), error b8()\n",
+    ] {
+        assert!(text.contains(part), "{part}{text}");
+    }
+}

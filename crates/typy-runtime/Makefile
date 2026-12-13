@@ -14,7 +14,7 @@ COVERAGE_FLOOR := 100
 HOME_DIR := $(TOP)/build/home
 ARCHIVE := $(HOME_DIR)/lib/typy/x86_64-unknown-linux-musl/libtypy_runtime.a
 
-.PHONY: test archive coverage unicode-tables float-tables tables-check check clean
+.PHONY: test archive coverage unicode-tables float-tables pow-tables tables-check check clean
 
 test: dev ## Run the unit tests and the doc tests
 	@$(EXEC) cargo test -p typy-runtime --locked --lib
@@ -44,11 +44,17 @@ float-tables: dev ## Write the tables of a float's shortest digits and CPython's
 	@$(EXEC) $(PYTHON) scripts/generate-float-tables.py src/float/tables.rs \
 		src/str/from_float/tests/cpython.rs
 
-tables-check: dev ## Fail when the committed Unicode or float tables differ from CPython 3.15's
+pow-tables: dev ## Write the tables of a float's power and CPython's answers in both of glibc's variants (ADR-0055)
+	@$(EXEC) $(PYTHON) scripts/generate-pow-tables.py src/float/power/tables.rs \
+		src/float/power/tests/cpython.rs
+
+tables-check: dev ## Fail when the committed Unicode, float or power tables differ from CPython 3.15's
 	@$(EXEC) $(PYTHON) scripts/generate-unicode-tables.py --check src/unicode/tables.rs \
 		src/str/repr/tests/cpython.rs
 	@$(EXEC) $(PYTHON) scripts/generate-float-tables.py --check src/float/tables.rs \
 		src/str/from_float/tests/cpython.rs
+	@$(EXEC) $(PYTHON) scripts/generate-pow-tables.py --check src/float/power/tables.rs \
+		src/float/power/tests/cpython.rs
 
 check: test ## Run the runtime's part of the commit gate
 

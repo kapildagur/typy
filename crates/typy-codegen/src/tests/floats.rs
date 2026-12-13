@@ -218,7 +218,7 @@ fn an_int_division_of_two_small_inline_words_divides_their_doubles_inline() {
 }
 
 #[test]
-fn a_float_floor_division_and_modulo_call_the_runtime() {
+fn a_float_floor_division_modulo_and_power_call_the_runtime() {
     for (operation, call) in [
         (
             RaisingOperation::FloatFloordiv,
@@ -227,6 +227,10 @@ fn a_float_floor_division_and_modulo_call_the_runtime() {
         (
             RaisingOperation::FloatMod,
             "call i1 @typy_float_mod(double %0, double %1, ptr %slot)",
+        ),
+        (
+            RaisingOperation::FloatPow,
+            "call i1 @typy_float_pow(double %0, double %1, ptr %slot)",
         ),
     ] {
         let mut function = FunctionBuilder::new("divided", Ty::Float);

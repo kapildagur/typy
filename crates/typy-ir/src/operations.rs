@@ -159,6 +159,10 @@ pub enum RaisingOperation {
     /// `float.mod`: `left % right` of two `float` values, with the sign of the divisor,
     /// which raises `ZeroDivisionError` for a divisor of zero.
     FloatMod,
+    /// `float.pow`: `left ** right` of two `float` values, as CPython's `float_pow` gives
+    /// it, which raises `ZeroDivisionError` for zero to a negative power and
+    /// `OverflowError` past the largest double.
+    FloatPow,
     /// `str.write`: a `str` written to standard output, which raises
     /// `UnicodeEncodeError` for one that holds a lone surrogate, as CPython's UTF-8 does;
     /// it gives no value.
@@ -185,6 +189,7 @@ impl RaisingOperation {
             Self::FloatTruediv => "float.truediv",
             Self::FloatFloordiv => "float.floordiv",
             Self::FloatMod => "float.mod",
+            Self::FloatPow => "float.pow",
             Self::StrWrite => "str.write",
         }
     }
@@ -201,7 +206,9 @@ impl RaisingOperation {
             Self::StrRepeat | Self::StrGetitem | Self::StrToInt => &[Ty::Str, Ty::Int],
             Self::StrOrd | Self::StrWrite => &[Ty::Str],
             Self::StrChr | Self::StrFromInt | Self::FloatFromInt => &[Ty::Int],
-            Self::FloatTruediv | Self::FloatFloordiv | Self::FloatMod => &[Ty::Float, Ty::Float],
+            Self::FloatTruediv | Self::FloatFloordiv | Self::FloatMod | Self::FloatPow => {
+                &[Ty::Float, Ty::Float]
+            }
         }
     }
 
@@ -220,7 +227,8 @@ impl RaisingOperation {
             | Self::FloatFromInt
             | Self::FloatTruediv
             | Self::FloatFloordiv
-            | Self::FloatMod => Ty::Float,
+            | Self::FloatMod
+            | Self::FloatPow => Ty::Float,
             Self::StrWrite => Ty::None,
         }
     }

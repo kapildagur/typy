@@ -7,13 +7,13 @@ Software requirements specification
    * - Document
      - Software requirements specification
    * - Version
-     - 0.29
+     - 0.30
    * - Status
      - Draft
    * - Owner
      - TyPy contributors
    * - Last updated
-     - 2026-12-09
+     - 2026-12-13
 
 
 1. Purpose and scope
@@ -534,8 +534,8 @@ Linux x86_64 and a warm file cache, unless a row says otherwise.
      - What throughput does the resolver hold, in MiB of source a second, as NFR-35 sets the parser's?
      - 20 MiB a second on CPython's ``Lib``, parsing not included, below the 26 MiB its build in release mode first measured (NFR-40).
    * - OI-19
-     - How far does 0.5 hold ``complex`` values, which EXP-04 gives ``x ** 0.5`` of a ``float`` in 0.5, while DAT-22 plans ``complex`` for 0.11?
-     - It holds, prints, compares by equality and tests the truth of a ``complex`` value in 0.5 (DAT-23), and refuses its arithmetic as planned for 0.11, so ``print(x ** 0.5)`` runs as in CPython.
+     - How far does 0.5 hold ``complex`` values, which ``x ** 0.5`` of a ``float`` gives for a negative ``x``, while DAT-22 plans ``complex`` for 0.11?
+     - Not at all. A value that may be a ``float`` or a ``complex`` needs a union of classes, which 0.5 does not hold, so 0.5 types ``x ** y`` a ``float`` where its result cannot be a ``complex`` (EXP-04) and refuses the rest as planned for 0.11 (EXP-31), with the ``complex`` values of DAT-23.
 
 8. Release plan
 ---------------
@@ -573,7 +573,7 @@ benchmark suite, built for release, against the same programs written in C.
    * - 0.5
      - The first programs: functions, ``int``, ``float``, ``bool``, ``str`` and ``None``, ``if``, ``while``, ``for`` over ``range``, the operators; ``typy build``, ``run`` and ``check``; the runtime; Linux x86_64.
      - None; the benchmark suite is measured.
-     - STD-05 to STD-08, TYP-01 to TYP-06, TYP-11 to TYP-14, SRC-05 to SRC-06, DAT-01 to DAT-05, DAT-23 to DAT-24, EXP-01 to EXP-06, EXP-09 to EXP-11, EXP-16, EXP-30, SMT-01, SMT-03, CST-01 to CST-02, FUN-01 to FUN-02, LIB-01, LIB-09, MEM-01, CLI-01 to CLI-06, CLI-11, CLI-42, CLI-44 to CLI-45, DIA-04 to DIA-07, DIA-09, DIA-12, EXC-24, NFR-10 to NFR-13, NFR-17 to NFR-18, NFR-22, NFR-41 to NFR-44
+     - STD-05 to STD-08, TYP-01 to TYP-06, TYP-11 to TYP-14, SRC-05 to SRC-06, DAT-01 to DAT-05, DAT-24, EXP-01 to EXP-06, EXP-09 to EXP-11, EXP-16, EXP-30, SMT-01, SMT-03, CST-01 to CST-02, FUN-01 to FUN-02, LIB-01, LIB-09, MEM-01, CLI-01 to CLI-06, CLI-11, CLI-42, CLI-44 to CLI-45, DIA-04 to DIA-07, DIA-09, DIA-12, EXC-24, NFR-10 to NFR-13, NFR-17 to NFR-18, NFR-22, NFR-41 to NFR-44
    * - 0.6
      - Containers and classes: lists, tuples, dicts, sets, bytes, slicing, comprehensions, f-strings, classes without inheritance; the user documentation.
      - None.
@@ -597,7 +597,7 @@ benchmark suite, built for release, against the same programs written in C.
    * - 0.11
      - The standard library and the rest of typing and classes: the typed standard library modules, ``Literal``, ``overload``, ``Self``, ``TypedDict``, enums, named tuples, the remaining special methods; the command-line options.
      - Within 3 times C; no program slower than CPython (NFR-08).
-     - TYP-24 to TYP-26, TYP-28 to TYP-41, TYP-43 to TYP-44, CLS-27 to CLS-58, CLS-60, CLS-64 to CLS-65, DAT-18 to DAT-22, EXP-25 to EXP-29, EXC-17 to EXC-18, EXC-20 to EXC-23, MOD-14 to MOD-15, MOD-17 to MOD-19, LIB-07, LIB-18 to LIB-21, LIB-23 to LIB-45, LIB-49 to LIB-60, LIB-64, CLI-17, CLI-20 to CLI-39, DOC-05, DOC-07, NFR-08, NFR-28
+     - TYP-24 to TYP-26, TYP-28 to TYP-41, TYP-43 to TYP-44, CLS-27 to CLS-58, CLS-60, CLS-64 to CLS-65, DAT-18 to DAT-23, EXP-25 to EXP-29, EXP-31, EXC-17 to EXC-18, EXC-20 to EXC-23, MOD-14 to MOD-15, MOD-17 to MOD-19, LIB-07, LIB-18 to LIB-21, LIB-23 to LIB-45, LIB-49 to LIB-60, LIB-64, CLI-17, CLI-20 to CLI-39, DOC-05, DOC-07, NFR-08, NFR-28
    * - 0.12
      - The dynamic language: ``async`` and ``await``, several bases, ``__getattr__`` and deleted attributes, metaclasses, ``globals()`` and ``vars()``; cycle collection and ``weakref``; Windows and WebAssembly.
      - Within 2 times C.

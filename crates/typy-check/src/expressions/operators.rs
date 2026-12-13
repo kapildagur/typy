@@ -64,7 +64,7 @@ impl Checker<'_> {
                         span,
                     ));
                 }
-                if let Some(refusal) = self.exponent(&method, &operation.right, span) {
+                if let Some(refusal) = self.exponent(&method, operation, right.ty, span) {
                     return self.refuse(refusal);
                 }
                 return Some(Expr {

@@ -7,13 +7,13 @@ Detailed design of the type checker
    * - Document
      - Detailed design of the type checker
    * - Version
-     - 0.31
+     - 0.32
    * - Status
      - Draft
    * - Owner
      - TyPy contributors
    * - Last updated
-     - 2026-12-10
+     - 2026-12-13
 
 1. Purpose and scope
 --------------------
@@ -28,9 +28,9 @@ the :doc:`resolver's design <resolve>`, whose tables it reads, and on the
 :doc:`diagnostics' design <diagnostics>`, whose codes it gives.
 
 Release 0.5 checks one module: module-level functions, ``int``, ``float``, ``bool``,
-``str`` and ``None``, the ``complex`` values ``**`` gives (DAT-23), the operators, ``if``, ``while`` and ``for`` over ``range``, and
+``str`` and ``None``, the operators, ``if``, ``while`` and ``for`` over ``range``, and
 the built-in functions of LIB-01. Its requirements are TYP-01 to TYP-06, TYP-11 to
-TYP-14, DAT-01 to DAT-05, DAT-23, EXP-01 to EXP-06, EXP-09 to EXP-11, EXP-16, EXP-30, SMT-01,
+TYP-14, DAT-01 to DAT-05, EXP-01 to EXP-06, EXP-09 to EXP-11, EXP-16, EXP-30, SMT-01,
 SMT-03, CST-01, CST-02, FUN-01, LIB-01, STD-08 and the diagnostics of DIA-04 to
 DIA-07 and DIA-12. A program that uses a feature a later release plans is refused
 with the one code of DIA-12 (section 10). The types are built so later releases add
@@ -181,8 +181,8 @@ their union (EXP-11).
 The built-ins are a stub in typed Python, ``crates/typy-stdlib/stubs/builtins.pyi``
 (ADR-0039), with the signatures typeshed gives CPython's built-ins, cut to what TyPy
 provides: the classes ``object``, ``int``, ``float``, ``bool``, ``str``, ``NoneType``
-and ``range``, each with its constructor and its special methods, ``complex`` with the
-methods of DAT-23, and the functions of LIB-01. For example:
+and ``range``, each with its constructor and its special methods, and the functions of
+LIB-01. For example:
 
 .. code-block:: python
 
@@ -389,10 +389,12 @@ order of evaluation (EXP-01).
        is a ``Not`` of the operand's truth, a ``bool``
    * - ``a ** b`` on numbers
      - EXP-04: ``int`` when both are ``int`` and the exponent a non-negative integer
-       literal, ``int | float`` for other ``int`` exponents; a ``float`` operand as
-       EXP-04 lists, whose ``complex`` member DAT-23 holds. The stub declares
-       ``int.__pow__`` to return ``int``, and ``expressions/power.rs`` refuses any other
-       exponent as planned for 0.11 (EXP-27) until a value can be either. CPython's
+       literal, with or without a sign; ``float`` with a ``float`` operand when the
+       exponent is an ``int`` or a literal with no fraction, or the base a literal of
+       zero or more. The stub declares ``int.__pow__`` to return ``int`` and
+       ``float.__pow__`` ``float``, and ``expressions/power.rs`` refuses any other
+       exponent as planned for 0.11 until a value can be either: ``int | float``
+       (EXP-27) and ``float | complex`` (EXP-31). CPython's
        error names the operator ``** or pow()``, and so does ``TY2002``
    * - ``a == b``, ``a != b``
      - ``bool`` for any two types, through ``__eq__`` and ``__ne__``, which
