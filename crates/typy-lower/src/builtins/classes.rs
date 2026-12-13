@@ -1,6 +1,6 @@
 //! What a call of each built-in class lowers to, by the overload of its `__new__` the
-//! call takes: `int` of an `int` or of a `str` in a base, and `bool` and `str` of a value
-//! of any class.
+//! call takes: `int` of an `int` or of a `str` in a base, `float` of an `int`, a `float`
+//! or a `str`, and `bool` and `str` of a value of any class.
 
 use typy_check::{Fill, MethodRef};
 use typy_ir::RaisingOperation;
@@ -15,10 +15,13 @@ type Lowering = fn(&mut Lowerer<'_>, Call<'_>) -> Lowered;
 
 /// Each overload of a built-in class's `__new__`, by the class and the overload's index,
 /// with its lowering.
-const CLASSES: [(&str, usize, Lowering); 5] = [
+const CLASSES: [(&str, usize, Lowering); 8] = [
     ("int", 0, int),
     ("int", 1, int_of_text),
     ("int", 2, int_of_text),
+    ("float", 0, float_of_int),
+    ("float", 1, float),
+    ("float", 2, float_of_text),
     ("bool", 0, bool),
     ("str", 0, str),
 ];
@@ -62,6 +65,54 @@ fn int_of_text(lowerer: &mut Lowerer<'_>, call: Call<'_>) -> Lowered {
     lowerer.let_go(held);
     text.release(&mut lowerer.builder);
     base.release(&mut lowerer.builder);
+    result
+}
+
+/// Lowers `float(x)` of an `int`: `float.from_int`, the nearest `float`, which raises
+/// `OverflowError` past the largest double, the `int` held until it gives its `float`.
+fn float_of_int(lowerer: &mut Lowerer<'_>, call: Call<'_>) -> Lowered {
+    converted(
+        lowerer,
+        call,
+        RaisingOperation::FloatFromInt,
+        "an int has a value",
+    )
+}
+
+/// Lowers `float()`, which is 0.0, and `float(x)` of a `float`, which is `x` itself, as
+/// CPython gives a `float` back unchanged.
+fn float(lowerer: &mut Lowerer<'_>, call: Call<'_>) -> Lowered {
+    match call.fills[0].indexes() {
+        [index] => lowerer.expr(&call.arguments[*index]),
+        _ => Lowered::borrowed(lowerer.builder.const_float(0.0)),
+    }
+}
+
+/// Lowers `float(text)` of a `str`: `str.to_float`, which raises `ValueError` for a text
+/// CPython does not read as a `float`, the text held until it gives its `float`.
+fn float_of_text(lowerer: &mut Lowerer<'_>, call: Call<'_>) -> Lowered {
+    converted(
+        lowerer,
+        call,
+        RaisingOperation::StrToFloat,
+        "a str has a value",
+    )
+}
+
+/// Returns `operation` of the one argument of `call`, which may raise, so the argument
+/// is held until the operation gives its result, then released.
+fn converted(
+    lowerer: &mut Lowerer<'_>,
+    call: Call<'_>,
+    operation: RaisingOperation,
+    valued: &str,
+) -> Lowered {
+    let held = lowerer.held.len();
+    let argument = lowerer.expr(&call.arguments[call.fills[0].indexes()[0]]);
+    lowerer.hold(argument);
+    let result = lowerer.raising(operation, vec![argument.value.expect(valued)], call.at);
+    lowerer.let_go(held);
+    argument.release(&mut lowerer.builder);
     result
 }
 

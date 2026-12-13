@@ -3,7 +3,9 @@
 //! CPython writes an exception nothing catches (EXC-24, STD-07).
 //!
 //! The class, the message and each frame's place are constants of the program or of the
-//! runtime, so raising allocates nothing. The traceback keeps a run of the same place
+//! runtime, or a message the runtime builds in a buffer of its own, so raising allocates
+//! nothing but for `float()`'s message, which quotes a whole text and is freed once
+//! written. The traceback keeps a run of the same place
 //! as one entry with its count, as a recursion repeats one line, and CPython writes such
 //! a run as three lines and a count of the rest.
 
@@ -18,8 +20,8 @@ pub(crate) mod tests;
 use core::cell::UnsafeCell;
 use core::ptr;
 
-use crate::io;
 use crate::state::Global;
+use crate::{alloc, io};
 
 /// The runs of places a traceback keeps. A program CPython runs without
 /// `RecursionError` is fewer than 1,000 frames deep, so its traceback fits.
@@ -28,10 +30,10 @@ const CAPACITY: usize = 1024;
 /// The lines of a run CPython writes before it counts the rest.
 const CUTOFF: u32 = 3;
 
-/// The bytes a message built as the program runs may take, which each of the runtime's
-/// messages fits; a longer one is cut at the last whole byte that fits. The longest is
-/// `int()`'s for an invalid literal, which quotes 200 code points of a `repr()`, each of
-/// up to four bytes.
+/// The bytes a message built as the program runs may take in its buffer, which each
+/// caller's message fits: the longest is `int()`'s for an invalid literal, which quotes
+/// 200 code points of a `repr()`, each of up to four bytes. `float()`'s, which quotes a
+/// whole text, is allocated instead.
 const MESSAGE: usize = 1024;
 
 /// A text the code generator or the runtime lays out as a constant: its address and its
@@ -87,17 +89,31 @@ struct Run {
     count: u32,
 }
 
-/// The class and the message of the exception being raised, and whether one reached the
-/// program's end.
+/// The class and the message of the exception being raised, how to free the message
+/// when it is an allocation the exception owns, and whether one reached the program's
+/// end. Only `raise_allocated` sets `free`, so a program links the allocator's freeing
+/// for a message only when it makes one.
 struct Raised {
     class: Text,
     message: Text,
+    free: Option<fn(Text)>,
     uncaught: bool,
+}
+
+impl Raised {
+    /// Frees the message when the exception owns it, which leaves the message empty.
+    fn release(&mut self) {
+        if let Some(free) = self.free.take() {
+            free(self.message);
+        }
+        self.message = Text::of(b"");
+    }
 }
 
 static RAISED: Global<Raised> = Global(UnsafeCell::new(Raised {
     class: Text::of(b""),
     message: Text::of(b""),
+    free: None,
     uncaught: false,
 }));
 
@@ -121,6 +137,7 @@ static TRACEBACK: Global<Traceback> = Global(UnsafeCell::new(Traceback {
 #[unsafe(no_mangle)]
 pub(crate) extern "C" fn typy_raise(class: Text, message: Text) {
     let raised = RAISED.get();
+    raised.release();
     raised.class = class;
     raised.message = message;
     TRACEBACK.get().length = 0;
@@ -149,7 +166,8 @@ static BUILT: Global<Built> = Global(UnsafeCell::new(Built {
 }));
 
 /// Raises an exception of the built-in class named by the constant `class`, whose
-/// message is `parts` joined, written to a buffer that lives as long as the program.
+/// message is `parts` joined, written to a buffer that lives as long as the program,
+/// which each caller's message fits.
 pub(crate) fn raise_built(class: &'static [u8], parts: &[&[u8]]) {
     let built = BUILT.get();
     let mut length = 0;
@@ -163,6 +181,30 @@ pub(crate) fn raise_built(class: &'static [u8], parts: &[&[u8]]) {
         length,
     };
     typy_raise(Text::of(class), message);
+}
+
+/// Raises an exception of the built-in class named by the constant `class`, whose
+/// message is `parts` joined, of any length, written to an allocation the exception
+/// frees once it is written or when another exception replaces it.
+pub(crate) fn raise_allocated(class: &'static [u8], parts: &[&[u8]]) {
+    let length = parts.iter().map(|part| part.len()).sum();
+    let pointer = alloc::allocate(length).cast::<u8>();
+    // SAFETY: the allocation holds `length` bytes, which nothing else reads.
+    let bytes = unsafe { core::slice::from_raw_parts_mut(pointer, length) };
+    let mut written = 0;
+    for part in parts {
+        bytes[written..written + part.len()].copy_from_slice(part);
+        written += part.len();
+    }
+    typy_raise(Text::of(class), Text { pointer, length });
+    RAISED.get().free = Some(free_allocated);
+}
+
+/// Frees the message `raise_allocated` allocated.
+fn free_allocated(message: Text) {
+    // SAFETY: the message is what `allocate` gave for its length, and the exception no
+    // longer reads it.
+    unsafe { alloc::deallocate(message.pointer.cast_mut().cast(), message.length) };
 }
 
 /// Adds the frame the exception being raised leaves at `site` to its traceback. When the
@@ -220,6 +262,7 @@ pub(crate) extern "C" fn typy_report_uncaught() {
         }
     }
     io::write_error(b"\n");
+    raised.release();
     traceback.length = 0;
 }
 

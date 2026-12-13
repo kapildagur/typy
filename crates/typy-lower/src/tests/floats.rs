@@ -106,3 +106,18 @@ fn a_float_power_may_raise_and_keeps_the_written_order() {
         assert!(text.contains(part), "{part}{text}");
     }
 }
+
+#[test]
+fn float_of_an_int_and_of_a_str_may_raise_and_of_a_float_is_itself() {
+    let text = lowered(
+        "def f(n: int, s: str, x: float) -> float:\n    return float(n) + float(s) + float(x) + float()\n",
+    );
+    for part in [
+        "  float.from_int %0 line 2, ok b1(), error b2()\n",
+        "b1(%3: Float):\n  str.to_float %1 line 2, ok b3(), error b4()\n",
+        "b3(%4: Float):\n  %5 = float.add %3, %4\n  %6 = float.add %5, %2\n",
+        "const.float 0.0",
+    ] {
+        assert!(text.contains(part), "{part}{text}");
+    }
+}

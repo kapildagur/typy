@@ -23,19 +23,30 @@ const DIGIT_LIMIT: usize = 4300;
 const QUOTED: usize = 200;
 
 /// A place in a text, whose code points are read as the ASCII bytes CPython's
-/// `_PyUnicode_TransformDecimalAndSpaceToASCII` makes of them.
+/// `_PyUnicode_TransformDecimalAndSpaceToASCII` makes of them, as `int()` and `float()`
+/// read them.
 #[derive(Clone, Copy)]
-struct Cursor<'text> {
+pub(super) struct Cursor<'text> {
     rest: &'text [u8],
 }
 
-impl Cursor<'_> {
+impl<'text> Cursor<'text> {
+    /// Returns the place at the start of `text`, generalized UTF-8.
+    pub(super) fn new(text: &'text [u8]) -> Self {
+        Self { rest: text }
+    }
+
+    /// Returns whether the place is the end of the text.
+    pub(super) fn at_end(self) -> bool {
+        self.rest.is_empty()
+    }
+
     /// Returns the byte of the code point at the place, 0 at the end: the code point when
     /// it is ASCII, a space for white space, the digit of a decimal digit, and `?`, which
     /// no rule takes, for another. An ASCII byte, the common case, is read here, and is
     /// inlined into each loop that reads the digits.
     #[inline]
-    fn peek(self) -> u8 {
+    pub(super) fn peek(self) -> u8 {
         match self.rest.first() {
             None => 0,
             Some(&lead) if lead < 0x80 => lead,
@@ -63,7 +74,7 @@ impl Cursor<'_> {
     }
 
     /// Moves past the code point at the place, which is not the end.
-    fn advance(&mut self) {
+    pub(super) fn advance(&mut self) {
         self.rest = &self.rest[sequence(self.rest[0])..];
     }
 
@@ -118,7 +129,7 @@ fn digit(byte: u8, base: u32) -> Option<u32> {
 /// Returns the digits of `text`, generalized UTF-8, in `base`, 0 for the base its
 /// prefix gives, or `None` when CPython finds it invalid.
 fn scan(text: &[u8], base: u32) -> Option<Digits<'_>> {
-    let mut cursor = Cursor { rest: text };
+    let mut cursor = Cursor::new(text);
     cursor.skip_space();
     let negative = cursor.peek() == b'-';
     if matches!(cursor.peek(), b'+' | b'-') {
@@ -166,7 +177,7 @@ fn scan(text: &[u8], base: u32) -> Option<Digits<'_>> {
         cursor.advance();
     }
     cursor.skip_space();
-    if previous == b'_' || count == 0 || !cursor.rest.is_empty() {
+    if previous == b'_' || count == 0 || !cursor.at_end() {
         return None;
     }
     Some(Digits {

@@ -172,3 +172,11 @@ fn the_deprecated_str_from_int_instruction_keeps_its_text_and_takes_only_an_int(
         ["function @f, block b0, instruction 2: str.from_int takes Int for %1, and %1 is Str"]
     );
 }
+
+#[test]
+fn str_to_float_takes_a_str_and_gives_a_float() {
+    let operation = RaisingOperation::StrToFloat;
+    assert_eq!(operation.name(), "str.to_float");
+    assert_eq!(operation.operands(), [Ty::Str]);
+    assert_eq!(operation.result(), Ty::Float);
+}

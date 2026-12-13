@@ -11,7 +11,7 @@ __dir__ planned print(dir(7))
 __divmod__ planned print(divmod(7, 3))
 __doc__ planned print((7).__doc__)
 __eq__ runs expressions/comparison/inline.py
-__float__ planned print(float(7))
+__float__ runs library/float/new.py
 __floor__ planned import math; print(math.floor(7))
 __floordiv__ runs expressions/floor_division/inline.py
 __format__ planned print(format(7))

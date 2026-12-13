@@ -7,7 +7,7 @@ Detailed design of TyIR and its lowering
    * - Document
      - Detailed design of TyIR and its lowering
    * - Version
-     - 0.39
+     - 0.40
    * - Status
      - Draft
    * - Owner
@@ -173,7 +173,8 @@ The operations on two values that may raise are one terminator, ``Raising``, wit
 ``RaisingOperation``, which names its family and gives the types of its operands and
 its result: ``int.lshift``, ``int.rshift``, ``int.floordiv`` and ``int.mod``;
 ``str.repeat``, ``str.getitem`` and ``str.to_int`` of a ``str`` and an ``int``;
-``str.ord`` of a ``str``; ``str.chr`` and ``str.from_int`` of an ``int``, the latter
+``str.ord`` and ``str.to_float`` of a ``str``, the latter ``float()`` of a text, which
+raises ``ValueError``; ``str.chr`` and ``str.from_int`` of an ``int``, the latter
 the text ``str()`` writes, which raises ``ValueError`` past 4,300 digits;
 ``float.truediv``, ``float.floordiv`` and ``float.mod`` of two ``float`` values, which
 raise ``ZeroDivisionError`` for a divisor of zero; ``float.pow``, which raises
@@ -466,6 +467,9 @@ place changes; each of them is ``Union(Int, Float)``. ``x: float = 1`` then hold
 - ``int(text)`` and ``int(text, base)`` lower to ``str.to_int`` of the text and the
   base, a constant 10 when none is given, which may raise; both are held until it gives
   its ``int``, so the path that raises releases them.
+- ``float()`` lowers to the constant 0.0 and ``float(x)`` of a ``float`` to ``x``
+  itself; ``float(n)`` of an ``int`` to ``float.from_int`` and ``float(text)`` to
+  ``str.to_float``, which may raise, the argument held until it gives its ``float``.
 - ``bool()`` lowers to the constant ``False``, and ``bool(x)`` to its argument, the
   truth of ``x``, which the checker gives the call.
 - ``repr(x)`` lowers to ``str.repr`` of a ``str``, a new text the frame owns, and to the

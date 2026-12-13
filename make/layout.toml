@@ -95,7 +95,7 @@ unicode = []
 float = ["exception"]
 str = ["alloc", "exception", "float", "int", "io", "object", "unicode"]
 io = ["libc", "state"]
-exception = ["io", "state"]
+exception = ["alloc", "io", "state"]
 int = ["alloc", "exception", "object"]
 entry = ["alloc", "exception", "io", "libc"]
 

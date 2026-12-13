@@ -256,3 +256,27 @@ fn a_float_floor_division_modulo_and_power_call_the_runtime() {
         assert!(body.contains(call), "{call}{body}");
     }
 }
+
+#[test]
+fn float_of_a_str_calls_the_runtime_with_the_text_in_two_words() {
+    let mut function = FunctionBuilder::new("parsed", Ty::Float);
+    let text = function.parameter(Ty::Str);
+    let (parsed, result) = function.add_block(&[Ty::Float]);
+    let (raised, _) = function.add_block(&[]);
+    function.terminate(Terminator::Raising {
+        operation: RaisingOperation::StrToFloat,
+        operands: vec![text],
+        line: 1,
+        ok: Successor::new(parsed, Vec::new()),
+        error: Successor::new(raised, Vec::new()),
+    });
+    function.switch_to(raised);
+    function.terminate(Terminator::Propagate);
+    function.switch_to(parsed);
+    let ir = ir(
+        &module(vec![function.finish(Terminator::Return(Some(result[0])))]),
+        Mode::Debug,
+    );
+    let body = definition(&ir, "typy.parsed");
+    assert!(body.contains("@typy_str_to_float("), "{body}");
+}
