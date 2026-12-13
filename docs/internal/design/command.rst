@@ -7,7 +7,7 @@ Detailed design of the command and its driver
    * - Document
      - Detailed design of the command and its driver
    * - Version
-     - 0.10
+     - 0.11
    * - Status
      - Draft
    * - Owner
@@ -206,8 +206,9 @@ built with ``leak-check``. For each mode it checks:
    * - Memory
      - Its allocations and peak heap bytes, equal in every mode and to the recorded
        figures; its peak resident memory within 5 percent or 8 KiB of the recorded
-       figure, the build run in ``/`` with no environment, as the environment's size
-       moves the stack and the peak by whole pages
+       figure, the least of three runs of the build in ``/`` with no environment, as
+       the environment's size and where the stack and the mappings fall add whole pages
+       (ADR-0056)
      - NFR-42
    * - Work
      - The instructions cachegrind counts, within 5 percent of the recorded figure,

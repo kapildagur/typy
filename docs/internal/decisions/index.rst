@@ -247,6 +247,10 @@ accepted record is not rewritten; a later record supersedes it.
      - Raise a float to a power as glibc does on the same CPU
      - Accepted
      - 2026-12-13
+   * - :doc:`ADR-0056 <0056-take-a-programs-peak-resident-memory-as-the-least-of-three-runs>`
+     - Take a program's peak resident memory as the least of three runs
+     - Accepted
+     - 2026-12-13
 
 .. toctree::
    :hidden:

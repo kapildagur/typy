@@ -180,8 +180,9 @@ Fixed
 ~~~~~
 
 - The conformance suite runs the build that counts in ``/`` with an empty environment,
-  so recording and checking place its stack alike, and its peak resident memory no
-  longer moves past the 8 KiB it may.
+  three times, and takes the least peak resident memory of the three (ADR-0056), so
+  recording and checking place its stack alike, and its peak no longer moves past the
+  8 KiB it may.
 - A variable whose assignment is refused because a ``bool`` goes where an ``int`` is
   expected is no longer reported a second time as not defined where it is read.
 
