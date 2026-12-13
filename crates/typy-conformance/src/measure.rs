@@ -87,11 +87,15 @@ pub(crate) fn run(program: &Path) -> Ran {
 
 /// Returns the run of `program`, built with the runtime that counts, and the figures
 /// the runtime writes to file descriptor 3, which a shell opens on `figures` before it
-/// becomes the program.
+/// becomes the program. The environment sits at the top of the stack, so its size moves
+/// the peak resident memory by whole pages: the run has none but the `PWD=/` the shell
+/// sets, the same when the figures are recorded and when they are checked.
 #[must_use]
 pub(crate) fn run_measured(program: &Path, figures: &Path) -> (Ran, String) {
     let ran = output(
-        Command::new("sh")
+        Command::new("/bin/sh")
+            .env_clear()
+            .current_dir("/")
             .arg("-c")
             .arg("exec \"$0\" 3>\"$1\"")
             .arg(program)

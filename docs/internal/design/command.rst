@@ -7,13 +7,13 @@ Detailed design of the command and its driver
    * - Document
      - Detailed design of the command and its driver
    * - Version
-     - 0.9
+     - 0.10
    * - Status
      - Draft
    * - Owner
      - TyPy contributors
    * - Last updated
-     - 2026-12-12
+     - 2026-12-13
 
 1. Purpose and scope
 --------------------
@@ -206,7 +206,8 @@ built with ``leak-check``. For each mode it checks:
    * - Memory
      - Its allocations and peak heap bytes, equal in every mode and to the recorded
        figures; its peak resident memory within 5 percent or 8 KiB of the recorded
-       figure
+       figure, the build run in ``/`` with no environment, as the environment's size
+       moves the stack and the peak by whole pages
      - NFR-42
    * - Work
      - The instructions cachegrind counts, within 5 percent of the recorded figure,
