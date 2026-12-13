@@ -17,6 +17,10 @@ use crate::measure::{self, Ran};
 use crate::program::{Expect, Program};
 use crate::reused;
 
+/// The runs of a program's counting build whose least peak resident memory is its figure
+/// (ADR-0056).
+const PEAK_RUNS: usize = 3;
+
 /// The modes each program is built in, with the name its figures carry.
 const MODES: [(Mode, &str); 3] = [
     (Mode::Debug, "debug"),
@@ -205,17 +209,29 @@ fn mode_checks(
         &format!("{name} instructions"),
         measure::instructions(&[first.as_os_str()]),
     );
-    let (ran, text) = measure::run_measured(&counting, &folder.join(format!("{name}.figures")));
+    let written = folder.join(format!("{name}.figures"));
+    let (ran, text) = measure::run_measured(&counting, &written);
     problems.extend(differences(&format!("{name} counting"), expected, &ran));
     let counted = Figures::parse(&text).unwrap_or_default();
-    figures.insert(
-        &format!("{name} peak-rss-kib"),
-        counted.get("peak-rss-kib").unwrap_or(0),
-    );
+    // Where the stack and the mappings fall adds pages to a run at random and never takes
+    // them, so the least peak of a few runs holds steady where one run's does not.
+    let peak = (1..PEAK_RUNS)
+        .map(|_| peak_of(&measure::run_measured(&counting, &written).1))
+        .fold(peak_of(&text), u64::min);
+    figures.insert(&format!("{name} peak-rss-kib"), peak);
     Some((
         counted.get("allocations").unwrap_or(0),
         counted.get("peak-heap-bytes").unwrap_or(0),
     ))
+}
+
+/// Returns the peak resident memory the counting runtime wrote in `text`, 0 when it wrote
+/// none, which no recorded figure matches.
+fn peak_of(text: &str) -> u64 {
+    Figures::parse(text)
+        .unwrap_or_default()
+        .get("peak-rss-kib")
+        .unwrap_or(0)
 }
 
 /// Returns CPython's standard error `stderr` without the lines its traceback quotes from
