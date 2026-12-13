@@ -22,7 +22,7 @@
      - M
      - 0.5
    * - EXP-04
-     - ``x ** y`` shall have the type of CPython's result: for ``int`` operands an ``int`` when the exponent is a non-negative integer literal, and ``int | float`` otherwise (EXP-27); with a ``float`` operand a ``float`` when the exponent is an ``int``, a literal with an integral value, or the base a non-negative literal, and ``float | complex`` otherwise, because CPython returns ``complex`` for a negative base and a fractional exponent (LR 6.5).
+     - ``x ** y`` shall have the type of CPython's result where it is one class: for ``int`` operands an ``int`` when the exponent is a non-negative integer literal, and with a ``float`` operand a ``float`` when the exponent is an ``int`` or a literal with no fraction, or the base a literal of zero or more; other exponents are accepted by EXP-27 and EXP-31 (LR 6.5).
      - M
      - 0.5
    * - EXP-05
@@ -119,6 +119,10 @@
      - 0.11
    * - EXP-29
      - A template string (PEP 750) shall evaluate to a ``string.templatelib.Template`` whose ``strings``, ``interpolations`` and ``values``, iteration and ``+`` are CPython's (LR 2.5.8).
+     - M
+     - 0.11
+   * - EXP-31
+     - ``x ** y`` with a ``float`` operand whose base may be negative and whose exponent may have a fraction shall be accepted with the type ``float | complex``, giving CPython's ``complex`` for a negative base and a finite exponent with a fraction, as ``(-8.0) ** (1 / 3)`` is ``(1.0000000000000002+1.7320508075688772j)`` (LR 6.5).
      - M
      - 0.11
    * - EXP-30

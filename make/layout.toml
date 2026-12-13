@@ -15,6 +15,7 @@ folder-modules = 20
 "crates/typy-lexer/src/strings/character_names.rs" = "generated from CPython's Unicode names"
 "crates/typy-lexer/src/names/normalization_tables.rs" = "generated from CPython's Unicode data"
 "crates/typy-runtime/src/float/tables.rs" = "generated from Python's exact powers of five (ADR-0053)"
+"crates/typy-runtime/src/float/power/tables.rs" = "generated from the definitions of Arm's pow tables (ADR-0055)"
 "crates/typy-parser/src/generated/ast.rs" = "generated from CPython's Python.asdl"
 "crates/typy-parser/src/generated/parser/" = "generated from the grammar, one file for each of its sections"
 "crates/typy-parser/src/engine/tests/calc.rs" = "generated from the calculator grammar the engine's tests run"

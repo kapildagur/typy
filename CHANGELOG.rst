@@ -11,6 +11,16 @@ Unreleased
 Added
 ~~~~~
 
+- ``**`` raises a ``float`` to a power, or an ``int`` to a ``float`` power, where the
+  result cannot be a ``complex``: an ``int`` exponent or a literal with no fraction,
+  as in ``x ** 2`` and ``x ** -3.0``, or a base that is a literal of zero or more, as
+  in ``2 ** x``. Its result has CPython's bits on the same machine, as TyPy computes
+  ``pow`` as glibc does, with FMA on a CPU that has it and without on one that does
+  not. Zero to a negative power raises ``ZeroDivisionError: zero to a negative
+  power``, a result past the largest float ``OverflowError: (34, 'Numerical result out
+  of range')``. Any other exponent, such as ``x ** 0.5``, is refused as planned for
+  0.11, when a value may be a ``float`` or a ``complex``. ``n ** +2`` of an ``int`` is
+  an ``int``, as ``n ** 2`` is.
 - ``for`` runs its body for each ``int`` of ``range(stop)``, ``range(start, stop)``
   or ``range(start, stop, step)``, values of any size, binding its target to each in
   turn. Its ``else`` runs when the range is used up; ``break`` leaves without it and
@@ -125,9 +135,10 @@ Changed
   machine's figures and reuses it while the program's text and the interpreter are
   unchanged (ADR-0054), so a full run takes about a minute instead of about four, with
   every check still made.
-- The runtime's archive is built as one codegen unit, so a program's size moves only
-  when the runtime code it links changes. A program is 4 KiB smaller, and ``int()``
-  of a ``str`` reads each ASCII character without a call.
+- The runtime's archive is built as one codegen unit, so a program's size moves with
+  the runtime code it links and the constants the runtime shares, not with how an
+  edit repartitions the crate. A program is 4 KiB smaller, and ``int()`` of a ``str``
+  reads each ASCII character without a call.
 - ``typy-ir``: ``Terminator::Call``, which may raise, takes the place of
   ``Instruction::Call`` and ``FunctionBuilder::call``; its ``ok`` block takes the
   result as its first parameter. ``Terminator::Propagate`` passes an exception to the
