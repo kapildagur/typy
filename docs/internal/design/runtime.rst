@@ -7,13 +7,13 @@ Detailed design of the runtime
    * - Document
      - Detailed design of the runtime
    * - Version
-     - 0.20
+     - 0.21
    * - Status
      - Draft
    * - Owner
      - TyPy contributors
    * - Last updated
-     - 2026-12-12
+     - 2026-12-13
 
 1. Purpose and scope
 --------------------
@@ -48,7 +48,10 @@ EXC-24, NFR-10, NFR-13, NFR-17, NFR-19 and NFR-41.
   module that needs it allows it with its reason, each unsafe block with a ``SAFETY``
   comment.
 - **A static archive for each target.** The crate builds as a ``staticlib`` with
-  ``panic = "abort"``. Being free of the standard library, the archive built for
+  ``panic = "abort"`` and one codegen unit. With several, an edit anywhere in the
+  crate repartitions it and changes what is inlined, so the size of a program moved
+  by whole pages with code it does not use; with one, it moves only with the code it
+  links. Being free of the standard library, the archive built for
   ``x86_64-unknown-linux-gnu`` links unchanged against musl, so no other Rust target
   is installed.
 - **One thread.** Programs run on one thread until 1.0 (ADR-0014), so the runtime's
@@ -121,7 +124,7 @@ EXC-24, NFR-10, NFR-13, NFR-17, NFR-19 and NFR-41.
    * - ``Makefile``, ``make archive``
      - The static archive, built with ``cargo rustc --crate-type staticlib``, the
        features ``archive``, which adds the panic handler, and ``leak-check`` when
-       asked, and ``-C panic=abort``, into ``build/home/lib/typy/<target>/``
+       asked, ``-C panic=abort`` and ``-C codegen-units=1``, into ``build/home/lib/typy/<target>/``
 
 4. Values
 ---------

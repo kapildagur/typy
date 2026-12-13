@@ -32,14 +32,21 @@ struct Cursor<'text> {
 impl Cursor<'_> {
     /// Returns the byte of the code point at the place, 0 at the end: the code point when
     /// it is ASCII, a space for white space, the digit of a decimal digit, and `?`, which
-    /// no rule takes, for another.
+    /// no rule takes, for another. An ASCII byte, the common case, is read here, and is
+    /// inlined into each loop that reads the digits.
+    #[inline]
     fn peek(self) -> u8 {
-        let Some(&lead) = self.rest.first() else {
-            return 0;
-        };
-        if lead < 0x80 {
-            return lead;
+        match self.rest.first() {
+            None => 0,
+            Some(&lead) if lead < 0x80 => lead,
+            Some(&lead) => self.beyond_ascii(lead),
         }
+    }
+
+    /// Returns the byte `peek` gives of the code point at the place, whose first byte
+    /// `lead` is not ASCII.
+    #[inline(never)]
+    fn beyond_ascii(self, lead: u8) -> u8 {
         let code_point = decode(&self.rest[..sequence(lead)]);
         if unicode::space(code_point) {
             return b' ';

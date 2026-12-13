@@ -125,6 +125,9 @@ Changed
   machine's figures and reuses it while the program's text and the interpreter are
   unchanged (ADR-0054), so a full run takes about a minute instead of about four, with
   every check still made.
+- The runtime's archive is built as one codegen unit, so a program's size moves only
+  when the runtime code it links changes. A program is 4 KiB smaller, and ``int()``
+  of a ``str`` reads each ASCII character without a call.
 - ``typy-ir``: ``Terminator::Call``, which may raise, takes the place of
   ``Instruction::Call`` and ``FunctionBuilder::call``; its ``ok`` block takes the
   result as its first parameter. ``Terminator::Propagate`` passes an exception to the

@@ -20,9 +20,12 @@ test: dev ## Run the unit tests and the doc tests
 	@$(EXEC) cargo test -p typy-runtime --locked --lib
 	@$(EXEC) cargo test -p typy-runtime --locked --doc
 
+# One codegen unit, so the code a program links moves only when the runtime's code
+# does: with several, an edit anywhere repartitions the crate, changes what is inlined
+# and where, and shifts the size of programs that use none of it.
 archive: dev ## Build the runtime's static archive into the TyPy home in build/home, with the leak check when LEAK_CHECK=1
 	@$(EXEC) cargo rustc -p typy-runtime --lib --release --locked --crate-type staticlib \
-		--features archive$(if $(LEAK_CHECK),$(comma)leak-check) -- -C panic=abort
+		--features archive$(if $(LEAK_CHECK),$(comma)leak-check) -- -C panic=abort -C codegen-units=1
 	@$(EXEC) sh -c 'mkdir -p $(dir $(ARCHIVE)) && cp "$${CARGO_TARGET_DIR:-$(TOP)/target}/release/libtypy_runtime.a" $(ARCHIVE)'
 
 coverage: dev ## Measure coverage of every test; fail under COVERAGE_FLOOR percent of lines, functions, regions or branches
