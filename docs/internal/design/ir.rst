@@ -7,7 +7,7 @@ Detailed design of TyIR and its lowering
    * - Document
      - Detailed design of TyIR and its lowering
    * - Version
-     - 0.41
+     - 0.42
    * - Status
      - Draft
    * - Owner
@@ -381,7 +381,11 @@ place changes; each of them is ``Union(Int, Float)``. ``x: float = 1`` then hold
   ``str.__ne__`` of a ``str`` and a value of another class, which ``1 == 'a'`` reaches
   reflected, lower to the constant ``False`` or ``True`` once both operands are
   evaluated, as ``str.__eq__`` gives no other answer; of two ``str`` values, to
-  ``str.eq`` and ``str.ne``.
+  ``str.eq`` and ``str.ne``. ``object.__eq__`` and ``object.__ne__``, the identity the
+  checker falls back to, lower the same way: the operands evaluated and released, then
+  ``True`` for ``==`` of two ``None``, the one pair of one class they reach, and
+  ``False`` for any other pair, of two classes, neither derived from the other, which
+  are never one object.
 - A call of a built-in class lowers by the overload of its ``__new__`` it takes, as
   ``builtins/classes.rs`` names it: ``int()`` is the constant 0, and ``int(x)`` of an
   ``int`` is ``x`` itself, as CPython gives it back.

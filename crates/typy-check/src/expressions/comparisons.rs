@@ -1,7 +1,8 @@
 //! Comparisons, as Python makes them: `a < b` calls the left operand's `__lt__` or the
 //! right operand's reflected `__gt__`, the first that takes the other operand giving the
-//! result's type. When no method takes them, `==` and `!=` compare the operands'
-//! identity, and the orderings raise CPython's `TypeError`. A chain, `a < b < c`, makes
+//! result's type. When neither takes them, `==` and `!=` take `object`'s, which compare
+//! the operands' identity, as CPython falls back to, and the orderings raise CPython's
+//! `TypeError`. A chain, `a < b < c`, makes
 //! each comparison of neighbours in turn, each operand evaluated once (EXP-06).
 
 use typy_diagnostics::{Code, Diagnostic};
@@ -94,12 +95,20 @@ impl Checker<'_> {
             return Err(planned::planned(feature, release, span));
         };
         // An operand of a type that is no one class, a union, finds no method yet.
-        let attempts = match (self.types.class_of(left), self.types.class_of(right)) {
+        let mut attempts = match (self.types.class_of(left), self.types.class_of(right)) {
             (Some(left_class), Some(right_class)) => {
                 self.comparison_attempts(left_class, right_class, method, reflected)
             }
             _ => Vec::new(),
         };
+        if matches!(operator, Cmpop::Eq | Cmpop::NotEq) && !attempts.is_empty() {
+            // CPython's last resort, the identity of the operands.
+            attempts.push(Attempt {
+                class: self.class("object"),
+                name: method,
+                reflected: false,
+            });
+        }
         for attempt in &attempts {
             let other = if attempt.reflected { left } else { right };
             if let Some((method, ty)) = self.method_taking(attempt.class, attempt.name, other) {

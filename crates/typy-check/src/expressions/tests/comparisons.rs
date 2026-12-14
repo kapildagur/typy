@@ -100,6 +100,12 @@ fn comparisons_no_method_takes_are_refused_as_cpython_refuses_or_runs_them() {
             "TY7000",
             "comparing 'NoneType' and 'NoneType' with != is planned for TyPy 0.5",
         ),
+        // A union finds no method yet, nor `object`'s identity.
+        (
+            "maybe() == 1\n",
+            "TY7000",
+            "comparing 'int | None' and 'int' with == is planned for TyPy 0.5",
+        ),
         (
             "text() < text()\n",
             "TY7000",
@@ -176,6 +182,37 @@ fn a_chain_compares_each_pair_of_neighbours_and_gives_the_last_comparison_s_type
         (
             "TY2002".to_owned(),
             "'<' not supported between instances of 'int' and 'NoneType'".to_owned()
+        )
+    );
+}
+
+#[test]
+fn equality_no_method_of_the_operands_takes_compares_their_identity_through_object() {
+    let shipped = Builtins::load().expect("the shipped stub");
+    let declared = "def x() -> float:\n    return 1.5\n";
+    for (comparison, method) in [
+        ("x() == None", "__eq__"),
+        ("None != x()", "__ne__"),
+        ("None == None", "__eq__"),
+        ("1 != None", "__ne__"),
+    ] {
+        let dump = check(&format!("{declared}print({comparison})\n"), &shipped).expect("accepted");
+        assert!(
+            dump.contains(&format!("BinaryOp builtins.object.{method} overload 0")),
+            "{comparison}: {dump}"
+        );
+    }
+    // `str` takes a value of any class itself, and an ordering finds no fallback.
+    let dump = check("print('a' == 1)\n", &shipped).expect("accepted");
+    assert!(
+        dump.contains("BinaryOp builtins.str.__eq__ overload 0 : bool"),
+        "{dump}"
+    );
+    assert_eq!(
+        refusal("print(1.5 < None)\n", &shipped),
+        (
+            "TY2002".to_owned(),
+            "'<' not supported between instances of 'float' and 'NoneType'".to_owned()
         )
     );
 }

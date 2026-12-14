@@ -11,6 +11,10 @@ Unreleased
 Added
 ~~~~~
 
+- ``==`` and ``!=`` compare values of any two classes, as CPython does when neither
+  class's ``__eq__`` takes the other: by identity, so ``1.5 == None`` and ``1 == None``
+  are ``False``, ``None == None`` is ``True``, and both operands are still evaluated.
+  An ordering such as ``1 < None`` stays ``TY2002``, CPython's ``TypeError``.
 - ``int(x)`` of a ``float`` is its whole part, cut toward zero and exact for any
   size, so ``int(-2.7)`` is ``-2`` and ``int(1e308)`` has all 309 digits. An infinity
   raises ``OverflowError: cannot convert float infinity to integer`` and a NaN
