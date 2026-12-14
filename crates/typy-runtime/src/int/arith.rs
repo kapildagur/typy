@@ -9,7 +9,7 @@ use core::cmp::Ordering;
 
 use super::compare::magnitudes;
 use super::scratch::build;
-use super::{View, from_limbs, typy_int_retain, view};
+use super::{View, from_limbs, inline, typy_int_release, typy_int_retain, view};
 
 /// Returns the sum of two `int` words, which the code generator calls when either is a
 /// big integer or their inline sum overflows.
@@ -42,6 +42,35 @@ pub(crate) extern "C" fn typy_int_mul(left: u64, right: u64) -> u64 {
             product(scratch, a, b);
         },
     )
+}
+
+/// Returns `base ** exponent` of two `int` words, the exponent zero or more, which the
+/// code generator always calls: by squaring, as CPython's `long_pow` does, the base
+/// squared for each bit of the exponent and multiplied in for each bit set, each
+/// partial result released once used. A negative exponent gives a `float`, which the
+/// generated code makes instead.
+#[unsafe(no_mangle)]
+pub(crate) extern "C" fn typy_int_pow(base: u64, exponent: u64) -> u64 {
+    let exponent = view(&exponent);
+    let limbs = exponent.magnitude.limbs();
+    let bits = limbs.len() * 64 - limbs.last().map_or(64, |top| top.leading_zeros() as usize);
+    let mut result = inline(1);
+    typy_int_retain(base);
+    let mut square = base;
+    for bit in 0..bits {
+        if limbs[bit / 64] >> (bit % 64) & 1 == 1 {
+            let next = typy_int_mul(result, square);
+            typy_int_release(result);
+            result = next;
+        }
+        if bit + 1 < bits {
+            let next = typy_int_mul(square, square);
+            typy_int_release(square);
+            square = next;
+        }
+    }
+    typy_int_release(square);
+    result
 }
 
 /// Returns the negation of an `int` word, which the code generator calls when it is a

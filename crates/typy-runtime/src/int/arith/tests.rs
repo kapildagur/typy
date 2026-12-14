@@ -171,3 +171,30 @@ fn an_absolute_value_copies_only_a_negative_big_integer() {
     }
     assert_eq!(live(), before);
 }
+
+#[test]
+fn a_power_is_the_value_python_gives_by_squaring() {
+    let _state = serial();
+    let before = live();
+    let big = from_limbs(false, &[0, 1]);
+    let bigger = from_limbs(false, &[1, 1]);
+    let cases: [(u64, u64, &str); 9] = [
+        (inline(2), inline(10), "1024"),
+        (inline(-3), inline(5), "-243"),
+        (inline(0), inline(0), "1"),
+        (inline(7), inline(0), "1"),
+        (inline(2), inline(100), "1267650600228229401496703205376"),
+        (inline(1), big, "1"),
+        (inline(-1), bigger, "-1"),
+        (big, inline(2), "340282366920938463463374607431768211456"),
+        (inline(10), inline(1), "10"),
+    ];
+    for (base, exponent, expected) in cases {
+        let power = super::typy_int_pow(base, exponent);
+        assert_eq!(text(power), expected);
+        typy_int_release(power);
+    }
+    typy_int_release(big);
+    typy_int_release(bigger);
+    assert_eq!(live(), before);
+}

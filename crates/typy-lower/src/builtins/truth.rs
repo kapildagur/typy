@@ -5,6 +5,7 @@ use typy_check::MethodRef;
 use typy_ir::{Comparison, FunctionBuilder, Value};
 use typy_types::TypeTable;
 
+use crate::lowerer::Lowerer;
 use crate::ownership::Lowered;
 
 /// How each built-in class's `__bool__` gives a value's truth.
@@ -67,4 +68,28 @@ pub(crate) fn test(
             builder.float_compare(Comparison::Ne, value.expect("a float has a value"), zero)
         }
     }
+}
+
+/// Returns the truth of `operand`, a `bool` that holds no reference, as the `__bool__` of
+/// its class, `method`, gives it, of each member of a union of an `int` and a `float`
+/// (ADR-0015); the operand stays as it is.
+pub(crate) fn truth_value(
+    lowerer: &mut Lowerer<'_>,
+    method: &MethodRef,
+    operand: Lowered,
+) -> Lowered {
+    lowerer.each_member(&[operand], &mut |lowerer, members| {
+        let method = if lowerer.is_number(members[0]) {
+            lowerer.member_method(method, members[0])
+        } else {
+            method.clone()
+        };
+        let truth = test(
+            lowerer.types,
+            &mut lowerer.builder,
+            &method,
+            members[0].value,
+        );
+        Lowered::borrowed(truth)
+    })
 }

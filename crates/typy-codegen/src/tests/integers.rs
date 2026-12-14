@@ -244,6 +244,21 @@ fn min_and_max_pick_an_inline_word_and_call_the_runtime_otherwise() {
 }
 
 #[test]
+fn a_power_always_calls_the_runtime() {
+    let mut function = FunctionBuilder::new("power", Ty::Int);
+    let left = function.parameter(Ty::Int);
+    let right = function.parameter(Ty::Int);
+    let result = function.int_binary(IntBinaryOperation::Pow, left, right);
+    let functions = module(vec![function.finish(Terminator::Return(Some(result)))]);
+    let ir = ir(&functions, Mode::Debug);
+    let body = definition(&ir, "typy.power");
+    assert!(
+        body.contains("call i64 @typy_int_pow(i64 %0, i64 %1)"),
+        "{body}"
+    );
+}
+
+#[test]
 fn the_truth_of_an_int_is_whether_its_word_is_not_zero() {
     let mut function = FunctionBuilder::new("truth", Ty::Bool);
     let number = function.parameter(Ty::Int);

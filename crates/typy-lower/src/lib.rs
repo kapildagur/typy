@@ -30,6 +30,8 @@ mod functions;
 mod loops;
 mod lowerer;
 mod ownership;
+mod places;
+mod unions;
 mod variables;
 
 #[cfg(test)]
@@ -40,6 +42,7 @@ use typy_ir::{Module, Terminator, Ty};
 use typy_lexer::LineIndex;
 
 use lowerer::{Lowerer, Source};
+use places::Plan;
 
 /// Returns the TyIR of a checked module whose source, at `path`, is `text`: a global for
 /// each module variable that holds a value, a function for each of its functions, and its
@@ -53,18 +56,42 @@ pub fn lower(module: &TypedModule, path: &str, text: &str) -> Module {
         text,
         lines: &lines,
     };
+    let mut plan = Plan::default();
+    loop {
+        let (tyir, found) = lower_with((module, source, &plan), path);
+        if !plan.widen(found) {
+            return tyir;
+        }
+    }
+}
+
+/// Returns the TyIR of `module` with the places `plan` makes unions, and each place the
+/// lowering found a `float` place an `int` reaches.
+fn lower_with(
+    (module, source, plan): (&TypedModule, Source<'_>, &Plan),
+    path: &str,
+) -> (Module, Vec<places::Place>) {
     let mut tyir = Module::new();
     tyir.set_source(path);
-    let mut main = Lowerer::new(module, source, "__main__", Ty::None, Vec::new());
+    let mut main = Lowerer::new(
+        (module, source, plan),
+        ("__main__", None),
+        Ty::None,
+        Vec::new(),
+    );
     main.module_code = true;
     main.declare(&mut tyir);
-    for function in module.functions() {
-        tyir.add_function(functions::lower(module, source, function));
+    let mut found = Vec::new();
+    for (index, function) in module.functions().iter().enumerate() {
+        let (lowered, places) = functions::lower((module, source, plan), index, function);
+        tyir.add_function(lowered);
+        found.extend(places);
     }
     for statement in module.body() {
         main.statement(statement);
     }
     main.clear();
+    found.append(&mut main.found);
     tyir.add_function(main.builder.finish(Terminator::Return(None)));
-    tyir
+    (tyir, found)
 }

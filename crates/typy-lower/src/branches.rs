@@ -9,6 +9,7 @@ use typy_ir::{BlockId, Successor, Terminator, Ty, Value};
 use crate::builtins;
 use crate::lowerer::Lowerer;
 use crate::ownership::{Lowered, holds_reference};
+use crate::places::Place;
 
 impl Lowerer<'_> {
     /// Lowers `if test: body else: orelse`.
@@ -42,14 +43,18 @@ impl Lowerer<'_> {
     /// Lowers `body if test else orelse`, whose value is of type `ty`: a branch on the
     /// test to a block for each value, each of which gives its value to a block that joins
     /// them and owns the one it takes.
-    pub(crate) fn choose(&mut self, test: &Expr, body: &Expr, orelse: &Expr, ty: Ty) -> Lowered {
+    pub(crate) fn choose(
+        &mut self,
+        (test, body, orelse): (&Expr, &Expr, &Expr),
+        (place, ty): (Place, Ty),
+    ) -> Lowered {
         let condition = self
             .expr(test)
             .value
             .expect("a test is a bool, which has a value");
         let (then, _) = self.builder.add_block(&[]);
         let (otherwise, _) = self.builder.add_block(&[]);
-        let held = (ty != Ty::None).then_some(ty);
+        let held = (ty != Ty::None).then_some(ty.clone());
         let (join, parameters) = self.builder.add_block(held.as_slice());
         self.builder.terminate(Terminator::Branch {
             condition,
@@ -59,6 +64,7 @@ impl Lowerer<'_> {
         for (block, value) in [(then, body), (otherwise, orelse)] {
             self.builder.switch_to(block);
             let lowered = self.expr(value);
+            let lowered = self.kept(place, &ty, lowered);
             self.give(join, lowered, held.as_ref());
         }
         self.builder.switch_to(join);
@@ -78,8 +84,9 @@ impl Lowerer<'_> {
         and: bool,
         values: &[Expr],
         truth: Option<&MethodRef>,
-        ty: Ty,
+        (place, ty): (Place, Ty),
     ) -> Lowered {
+        let joined = ty.clone();
         let held = (ty != Ty::None).then_some(ty);
         let (join, parameters) = self.builder.add_block(held.as_slice());
         let (last, rest) = values
@@ -88,9 +95,9 @@ impl Lowerer<'_> {
         for value in rest {
             let lowered = self.expr(value);
             let test = match truth {
-                Some(method) => {
-                    builtins::test(self.types, &mut self.builder, method, lowered.value)
-                }
+                Some(method) => builtins::truth_value(self, method, lowered)
+                    .value
+                    .expect("a truth is a bool"),
                 None => lowered.value.expect("a bool has a value"),
             };
             let (decided, _) = self.builder.add_block(&[]);
@@ -106,11 +113,13 @@ impl Lowerer<'_> {
                 otherwise: Successor::new(otherwise, Vec::new()),
             });
             self.builder.switch_to(decided);
-            self.give(join, lowered, held.as_ref());
+            let kept = self.kept(place, &joined, lowered);
+            self.give(join, kept, held.as_ref());
             self.builder.switch_to(undecided);
             lowered.release(&mut self.builder);
         }
         let lowered = self.expr(last);
+        let lowered = self.kept(place, &joined, lowered);
         self.give(join, lowered, held.as_ref());
         self.builder.switch_to(join);
         held.as_ref()
@@ -142,8 +151,10 @@ impl Lowerer<'_> {
                 (left, operands[index].ty()),
                 (right, operands[index + 1].ty()),
             ];
-            let result =
-                builtins::method(self.types, &mut self.builder, (method, *reflected), pair);
+            let [(left_value, _), (right_value, _)] = pair;
+            let at = operands[index].span().start;
+            let written = (&operands[index], &operands[index + 1]);
+            let result = self.operate(at, (method, *reflected), (left_value, right_value), written);
             left.release(&mut self.builder);
             if index + 1 == links.len() {
                 right.release(&mut self.builder);

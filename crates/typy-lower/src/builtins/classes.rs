@@ -3,7 +3,7 @@
 //! `int`, a `float` or a `str`, and `bool` and `str` of a value of any class.
 
 use typy_check::{Fill, MethodRef};
-use typy_ir::RaisingOperation;
+use typy_ir::{RaisingOperation, Ty};
 
 use crate::builtins::{Call, texts};
 use crate::lowerer::Lowerer;
@@ -72,12 +72,7 @@ fn int_of_text(lowerer: &mut Lowerer<'_>, call: Call<'_>) -> Lowered {
 /// Lowers `int(x)` of a `float`: `int.from_float`, its whole part, which raises
 /// `OverflowError` for an infinity and `ValueError` for a NaN.
 fn int_of_float(lowerer: &mut Lowerer<'_>, call: Call<'_>) -> Lowered {
-    converted(
-        lowerer,
-        call,
-        RaisingOperation::IntFromFloat,
-        "a float has a value",
-    )
+    each_number(lowerer, call, RaisingOperation::IntFromFloat, &Ty::Int)
 }
 
 /// Lowers `float(x)` of an `int`: `float.from_int`, the nearest `float`, which raises
@@ -95,9 +90,38 @@ fn float_of_int(lowerer: &mut Lowerer<'_>, call: Call<'_>) -> Lowered {
 /// CPython gives a `float` back unchanged.
 fn float(lowerer: &mut Lowerer<'_>, call: Call<'_>) -> Lowered {
     match call.fills[0].indexes() {
-        [index] => lowerer.expr(&call.arguments[*index]),
+        [_] => each_number(lowerer, call, RaisingOperation::FloatFromInt, &Ty::Float),
         _ => Lowered::borrowed(lowerer.builder.const_float(0.0)),
     }
+}
+
+/// Returns `operation` of the one argument of `call`, a `float` or a union of an `int`
+/// and a `float`, of each member that is not of the type `kept`, which is itself: so
+/// `float(x)` of a `float` place that holds an `int` converts it, and `int(x)` gives it
+/// back. The argument is held until the operation gives its result, then released.
+fn each_number(
+    lowerer: &mut Lowerer<'_>,
+    call: Call<'_>,
+    operation: RaisingOperation,
+    kept: &Ty,
+) -> Lowered {
+    let held = lowerer.held.len();
+    let argument = lowerer.expr(&call.arguments[call.fills[0].indexes()[0]]);
+    lowerer.hold(argument);
+    let result = lowerer.each_member(&[argument], &mut |lowerer, members| {
+        let value = members[0].value.expect("a number has a value");
+        if lowerer.builder.ty(value) == kept {
+            return members[0];
+        }
+        lowerer.raising(operation, vec![value], call.at)
+    });
+    lowerer.let_go(held);
+    // A result that is the argument itself keeps the reference the frame owns.
+    if result.value == argument.value {
+        return argument;
+    }
+    argument.release(&mut lowerer.builder);
+    result
 }
 
 /// Lowers `float(text)` of a `str`: `str.to_float`, which raises `ValueError` for a text

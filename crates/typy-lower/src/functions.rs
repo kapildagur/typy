@@ -8,25 +8,39 @@ use typy_ir::{RaisingOperation, Successor, Terminator, Ty, Value};
 
 use crate::lowerer::{Lowerer, Source, representation};
 use crate::ownership::Lowered;
+use crate::places::{Place, Plan};
 
-/// Returns the TyIR of `function`, of `module` and of the source `source`: a parameter
-/// for each of its parameters that holds a value, then its statements, each path up to
-/// its first `return`, or to the function's end, which returns `None`.
+/// Returns the TyIR of the function of the index `index`, `function`, of `module` and of
+/// the source `source`, its places as `plan` makes them, and the places it found a
+/// `float` place an `int` reaches: a parameter for each of its parameters that holds a
+/// value, then its statements, each path up to its first `return`, or to the
+/// function's end, which returns `None`.
 pub(crate) fn lower(
-    module: &TypedModule,
-    source: Source<'_>,
+    (module, source, plan): (&TypedModule, Source<'_>, &Plan),
+    index: usize,
     function: &Function,
-) -> typy_ir::Function {
+) -> (typy_ir::Function, Vec<Place>) {
     let types = module.types();
-    let returns = representation(types, function.returns());
+    let returns = plan.ty(
+        Place::Result(index),
+        representation(types, function.returns()),
+    );
     let locals = function
         .locals()
         .iter()
-        .map(|local| representation(types, local.ty()))
+        .enumerate()
+        .map(|(local, variable)| {
+            let place = Place::Local {
+                function: Some(index),
+                index: local,
+            };
+            plan.ty(place, representation(types, variable.ty()))
+        })
         .collect();
-    let mut lowerer = Lowerer::new(module, source, function.name(), returns, locals);
-    for (index, parameter) in function.parameters().iter().enumerate() {
-        let ty = lowerer.representation(parameter.ty());
+    let context = (module, source, plan);
+    let mut lowerer = Lowerer::new(context, (function.name(), Some(index)), returns, locals);
+    for index in 0..function.parameters().len() {
+        let ty = lowerer.local_types[index].clone();
         if ty != typy_ir::Ty::None {
             lowerer.locals[index] = Lowered::borrowed(lowerer.builder.parameter(ty));
         }
@@ -38,13 +52,20 @@ pub(crate) fn lower(
         lowerer.release_locals();
         lowerer.builder.terminate(Terminator::Return(None));
     }
-    lowerer.builder.build()
+    (lowerer.builder.build(), lowerer.found)
 }
 
 impl Lowerer<'_> {
     /// Lowers `return value`: the value, retained when the frame borrows it, as the caller
     /// owns the result; then each local the function owns released.
     pub(crate) fn ret(&mut self, value: Option<Lowered>) {
+        let value = match (value, self.function) {
+            (Some(value), Some(function)) => {
+                let returns = self.returns.clone();
+                Some(self.kept(Place::Result(function), &returns, value))
+            }
+            (value, _) => value,
+        };
         let result = value.and_then(|value| {
             let held = value.value?;
             if !value.owned {
@@ -90,12 +111,25 @@ impl Lowerer<'_> {
     ) -> Lowered {
         let held = self.held.len();
         let lowered = self.evaluate_all(arguments);
-        let values = fills
-            .iter()
-            .filter_map(|fill| lowered[fill.indexes()[0]].value)
-            .collect();
         let function = &self.functions[index];
-        let returns = self.representation(function.returns());
+        let parameters: Vec<_> = function
+            .parameters()
+            .iter()
+            .map(typy_check::Variable::ty)
+            .collect();
+        let mut values = Vec::new();
+        for (parameter, (fill, ty)) in fills.iter().zip(parameters).enumerate() {
+            let place = Place::Local {
+                function: Some(index),
+                index: parameter,
+            };
+            let ty = self.place_ty(place, ty);
+            // The union shares the argument's reference, which the frame releases after.
+            let given = self.kept(place, &ty, lowered[fill.indexes()[0]]);
+            values.extend(given.value);
+        }
+        let function = &self.functions[index];
+        let returns = self.place_ty(Place::Result(index), function.returns());
         let given: Vec<Ty> = (returns != Ty::None)
             .then_some(returns)
             .into_iter()

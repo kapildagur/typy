@@ -23,6 +23,9 @@ pub enum IntBinaryOperation {
     Min,
     /// `int.max`: the larger operand, the left when they are equal, as `max` gives it.
     Max,
+    /// `int.pow`: the left operand to the power of the right, which is zero or more; a
+    /// negative exponent gives a `float`, which other operations make.
+    Pow,
 }
 
 impl IntBinaryOperation {
@@ -38,6 +41,7 @@ impl IntBinaryOperation {
             Self::Xor => "xor",
             Self::Min => "min",
             Self::Max => "max",
+            Self::Pow => "pow",
         }
     }
 }

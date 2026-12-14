@@ -33,31 +33,25 @@ fn a_variable_a_parameter_and_a_result_hold_a_float() {
 }
 
 #[test]
-fn an_int_where_a_float_is_expected_is_planned() {
-    let cases = [
+fn an_int_where_a_float_is_expected_is_accepted_and_keeps_its_class() {
+    for (text, part) in [
         (
             "total: float = 1\n",
-            "values of type 'int' where 'float' is expected are planned for TyPy 0.5",
+            "Variable total : float\nAssign total\n  Constant 1 : int\n",
         ),
         (
             "def f(value: float) -> float:\n    return value\nprint(f(2))\n",
-            "values of type 'int' where 'float' is expected are planned for TyPy 0.5",
+            "Call f : float\n      Constant 2 : int\n",
         ),
         (
             "def f() -> float:\n    return 1\n",
-            "values of type 'int' where 'float' is expected are planned for TyPy 0.5",
+            "Return\n    Constant 1 : int\n",
         ),
-        (
-            "print(min(1, 2.5))\n",
-            "values of type 'int' where 'float' is expected are planned for TyPy 0.5",
-        ),
-    ];
-    for (text, message) in cases {
-        assert_eq!(
-            refusal(text, &shipped()),
-            ("TY7000".to_owned(), message.to_owned()),
-            "{text:?}"
-        );
+        ("print(min(1, 2.5))\n", "Call builtins.min overload"),
+        ("print(1 if True else 2.5)\n", "IfExp : float\n"),
+    ] {
+        let dump = check(text, &shipped()).expect("accepted");
+        assert!(dump.contains(part), "{text:?}: {dump}");
     }
     assert_eq!(refusal("print(1.5 + 'a')\n", &shipped()).0, "TY2002");
     // An argument no overload takes is the `TypeError`, not the widening of another.
