@@ -7,7 +7,7 @@ Detailed design of the command and its driver
    * - Document
      - Detailed design of the command and its driver
    * - Version
-     - 0.11
+     - 0.12
    * - Status
      - Draft
    * - Owner
@@ -277,7 +277,10 @@ gives ``CLASS``, one a row, with how the suite uses it:
 
 A ``runs`` row names a program under ``programs/`` that runs the member; the suite
 checks that program as section 5.2 describes. A ``planned`` row gives a line of Python
-that uses the member as a program would. ``tests/surfaces.rs`` checks each table with
+that uses the member as a program would. A ``refused`` row, ``__invert__ refused TY2002
+print(~True)``, gives the code TyPy refuses a member with that a later CPython removes,
+and a line CPython 3.15 still runs, which TyPy refuses with that code alone
+(ADR-0057). ``tests/surfaces.rs`` checks each table with
 ``check_surface``:
 
 .. list-table::

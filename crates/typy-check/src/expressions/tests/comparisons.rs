@@ -122,11 +122,6 @@ fn comparisons_no_method_takes_are_refused_as_cpython_refuses_or_runs_them() {
             "TY2002",
             "'<' not supported between instances of 'str' and 'int'",
         ),
-        (
-            "yes() > 1\n",
-            "TY7000",
-            "comparisons of bool values are planned for TyPy 0.5",
-        ),
     ];
     for (text, code, message) in cases {
         assert_eq!(
@@ -214,5 +209,13 @@ fn equality_no_method_of_the_operands_takes_compares_their_identity_through_obje
             "TY2002".to_owned(),
             "'<' not supported between instances of 'float' and 'NoneType'".to_owned()
         )
+    );
+}
+
+#[test]
+fn a_bool_compares_as_the_int_it_derives_from() {
+    assert_eq!(
+        comparison("yes() > 1\n"),
+        "BinaryOp builtins.int.__gt__ overload 0 : bool"
     );
 }

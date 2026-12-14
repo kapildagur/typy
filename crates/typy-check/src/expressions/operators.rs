@@ -57,13 +57,6 @@ impl Checker<'_> {
         for attempt in &attempts {
             let other = if attempt.reflected { left.ty } else { right.ty };
             if let Some((method, ty)) = self.method_taking(attempt.class, attempt.name, other) {
-                if self.bool_reaches(method.class, &[left.ty, right.ty]) {
-                    return self.refuse(planned::planned(
-                        "arithmetic on bool values is",
-                        "0.5",
-                        span,
-                    ));
-                }
                 if let Some(refusal) = self.exponent(&method, operation, right.ty, span) {
                     return self.refuse(refusal);
                 }
@@ -86,16 +79,6 @@ impl Checker<'_> {
                 unsupported(symbol, &left, &right, span)
             });
         self.refuse(refusal)
-    }
-
-    /// Returns whether a `bool` among the types `operands` reaches a method that a class
-    /// other than `bool` defines, `owner`, such as `int.__add__`. It would act on `1` where
-    /// CPython keeps `True` until a value can be either, which a later step of this
-    /// release adds, so the operator is refused as planned until then.
-    pub(super) fn bool_reaches(&mut self, owner: ClassId, operands: &[TypeId]) -> bool {
-        let boolean = self.boolean();
-        let owner = self.types.instance(owner);
-        boolean.is_some_and(|boolean| boolean != owner && operands.contains(&boolean))
     }
 
     /// Returns the refusal of the operator written `symbol`, at `span`, on operands of the

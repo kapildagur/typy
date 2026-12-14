@@ -220,6 +220,9 @@ impl<'walk> Checker<'walk> {
                 let name = format!("int.{}", comparison.name());
                 self.binary(&name, (*left, *right), &Ty::Int, *result);
             }
+            Instruction::IntFromBool { result, operand } => {
+                self.unary("int.from_bool", *operand, &Ty::Bool, *result);
+            }
             Instruction::IntTruth { result, operand } => {
                 self.unary("int.truth", *operand, &Ty::Int, *result);
             }

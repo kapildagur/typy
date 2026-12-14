@@ -79,6 +79,9 @@ pub(crate) fn instruction(
             left,
             right,
         } => integers::compare(generator, *comparison, *result, *left, *right),
+        Instruction::IntFromBool { result, operand } => {
+            integers::from_bool(generator, *result, *operand);
+        }
         Instruction::IntTruth { result, operand } => {
             integers::truth(generator, *result, *operand);
         }

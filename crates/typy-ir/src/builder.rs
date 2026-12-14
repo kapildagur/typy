@@ -193,6 +193,13 @@ impl FunctionBuilder {
         result
     }
 
+    /// Adds `int.from_bool operand` and returns its `int`, 0 or 1.
+    pub fn int_from_bool(&mut self, operand: Value) -> Value {
+        let result = self.define(Ty::Int);
+        self.push(Instruction::IntFromBool { result, operand });
+        result
+    }
+
     /// Adds `bool.not operand` and returns its `bool`.
     pub fn bool_not(&mut self, operand: Value) -> Value {
         let result = self.define(Ty::Bool);

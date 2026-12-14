@@ -251,6 +251,10 @@ accepted record is not rewritten; a later record supersedes it.
      - Take a program's peak resident memory as the least of three runs
      - Accepted
      - 2026-12-13
+   * - :doc:`ADR-0057 <0057-mark-a-member-typy-refuses-as-a-later-cpython-does>`
+     - Mark a member TyPy refuses as a later CPython does
+     - Accepted
+     - 2026-12-14
 
 .. toctree::
    :hidden:

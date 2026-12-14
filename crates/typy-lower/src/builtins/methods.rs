@@ -88,14 +88,22 @@ pub(crate) enum Order {
 }
 
 /// Each built-in comparison of two `int` values, by its class, its name and whether it
-/// is reached reflected, with the comparison it lowers to.
-const COMPARISONS: [(&str, &str, bool, Comparison); 6] = [
+/// is reached reflected, with the comparison of the operands as written it lowers to:
+/// `1 < True` reaches `bool`'s `__gt__`, which is `int`'s, reflected, as the right
+/// operand's class derives from the left's, and is `int.lt` of 1 and the `bool`.
+const COMPARISONS: [(&str, &str, bool, Comparison); 12] = [
     ("int", "__eq__", false, Comparison::Eq),
     ("int", "__ne__", false, Comparison::Ne),
     ("int", "__lt__", false, Comparison::Lt),
     ("int", "__le__", false, Comparison::Le),
     ("int", "__gt__", false, Comparison::Gt),
     ("int", "__ge__", false, Comparison::Ge),
+    ("int", "__eq__", true, Comparison::Eq),
+    ("int", "__ne__", true, Comparison::Ne),
+    ("int", "__lt__", true, Comparison::Gt),
+    ("int", "__le__", true, Comparison::Ge),
+    ("int", "__gt__", true, Comparison::Lt),
+    ("int", "__ge__", true, Comparison::Le),
 ];
 
 /// The methods of `object` that compare two values' identity, by its class, its name and

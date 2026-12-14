@@ -64,11 +64,13 @@ impl Checker<'_> {
                 span.start()..span.end(),
             ));
         };
-        if self.bool_reaches(method.class, &[operand.ty]) {
-            return self.refuse(planned::planned(
-                "arithmetic on bool values is",
-                "0.5",
-                span,
+        // CPython 3.15 deprecates `~` of a `bool` and 3.16 refuses it, so TyPy refuses it
+        // as 3.16 does (DAT-19).
+        if name == "__invert__" && self.boolean() == Some(operand.ty) {
+            return self.refuse(Diagnostic::error(
+                Code::UNSUPPORTED_OPERATION,
+                format!("bad operand type for unary {symbol}: 'bool'"),
+                span.start()..span.end(),
             ));
         }
         Some(Expr {

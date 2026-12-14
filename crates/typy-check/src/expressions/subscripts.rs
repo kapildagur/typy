@@ -29,10 +29,6 @@ impl Checker<'_> {
         let class = self.types.class_of(value.ty);
         let found = class.and_then(|class| self.method_taking(class, "__getitem__", index.ty));
         if let Some((method, ty)) = found {
-            if self.bool_reaches(method.class, &[index.ty]) {
-                let feature = "indexes of type 'bool' are";
-                return self.refuse(planned::planned(feature, "0.5", span));
-            }
             return Some(Expr {
                 kind: ExprKind::BinaryOp {
                     method,

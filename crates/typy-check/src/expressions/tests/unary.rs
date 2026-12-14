@@ -83,12 +83,17 @@ fn an_operand_no_method_takes_is_refused_with_cpython_s_message() {
 }
 
 #[test]
-fn a_bool_operand_is_planned() {
+fn a_bool_operand_is_the_int_it_derives_from_but_for_invert() {
+    let dump = check("-yes()\n", &signs()).expect("accepted");
+    assert!(
+        dump.contains("UnaryOp builtins.int.__neg__ overload 0 : int"),
+        "{dump}"
+    );
     assert_eq!(
-        refusal("-yes()\n", &signs()),
+        refusal("print(~True)\n", &shipped()),
         (
-            "TY7000".to_owned(),
-            "arithmetic on bool values is planned for TyPy 0.5".to_owned()
+            "TY2002".to_owned(),
+            "bad operand type for unary ~: 'bool'".to_owned()
         )
     );
 }

@@ -117,6 +117,19 @@ pub(super) fn truth(generator: &mut Generator<'_>, result: Value, operand: Value
     generator.define(result, truth.into());
 }
 
+/// Generates `int.from_bool operand`: the bit widened to a word and shifted left by one,
+/// the inline word of 0 or 1.
+pub(super) fn from_bool(generator: &mut Generator<'_>, result: Value, operand: Value) {
+    let bit = generator.value(operand).into_int_value();
+    let word = generator.types.word;
+    let builder = &generator.builder;
+    let widened = builder.build_int_z_extend(bit, word, "").expect(BUILT);
+    let shifted = builder
+        .build_left_shift(widened, word.const_int(1, false), "")
+        .expect(BUILT);
+    generator.define(result, shifted.into());
+}
+
 /// Ends the current block with a branch on whether the lowest bit of every word of
 /// `operands` is 0, so each word is its value shifted left by one: to the block it
 /// returns first, `int.NAME.inline`, when it is, and to the second, `int.NAME.runtime`,

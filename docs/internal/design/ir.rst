@@ -7,7 +7,7 @@ Detailed design of TyIR and its lowering
    * - Document
      - Detailed design of TyIR and its lowering
    * - Version
-     - 0.45
+     - 0.46
    * - Status
      - Draft
    * - Owner
@@ -163,7 +163,10 @@ with an ``IntUnaryOperation``, ``int.neg``, ``int.invert`` or ``int.abs``; and
 ``int.le``, ``int.gt`` or ``int.ge``, which gives a ``Bool``; and ``IntTruth``,
 ``int.truth``,
 whether an ``int`` is not zero, which is one test of its word, as a big integer is
-never zero. ``BoolNot``, ``bool.not``, is the other ``bool``, as ``not`` gives it.
+never zero; and ``IntFromBool``, ``int.from_bool``, the inline ``int`` 0 or 1 of a
+``bool``, which a ``bool`` operand of a method of ``int``, ``float`` or ``str`` becomes
+(DAT-19), and ``&``, ``|`` and ``^`` of two ``bool`` values the truth of the ``int``
+operation. ``BoolNot``, ``bool.not``, is the other ``bool``, as ``not`` gives it.
 ``ConstFloat``, ``const.float``, holds a double by its bits, so a NaN keeps its own;
 ``FloatBinary`` with a ``FloatBinaryOperation``, ``float.add``, ``float.sub`` or
 ``float.mul``, rounds to the nearest double; ``FloatCompare`` with a ``Comparison``,

@@ -115,3 +115,26 @@ fn a_return_without_a_value_in_a_function_with_a_union_place_gives_none() {
         "{text}"
     );
 }
+
+#[test]
+fn a_bool_operand_is_the_int_0_or_1_and_bool_s_bits_give_a_bool() {
+    let text = lowered(
+        "def flag(value: bool) -> bool:\n    return value\nt = flag(True)\n\
+         print(t + 1, -t, t ** 2, 1 < t, t * 2.5, 'ab'[t], t & t, t | 1, 2 ^ t)\n",
+    );
+    for part in [
+        "int.from_bool %",
+        "int.add %",
+        "int.neg %",
+        "int.mul %",
+        "int.lt %",
+        "float.from_int %",
+        "str.getitem %",
+        "int.and %",
+        "int.truth %",
+        "int.or %",
+        "int.xor %",
+    ] {
+        assert!(text.contains(part), "{part}{text}");
+    }
+}

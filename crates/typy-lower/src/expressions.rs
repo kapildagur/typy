@@ -78,6 +78,7 @@ impl Lowerer<'_> {
             }
             ExprKind::UnaryOp { method, operand } => {
                 let operand = self.expr(operand);
+                let operand = self.as_int(operand);
                 if !self.is_union(operand) {
                     return builtins::unary(self.types, &mut self.builder, method, operand);
                 }
@@ -161,7 +162,8 @@ impl Lowerer<'_> {
     ) -> Lowered {
         let left = self.expr(left_operand);
         if let Some(exponent) = builtins::exponent(self.types, method, right_operand) {
-            return builtins::power(&mut self.builder, left, exponent);
+            let base = self.as_int(left);
+            return builtins::power(&mut self.builder, base, exponent);
         }
         let held = self.held.len();
         self.hold(left);
@@ -215,7 +217,13 @@ impl Lowerer<'_> {
         (left, right): (Lowered, Lowered),
         (left_operand, right_operand): (&Expr, &Expr),
     ) -> Lowered {
-        if (self.types.class(method.class).name(), method.name.as_str()) == ("int", "__pow__") {
+        // A `bool` operand of a method of `int`, `float` or `str` is the `int` 0 or 1.
+        let (left, right) = (self.as_int(left), self.as_int(right));
+        let class = self.types.class(method.class).name();
+        if class == "bool" {
+            return self.bits(method, (left, right));
+        }
+        if (class, method.name.as_str()) == ("int", "__pow__") {
             return match builtins::exponent(self.types, method, right_operand) {
                 Some(exponent) => builtins::power(&mut self.builder, left, exponent),
                 None => self.int_power((left, right), at),
@@ -286,6 +294,42 @@ impl Lowerer<'_> {
             exponent,
         ));
         self.joined(&[(fraction_end, power), (whole, int_power)])
+    }
+
+    /// Returns `operand` as an `int`: a `bool` as the `int` 0 or 1, by `int.from_bool`,
+    /// which holds no reference, and a value of another type as it is.
+    pub(crate) fn as_int(&mut self, operand: Lowered) -> Lowered {
+        match operand.value {
+            Some(value) if *self.builder.ty(value) == Ty::Bool => {
+                Lowered::borrowed(self.builder.int_from_bool(value))
+            }
+            _ => operand,
+        }
+    }
+
+    /// Returns `method`, `&`, `|` or `^` of `bool`, of `left` and `right`, already the
+    /// `int` 0 or 1 or an `int`: `int.and`, `int.or` or `int.xor`, then, for the overload
+    /// of a `bool` with a `bool`, its truth, so `True & False` is `False`, as CPython's
+    /// `bool.__and__` gives it.
+    fn bits(&mut self, method: &MethodRef, (left, right): (Lowered, Lowered)) -> Lowered {
+        let operation = match method.name.as_str() {
+            "__and__" | "__rand__" => IntBinaryOperation::And,
+            "__or__" | "__ror__" => IntBinaryOperation::Or,
+            _ => IntBinaryOperation::Xor,
+        };
+        let (left, right) = (
+            left.value.expect("an int has a value"),
+            right.value.expect("an int has a value"),
+        );
+        let result = Lowered::owned(self.builder.int_binary(operation, left, right));
+        if method.overload != 0 {
+            return result;
+        }
+        let truth = self
+            .builder
+            .int_truth(result.value.expect("an int has a value"));
+        result.release(&mut self.builder);
+        Lowered::borrowed(truth)
     }
 
     /// Returns `operand` as a `float`: an `int` converted by `float.from_int`, written at

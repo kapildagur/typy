@@ -11,6 +11,12 @@ Unreleased
 Added
 ~~~~~
 
+- A ``bool`` is the ``int`` 0 or 1 in arithmetic, comparisons and indexes, as CPython
+  takes it: ``True + 1`` is ``2``, ``-True`` is ``-1``, ``True < 2.5`` and
+  ``'ab'[True]`` are ``True`` and ``'b'``, and ``&``, ``|`` and ``^`` of two ``bool``
+  values give a ``bool``, ``True & False`` being ``False``. ``~`` of a ``bool``, which
+  CPython 3.15 deprecates and 3.16 removes, is ``TY2002``, "bad operand type for unary
+  ~: 'bool'", as 3.16 refuses it.
 - An ``int`` is accepted where a ``float`` is declared, as the typing specification
   has it, and keeps its own class, as CPython keeps it (ADR-0015): ``x: float = 1``,
   ``f(2)`` for a ``float`` parameter, ``return 1`` from a function that returns a
@@ -162,6 +168,8 @@ Changed
   the runtime code it links and the constants the runtime shares, not with how an
   edit repartitions the crate. A program is 4 KiB smaller, and ``int()`` of a ``str``
   reads each ASCII character without a call.
+- ``typy-ir``: ``Instruction::IntFromBool`` and ``FunctionBuilder::int_from_bool``,
+  ``int.from_bool``, the ``int`` 0 or 1 of a ``bool``.
 - ``typy-ir``: ``IntBinaryOperation::Pow``, ``int.pow``, an ``int`` to the power of one
   of zero or more. ``typy-types``: ``TypeTable::class_named``.
 - ``typy-ir``: ``Ty::Union``, a value of one of its members told apart by a tag, with
