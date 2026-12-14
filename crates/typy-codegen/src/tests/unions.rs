@@ -74,3 +74,26 @@ fn a_union_is_a_tag_and_a_payload_word_and_a_match_switches_on_the_tag() {
         assert!(either.contains(part), "{part}{either}");
     }
 }
+
+#[test]
+fn identical_compares_each_word_the_bits_of_a_double_and_a_bit() {
+    for (ty, parts) in [
+        (Ty::Int, vec!["icmp eq i64 %0, %1"]),
+        (Ty::Float, vec!["bitcast double %0 to i64", "icmp eq i64"]),
+        (Ty::Bool, vec!["icmp eq i1 %0, %1"]),
+        (Ty::Str, vec!["extractvalue { i64, i64 } %0, 1", "and i1"]),
+    ] {
+        let mut function = FunctionBuilder::new("same", Ty::Bool);
+        let left = function.parameter(ty.clone());
+        let right = function.parameter(ty);
+        let same = function.identical(left, right);
+        let ir = ir(
+            &module(vec![function.finish(Terminator::Return(Some(same)))]),
+            Mode::Debug,
+        );
+        let body = definition(&ir, "typy.same");
+        for part in parts {
+            assert!(body.contains(part), "{part}{body}");
+        }
+    }
+}

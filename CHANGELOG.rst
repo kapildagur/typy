@@ -11,6 +11,11 @@ Unreleased
 Added
 ~~~~~
 
+- ``is`` and ``is not`` compare whether two values are one object (EXP-30): ``None``
+  is ``None``, a value held without the heap is one object with another of its class
+  and its bits, so ``0.0 is -0.0`` is ``False`` and a NaN is itself, and a ``str`` or a
+  big ``int`` on the heap is one object only with itself. A chain may mix them with
+  other comparisons, as ``a < b is not None``.
 - A ``bool`` is accepted where an ``int`` or a ``float`` is declared, and keeps its
   class, as CPython keeps it: ``x: int = True`` prints ``True``, ``x + 1`` is ``2``,
   and ``x & x`` is ``True``. ``True if c else 3``, ``True and 7``, ``int(True)``,
@@ -173,6 +178,10 @@ Changed
   the runtime code it links and the constants the runtime shares, not with how an
   edit repartitions the crate. A program is 4 KiB smaller, and ``int()`` of a ``str``
   reads each ASCII character without a call.
+- ``typy-check``: ``ExprKind::Chain`` takes a ``Link`` for each pair of neighbours,
+  ``Link::Method`` with the method and whether it is reflected, which the pair was, or
+  ``Link::Identity`` for ``is`` and ``is not``. ``typy-ir``: ``Instruction::Identical``
+  and ``FunctionBuilder::identical``.
 - ``typy-ir``: ``Instruction::IntFromBool`` and ``FunctionBuilder::int_from_bool``,
   ``int.from_bool``, the ``int`` 0 or 1 of a ``bool``.
 - ``typy-ir``: ``IntBinaryOperation::Pow``, ``int.pow``, an ``int`` to the power of one

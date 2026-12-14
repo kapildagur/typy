@@ -108,6 +108,27 @@ impl Checker<'_> {
         }
     }
 
+    /// Checks a call of the function `name` of the module, one argument of each
+    /// parameter's type, and returns the type of its result, none when the function
+    /// returns `None` or the module lacks it.
+    fn call(&mut self, name: &str, arguments: &[Value]) -> Option<Ty> {
+        let Some(callee) = self.module.function(name) else {
+            self.report(format!("@{name} is no function of the module"));
+            return None;
+        };
+        if arguments.len() != callee.parameters.len() {
+            self.report(format!(
+                "@{name} takes {} arguments, and is given {}",
+                callee.parameters.len(),
+                arguments.len()
+            ));
+        }
+        for (&argument, &parameter) in arguments.iter().zip(&callee.parameters) {
+            self.operand(name, argument, callee.ty(parameter));
+        }
+        (callee.returns != Ty::None).then(|| callee.returns.clone())
+    }
+
     /// Checks that `terminator` goes to a block of the function other than its entry,
     /// with one argument of each of its parameters' types.
     fn successor(&mut self, terminator: &str, successor: &Successor) {

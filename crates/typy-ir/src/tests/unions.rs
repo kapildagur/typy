@@ -203,3 +203,23 @@ fn a_bool_is_the_int_0_or_1_and_another_operand_is_reported() {
         ["function @f, block b0, instruction 2: int.from_bool takes Bool for %1, and %1 is Int"]
     );
 }
+
+#[test]
+fn identical_takes_two_values_of_one_type_and_gives_a_bool() {
+    let mut builder = FunctionBuilder::new("f", Ty::Bool);
+    let half = builder.const_float(0.5);
+    let one = builder.const_int(1.into());
+    let same = builder.identical(half, half);
+    builder.identical(half, one);
+    let mut module = Module::new();
+    module.add_function(builder.finish(Terminator::Return(Some(same))));
+    assert!(
+        module.text().contains("  %2 = identical %0, %0\n"),
+        "{}",
+        module.text()
+    );
+    assert_eq!(
+        verify(&module),
+        ["function @f, block b0, instruction 3: identical takes Float for %1, and %1 is Int"]
+    );
+}

@@ -7,7 +7,7 @@ use std::fmt::Write as _;
 use typy_types::TypeTable;
 
 use super::{
-    Callee, Constant, Expr, ExprKind, Fill, Function, MethodRef, Stmt, Target, TypedModule,
+    Callee, Constant, Expr, ExprKind, Fill, Function, Link, MethodRef, Stmt, Target, TypedModule,
     Variable,
 };
 
@@ -200,9 +200,13 @@ fn expr(names: &Names<'_>, expression: &Expr, depth: usize, out: &mut String) {
         ExprKind::Chain { operands, links } => {
             let links: Vec<String> = links
                 .iter()
-                .map(|(method, reflected)| {
-                    let reflected = if *reflected { " reflected" } else { "" };
-                    format!("{}{reflected}", qualified(types, method))
+                .map(|link| match link {
+                    Link::Method(method, reflected) => {
+                        let reflected = if *reflected { " reflected" } else { "" };
+                        format!("{}{reflected}", qualified(types, method))
+                    }
+                    Link::Identity { negated: false } => "is".to_owned(),
+                    Link::Identity { negated: true } => "is not".to_owned(),
                 })
                 .collect();
             let _ = writeln!(out, "{indent}Chain {} : {ty}", links.join(", "));

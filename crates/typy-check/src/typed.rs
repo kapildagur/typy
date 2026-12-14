@@ -256,9 +256,8 @@ pub enum ExprKind {
     Chain {
         /// The operands, in order.
         operands: Vec<Expr>,
-        /// For each pair of neighbours, the method called and whether it is the right
-        /// operand's reflected one.
-        links: Vec<(MethodRef, bool)>,
+        /// For each pair of neighbours, how they are compared.
+        links: Vec<Link>,
     },
     /// A unary operator, as the method it calls on its operand, such as `int.__neg__`
     /// for `-x`.
@@ -322,6 +321,19 @@ pub enum Constant {
     Str(Text),
     /// `None`.
     None,
+}
+
+/// How a chain compares two neighbouring operands.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum Link {
+    /// A method called, and whether it is the right operand's reflected one.
+    Method(MethodRef, bool),
+    /// `is`, or `is not` when `negated`: whether the two are one object, which no
+    /// method decides (EXP-30).
+    Identity {
+        /// Whether the link is `is not`.
+        negated: bool,
+    },
 }
 
 /// A method of a class: the class that defines it, its name, and which of its overloads

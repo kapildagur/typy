@@ -57,6 +57,50 @@ impl Lowerer<'_> {
         widened
     }
 
+    /// Returns whether `left` and `right` are one object, as `is` gives it (EXP-30), or
+    /// not, for `is not` when `negated`, a `bool`: two `None` are one; two values of one
+    /// type are when they are `identical`; two whose types share a member, such as an
+    /// `int` and a union of an `int` and a `bool`, are compared as that union; any other
+    /// two, of classes neither derived from the other, are never one. The operands stay
+    /// the caller's.
+    pub(crate) fn identity(&mut self, (left, right): (Lowered, Lowered), negated: bool) -> Lowered {
+        let same = match (left.value, right.value) {
+            (None, None) => self.builder.const_bool(true),
+            (Some(a), Some(b)) => {
+                let (first, second) = (self.builder.ty(a).clone(), self.builder.ty(b).clone());
+                if first == second {
+                    self.builder.identical(a, b)
+                } else if first
+                    .members()
+                    .iter()
+                    .any(|member| second.members().contains(member))
+                {
+                    let ty = union_of([&first, &second]);
+                    let (a, b) = (
+                        self.widened(Lowered::borrowed(a), &ty),
+                        self.widened(Lowered::borrowed(b), &ty),
+                    );
+                    let same = self.builder.identical(
+                        a.value.expect("a widened value exists"),
+                        b.value.expect("a widened value exists"),
+                    );
+                    a.release(&mut self.builder);
+                    b.release(&mut self.builder);
+                    same
+                } else {
+                    self.builder.const_bool(false)
+                }
+            }
+            _ => self.builder.const_bool(false),
+        };
+        let same = if negated {
+            self.builder.bool_not(same)
+        } else {
+            same
+        };
+        Lowered::borrowed(same)
+    }
+
     /// Returns whether `operand` holds a union.
     pub(crate) fn is_union(&self, operand: Lowered) -> bool {
         operand

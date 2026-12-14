@@ -23,6 +23,10 @@ use crate::generator::Generator;
 use crate::instructions::ownership::Change;
 
 /// Generates `instruction` of `function`.
+#[allow(
+    clippy::too_many_lines,
+    reason = "one arm for each instruction of TyIR, which grows with the instructions"
+)]
 pub(crate) fn instruction(
     generator: &mut Generator<'_>,
     function: &Function,
@@ -79,6 +83,11 @@ pub(crate) fn instruction(
             left,
             right,
         } => integers::compare(generator, *comparison, *result, *left, *right),
+        Instruction::Identical {
+            result,
+            left,
+            right,
+        } => booleans::identical(generator, *result, (*left, *right)),
         Instruction::IntFromBool { result, operand } => {
             integers::from_bool(generator, *result, *operand);
         }

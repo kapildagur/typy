@@ -36,6 +36,6 @@ mod tests;
 pub use builtins::Builtins;
 pub use program::check_module;
 pub use typed::{
-    Callee, Constant, Expr, ExprKind, Fill, Function, MethodRef, Stmt, Target, TypedModule,
+    Callee, Constant, Expr, ExprKind, Fill, Function, Link, MethodRef, Stmt, Target, TypedModule,
     Variable,
 };

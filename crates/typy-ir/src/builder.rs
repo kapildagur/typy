@@ -193,6 +193,17 @@ impl FunctionBuilder {
         result
     }
 
+    /// Adds `identical left, right` and returns its `bool`.
+    pub fn identical(&mut self, left: Value, right: Value) -> Value {
+        let result = self.define(Ty::Bool);
+        self.push(Instruction::Identical {
+            result,
+            left,
+            right,
+        });
+        result
+    }
+
     /// Adds `int.from_bool operand` and returns its `int`, 0 or 1.
     pub fn int_from_bool(&mut self, operand: Value) -> Value {
         let result = self.define(Ty::Int);

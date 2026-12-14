@@ -220,6 +220,16 @@ impl<'walk> Checker<'walk> {
                 let name = format!("int.{}", comparison.name());
                 self.binary(&name, (*left, *right), &Ty::Int, *result);
             }
+            Instruction::Identical {
+                result,
+                left,
+                right,
+            } => {
+                let ty = self.function.ty(*left).clone();
+                self.operand("identical", *left, &ty);
+                self.operand("identical", *right, &ty);
+                self.define(*result);
+            }
             Instruction::IntFromBool { result, operand } => {
                 self.unary("int.from_bool", *operand, &Ty::Bool, *result);
             }
@@ -313,27 +323,6 @@ impl<'walk> Checker<'walk> {
     /// Marks `value` defined.
     fn define(&mut self, value: Value) {
         self.defined[value.0 as usize] = true;
-    }
-
-    /// Checks a call of the function `name` of the module, one argument of each
-    /// parameter's type, and returns the type of its result, none when the function
-    /// returns `None` or the module lacks it.
-    fn call(&mut self, name: &str, arguments: &[Value]) -> Option<Ty> {
-        let Some(callee) = self.module.function(name) else {
-            self.report(format!("@{name} is no function of the module"));
-            return None;
-        };
-        if arguments.len() != callee.parameters.len() {
-            self.report(format!(
-                "@{name} takes {} arguments, and is given {}",
-                callee.parameters.len(),
-                arguments.len()
-            ));
-        }
-        for (&argument, &parameter) in arguments.iter().zip(&callee.parameters) {
-            self.operand(name, argument, callee.ty(parameter));
-        }
-        (callee.returns != Ty::None).then(|| callee.returns.clone())
     }
 
     /// Returns the type of the global `name`, or reports that the module has no such
