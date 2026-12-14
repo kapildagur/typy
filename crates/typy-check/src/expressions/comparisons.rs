@@ -13,7 +13,7 @@ use typy_types::{ClassId, TypeId};
 use super::operators::Attempt;
 use crate::planned;
 use crate::program::Checker;
-use crate::typed::{Expr, ExprKind, MethodRef};
+use crate::typed::{Expr, ExprKind, Link, MethodRef};
 
 /// Each comparison with how Python writes it, its method and its reflected method.
 const OPERATORS: [(Cmpop, &str, &str, &str); 6] = [
@@ -28,7 +28,9 @@ const OPERATORS: [(Cmpop, &str, &str, &str); 6] = [
 impl Checker<'_> {
     /// Returns the typed form of `left OP right`, or of a chain such as `a < b < c`: every
     /// operand checked first, in order, then the method Python calls for each pair of
-    /// neighbours. `is`, `is not`, `in` and `not in` are refused as planned.
+    /// neighbours, or the identity `is` and `is not` compare, which is a `bool` of any two
+    /// operands. A comparison with `is` is a chain, even of one link. `in` and `not in`
+    /// are refused as planned.
     pub(super) fn compare(&mut self, comparison: &ast::ExprCompare) -> Option<Expr> {
         let span = comparison.span;
         let first = self.expression(&comparison.left);
@@ -41,14 +43,20 @@ impl Checker<'_> {
         operands.extend(rest.into_iter().collect::<Option<Vec<_>>>()?);
         let mut links = Vec::new();
         for (index, &operator) in comparison.ops.iter().enumerate() {
+            if let Cmpop::Is | Cmpop::IsNot = operator {
+                let negated = operator == Cmpop::IsNot;
+                let boolean = self.instance("bool");
+                links.push((Link::Identity { negated }, boolean));
+                continue;
+            }
             let pair = (operands[index].ty, operands[index + 1].ty);
             match self.link(operator, pair, span) {
-                Ok(link) => links.push(link),
+                Ok((method, reflected, ty)) => links.push((Link::Method(method, reflected), ty)),
                 Err(refusal) => return self.refuse(refusal),
             }
         }
-        let (_, _, ty) = links[links.len() - 1].clone();
-        let kind = if let [(method, reflected, _)] = links.as_slice() {
+        let (_, ty) = links[links.len() - 1].clone();
+        let kind = if let [(Link::Method(method, reflected), _)] = links.as_slice() {
             let right = operands
                 .pop()
                 .expect("a comparison has an operand on its right");
@@ -62,10 +70,7 @@ impl Checker<'_> {
         } else {
             ExprKind::Chain {
                 operands,
-                links: links
-                    .into_iter()
-                    .map(|(method, reflected, _)| (method, reflected))
-                    .collect(),
+                links: links.into_iter().map(|(link, _)| link).collect(),
             }
         };
         Some(Expr {
@@ -88,11 +93,7 @@ impl Checker<'_> {
         let Some(&(_, symbol, method, reflected)) =
             OPERATORS.iter().find(|(known, ..)| *known == operator)
         else {
-            let (feature, release) = match operator {
-                Cmpop::In | Cmpop::NotIn => ("'in' and 'not in' are", "0.6"),
-                _ => ("'is' and 'is not' are", "0.5"),
-            };
-            return Err(planned::planned(feature, release, span));
+            return Err(planned::planned("'in' and 'not in' are", "0.6", span));
         };
         // An operand of a type that is no one class, a union, finds no method yet.
         let mut attempts = match (self.types.class_of(left), self.types.class_of(right)) {

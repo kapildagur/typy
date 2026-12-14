@@ -171,3 +171,22 @@ fn a_union_place_that_gains_a_class_later_and_the_bits_of_two_bool_members() {
         assert!(text.contains(part), "{part}{text}");
     }
 }
+
+#[test]
+fn identity_compares_one_type_bit_for_bit_a_shared_member_as_a_union_and_others_never() {
+    let text = lowered(
+        "def nothing() -> None:\n    return None\n\
+         def whole(value: int) -> int:\n    return value\n\
+         x: int = True\nt = True\n\
+         print(nothing() is None, t is x, whole(1) is x, 1.5 is not 'a', nothing() is t)\n",
+    );
+    for part in [
+        "identical %",
+        "union.wrap %",
+        "const.bool True",
+        "const.bool False",
+        "bool.not %",
+    ] {
+        assert!(text.contains(part), "{part}{text}");
+    }
+}

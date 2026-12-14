@@ -7,7 +7,7 @@ Detailed design of TyIR and its lowering
    * - Document
      - Detailed design of TyIR and its lowering
    * - Version
-     - 0.47
+     - 0.48
    * - Status
      - Draft
    * - Owner
@@ -166,7 +166,11 @@ whether an ``int`` is not zero, which is one test of its word, as a big integer 
 never zero; and ``IntFromBool``, ``int.from_bool``, the inline ``int`` 0 or 1 of a
 ``bool``, which a ``bool`` operand of a method of ``int``, ``float`` or ``str`` becomes
 (DAT-19), and ``&``, ``|`` and ``^`` of two ``bool`` values the truth of the ``int``
-operation. ``BoolNot``, ``bool.not``, is the other ``bool``, as ``not`` gives it.
+operation. ``Identical``, ``identical``, is whether two values of one type are one
+object, a ``Bool``: the same words, the bits of a ``Float`` and the bit of a ``Bool``,
+so ``0.0 is -0.0`` is false and a NaN is itself; ``is`` lowers to it, two values whose
+types share a member made that union first, and two of classes neither derived from
+the other to ``False`` (EXP-30). ``BoolNot``, ``bool.not``, is the other ``bool``, as ``not`` gives it.
 ``ConstFloat``, ``const.float``, holds a double by its bits, so a NaN keeps its own;
 ``FloatBinary`` with a ``FloatBinaryOperation``, ``float.add``, ``float.sub`` or
 ``float.mul``, rounds to the nearest double; ``FloatCompare`` with a ``Comparison``,

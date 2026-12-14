@@ -140,6 +140,18 @@ pub enum Instruction {
         /// The `int`.
         operand: Value,
     },
+    /// `identical`: whether two values of one type are one object, a `bool`: the same
+    /// bits, as a value held without the heap is one object when its class and its bits
+    /// are the same, and a reference is when it refers to the same object (EXP-30,
+    /// ADR-0036).
+    Identical {
+        /// The `bool` defined.
+        result: Value,
+        /// The left operand.
+        left: Value,
+        /// The right operand, of the left one's type.
+        right: Value,
+    },
     /// `int.from_bool`: the `int` 0 or 1 of a `bool`, as `int` takes a `bool`, its
     /// subclass, in arithmetic, comparisons and indexes; inline, so it holds no
     /// reference.

@@ -3,7 +3,7 @@
 //! reach their end. A local whose value differs between them enters the join as one of
 //! its parameters, owned by the frame, so it is released once whichever path ran.
 
-use typy_check::{Expr, MethodRef, Stmt};
+use typy_check::{Expr, Link, MethodRef, Stmt};
 use typy_ir::{BlockId, Successor, Terminator, Ty, Value};
 
 use crate::builtins;
@@ -129,32 +129,28 @@ impl Lowerer<'_> {
             })
     }
 
-    /// Lowers a chain of comparisons, `a < b < c`, of `operands` and the method of each
-    /// pair of neighbours, `links`, whose result is of type `ty`: each comparison in turn,
+    /// Lowers a chain of comparisons, `a < b < c`, of `operands` and how each pair of
+    /// neighbours compares, by a method or by identity, `links`, whose result is of type
+    /// `ty`: each comparison in turn,
     /// once its right operand is evaluated, with its left one released after it; a false
     /// comparison goes to a block that joins the result, with its right operand released,
     /// and the last comparison goes there whatever it gives.
-    pub(crate) fn chain(
-        &mut self,
-        operands: &[Expr],
-        links: &[(MethodRef, bool)],
-        ty: &Ty,
-    ) -> Lowered {
+    pub(crate) fn chain(&mut self, operands: &[Expr], links: &[Link], ty: &Ty) -> Lowered {
         let (join, parameters) = self.builder.add_block(std::slice::from_ref(ty));
         let mut left = self.expr(&operands[0]);
-        for (index, (method, reflected)) in links.iter().enumerate() {
+        for (index, link) in links.iter().enumerate() {
             let held = self.held.len();
             self.hold(left);
             let right = self.expr(&operands[index + 1]);
             self.let_go(held);
-            let pair = [
-                (left, operands[index].ty()),
-                (right, operands[index + 1].ty()),
-            ];
-            let [(left_value, _), (right_value, _)] = pair;
-            let at = operands[index].span().start;
-            let written = (&operands[index], &operands[index + 1]);
-            let result = self.operate(at, (method, *reflected), (left_value, right_value), written);
+            let result = match link {
+                Link::Method(method, reflected) => {
+                    let at = operands[index].span().start;
+                    let written = (&operands[index], &operands[index + 1]);
+                    self.operate(at, (method, *reflected), (left, right), written)
+                }
+                Link::Identity { negated } => self.identity((left, right), *negated),
+            };
             left.release(&mut self.builder);
             if index + 1 == links.len() {
                 right.release(&mut self.builder);

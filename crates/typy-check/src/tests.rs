@@ -18,7 +18,7 @@ use typy_diagnostics::Diagnostic;
 const PUBLIC_NAMES: [&str; 4] = [
     "builtins::Builtins",
     "program::check_module",
-    "typed::{Callee, Constant, Expr, ExprKind, Fill, Function, MethodRef, Stmt, Target}",
+    "typed::{Callee, Constant, Expr, ExprKind, Fill, Function, Link, MethodRef, Stmt, Target}",
     "typed::{TypedModule, Variable}",
 ];
 

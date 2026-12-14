@@ -141,6 +141,10 @@ fn successor(successor: &Successor) -> String {
 }
 
 /// Returns `instruction` as text.
+#[allow(
+    clippy::too_many_lines,
+    reason = "one arm for each instruction of TyIR, which grows with the instructions"
+)]
 fn text(instruction: &Instruction) -> String {
     match instruction {
         Instruction::ConstInt { result, value } => format!("{result} = const.int {value}"),
@@ -212,6 +216,11 @@ fn text(instruction: &Instruction) -> String {
             right,
         } => format!("{result} = int.{} {left}, {right}", comparison.name()),
         Instruction::IntTruth { result, operand } => format!("{result} = int.truth {operand}"),
+        Instruction::Identical {
+            result,
+            left,
+            right,
+        } => format!("{result} = identical {left}, {right}"),
         Instruction::IntFromBool { result, operand } => {
             format!("{result} = int.from_bool {operand}")
         }

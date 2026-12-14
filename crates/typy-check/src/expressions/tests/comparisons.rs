@@ -133,32 +133,30 @@ fn comparisons_no_method_takes_are_refused_as_cpython_refuses_or_runs_them() {
 }
 
 #[test]
-fn identity_and_membership_are_planned_once_every_operand_is_checked() {
-    let cases = [
+fn identity_is_a_chain_of_any_two_operands_and_membership_is_planned() {
+    for (text, part) in [
+        ("one() is None\n", "Chain is : bool\n"),
+        ("one() is not None\n", "Chain is not : bool\n"),
         (
-            "one() is None\n",
-            "'is' and 'is not' are planned for TyPy 0.5",
+            "one() < 2 is not None\n",
+            "Chain builtins.int.__lt__ overload 0, is not : bool\n",
         ),
-        (
-            "one() is not None\n",
-            "'is' and 'is not' are planned for TyPy 0.5",
-        ),
-        ("1 in one()\n", "'in' and 'not in' are planned for TyPy 0.6"),
-        (
-            "1 not in one()\n",
-            "'in' and 'not in' are planned for TyPy 0.6",
-        ),
-    ];
-    for (text, message) in cases {
+    ] {
+        let dump = check(text, &orders()).expect("accepted");
+        assert!(dump.contains(part), "{text:?}: {dump}");
+    }
+    for text in ["1 in one()\n", "1 not in one()\n", "1 < 2 in one()\n"] {
         assert_eq!(
             refusal(text, &orders()),
-            ("TY7000".to_owned(), message.to_owned()),
+            (
+                "TY7000".to_owned(),
+                "'in' and 'not in' are planned for TyPy 0.6".to_owned()
+            ),
             "{text:?}"
         );
     }
     assert_eq!(refusal("1 < x < 3\n", &orders()).0, "TY2004");
     assert_eq!(refusal("x < 1\n", &orders()).0, "TY2004");
-    assert_eq!(refusal("1 < 2 is one()\n", &orders()).0, "TY7000");
 }
 
 #[test]
