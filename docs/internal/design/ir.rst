@@ -7,7 +7,7 @@ Detailed design of TyIR and its lowering
    * - Document
      - Detailed design of TyIR and its lowering
    * - Version
-     - 0.40
+     - 0.41
    * - Status
      - Draft
    * - Owner
@@ -181,7 +181,9 @@ raise ``ZeroDivisionError`` for a divisor of zero; ``float.pow``, which raises
 ``ZeroDivisionError`` for zero to a negative power and ``OverflowError`` past the
 largest double; ``int.truediv`` of two ``int`` values, the ``float`` nearest the exact
 quotient, which raises ``ZeroDivisionError`` and ``OverflowError``; ``float.from_int``, the ``float`` nearest an ``int``, which raises
-``OverflowError`` past the largest double; and
+``OverflowError`` past the largest double; ``int.from_float``, ``int()`` of a
+``float``, its whole part, which raises ``OverflowError`` for an infinity and
+``ValueError`` for a NaN; and
 ``str.write`` of a ``str``, which gives no value. The ``ok`` block takes the result as its first parameter, unless the result is
 ``None`` (section 5.2). The operations on ``str`` values that cannot raise are
 ``StrLen``, ``str.len``, the number of its code points, ``StrRepr``, ``str.repr``, the
@@ -469,7 +471,8 @@ place changes; each of them is ``Union(Int, Float)``. ``x: float = 1`` then hold
   its ``int``, so the path that raises releases them.
 - ``float()`` lowers to the constant 0.0 and ``float(x)`` of a ``float`` to ``x``
   itself; ``float(n)`` of an ``int`` to ``float.from_int`` and ``float(text)`` to
-  ``str.to_float``, which may raise, the argument held until it gives its ``float``.
+  ``str.to_float``, which may raise, the argument held until it gives its ``float``;
+  and ``int(x)`` of a ``float`` to ``int.from_float``, which may raise.
 - ``bool()`` lowers to the constant ``False``, and ``bool(x)`` to its argument, the
   truth of ``x``, which the checker gives the call.
 - ``repr(x)`` lowers to ``str.repr`` of a ``str``, a new text the frame owns, and to the

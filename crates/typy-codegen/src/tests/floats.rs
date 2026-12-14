@@ -280,3 +280,30 @@ fn float_of_a_str_calls_the_runtime_with_the_text_in_two_words() {
     let body = definition(&ir, "typy.parsed");
     assert!(body.contains("@typy_str_to_float("), "{body}");
 }
+
+#[test]
+fn int_of_a_float_calls_the_runtime() {
+    let mut function = FunctionBuilder::new("whole", Ty::Int);
+    let value = function.parameter(Ty::Float);
+    let (whole, result) = function.add_block(&[Ty::Int]);
+    let (raised, _) = function.add_block(&[]);
+    function.terminate(Terminator::Raising {
+        operation: RaisingOperation::IntFromFloat,
+        operands: vec![value],
+        line: 1,
+        ok: Successor::new(whole, Vec::new()),
+        error: Successor::new(raised, Vec::new()),
+    });
+    function.switch_to(raised);
+    function.terminate(Terminator::Propagate);
+    function.switch_to(whole);
+    let ir = ir(
+        &module(vec![function.finish(Terminator::Return(Some(result[0])))]),
+        Mode::Debug,
+    );
+    let body = definition(&ir, "typy.whole");
+    assert!(
+        body.contains("call i1 @typy_int_from_float(double %0, ptr %slot)"),
+        "{body}"
+    );
+}

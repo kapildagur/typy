@@ -1,7 +1,8 @@
 //! An `int` and a `float` together, as CPython takes them: the `int` converted to the
 //! nearest double, a tie to the even one, for arithmetic, which raises `OverflowError`
-//! past the largest double; and the two compared exactly, with no conversion, so
-//! `2**53 + 1 == 2.0**53` is false and an `int` past the largest double still orders.
+//! past the largest double; the two compared exactly, with no conversion, so
+//! `2**53 + 1 == 2.0**53` is false and an `int` past the largest double still orders;
+//! and `int()` of a `float`, its whole part, exactly.
 
 #[cfg(test)]
 mod tests;
@@ -9,7 +10,7 @@ mod tests;
 use core::cmp::Ordering;
 
 use super::compare::magnitudes;
-use super::view;
+use super::{from_limbs, view};
 use crate::exception::raise;
 
 /// The bits of a double's mantissa, its leading one included.
@@ -33,6 +34,53 @@ pub(crate) extern "C" fn typy_float_from_int(word: u64, result: &mut f64) -> boo
         magnitude
     };
     false
+}
+
+/// Gives, in `result`, `int(value)` of a `float`, its whole part, cut toward zero, a new
+/// reference the caller owns, and returns whether it raised instead: `OverflowError:
+/// cannot convert float infinity to integer` for an infinity, and `ValueError: cannot
+/// convert float NaN to integer` for a NaN.
+#[unsafe(no_mangle)]
+pub(crate) extern "C" fn typy_int_from_float(value: f64, result: &mut u64) -> bool {
+    if value.is_nan() {
+        raise(b"ValueError", b"cannot convert float NaN to integer");
+        return true;
+    }
+    if value.is_infinite() {
+        raise(
+            b"OverflowError",
+            b"cannot convert float infinity to integer",
+        );
+        return true;
+    }
+    *result = whole_part(value);
+    false
+}
+
+/// Returns the `int` of the whole part of the finite `value`: its mantissa of 53 bits
+/// shifted right for an exponent below 52, which drops the fraction, and left past it,
+/// into at most 17 limbs, as the largest double has 1,024 bits.
+fn whole_part(value: f64) -> u64 {
+    let bits = value.to_bits();
+    let negative = bits >> 63 == 1;
+    let biased = i32::try_from(bits >> 52 & 0x7FF).expect("11 bits");
+    if biased < 1023 {
+        // Below one, and so a zero, a subnormal or a fraction.
+        return 0;
+    }
+    let mantissa = bits & ((1 << 52) - 1) | 1 << 52;
+    let shift = biased - 1075;
+    if shift <= 0 {
+        return from_limbs(negative, &[mantissa >> shift.unsigned_abs()]);
+    }
+    let shift = usize::try_from(shift).expect("a positive shift");
+    let (limb, offset) = (shift / 64, shift % 64);
+    let mut limbs = [0_u64; 17];
+    limbs[limb] = mantissa << offset;
+    if offset > 64 - MANTISSA_BITS as usize {
+        limbs[limb + 1] = mantissa >> (64 - offset);
+    }
+    from_limbs(negative, &limbs)
 }
 
 /// Returns how the `float` `value` orders against the `int` `word`, exactly: -1 below

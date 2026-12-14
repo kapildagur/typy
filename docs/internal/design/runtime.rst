@@ -7,7 +7,7 @@ Detailed design of the runtime
    * - Document
      - Detailed design of the runtime
    * - Version
-     - 0.23
+     - 0.24
    * - Status
      - Draft
    * - Owner
@@ -86,8 +86,11 @@ EXC-24, NFR-10, NFR-13, NFR-17, NFR-19 and NFR-41.
        in the infinite two's complement form Python gives it; and ``float``, an
        ``int`` with a ``float``: ``typy_float_from_int``, the nearest double from the 64
        highest bits with a last bit set when any bit below them is, ``OverflowError``
-       past the largest; and ``typy_float_compare_int``, the exact order of the two, by
-       their bit lengths and then the double's whole part as limbs; and ``truediv``,
+       past the largest; ``typy_float_compare_int``, the exact order of the two, by
+       their bit lengths and then the double's whole part as limbs; and
+       ``typy_int_from_float``, ``int()`` of a ``float``, its mantissa shifted to its
+       whole part, which raises ``OverflowError: cannot convert float infinity to
+       integer`` and ``ValueError: cannot convert float NaN to integer``; and ``truediv``,
        ``typy_int_truediv``, CPython's ``long_true_divide``: the dividend shifted so
        the quotient keeps two or three bits past a double's, or fewer below the
        smallest normal one, divided, rounded to even with whether anything was left
