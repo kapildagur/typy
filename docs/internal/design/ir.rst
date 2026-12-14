@@ -7,7 +7,7 @@ Detailed design of TyIR and its lowering
    * - Document
      - Detailed design of TyIR and its lowering
    * - Version
-     - 0.42
+     - 0.44
    * - Status
      - Draft
    * - Owner
@@ -134,7 +134,10 @@ once and a value that differs by path enters a block as its parameter.
      - A ``str`` of 16 bytes: its text inline, or a reference to its text on the heap
    * - ``Union(members)``
      - One of the member types and which one it is, for a value of a union type and
-       for a ``float`` place an ``int`` reaches (section 8.1)
+       for a ``float`` place an ``int`` reaches (section 8.1): two words, the tag, the
+       index of the member, and the payload, an ``Int``'s word, a ``Float``'s bits, a
+       ``Bool`` widened, or 0 for ``None``. Each member takes a word or none, and two
+       members at least, apart; a ``Str`` member, of two words, is planned for 0.6
    * - ``Machine(width)``
      - An integer of 1 to 64 bits of the machine, for counters, lengths and tags
 
@@ -215,8 +218,9 @@ text ``repr()`` writes for it, ``StrConcat``, ``str.concat``, and ``StrCompare``
    * - ``complex``
      - Equality, truth and ``to_str``
    * - ``union``
-     - ``wrap`` a member into a union, ``tag``, and ``unwrap`` a member after a
-       ``switch`` on the tag
+     - ``wrap`` a member into a union, which then holds its reference; a ``match``
+       takes it apart (section 5.2). ``retain`` and ``release`` of a union act on the
+       member its tag names, when that member holds a reference
    * - ``global``
      - ``load`` and ``store`` of a module variable, ``clear``, which releases its value
        and unsets it, and ``is_set``
@@ -241,8 +245,10 @@ operations that may allocate are plain instructions.
      - Go to block ``b`` with its parameters
    * - ``branch v, b1(args), b2(args)``
      - Go to ``b1`` when ``v`` is true, else to ``b2``
-   * - ``switch tag, b1(args), b2(args), ...``
-     - Go to the block of a union's member
+   * - ``match v, b1(args), b2(args), ...``
+     - Go to the arm of the member of the union ``v`` its tag names, one arm for each
+       member in order, to blocks apart, each block taking the member, which borrows
+       the union's reference, as its first parameter, but for ``None``
    * - ``return v``
      - Return ``v``, owned by the caller
    * - ``call @f(args) line N, ok b1(args), error b2(args)``
@@ -322,9 +328,13 @@ generation (architecture, section 7.4):
    of its parameters.
 4. Each ``return`` gives the function's return type; ``propagate`` and ``raise`` stand
    only where an exception can be raised.
-5. ``retain`` and ``release`` take only a type that may hold a reference.
-6. Each function and global a call or a load names exists.
-7. A ``jump`` or a ``branch`` goes to a block of the function other than its entry, a
+5. ``retain`` and ``release`` take only a type that may hold a reference: an ``Int``,
+   a ``Str``, or a union with one of them.
+6. Each union has two members or more, apart, each of a word or none; ``union.wrap``
+   takes one of its members, and a ``match`` gives each member an arm, to blocks
+   apart.
+7. Each function and global a call or a load names exists.
+8. A ``jump`` or a ``branch`` goes to a block of the function other than its entry, a
    ``branch`` to two different blocks, as LLVM's phi takes one value from each block
    that goes to it, and no block parameter is ``None``.
 
@@ -376,7 +386,7 @@ place changes; each of them is ``Union(Int, Float)``. ``x: float = 1`` then hold
 - Each node lowers in the order the typed tree evaluates it (EXP-01).
 - A ``MethodCall`` of a built-in method lowers to the operation ``builtins/methods.rs`` names
   for it, such as ``builtins.int.__add__`` to ``int.add`` and ``builtins.str.__add__``
-  to ``str.concat``; on a union operand, to a ``switch`` on the tag, the member's
+  to ``str.concat``; on a union operand, to a ``match`` on its tag, the member's
   operation in each arm, and a block that joins their results. ``str.__eq__`` and
   ``str.__ne__`` of a ``str`` and a value of another class, which ``1 == 'a'`` reaches
   reflected, lower to the constant ``False`` or ``True`` once both operands are

@@ -142,6 +142,9 @@ pub(crate) fn terminator<'ctx>(
                 .build_unconditional_branch(target)
                 .expect(BUILT);
         }
+        Terminator::Match { value, arms } => {
+            super::unions::r#match(generator, flow, function, *value, arms);
+        }
         Terminator::Branch {
             condition,
             then,

@@ -10,7 +10,7 @@ use crate::operations::{
     Comparison, FloatBinaryOperation, FloatUnaryOperation, IntBinaryOperation, IntUnaryOperation,
     RaisingOperation, RuntimeFunction,
 };
-use crate::types::{BlockId, Value};
+use crate::types::{BlockId, Ty, Value};
 
 /// An operation that cannot raise, inside a block.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -203,6 +203,17 @@ pub enum Instruction {
         /// The `bool`.
         value: Value,
     },
+    /// `union.wrap`: a value made a member of the union `ty`, the type of `result`, its
+    /// tag that of the member of the value's type. The union holds the value's reference,
+    /// if any, so a frame that owns the value owns the union instead.
+    UnionWrap {
+        /// The union defined.
+        result: Value,
+        /// The member's value.
+        value: Value,
+        /// The union's type.
+        ty: Ty,
+    },
     /// `call.runtime`: a call of a function of the runtime that cannot raise.
     CallRuntime {
         /// The function called.
@@ -313,6 +324,16 @@ pub enum Terminator {
     /// `propagate`: the end of the function, which gives the exception being raised to
     /// its caller.
     Propagate,
+    /// `match v, b1(args), b2(args), ...`: go to the arm of the member of the union `v`
+    /// its tag names, one arm for each member in order, whose block takes the member's
+    /// value as its first parameter, but for `None`, then the arm's arguments. The value
+    /// borrows the union's reference.
+    Match {
+        /// The union.
+        value: Value,
+        /// The arm of each member, in the order of the members.
+        arms: Vec<Successor>,
+    },
 }
 
 /// A block a terminator goes to, with the arguments its parameters take, in order.

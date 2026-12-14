@@ -47,6 +47,34 @@ pub enum Ty {
     Float,
     /// `None`, which takes no storage, the result of a function that returns no value.
     None,
+    /// A value of one of `members`, told apart by a tag, the index of its member: a
+    /// `float` place an `int` reaches is `Union([Int, Float])` (ADR-0015). Each member
+    /// takes one word or none; a `Str` member, of two, is planned for 0.6, with
+    /// `T | None`.
+    Union(Vec<Ty>),
+}
+
+impl Ty {
+    /// Returns the members of the type: a union's, in the order of their tags, or the type
+    /// itself alone, as a value of it is always that member.
+    #[must_use]
+    pub fn members(&self) -> &[Self] {
+        match self {
+            Self::Union(members) => members,
+            other => std::slice::from_ref(other),
+        }
+    }
+
+    /// Returns whether a value of the type may hold a reference the runtime counts: an
+    /// `Int`, a `Str`, or a union with such a member.
+    #[must_use]
+    pub fn counted(&self) -> bool {
+        match self {
+            Self::Int | Self::Str => true,
+            Self::Union(members) => members.iter().any(Self::counted),
+            Self::Bool | Self::Float | Self::None => false,
+        }
+    }
 }
 
 /// Writes the type as the text form names it, such as `Int`.
@@ -58,6 +86,10 @@ impl fmt::Display for Ty {
             Self::Bool => "Bool",
             Self::Float => "Float",
             Self::None => "None",
+            Self::Union(members) => {
+                let members: Vec<String> = members.iter().map(ToString::to_string).collect();
+                return write!(formatter, "Union({})", members.join(", "));
+            }
         })
     }
 }

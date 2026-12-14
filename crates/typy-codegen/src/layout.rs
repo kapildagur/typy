@@ -38,6 +38,8 @@ pub(crate) struct Types<'ctx> {
     pub(crate) double: FloatType<'ctx>,
     /// A `str`: two words.
     pub(crate) str: StructType<'ctx>,
+    /// A union: its tag and its member's payload, a word each (ADR-0015).
+    pub(crate) union: StructType<'ctx>,
     /// No value, the result of a function that returns `None`.
     pub(crate) void: VoidType<'ctx>,
     /// An address.
@@ -68,6 +70,7 @@ impl<'ctx> Types<'ctx> {
             bit: context.bool_type(),
             double: context.f64_type(),
             str: context.struct_type(&[word.into(), word.into()], false),
+            union: context.struct_type(&[word.into(), word.into()], false),
             void: context.void_type(),
             pointer,
             site: context.struct_type(&site, false),
@@ -95,6 +98,7 @@ impl<'ctx> Types<'ctx> {
             Ty::Bool => Some(self.bit.into()),
             Ty::Float => Some(self.double.into()),
             Ty::None => None,
+            Ty::Union(_) => Some(self.union.into()),
         }
     }
 

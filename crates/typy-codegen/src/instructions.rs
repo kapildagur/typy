@@ -15,6 +15,7 @@ pub(crate) mod raising;
 mod strings;
 #[cfg(test)]
 mod tests;
+pub(crate) mod unions;
 
 use typy_ir::{Function, Instruction};
 
@@ -119,5 +120,8 @@ pub(crate) fn instruction(
         Instruction::GlobalLoad { result, global } => globals::load(generator, *result, global),
         Instruction::GlobalStore { global, value } => globals::store(generator, global, *value),
         Instruction::GlobalClear { global } => globals::clear(generator, global),
+        Instruction::UnionWrap { result, value, ty } => {
+            unions::wrap(generator, function, (*result, *value), ty);
+        }
     }
 }

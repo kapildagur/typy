@@ -4,7 +4,7 @@
 
 use super::Checker;
 use crate::instructions::{Successor, Terminator};
-use crate::types::Ty;
+use crate::types::{Ty, Value};
 
 impl Checker<'_> {
     pub(super) fn terminator(&mut self, terminator: &Terminator) {
@@ -46,6 +46,7 @@ impl Checker<'_> {
                 self.successor("call", error);
             }
             Terminator::Raise { error, .. } => self.successor("raise", error),
+            Terminator::Match { value, arms } => self.arms(*value, arms),
             Terminator::Raising {
                 operation,
                 operands,
@@ -69,6 +70,41 @@ impl Checker<'_> {
                 self.successor_given(name, ok, result.as_slice());
                 self.successor(name, error);
             }
+        }
+    }
+
+    /// Checks a `match` of the union `value`: one arm for each member, to blocks apart, as
+    /// LLVM's phi takes one value from each block, each taking the member's value first,
+    /// but for `None`.
+    fn arms(&mut self, value: Value, arms: &[Successor]) {
+        let ty = self.function.ty(value).clone();
+        if !self.used(value) {
+            return;
+        }
+        let Ty::Union(members) = &ty else {
+            self.report(format!(
+                "match takes a union for {value}, and {value} is {ty}"
+            ));
+            return;
+        };
+        if arms.len() != members.len() {
+            self.report(format!(
+                "match of {ty} takes {} arms, and is given {}",
+                members.len(),
+                arms.len()
+            ));
+        }
+        for (index, arm) in arms.iter().enumerate() {
+            if arms[..index]
+                .iter()
+                .any(|earlier| earlier.block == arm.block)
+            {
+                self.report(format!("match goes to {} twice", arm.block));
+            }
+        }
+        for (member, arm) in members.iter().zip(arms) {
+            let given = Some(member.clone()).filter(|member| *member != Ty::None);
+            self.successor_given("match", arm, given.as_slice());
         }
     }
 

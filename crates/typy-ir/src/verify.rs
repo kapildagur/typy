@@ -7,6 +7,7 @@
 
 mod dominance;
 mod terminators;
+mod unions;
 
 use crate::instructions::Instruction;
 use crate::module::{Function, Module};
@@ -14,6 +15,7 @@ use crate::operations::RuntimeFunction;
 use crate::types::{Ty, Value};
 
 use dominance::{dominators, immediate_dominator};
+use unions::malformed;
 
 /// Returns a line for each rule `module` breaks, naming the function, the block and the
 /// instruction, or none.
@@ -33,6 +35,9 @@ pub fn verify(module: &Module) -> Vec<String> {
         if global.ty == Ty::None {
             found.push(format!("global @{}: None takes no storage", global.name));
         }
+        if let Some(problem) = malformed(&global.ty) {
+            found.push(format!("global @{}: {problem}", global.name));
+        }
     }
     for (index, function) in module.functions.iter().enumerate() {
         if module.functions[..index]
@@ -43,6 +48,12 @@ pub fn verify(module: &Module) -> Vec<String> {
                 "function @{}: the module has another of its name",
                 function.name
             ));
+        }
+        let types = function.values.iter().chain([&function.returns]);
+        for ty in types {
+            if let Some(problem) = malformed(ty) {
+                found.push(format!("function @{}: {problem}", function.name));
+            }
         }
         for &parameter in &function.parameters {
             if *function.ty(parameter) == Ty::None {
@@ -262,6 +273,7 @@ impl<'walk> Checker<'walk> {
             Instruction::GlobalClear { global } => {
                 self.global(global);
             }
+            Instruction::UnionWrap { result, value, ty } => self.wrap(*result, *value, ty),
         }
     }
 
@@ -353,10 +365,10 @@ impl<'walk> Checker<'walk> {
     }
 
     /// Checks that `value`, which `operation`, `retain` or `release`, counts a reference
-    /// to, is defined before this use and of a type that may hold one: an `Int` or a
-    /// `Str`.
+    /// to, is defined before this use and of a type that may hold one: an `Int`, a `Str`,
+    /// or a union with one of them.
     fn counted(&mut self, operation: &str, value: Value) {
-        if self.used(value) && !matches!(self.function.ty(value), Ty::Int | Ty::Str) {
+        if self.used(value) && !self.function.ty(value).counted() {
             let actual = self.function.ty(value).clone();
             self.report(format!(
                 "{operation} takes a type that may hold a reference, and {value} is {actual}"

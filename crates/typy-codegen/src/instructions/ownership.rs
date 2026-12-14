@@ -6,6 +6,7 @@ use inkwell::values::{BasicValueEnum, IntValue};
 use typy_ir::Ty;
 
 use crate::generator::{BUILT, Generator};
+use crate::instructions::unions;
 use crate::runtime::{INT_RELEASE, INT_RETAIN, STR_RELEASE, STR_RETAIN, Signature};
 
 /// Whether a reference is added or ended.
@@ -48,6 +49,7 @@ pub(crate) fn counted<'ctx>(
                 .expect(BUILT);
             (on_heap, &STR_RETAIN, &STR_RELEASE)
         }
+        Ty::Union(members) => return union(generator, llvm, members, change),
         // `None` takes no storage, a `bool` is its bit and a `float` its double, so none
         // holds a reference.
         Ty::None | Ty::Bool | Ty::Float => return,
@@ -55,6 +57,46 @@ pub(crate) fn counted<'ctx>(
     match change {
         Change::Retain => when(generator, reference, retain, llvm, "retain"),
         Change::Release => when(generator, reference, release, llvm, "release"),
+    }
+}
+
+/// Generates `change` of the union `llvm` of `members`: for each member that may hold a
+/// reference, when the tag names it, `change` of the member its payload holds.
+fn union<'ctx>(
+    generator: &Generator<'ctx>,
+    llvm: BasicValueEnum<'ctx>,
+    members: &[Ty],
+    change: Change,
+) {
+    let (tag, payload) = unions::parts(generator, llvm);
+    for (index, member) in members
+        .iter()
+        .enumerate()
+        .filter(|(_, member)| member.counted())
+    {
+        let builder = &generator.builder;
+        let named = builder
+            .build_int_compare(
+                IntPredicate::EQ,
+                tag,
+                generator.types.word.const_int(index as u64, false),
+                "",
+            )
+            .expect(BUILT);
+        let inside = generator.block("member");
+        let done = generator.block("member.done");
+        builder
+            .build_conditional_branch(named, inside, done)
+            .expect(BUILT);
+        builder.position_at_end(inside);
+        let value = unions::member(generator, member, payload)
+            .expect("a member that holds a reference takes storage");
+        counted(generator, value, member, change);
+        generator
+            .builder
+            .build_unconditional_branch(done)
+            .expect(BUILT);
+        generator.builder.position_at_end(done);
     }
 }
 
