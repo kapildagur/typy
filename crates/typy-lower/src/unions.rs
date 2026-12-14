@@ -11,7 +11,7 @@ use typy_ir::{BlockId, Comparison, Successor, Terminator, Ty};
 
 use crate::lowerer::Lowerer;
 use crate::ownership::Lowered;
-use crate::places::number;
+use crate::places::union_of;
 
 /// Each binary method with its reflected one, as an operator calls them.
 const REFLECTIONS: [(&str, &str); 13] = [
@@ -35,6 +35,28 @@ const REFLECTIONS: [(&str, &str); 13] = [
 pub(crate) type Operation<'scope> = &'scope mut dyn FnMut(&mut Lowerer<'_>, &[Lowered]) -> Lowered;
 
 impl Lowerer<'_> {
+    /// Returns `value`, of a member or of a union whose members `ty`'s include, as a
+    /// value of the union `ty`: a member made one, owned as the value is, or each member
+    /// of a narrower union made one, which the frame then owns, the value released.
+    pub(crate) fn widened(&mut self, value: Lowered, ty: &Ty) -> Lowered {
+        let held = value.value.expect("a value to widen exists");
+        if self.builder.ty(held) == ty {
+            return value;
+        }
+        if !self.is_union(value) {
+            return Lowered {
+                value: Some(self.builder.union_wrap(held, ty.clone())),
+                owned: value.owned,
+            };
+        }
+        let widened = self.each_member(&[value], &mut |lowerer, taken| {
+            let member = taken[0].value.expect("a member has a value");
+            Lowered::borrowed(lowerer.builder.union_wrap(member, ty.clone()))
+        });
+        value.release(&mut self.builder);
+        widened
+    }
+
     /// Returns whether `operand` holds a union.
     pub(crate) fn is_union(&self, operand: Lowered) -> bool {
         operand
@@ -94,23 +116,15 @@ impl Lowerer<'_> {
                     .expect("an operation on a number gives a value")
             })
             .collect();
-        let first = self.builder.ty(values[0]).clone();
-        let ty = if values.iter().all(|&value| *self.builder.ty(value) == first) {
-            first
-        } else {
-            number()
-        };
+        let types: Vec<Ty> = values
+            .iter()
+            .map(|&value| self.builder.ty(value).clone())
+            .collect();
+        let ty = union_of(&types);
         let (join, parameters) = self.builder.add_block(std::slice::from_ref(&ty));
-        for (&(end, result), &value) in ends.iter().zip(&values) {
+        for &(end, result) in ends {
             self.builder.switch_to(end);
-            let made = if *self.builder.ty(value) == ty {
-                result
-            } else {
-                Lowered {
-                    value: Some(self.builder.union_wrap(value, ty.clone())),
-                    owned: result.owned,
-                }
-            };
+            let made = self.widened(result, &ty);
             let argument = self.given(made, &ty);
             self.builder
                 .terminate(Terminator::Jump(Successor::new(join, vec![argument])));
@@ -119,11 +133,12 @@ impl Lowerer<'_> {
         Lowered::of(parameters[0], &ty)
     }
 
-    /// Returns the method of `float`, `method`, reached reflected when `reflected`, as it
-    /// acts on operands of the TyIR types `left` and `right`, each an `Int` or a `Float`,
-    /// as written: `int`'s method of the operator for two `Int` values, `float`'s
-    /// reflected one for an `Int` and a `Float`, and `float`'s own for a `Float` on the
-    /// left; with whether it is reached reflected.
+    /// Returns the method of a number, `method`, reached reflected when `reflected`, as
+    /// it acts on operands of the TyIR types `left` and `right`, each an `Int`, a `Float`
+    /// or a `Bool`, as written: `int`'s method of the operator for two `Int` or `Bool`
+    /// values, `float`'s reflected one for one of them and a `Float`, and `float`'s own
+    /// for a `Float` on the left; `bool`'s `&`, `|` and `^` of the overload of two `bool`
+    /// values or not; with whether it is reached reflected.
     pub(crate) fn arm_method(
         &self,
         (method, reflected): (&MethodRef, bool),
@@ -147,9 +162,33 @@ impl Lowerer<'_> {
             name: name.to_owned(),
             overload: 0,
         };
+        // A `bool` acts as the `int` it derives from, but `bool`'s own `&`, `|` and `^`
+        // of two `bool` values give a `bool`, whichever class's method the checker chose.
+        let bits = [
+            "__and__", "__or__", "__xor__", "__rand__", "__ror__", "__rxor__",
+        ];
+        if bits.contains(&method.name.as_str()) {
+            let both = *left == Ty::Bool && *right == Ty::Bool;
+            // Each is commutative, so `int`'s forward one serves the reflected one too.
+            let (class, name, reflected) = if both {
+                ("bool", method.name.clone(), reflected)
+            } else {
+                ("int", method.name.replacen("__r", "__", 1), false)
+            };
+            let method = MethodRef {
+                class: self
+                    .types
+                    .class_named(class)
+                    .expect("the stubs declare int and bool"),
+                name,
+                overload: usize::from(!both),
+            };
+            return (method, reflected);
+        }
+        let whole = |ty: &Ty| matches!(ty, Ty::Int | Ty::Bool);
         match (left, right) {
-            (Ty::Int, Ty::Int) => (made(class("int"), operator), false),
-            (Ty::Int, _) => {
+            (left, right) if whole(left) && whole(right) => (made(class("int"), operator), false),
+            (left, _) if whole(left) => {
                 let (_, mirrored) = REFLECTIONS
                     .iter()
                     .find(|(written, _)| *written == operator)
@@ -165,8 +204,8 @@ impl Lowerer<'_> {
     pub(crate) fn member_method(&self, method: &MethodRef, member: Lowered) -> MethodRef {
         let value = member.value.expect("a member has a value");
         let class = match self.builder.ty(value) {
-            Ty::Int => "int",
-            _ => "float",
+            Ty::Float => "float",
+            _ => "int",
         };
         MethodRef {
             class: self
@@ -194,9 +233,10 @@ impl Lowerer<'_> {
         (left, right): (Lowered, Lowered),
     ) -> Lowered {
         self.each_member(&[left, right], &mut |lowerer, members| {
+            let (left, right) = (lowerer.as_int(members[0]), lowerer.as_int(members[1]));
             let (a, b) = (
-                members[0].value.expect("a number has a value"),
-                members[1].value.expect("a number has a value"),
+                left.value.expect("a number has a value"),
+                right.value.expect("a number has a value"),
             );
             let builder = &mut lowerer.builder;
             let compared = match (builder.ty(a).clone(), builder.ty(b).clone()) {

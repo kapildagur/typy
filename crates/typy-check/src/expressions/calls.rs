@@ -132,8 +132,8 @@ impl Checker<'_> {
                     .map(move |&index| (parameter, &arguments[index]))
             })
             .collect();
-        // An argument of a type the parameter never takes is CPython's `TypeError`, which
-        // a widening another argument waits for does not hide.
+        // An argument of a type the parameter never takes is CPython's `TypeError`; one of
+        // a class the parameter's derives from or is promoted from keeps its own class.
         for &(parameter, argument) in &filled {
             if !self.types.is_assignable(argument.ty, parameter.ty()) {
                 let message = format!(
@@ -149,9 +149,7 @@ impl Checker<'_> {
                 ));
             }
         }
-        filled.iter().find_map(|&(parameter, argument)| {
-            self.widening(argument.ty, parameter.ty(), argument.span())
-        })
+        None
     }
 }
 

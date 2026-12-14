@@ -38,10 +38,10 @@ pub(crate) fn construct(lowerer: &mut Lowerer<'_>, method: &MethodRef, call: Cal
 }
 
 /// Lowers `int()`, which is 0, and `int(x)` of an `int`, which is `x` itself, as
-/// CPython gives an `int` back unchanged.
+/// CPython gives an `int` back unchanged, or of a `bool`, the `int` 0 or 1.
 fn int(lowerer: &mut Lowerer<'_>, call: Call<'_>) -> Lowered {
     match call.fills[0].indexes() {
-        [index] => lowerer.expr(&call.arguments[*index]),
+        [_] => each_number(lowerer, call, RaisingOperation::IntFromFloat, &Ty::Int),
         _ => Lowered::borrowed(lowerer.builder.const_int(0_u64.into())),
     }
 }
@@ -78,12 +78,7 @@ fn int_of_float(lowerer: &mut Lowerer<'_>, call: Call<'_>) -> Lowered {
 /// Lowers `float(x)` of an `int`: `float.from_int`, the nearest `float`, which raises
 /// `OverflowError` past the largest double, the `int` held until it gives its `float`.
 fn float_of_int(lowerer: &mut Lowerer<'_>, call: Call<'_>) -> Lowered {
-    converted(
-        lowerer,
-        call,
-        RaisingOperation::FloatFromInt,
-        "an int has a value",
-    )
+    each_number(lowerer, call, RaisingOperation::FloatFromInt, &Ty::Float)
 }
 
 /// Lowers `float()`, which is 0.0, and `float(x)` of a `float`, which is `x` itself, as
@@ -95,10 +90,10 @@ fn float(lowerer: &mut Lowerer<'_>, call: Call<'_>) -> Lowered {
     }
 }
 
-/// Returns `operation` of the one argument of `call`, a `float` or a union of an `int`
-/// and a `float`, of each member that is not of the type `kept`, which is itself: so
-/// `float(x)` of a `float` place that holds an `int` converts it, and `int(x)` gives it
-/// back. The argument is held until the operation gives its result, then released.
+/// Returns `operation` of the one argument of `call`, a number or a union of numbers, of
+/// each member that is not of the type `kept` once a `bool` is the `int` 0 or 1, which
+/// is itself: so `float(x)` of a `float` place that holds an `int` converts it, `int(x)`
+/// gives an `int` back, and `int(True)` is 1. The argument is held until the operation gives its result, then released.
 fn each_number(
     lowerer: &mut Lowerer<'_>,
     call: Call<'_>,
@@ -109,9 +104,11 @@ fn each_number(
     let argument = lowerer.expr(&call.arguments[call.fills[0].indexes()[0]]);
     lowerer.hold(argument);
     let result = lowerer.each_member(&[argument], &mut |lowerer, members| {
-        let value = members[0].value.expect("a number has a value");
+        // A `bool` is the `int` 0 or 1, so `int(True)` is 1 and `float(True)` 1.0.
+        let member = lowerer.as_int(members[0]);
+        let value = member.value.expect("a number has a value");
         if lowerer.builder.ty(value) == kept {
-            return members[0];
+            return member;
         }
         lowerer.raising(operation, vec![value], call.at)
     });

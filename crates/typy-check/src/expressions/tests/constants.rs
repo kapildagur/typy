@@ -1,5 +1,5 @@
 use crate::builtins::Builtins;
-use crate::tests::{check, refusal};
+use crate::tests::check;
 
 /// Returns the built-ins TyPy ships.
 fn shipped() -> Builtins {
@@ -21,25 +21,18 @@ fn true_false_and_none_are_constants_of_their_classes() {
 }
 
 #[test]
-fn a_bool_where_an_int_is_expected_is_planned_and_where_a_bool_is_accepted() {
-    let cases = [
+fn a_bool_where_an_int_or_a_float_is_expected_is_accepted_and_keeps_its_class() {
+    for text in [
         "count: int = True\n",
         "count = 1\ncount = True\n",
         "def f(value: int) -> int:\n    return value\nprint(f(True))\n",
         "def f() -> int:\n    return True\n",
-    ];
-    for text in cases {
-        let (code, message) = refusal(text, &shipped());
-        assert_eq!(code, "TY7000", "{text:?}");
-        assert!(
-            message.ends_with("planned for TyPy 0.5")
-                && message.starts_with("values of type 'bool' where 'int' is expected"),
-            "{text:?}: {message}"
-        );
+        "x: float = False\n",
+        "x = True if 2 else 3\ny = 3 if 2 else False\nz = True and 1\n",
+        "print(int(True), float(True), abs(True), min(True, 2))\nfor i in range(True):\n    pass\n",
+    ] {
+        assert!(check(text, &shipped()).is_ok(), "{text:?}");
     }
-    let accepted = "def f(flag: bool) -> bool:\n    return flag\nflag: bool = f(True)\n\
-                    print(True + 1, 1 + True)\n";
-    assert!(check(accepted, &shipped()).is_ok());
 }
 
 #[test]

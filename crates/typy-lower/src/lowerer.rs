@@ -58,7 +58,7 @@ pub(crate) struct Lowerer<'module> {
     pub(crate) plan: &'module Plan,
     pub(crate) function: Option<usize>,
     pub(crate) returns: Ty,
-    pub(crate) found: Vec<Place>,
+    pub(crate) found: Vec<(Place, Ty)>,
     pub(crate) variables: &'module [Variable],
     pub(crate) functions: &'module [Function],
     pub(crate) source: Source<'module>,
@@ -157,10 +157,12 @@ impl<'module> Lowerer<'module> {
         self.plan.ty(place, self.representation(ty))
     }
 
-    /// Returns `value` as the place `place` of the TyIR type `ty` keeps it: itself, or a
-    /// member made a union. A value the place cannot keep, an `int` or a union where a
-    /// bare `float` is, is recorded, so the module is lowered again with the place a
-    /// union, and this lowering, which is then not used, goes on with a `float`.
+    /// Returns `value` as the place `place` of the TyIR type `ty` keeps it: itself, a
+    /// member made a union, or each member of a narrower union made a member of the
+    /// place's, which the frame then owns, the value released. A value of a class the
+    /// place does not hold is recorded, so the module is lowered again with the place
+    /// holding it, and this lowering, which is then not used, goes on with a constant
+    /// of the place's type.
     pub(crate) fn kept(&mut self, place: Place, ty: &Ty, value: Lowered) -> Lowered {
         let Some(held) = value.value else {
             return value;
@@ -169,15 +171,32 @@ impl<'module> Lowerer<'module> {
         if actual == *ty {
             return value;
         }
-        if ty.members().contains(&actual) {
-            let wrapped = self.builder.union_wrap(held, ty.clone());
-            return Lowered {
-                value: Some(wrapped),
-                owned: value.owned,
-            };
+        let members = ty.members();
+        if !actual
+            .members()
+            .iter()
+            .all(|member| members.contains(member))
+        {
+            self.found.push((place, actual));
+            return self.placeholder(ty);
         }
-        self.found.push(place);
-        Lowered::borrowed(self.builder.const_float(0.0))
+        self.widened(value, ty)
+    }
+
+    /// Returns a constant of `ty`, which stands for a value its place does not hold yet
+    /// in a lowering that is not used. A place that gains a class is of an `int` or a
+    /// `float`, so its first member is one of them.
+    fn placeholder(&mut self, ty: &Ty) -> Lowered {
+        let member = &ty.members()[0];
+        let value = if *member == Ty::Int {
+            self.builder.const_int(0_u64.into())
+        } else {
+            self.builder.const_float(0.0)
+        };
+        if member == ty {
+            return Lowered::borrowed(value);
+        }
+        Lowered::borrowed(self.builder.union_wrap(value, ty.clone()))
     }
 
     /// Adds a reference to `value` when its type may hold one.

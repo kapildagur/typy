@@ -1,3 +1,3 @@
-# requirement: DAT-03, DIA-12
-# expect: refused TY7000
-print(int(True))
+# requirement: TYP-46, DAT-03
+# expect: runs
+print(int(True), int(False))

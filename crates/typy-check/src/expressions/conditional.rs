@@ -33,9 +33,9 @@ impl Checker<'_> {
     }
 
     /// Returns the join of the types of `values`, one of which a later release gives values
-    /// of: the type that takes every other, unless that takes a `bool` where an `int` is
-    /// expected, which is planned, as is a join that is a union: for 0.6 when `None` is a
-    /// member, as `T | None` is, else for 0.8.
+    /// of: the type that takes every other, each value keeping its own class (TYP-45),
+    /// unless the join is a union, which is planned: for 0.6 when `None` is a member, as
+    /// `T | None` is, else for 0.8.
     pub(super) fn joined(&mut self, values: &[&Expr], span: Span) -> Option<TypeId> {
         let ty = values[1..]
             .iter()
@@ -49,11 +49,6 @@ impl Checker<'_> {
             };
             let feature = format!("values of type '{}' are", self.types.display(ty));
             return self.refuse(planned::planned(&feature, release, span));
-        }
-        for value in values {
-            if let Some(refusal) = self.widening(value.ty, ty, value.span()) {
-                return self.refuse(refusal);
-            }
         }
         Some(ty)
     }

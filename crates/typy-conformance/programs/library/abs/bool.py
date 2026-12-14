@@ -1,3 +1,3 @@
-# requirement: DAT-03, DIA-12
-# expect: refused TY7000
-print(abs(True))
+# requirement: DAT-19, DAT-03
+# expect: runs
+print(abs(True), abs(False))

@@ -102,18 +102,11 @@ fn a_call_only_a_planned_new_takes_is_planned_for_its_release() {
 
 #[test]
 fn arguments_only_a_planned_new_takes_are_planned_and_others_are_refused() {
-    let cases = [
-        (
-            "int(True)\n",
-            "TY7000",
-            "values of type 'bool' where 'int' is expected are planned for TyPy 0.5",
-        ),
-        (
-            "int(None)\n",
-            "TY2001",
-            "no overload of int() takes these arguments",
-        ),
-    ];
+    let cases = [(
+        "int(None)\n",
+        "TY2001",
+        "no overload of int() takes these arguments",
+    )];
     for (text, code, message) in cases {
         assert_eq!(
             refusal(text, &shipped()),
@@ -149,10 +142,6 @@ fn a_call_of_float_takes_an_int_a_float_or_a_str_and_nothing_else() {
             "TY2001".to_owned(),
             "no overload of float() takes these arguments".to_owned()
         )
-    );
-    assert_eq!(
-        refusal("float(True)\n", &shipped()).1,
-        "values of type 'bool' where 'int' is expected are planned for TyPy 0.5"
     );
     assert_eq!(refusal("float('1', 2)\n", &shipped()).0, "TY2001");
 }

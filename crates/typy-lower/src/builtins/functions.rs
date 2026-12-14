@@ -12,7 +12,7 @@ use typy_ir::{
 use crate::builtins::texts::{self, Text};
 use crate::lowerer::Lowerer;
 use crate::ownership::Lowered;
-use crate::places::number;
+use crate::places::union_of;
 
 /// A call of a built-in function: its arguments, what fills each parameter, and the byte
 /// of the source it is written at, which an operation that may raise names.
@@ -59,7 +59,10 @@ pub(crate) fn call(lowerer: &mut Lowerer<'_>, name: &str, call: Call<'_>) -> Low
 fn abs(lowerer: &mut Lowerer<'_>, call: Call<'_>) -> Lowered {
     let operand = lowerer.expr(call.argument(0));
     let result = lowerer.each_member(&[operand], &mut |lowerer, members| {
-        let value = members[0].value.expect("a number has a value");
+        let value = lowerer
+            .as_int(members[0])
+            .value
+            .expect("a number has a value");
         if *lowerer.builder.ty(value) == Ty::Float {
             let result = lowerer.builder.float_unary(FloatUnaryOperation::Abs, value);
             return Lowered::borrowed(result);
@@ -180,17 +183,29 @@ fn numbers(
     order: &[usize],
     comparison: Comparison,
 ) -> Lowered {
-    let union = number();
-    let wrapped: Vec<Value> = order
+    let types: Vec<Ty> = order
         .iter()
         .map(|&index| {
             let value = values[index].value.expect("a number has a value");
-            if *lowerer.builder.ty(value) == union {
-                value
-            } else {
-                lowerer.builder.union_wrap(value, union.clone())
-            }
+            lowerer.builder.ty(value).clone()
         })
+        .collect();
+    let union = union_of(&types);
+    // The arguments stay the frame's, which releases them after; a union made here is
+    // released once the value chosen is retained.
+    let widened: Vec<Lowered> = order
+        .iter()
+        .map(|&index| {
+            let borrowed = Lowered {
+                owned: false,
+                ..values[index]
+            };
+            lowerer.widened(borrowed, &union)
+        })
+        .collect();
+    let wrapped: Vec<Value> = widened
+        .iter()
+        .map(|widened| widened.value.expect("a number has a value"))
         .collect();
     let mut so_far = wrapped[0];
     for &value in &wrapped[1..] {
@@ -213,6 +228,9 @@ fn numbers(
         so_far = parameters[0];
     }
     lowerer.retain(so_far);
+    for made in widened {
+        made.release(&mut lowerer.builder);
+    }
     lowerer.owning(so_far)
 }
 

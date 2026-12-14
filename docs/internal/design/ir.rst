@@ -7,7 +7,7 @@ Detailed design of TyIR and its lowering
    * - Document
      - Detailed design of TyIR and its lowering
    * - Version
-     - 0.46
+     - 0.47
    * - Status
      - Draft
    * - Owner
@@ -378,13 +378,17 @@ The form is the same on every run (NFR-11), and ``--emit=tyir`` writes it.
 
 A place is a local, a parameter, a function's result, a global, or the join of
 ``a if c else b`` and of ``and`` and ``or``. Its TyIR type is its checked type's,
-except where ADR-0015 tags it: each ``float`` place an ``int`` can reach is
-``Union(Int, Float)``, so ``x: float = 1`` holds the ``int`` 1, and ``print(x)`` writes
-``1``, as CPython does (TYP-11). ``places.rs`` finds those places by lowering the
-module itself: a lowering that gives a bare ``float`` place an ``int``, or a union,
-records the place, and the module is lowered again with each place recorded a union,
-until a lowering records none. A place only ever goes from a ``float`` to a union, so
-this ends after one more lowering for each such place at most, and the rules that make
+except where ADR-0015 tags it: a place of a class another class goes into keeps that
+class too, as CPython keeps it, in a union of the classes in the order ``Int``,
+``Float``, ``Bool``. A ``float`` place an ``int`` can reach is ``Union(Int, Float)``,
+so ``x: float = 1`` holds the ``int`` 1 and ``print(x)`` writes ``1`` (TYP-11); an
+``int`` place a ``bool`` can reach is ``Union(Int, Bool)``, so ``x: int = True``
+writes ``True`` and ``x + 1`` is ``2`` (TYP-46). ``places.rs`` finds those places by
+lowering the module itself: a lowering that gives a place a value of a class it does
+not hold yet records the place and the class, and the module is lowered again with
+each place holding what was recorded, until a lowering records none. A place only
+ever gains classes, so this ends after one more lowering for each class a place gains
+at most, and the rules that make
 a value an ``int`` live in the lowering alone, not in a second pass beside it. A
 program that never gives a ``float`` place an ``int`` is lowered once, with no tag.
 
@@ -404,7 +408,9 @@ program that never gives a ``float`` place an ``int`` is lowered once, with no t
   ``float`` power for a negative one. ``min`` and ``max`` of an ``int`` and a
   ``float`` compare them exactly and join the one chosen in a union, so ``min(1, 2.5)``
   is the ``int`` 1. Text, truth, ``-x``, ``abs``, ``int()`` and ``float()`` act on
-  each member. ``str.__eq__`` and
+  each member. A ``bool`` member acts as the ``int`` 0 or 1, but two ``bool`` members
+  take ``bool``'s own ``&``, ``|`` and ``^``, which give a ``bool``; its truth is
+  itself, and its text ``True`` or ``False``. ``str.__eq__`` and
   ``str.__ne__`` of a ``str`` and a value of another class, which ``1 == 'a'`` reaches
   reflected, lower to the constant ``False`` or ``True`` once both operands are
   evaluated, as ``str.__eq__`` gives no other answer; of two ``str`` values, to

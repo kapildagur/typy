@@ -19,7 +19,7 @@ pub(crate) fn lower(
     (module, source, plan): (&TypedModule, Source<'_>, &Plan),
     index: usize,
     function: &Function,
-) -> (typy_ir::Function, Vec<Place>) {
+) -> (typy_ir::Function, Vec<(Place, typy_ir::Ty)>) {
     let types = module.types();
     let returns = plan.ty(
         Place::Result(index),

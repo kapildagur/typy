@@ -154,11 +154,6 @@ fn the_arguments_of_a_range_are_checked_as_those_of_a_call() {
             "no overload of range() takes these arguments",
         ),
         (
-            "for i in range(True):\n    pass\n",
-            "TY7000",
-            "values of type 'bool' where 'int' is expected are planned for TyPy 0.5",
-        ),
-        (
             "range = 3\nfor i in range(3):\n    pass\n",
             "TY2002",
             "'int' object is not callable",

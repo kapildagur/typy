@@ -70,7 +70,7 @@ pub fn lower(module: &TypedModule, path: &str, text: &str) -> Module {
 fn lower_with(
     (module, source, plan): (&TypedModule, Source<'_>, &Plan),
     path: &str,
-) -> (Module, Vec<places::Place>) {
+) -> (Module, Vec<(places::Place, Ty)>) {
     let mut tyir = Module::new();
     tyir.set_source(path);
     let mut main = Lowerer::new(
