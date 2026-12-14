@@ -5,7 +5,7 @@ __class__ planned print(type(None))
 __delattr__ planned (None).__delattr__
 __dir__ planned print(dir(None))
 __doc__ planned print((None).__doc__)
-__eq__ planned print(None == None)
+__eq__ runs expressions/comparison/across_classes.py
 __format__ planned print(format(None))
 __ge__ planned print(None.__ge__(None))
 __getattribute__ planned print((None).__getattribute__('__class__'))
@@ -16,7 +16,7 @@ __init__ planned print((None).__init__())
 __init_subclass__ planned print(type(None).__init_subclass__())
 __le__ planned print(None.__le__(None))
 __lt__ planned print(None.__lt__(None))
-__ne__ planned print(None != None)
+__ne__ runs expressions/comparison/across_classes.py
 __new__ planned print(type(None)())
 __reduce__ planned (None).__reduce__
 __reduce_ex__ planned print((None).__reduce_ex__(2))

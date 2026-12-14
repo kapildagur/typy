@@ -7,7 +7,7 @@ Detailed design of the type checker
    * - Document
      - Detailed design of the type checker
    * - Version
-     - 0.32
+     - 0.33
    * - Status
      - Draft
    * - Owner
@@ -398,9 +398,10 @@ order of evaluation (EXP-01).
        error names the operator ``** or pow()``, and so does ``TY2002``
    * - ``a == b``, ``a != b``
      - ``bool`` for any two types, through ``__eq__`` and ``__ne__``, which
-       ``object`` defines (EXP-06). Until ``object``'s are declared, operands no
-       method takes are refused as planned, "comparing 'int' and 'NoneType' with ==
-       is planned for TyPy 0.5", as CPython compares their identity
+       ``object`` defines (EXP-06). Operands neither operand's method takes, such as
+       ``1 == None``, take ``object``'s at last, which compare their identity, as
+       CPython falls back to; a stub whose ``object`` declares none refuses them as
+       planned
    * - ``a < b`` and the other orderings
      - The rich comparison and its reflection, as the binary operators, but the
        reflected method is tried for operands of one class too, and first whenever

@@ -186,18 +186,18 @@ fn a_planned_line_typy_accepts_or_refuses_otherwise_is_reported() {
     let text = changed(
         "NoneType",
         &[
-            ("print(None == None)", "print(None)"),
-            ("print(None != None)", "print(none)"),
+            ("print(dir(None))", "print(None)"),
+            ("print(hash(None))", "print(none)"),
         ],
     );
     let (_folder, found) = problems("NoneType", &text);
     assert_eq!(
         found,
         [
-            "'__ne__': CPython does not run \"print(none)\": NameError: name 'none' is not \
+            "'__hash__': CPython does not run \"print(none)\": NameError: name 'none' is not \
              defined",
-            "'__eq__': TyPy accepts \"print(None)\"; mark it runs, with a program that runs it",
-            "'__ne__': TyPy refuses \"print(none)\" with [\"TY2004\"], where only TY7000 is \
+            "'__dir__': TyPy accepts \"print(None)\"; mark it runs, with a program that runs it",
+            "'__hash__': TyPy refuses \"print(none)\" with [\"TY2004\"], where only TY7000 is \
              planned",
         ]
     );

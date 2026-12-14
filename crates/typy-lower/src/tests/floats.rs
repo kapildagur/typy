@@ -130,3 +130,22 @@ fn int_of_a_float_may_raise() {
         "{text}"
     );
 }
+
+#[test]
+fn equality_of_values_no_method_takes_is_their_identity_once_both_are_evaluated() {
+    let text = lowered(
+        "def x() -> float:\n    return 1.5\n\
+         print(x() == None, None != x(), None == None, 'ab' * 9 == None)\n",
+    );
+    for part in [
+        "b1(%0: Float):\n  %1 = const.bool False\n  call @x() line 3",
+        "b3(%2: Float):\n  %3 = const.bool True\n  %4 = const.bool True\n",
+        "str.repeat",
+    ] {
+        assert!(text.contains(part), "{part}{text}");
+    }
+    // The str the repetition made is released once compared, and the answer is False.
+    let repeated = &text[text.find("str.repeat").expect("a repetition")..];
+    assert!(repeated.contains("release %"), "{text}");
+    assert!(repeated.contains("const.bool False"), "{text}");
+}

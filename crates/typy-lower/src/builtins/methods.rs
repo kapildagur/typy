@@ -98,6 +98,18 @@ const COMPARISONS: [(&str, &str, bool, Comparison); 6] = [
     ("int", "__ge__", false, Comparison::Ge),
 ];
 
+/// The methods of `object` that compare two values' identity, by its class, its name and
+/// whether it is reached reflected, as `1 == None` reaches `None`'s, with whether each
+/// gives `True` for one object. The checker reaches them only for values no other
+/// `__eq__` takes: of two classes, neither derived from the other, which are never one
+/// object, or two `None`, which are.
+const IDENTITY: [(&str, &str, bool, bool); 4] = [
+    ("object", "__eq__", false, true),
+    ("object", "__eq__", true, true),
+    ("object", "__ne__", false, false),
+    ("object", "__ne__", true, false),
+];
+
 /// The built-in method that joins two `str` values, by its class, its name and whether
 /// it is reached reflected: `str.__add__`.
 const CONCAT: (&str, &str, bool) = ("str", "__add__", false);
@@ -136,68 +148,6 @@ enum Unary {
     Float(FloatUnaryOperation),
     /// The operand itself, as `+x` gives it.
     Itself,
-}
-
-/// How each built-in class's `__bool__` gives a value's truth.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-enum Truth {
-    /// `int.truth`: whether the `int` is not zero.
-    Int,
-    /// Always false, as for `None`.
-    False,
-    /// Whether the `str` is not empty, by `str.__len__`.
-    Length,
-    /// Whether the `float` is not zero, `float.ne` of it and `0.0`, which holds of a NaN.
-    Float,
-}
-
-/// Each built-in class that defines `__bool__`, or `__len__` without it, with how it
-/// gives a value's truth.
-const TRUTHS: [(&str, Truth); 4] = [
-    ("int", Truth::Int),
-    ("float", Truth::Float),
-    ("NoneType", Truth::False),
-    ("str", Truth::Length),
-];
-
-/// Returns the truth of `operand` that its class's `__bool__`, `method`, gives, a
-/// `bool`, which holds no reference, once `operand` is released.
-pub(crate) fn truth(
-    types: &TypeTable,
-    builder: &mut FunctionBuilder,
-    method: &MethodRef,
-    operand: Lowered,
-) -> Lowered {
-    let result = test(types, builder, method, operand.value);
-    operand.release(builder);
-    Lowered::borrowed(result)
-}
-
-/// Returns the truth that the `__bool__` of its class, `method`, gives the value `value`,
-/// none for `None`, leaving the value as it is.
-pub(crate) fn test(
-    types: &TypeTable,
-    builder: &mut FunctionBuilder,
-    method: &MethodRef,
-    value: Option<Value>,
-) -> Value {
-    let class = types.class(method.class).name();
-    let &(_, truth) = TRUTHS
-        .iter()
-        .find(|&&(owner, _)| owner == class)
-        .expect("the stubs declare only methods the lowering implements");
-    match truth {
-        Truth::Int => builder.int_truth(value.expect("an int has a value")),
-        Truth::False => builder.const_bool(false),
-        Truth::Length => {
-            let length = builder.str_len(value.expect("a str has a value"));
-            builder.int_truth(length)
-        }
-        Truth::Float => {
-            let zero = builder.const_float(0.0);
-            builder.float_compare(Comparison::Ne, value.expect("a float has a value"), zero)
-        }
-    }
 }
 
 /// Returns the value of the method `method` applied to `operand` alone: a new value the
@@ -244,7 +194,8 @@ pub(crate) fn raising(
 /// to its receiver and its argument, the two `operands` with their types in the order
 /// they are written: an `int` or a `str` the frame owns, or a `bool` or a `float`, which
 /// holds no reference, so the frame has nothing to release. `==` and `!=` of a `str` and a value
-/// of another class give `False` and `True`, as `str.__eq__` gives no other answer.
+/// of another class give `False` and `True`, as `str.__eq__` gives no other answer, and
+/// so do those of `object`, which compare identity.
 pub(crate) fn method(
     types: &TypeTable,
     builder: &mut FunctionBuilder,
@@ -262,6 +213,10 @@ pub(crate) fn method(
             .class_of(ty)
             .is_some_and(|class| types.class(class).name() == "str")
     });
+    if let Some(same) = row(&IDENTITY, key) {
+        let one_object = types.class_of(left_type) == types.class_of(right_type);
+        return Lowered::borrowed(builder.const_bool(one_object == same));
+    }
     if let Some(comparison) = row(&TEXT_COMPARISONS, key) {
         if !both_str {
             return Lowered::borrowed(builder.const_bool(comparison == Comparison::Ne));

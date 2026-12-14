@@ -5,9 +5,9 @@ mod classes;
 mod functions;
 mod methods;
 mod texts;
+mod truth;
 
 pub(crate) use classes::construct;
 pub(crate) use functions::{Call, call};
-pub(crate) use methods::{
-    Order, converts_int, exponent, method, power, raising, test, truth, unary,
-};
+pub(crate) use methods::{Order, converts_int, exponent, method, power, raising, unary};
+pub(crate) use truth::{test, truth};

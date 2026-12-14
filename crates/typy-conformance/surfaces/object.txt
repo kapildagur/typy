@@ -4,7 +4,7 @@ __class__ planned print(type(object()))
 __delattr__ planned (object()).__delattr__
 __dir__ planned print(dir(object()))
 __doc__ planned print((object()).__doc__)
-__eq__ planned print(object() == object())
+__eq__ runs expressions/comparison/across_classes.py
 __format__ planned print(format(object()))
 __ge__ planned print(object().__ge__(object()))
 __getattribute__ planned print((object()).__getattribute__('__class__'))
@@ -15,7 +15,7 @@ __init__ planned print((object()).__init__())
 __init_subclass__ planned print(object.__init_subclass__())
 __le__ planned print(object().__le__(object()))
 __lt__ planned print(object().__lt__(object()))
-__ne__ planned print(object() != object())
+__ne__ runs expressions/comparison/across_classes.py
 __new__ planned print(object())
 __reduce__ planned (object()).__reduce__
 __reduce_ex__ planned print((object()).__reduce_ex__(2))
