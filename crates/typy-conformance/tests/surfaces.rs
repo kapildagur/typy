@@ -221,3 +221,22 @@ fn a_method_the_stub_declares_and_no_program_runs_is_reported() {
         ]
     );
 }
+
+#[test]
+fn a_refused_line_given_another_code_is_reported() {
+    let text = changed(
+        "bool",
+        &[(
+            "__invert__ refused TY2002 print(~True)",
+            "__invert__ refused TY2001 print(~True)",
+        )],
+    );
+    let (_folder, found) = problems("bool", &text);
+    assert_eq!(
+        found,
+        [
+            "'__invert__': TyPy refuses \"print(~True)\" with [\"TY2002\"], where only TY2001 \
+          is given"
+        ]
+    );
+}

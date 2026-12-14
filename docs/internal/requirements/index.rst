@@ -7,7 +7,7 @@ Software requirements specification
    * - Document
      - Software requirements specification
    * - Version
-     - 0.31
+     - 0.32
    * - Status
      - Draft
    * - Owner
@@ -434,7 +434,7 @@ Linux x86_64 and a warm file cache, unless a row says otherwise.
      - M
      - 0.5
    * - NFR-44
-     - Each class the built-ins stub declares shall have a table in the conformance suite that lists every member CPython 3.15 gives the class, each run by a program of the suite or used by a line of Python that CPython runs and TyPy refuses with ``TY7000``; each method the stub declares on the class shall be run (ADR-0050).
+     - Each class the built-ins stub declares shall have a table in the conformance suite that lists every member CPython 3.15 gives the class, each run by a program of the suite, or used by a line of Python that CPython runs and TyPy refuses with ``TY7000``, or, for a member a later CPython removes, with the code that CPython's refusal gives (ADR-0057); each method the stub declares on the class shall be run (ADR-0050).
      - The conformance suite's ``tests/surfaces.rs``, in CI
      - M
      - 0.5

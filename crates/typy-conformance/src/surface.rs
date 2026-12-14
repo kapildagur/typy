@@ -1,7 +1,9 @@
 //! The surface of a built-in class (ADR-0050): every member CPython 3.15 gives the class,
 //! each marked as run by a program of the suite or as planned, with a line of Python that
 //! uses it. CPython runs each planned line and TyPy refuses it as planned (`TY7000`), so a
-//! member a release implements cannot stay marked planned, and a planned use is real.
+//! member a release implements cannot stay marked planned, and a planned use is real. A
+//! member a later CPython removes, which TyPy refuses as that CPython does, is marked
+//! refused with the code TyPy gives its line, which CPython 3.15 still runs (ADR-0057).
 
 #[cfg(test)]
 mod tests;
@@ -14,7 +16,6 @@ use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};
 
 use typy_check::Builtins;
-use typy_diagnostics::Code;
 use typy_driver::{Request, Stage};
 
 use crate::check::Settings;
@@ -48,6 +49,14 @@ pub enum Usage {
     Runs(PathBuf),
     /// No release has it yet; the line of Python uses it.
     Planned(String),
+    /// TyPy refuses the line of Python, which uses it, with the code, as a later CPython
+    /// does, though CPython 3.15 runs it.
+    Refused {
+        /// The code TyPy gives, such as `TY2002`.
+        code: String,
+        /// The line.
+        line: String,
+    },
 }
 
 /// A member of a class and how the suite uses it.
@@ -97,9 +106,20 @@ impl Surface {
                     name: name.to_owned(),
                     usage: Usage::Planned(example.to_owned()),
                 },
+                Some((name, ("refused", rest))) if rest.contains(' ') => {
+                    let (code, line) = rest.split_once(' ').expect("a code and a line");
+                    Member {
+                        name: name.to_owned(),
+                        usage: Usage::Refused {
+                            code: code.to_owned(),
+                            line: line.to_owned(),
+                        },
+                    }
+                }
                 _ => {
                     problems.push(format!(
-                        "{}:{number}: {line:?} is not MEMBER runs PROGRAM or MEMBER planned LINE",
+                        "{}:{number}: {line:?} is not MEMBER runs PROGRAM, MEMBER planned \
+                         LINE or MEMBER refused CODE LINE",
                         path.display()
                     ));
                     continue;
@@ -167,11 +187,18 @@ pub fn check_surface(surface: &Surface, settings: &Settings) -> Vec<String> {
                         "'{name}' is declared by the stub, so a program of the suite runs it"
                     ));
                 }
-                planned.push((name.as_str(), line.as_str()));
+                planned.push((name.as_str(), line.as_str(), "TY7000"));
+            }
+            Usage::Refused { code, line } => {
+                planned.push((name.as_str(), line.as_str(), code.as_str()));
             }
         }
     }
-    problems.extend(in_cpython(&settings.python, &planned));
+    let lines: Vec<(&str, &str)> = planned
+        .iter()
+        .map(|&(name, line, _)| (name, line))
+        .collect();
+    problems.extend(in_cpython(&settings.python, &lines));
     problems.extend(in_typy(&planned));
     let path = surface.path.display();
     problems
@@ -249,28 +276,30 @@ fn in_cpython(python: &OsStr, planned: &[(&str, &str)]) -> Vec<String> {
 
 /// Returns a line for each of the `planned` members whose line TyPy accepts, or refuses
 /// with a code other than `TY7000`.
-fn in_typy(planned: &[(&str, &str)]) -> Vec<String> {
+fn in_typy(planned: &[(&str, &str, &str)]) -> Vec<String> {
     let folder = tempfile::tempdir().expect("a folder");
     let source = folder.path().join("planned.py");
     let mut problems = Vec::new();
-    for &(name, line) in planned {
+    for &(name, line, expected) in planned {
         fs::write(&source, format!("{line}\n")).expect("a source");
         let outcome = typy_driver::run(&Request::new(&source, Stage::Check));
-        let diagnostics = outcome.diagnostics();
-        if diagnostics.is_empty() {
+        let codes: Vec<String> = outcome
+            .diagnostics()
+            .iter()
+            .map(|diagnostic| diagnostic.code().to_string())
+            .collect();
+        if codes.is_empty() {
             problems.push(format!(
                 "'{name}': TyPy accepts {line:?}; mark it runs, with a program that runs it"
             ));
-        } else if diagnostics
-            .iter()
-            .any(|diagnostic| diagnostic.code() != Code::PLANNED)
-        {
-            let codes: Vec<String> = diagnostics
-                .iter()
-                .map(|diagnostic| diagnostic.code().to_string())
-                .collect();
+        } else if codes.iter().any(|code| code != expected) {
+            let given = if expected == "TY7000" {
+                "is planned".to_owned()
+            } else {
+                "is given".to_owned()
+            };
             problems.push(format!(
-                "'{name}': TyPy refuses {line:?} with {codes:?}, where only TY7000 is planned"
+                "'{name}': TyPy refuses {line:?} with {codes:?}, where only {expected} {given}"
             ));
         }
     }

@@ -1,8 +1,8 @@
 # The members of bool in CPython 3.15. Each runs, in the program of the suite
 # named, or is planned, used by a line CPython runs and TyPy refuses as planned.
 __abs__ planned print(abs(True))
-__add__ planned print(True + False)
-__and__ planned print(True & False)
+__add__ runs values/bool/arithmetic.py
+__and__ runs values/bool/comparisons_and_index.py
 __bool__ runs library/bool/classes.py
 __ceil__ planned import math; print(math.ceil(True))
 __class__ planned print(type(True))
@@ -10,35 +10,35 @@ __delattr__ planned (True).__delattr__
 __dir__ planned print(dir(True))
 __divmod__ planned print(divmod(True, 3))
 __doc__ planned print((True).__doc__)
-__eq__ planned print(True == False)
+__eq__ runs values/bool/comparisons_and_index.py
 __float__ planned print(float(True))
 __floor__ planned import math; print(math.floor(True))
-__floordiv__ planned print(True // 3)
+__floordiv__ runs values/bool/arithmetic.py
 __format__ planned print(format(True))
-__ge__ planned print(True >= False)
+__ge__ runs values/bool/comparisons_and_index.py
 __getattribute__ planned print((True).__getattribute__('__class__'))
 __getnewargs__ planned print((True).__getnewargs__())
 __getstate__ planned print((True).__getstate__())
-__gt__ planned print(True > False)
+__gt__ runs values/bool/comparisons_and_index.py
 __hash__ planned print(hash(True))
 __index__ planned print(bin(True))
 __init__ planned print((True).__init__())
 __init_subclass__ planned print(bool.__init_subclass__())
 __int__ planned print(int(True))
-__invert__ planned print(~True)
-__le__ planned print(True <= False)
-__lshift__ planned print(True << 2)
-__lt__ planned print(True < False)
-__mod__ planned print(True % 3)
-__mul__ planned print(True * False)
-__ne__ planned print(True != False)
-__neg__ planned print(-True)
+__invert__ refused TY2002 print(~True)
+__le__ runs values/bool/comparisons_and_index.py
+__lshift__ runs values/bool/arithmetic.py
+__lt__ runs values/bool/comparisons_and_index.py
+__mod__ runs values/bool/arithmetic.py
+__mul__ runs values/bool/arithmetic.py
+__ne__ runs values/bool/comparisons_and_index.py
+__neg__ runs values/bool/arithmetic.py
 __new__ runs library/bool/classes.py
-__or__ planned print(True | False)
-__pos__ planned print(+True)
-__pow__ planned print(True ** 2)
+__or__ runs values/bool/comparisons_and_index.py
+__pos__ runs values/bool/arithmetic.py
+__pow__ runs values/bool/arithmetic.py
 __radd__ planned print((True).__radd__(3))
-__rand__ planned print((True).__rand__(3))
+__rand__ runs values/bool/comparisons_and_index.py
 __rdivmod__ planned print((True).__rdivmod__(3))
 __reduce__ planned (True).__reduce__
 __reduce_ex__ planned print((True).__reduce_ex__(2))
@@ -47,22 +47,22 @@ __rfloordiv__ planned print((True).__rfloordiv__(3))
 __rlshift__ planned print((True).__rlshift__(3))
 __rmod__ planned print((True).__rmod__(3))
 __rmul__ planned print((True).__rmul__(3))
-__ror__ planned print((True).__ror__(3))
+__ror__ runs values/bool/comparisons_and_index.py
 __round__ planned print(round(True))
 __rpow__ planned print((True).__rpow__(3))
 __rrshift__ planned print((True).__rrshift__(3))
-__rshift__ planned print(True >> 1)
+__rshift__ runs values/bool/arithmetic.py
 __rsub__ planned print((True).__rsub__(3))
 __rtruediv__ planned print((True).__rtruediv__(3))
-__rxor__ planned print((True).__rxor__(3))
+__rxor__ runs values/bool/comparisons_and_index.py
 __setattr__ planned (True).__setattr__
 __sizeof__ planned print((True).__sizeof__())
 __str__ runs values/bool/constants.py
-__sub__ planned print(True - False)
+__sub__ runs values/bool/arithmetic.py
 __subclasshook__ planned print(bool.__subclasshook__(bool))
-__truediv__ planned print(True / 2)
+__truediv__ runs values/bool/arithmetic.py
 __trunc__ planned import math; print(math.trunc(True))
-__xor__ planned print(True ^ False)
+__xor__ runs values/bool/comparisons_and_index.py
 as_integer_ratio planned print((True).as_integer_ratio())
 bit_count planned print((True).bit_count())
 bit_length planned print((True).bit_length())

@@ -69,12 +69,6 @@ fn a_subscript_cpython_refuses_is_its_type_error_and_a_planned_one_planned() {
             "'int' object is not subscriptable",
         ),
         (
-            "print('ab'[True])\n",
-            shipped(),
-            "TY7000",
-            "indexes of type 'bool' are planned for TyPy 0.5",
-        ),
-        (
             "print('abc'[0:2])\n",
             shipped(),
             "TY7000",
@@ -93,4 +87,13 @@ fn a_subscript_cpython_refuses_is_its_type_error_and_a_planned_one_planned() {
             "{text:?}"
         );
     }
+}
+
+#[test]
+fn a_bool_indexes_a_str_as_the_int_it_derives_from() {
+    let dump = check("print('ab'[True])\n", &shipped()).expect("accepted");
+    assert!(
+        dump.contains("BinaryOp builtins.str.__getitem__ overload 0 : str"),
+        "{dump}"
+    );
 }

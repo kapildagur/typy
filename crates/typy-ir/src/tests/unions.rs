@@ -184,3 +184,22 @@ fn a_match_of_a_value_not_yet_defined_is_reported() {
         ["function @f, block b0, terminator: %0 is used before it is defined"]
     );
 }
+
+#[test]
+fn a_bool_is_the_int_0_or_1_and_another_operand_is_reported() {
+    let mut builder = FunctionBuilder::new("f", Ty::Int);
+    let truth = builder.const_bool(true);
+    let one = builder.int_from_bool(truth);
+    builder.int_from_bool(one);
+    let mut module = Module::new();
+    module.add_function(builder.finish(Terminator::Return(Some(one))));
+    assert!(
+        module.text().contains("  %1 = int.from_bool %0\n"),
+        "{}",
+        module.text()
+    );
+    assert_eq!(
+        verify(&module),
+        ["function @f, block b0, instruction 2: int.from_bool takes Bool for %1, and %1 is Int"]
+    );
+}

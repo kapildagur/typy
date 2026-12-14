@@ -112,13 +112,6 @@ impl Checker<'_> {
         for attempt in &attempts {
             let other = if attempt.reflected { left } else { right };
             if let Some((method, ty)) = self.method_taking(attempt.class, attempt.name, other) {
-                if self.bool_reaches(method.class, &[left, right]) {
-                    return Err(planned::planned(
-                        "comparisons of bool values are",
-                        "0.5",
-                        span,
-                    ));
-                }
                 return Ok((method, attempt.reflected, ty));
             }
         }

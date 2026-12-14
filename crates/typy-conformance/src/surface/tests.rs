@@ -11,7 +11,8 @@ fn parsed(text: &str) -> Result<Surface, Vec<String>> {
 fn a_table_gives_each_member_and_how_the_suite_uses_it() {
     let text = "# The members of int.\n\
                 __add__ runs expressions/addition/inline.py\n\
-                __sub__ planned print(7 - 3)\n";
+                __sub__ planned print(7 - 3)\n\
+                __invert__ refused TY2002 print(~True)\n";
     let surface = parsed(text).expect("a table");
     assert_eq!(surface.class, "int");
     assert_eq!(surface.path, PathBuf::from("int.txt"));
@@ -26,6 +27,13 @@ fn a_table_gives_each_member_and_how_the_suite_uses_it() {
                 name: "__sub__".to_owned(),
                 usage: Usage::Planned("print(7 - 3)".to_owned()),
             },
+            Member {
+                name: "__invert__".to_owned(),
+                usage: Usage::Refused {
+                    code: "TY2002".to_owned(),
+                    line: "print(~True)".to_owned(),
+                },
+            },
         ]
     );
     assert_eq!(surface.running(), 1);
@@ -37,12 +45,14 @@ fn a_row_of_another_shape_is_reported_with_its_line() {
         "__add__",
         "__add__ runs",
         "__add__ supported print(7 + 3)",
+        "__add__ refused TY2002",
         "",
     ] {
         assert_eq!(
             parsed(&format!("__sub__ planned print(7 - 3)\n{row}\n")),
             Err(vec![format!(
-                "int.txt:2: {row:?} is not MEMBER runs PROGRAM or MEMBER planned LINE"
+                "int.txt:2: {row:?} is not MEMBER runs PROGRAM, MEMBER planned LINE or \
+                 MEMBER refused CODE LINE"
             )]),
             "{row:?}"
         );

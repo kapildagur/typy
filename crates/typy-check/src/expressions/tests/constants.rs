@@ -27,20 +27,18 @@ fn a_bool_where_an_int_is_expected_is_planned_and_where_a_bool_is_accepted() {
         "count = 1\ncount = True\n",
         "def f(value: int) -> int:\n    return value\nprint(f(True))\n",
         "def f() -> int:\n    return True\n",
-        "print(True + 1)\n",
-        "print(1 + True)\n",
     ];
     for text in cases {
         let (code, message) = refusal(text, &shipped());
         assert_eq!(code, "TY7000", "{text:?}");
         assert!(
             message.ends_with("planned for TyPy 0.5")
-                && (message.starts_with("values of type 'bool' where 'int' is expected")
-                    || message.starts_with("arithmetic on bool values")),
+                && message.starts_with("values of type 'bool' where 'int' is expected"),
             "{text:?}: {message}"
         );
     }
-    let accepted = "def f(flag: bool) -> bool:\n    return flag\nflag: bool = f(True)\n";
+    let accepted = "def f(flag: bool) -> bool:\n    return flag\nflag: bool = f(True)\n\
+                    print(True + 1, 1 + True)\n";
     assert!(check(accepted, &shipped()).is_ok());
 }
 

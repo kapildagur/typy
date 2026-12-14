@@ -140,6 +140,15 @@ pub enum Instruction {
         /// The `int`.
         operand: Value,
     },
+    /// `int.from_bool`: the `int` 0 or 1 of a `bool`, as `int` takes a `bool`, its
+    /// subclass, in arithmetic, comparisons and indexes; inline, so it holds no
+    /// reference.
+    IntFromBool {
+        /// The `int` defined.
+        result: Value,
+        /// The `bool`.
+        operand: Value,
+    },
     /// `bool.not`: the other `bool`, as `not` gives it.
     BoolNot {
         /// The `bool` defined.

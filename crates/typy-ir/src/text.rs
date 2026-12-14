@@ -212,6 +212,9 @@ fn text(instruction: &Instruction) -> String {
             right,
         } => format!("{result} = int.{} {left}, {right}", comparison.name()),
         Instruction::IntTruth { result, operand } => format!("{result} = int.truth {operand}"),
+        Instruction::IntFromBool { result, operand } => {
+            format!("{result} = int.from_bool {operand}")
+        }
         Instruction::BoolNot { result, operand } => format!("{result} = bool.not {operand}"),
         #[allow(
             deprecated,

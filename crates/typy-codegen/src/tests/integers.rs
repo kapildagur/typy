@@ -259,6 +259,20 @@ fn a_power_always_calls_the_runtime() {
 }
 
 #[test]
+fn a_bool_is_the_inline_word_of_0_or_1() {
+    let mut function = FunctionBuilder::new("number", Ty::Int);
+    let truth = function.parameter(Ty::Bool);
+    let number = function.int_from_bool(truth);
+    let functions = module(vec![function.finish(Terminator::Return(Some(number)))]);
+    let ir = ir(&functions, Mode::Debug);
+    let body = definition(&ir, "typy.number");
+    assert!(
+        body.contains("%1 = zext i1 %0 to i64\n  %2 = shl i64 %1, 1\n"),
+        "{body}"
+    );
+}
+
+#[test]
 fn the_truth_of_an_int_is_whether_its_word_is_not_zero() {
     let mut function = FunctionBuilder::new("truth", Ty::Bool);
     let number = function.parameter(Ty::Int);
