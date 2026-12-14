@@ -1,6 +1,6 @@
 //! What a call of each built-in class lowers to, by the overload of its `__new__` the
-//! call takes: `int` of an `int` or of a `str` in a base, `float` of an `int`, a `float`
-//! or a `str`, and `bool` and `str` of a value of any class.
+//! call takes: `int` of an `int`, of a `str` in a base or of a `float`, `float` of an
+//! `int`, a `float` or a `str`, and `bool` and `str` of a value of any class.
 
 use typy_check::{Fill, MethodRef};
 use typy_ir::RaisingOperation;
@@ -15,10 +15,11 @@ type Lowering = fn(&mut Lowerer<'_>, Call<'_>) -> Lowered;
 
 /// Each overload of a built-in class's `__new__`, by the class and the overload's index,
 /// with its lowering.
-const CLASSES: [(&str, usize, Lowering); 8] = [
+const CLASSES: [(&str, usize, Lowering); 9] = [
     ("int", 0, int),
     ("int", 1, int_of_text),
     ("int", 2, int_of_text),
+    ("int", 3, int_of_float),
     ("float", 0, float_of_int),
     ("float", 1, float),
     ("float", 2, float_of_text),
@@ -66,6 +67,17 @@ fn int_of_text(lowerer: &mut Lowerer<'_>, call: Call<'_>) -> Lowered {
     text.release(&mut lowerer.builder);
     base.release(&mut lowerer.builder);
     result
+}
+
+/// Lowers `int(x)` of a `float`: `int.from_float`, its whole part, which raises
+/// `OverflowError` for an infinity and `ValueError` for a NaN.
+fn int_of_float(lowerer: &mut Lowerer<'_>, call: Call<'_>) -> Lowered {
+    converted(
+        lowerer,
+        call,
+        RaisingOperation::IntFromFloat,
+        "a float has a value",
+    )
 }
 
 /// Lowers `float(x)` of an `int`: `float.from_int`, the nearest `float`, which raises

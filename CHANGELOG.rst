@@ -11,6 +11,10 @@ Unreleased
 Added
 ~~~~~
 
+- ``int(x)`` of a ``float`` is its whole part, cut toward zero and exact for any
+  size, so ``int(-2.7)`` is ``-2`` and ``int(1e308)`` has all 309 digits. An infinity
+  raises ``OverflowError: cannot convert float infinity to integer`` and a NaN
+  ``ValueError: cannot convert float NaN to integer``.
 - ``float()`` is 0.0, ``float(x)`` of a ``float`` is ``x``, ``float(n)`` of an ``int``
   is the nearest ``float``, raising ``OverflowError: int too large to convert to float``
   past the largest, and ``float(text)`` reads a ``str`` as CPython does: white space and

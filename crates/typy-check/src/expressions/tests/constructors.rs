@@ -8,6 +8,7 @@ fn a_call_of_int_is_a_call_of_the_overload_of_its_new_that_takes_the_arguments()
         ("int(7)\n", 0, "0"),
         ("int('7')\n", 1, "0"),
         ("int('7', base=16)\n", 2, "0, 1"),
+        ("int(7.5)\n", 3, "0"),
     ] {
         let dump = check(text, &shipped()).expect("accepted");
         assert!(

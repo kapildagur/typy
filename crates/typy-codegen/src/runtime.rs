@@ -238,6 +238,7 @@ pub(crate) fn raising<'ctx>(
         RaisingOperation::FloatMod => "typy_float_mod",
         RaisingOperation::FloatPow => "typy_float_pow",
         RaisingOperation::StrToFloat => "typy_str_to_float",
+        RaisingOperation::IntFromFloat => "typy_int_from_float",
         RaisingOperation::FloatFromInt => "typy_float_from_int",
         RaisingOperation::IntTruediv => "typy_int_truediv",
         RaisingOperation::StrWrite => "typy_str_write",

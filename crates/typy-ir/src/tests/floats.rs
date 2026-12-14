@@ -167,3 +167,11 @@ fn float_floordiv_mod_and_pow_take_two_floats_and_give_a_float() {
         assert_eq!(operation.result(), Ty::Float);
     }
 }
+
+#[test]
+fn int_from_float_takes_a_float_and_gives_an_int() {
+    let operation = RaisingOperation::IntFromFloat;
+    assert_eq!(operation.name(), "int.from_float");
+    assert_eq!(operation.operands(), [Ty::Float]);
+    assert_eq!(operation.result(), Ty::Int);
+}

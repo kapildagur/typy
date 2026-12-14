@@ -23,7 +23,7 @@ __gt__ runs expressions/float_comparison/inline.py
 __hash__ planned print(hash(1.5))
 __init__ planned print((1.5).__init__())
 __init_subclass__ planned class Amount(float): pass
-__int__ planned print(int(1.5))
+__int__ runs library/int/from_float.py
 __le__ runs expressions/float_comparison/inline.py
 __lt__ runs expressions/float_comparison/inline.py
 __mod__ runs expressions/float_floor_division/inline.py

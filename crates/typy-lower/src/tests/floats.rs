@@ -121,3 +121,12 @@ fn float_of_an_int_and_of_a_str_may_raise_and_of_a_float_is_itself() {
         assert!(text.contains(part), "{part}{text}");
     }
 }
+
+#[test]
+fn int_of_a_float_may_raise() {
+    let text = lowered("def f(x: float) -> int:\n    return int(x)\n");
+    assert!(
+        text.contains("  int.from_float %0 line 2, ok b1(), error b2()\nb1(%1: Int):\n"),
+        "{text}"
+    );
+}
