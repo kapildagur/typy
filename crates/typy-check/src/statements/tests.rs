@@ -145,7 +145,12 @@ fn an_annotation_of_a_planned_or_unknown_type_is_refused_and_silences_the_variab
         (
             "total: int | None = 1\n",
             "TY7000",
-            "variables of type 'int | None' are planned for TyPy 0.5",
+            "variables of type 'int | None' are planned for TyPy 0.6",
+        ),
+        (
+            "total: int | str = 1\n",
+            "TY7000",
+            "variables of type 'int | str' are planned for TyPy 0.8",
         ),
     ];
     for (text, code, message) in cases {

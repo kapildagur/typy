@@ -93,18 +93,18 @@ fn comparisons_no_method_takes_are_refused_as_cpython_refuses_or_runs_them() {
         (
             "one() == nothing()\n",
             "TY7000",
-            "comparing 'int' and 'NoneType' with == is planned for TyPy 0.5",
+            "comparing 'int' and 'NoneType' with == is planned for TyPy 0.11",
         ),
         (
             "nothing() != nothing()\n",
             "TY7000",
-            "comparing 'NoneType' and 'NoneType' with != is planned for TyPy 0.5",
+            "comparing 'NoneType' and 'NoneType' with != is planned for TyPy 0.11",
         ),
         // A union finds no method yet, nor `object`'s identity.
         (
             "maybe() == 1\n",
             "TY7000",
-            "comparing 'int | None' and 'int' with == is planned for TyPy 0.5",
+            "comparing 'int | None' and 'int' with == is planned for TyPy 0.6",
         ),
         (
             "text() < text()\n",

@@ -41,7 +41,7 @@ fn a_built_in_used_as_a_value_or_a_class_without_new_called_is_planned() {
             "functions as values are planned for TyPy 0.9",
         ),
         ("print(int)\n", "classes as values are planned for TyPy 0.6"),
-        ("object()\n", "calls of classes are planned for TyPy 0.5"),
+        ("object()\n", "calls of classes are planned for TyPy 0.11"),
     ];
     for (text, message) in cases {
         assert_eq!(

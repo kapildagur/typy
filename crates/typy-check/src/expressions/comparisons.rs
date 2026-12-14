@@ -123,12 +123,18 @@ impl Checker<'_> {
             }
         }
         let planned = self.planned_operator(&attempts, (left, right), symbol, span);
+        let union = if self.types.class_of(left).is_none() {
+            left
+        } else {
+            right
+        };
+        let release = self.later_release(union);
         let (left, right) = (self.class_name(left), self.class_name(right));
         Err(planned.unwrap_or_else(|| match operator {
             // CPython compares the identity of operands no method takes.
             Cmpop::Eq | Cmpop::NotEq => planned::planned(
                 &format!("comparing '{left}' and '{right}' with {symbol} is"),
-                "0.5",
+                release,
                 span,
             ),
             _ => Diagnostic::error(

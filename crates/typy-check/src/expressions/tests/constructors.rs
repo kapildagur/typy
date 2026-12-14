@@ -79,7 +79,7 @@ fn bool_of_a_value_whose_class_has_no_truth_is_planned() {
         refusal("def f(s: str) -> bool:\n    return bool(s)\n", &builtins),
         (
             "TY7000".to_owned(),
-            "the truth of 'str' values is planned for TyPy 0.5".to_owned()
+            "the truth of 'str' values is planned for TyPy 0.11".to_owned()
         )
     );
 }

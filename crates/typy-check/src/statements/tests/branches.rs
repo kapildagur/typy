@@ -75,7 +75,7 @@ fn the_truth_of_a_class_with_neither_bool_nor_len_is_planned() {
         .collect::<Vec<_>>(),
         [(
             "TY7000".to_owned(),
-            "the truth of 'str' values is planned for TyPy 0.5".to_owned()
+            "the truth of 'str' values is planned for TyPy 0.11".to_owned()
         )]
     );
 }
