@@ -83,8 +83,9 @@ impl Lowerer<'_> {
                     return builtins::unary(self.types, &mut self.builder, method, operand);
                 }
                 let result = self.each_member(&[operand], &mut |lowerer, members| {
-                    let method = lowerer.member_method(method, members[0]);
-                    builtins::unary(lowerer.types, &mut lowerer.builder, &method, members[0])
+                    let member = lowerer.as_int(members[0]);
+                    let method = lowerer.member_method(method, member);
+                    builtins::unary(lowerer.types, &mut lowerer.builder, &method, member)
                 });
                 operand.release(&mut self.builder);
                 result
@@ -189,18 +190,25 @@ impl Lowerer<'_> {
         (left, right): (Lowered, Lowered),
         operands: (&Expr, &Expr),
     ) -> Lowered {
-        let float = self.types.class(method.class).name() == "float";
-        if !(float && (self.is_union(left) || self.is_union(right))) {
+        if !(self.is_union(left) || self.is_union(right)) {
             return self.applied(at, (method, reflected), (left, right), operands);
         }
+        let number = matches!(
+            self.types.class(method.class).name(),
+            "int" | "float" | "bool"
+        );
         self.each_member(&[left, right], &mut |lowerer, members| {
+            let pair = (members[0], members[1]);
+            // A method of `str` or `object` takes each member as it takes the union.
+            if !number {
+                return lowerer.applied(at, (method, reflected), pair, operands);
+            }
             let ty = |member: Lowered| {
                 let value = member.value.expect("a number has a value");
                 lowerer.builder.ty(value).clone()
             };
             let types = (ty(members[0]), ty(members[1]));
             let arm = lowerer.arm_method((method, reflected), (&types.0, &types.1));
-            let pair = (members[0], members[1]);
             lowerer.applied(at, (&arm.0, arm.1), pair, operands)
         })
     }

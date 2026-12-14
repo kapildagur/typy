@@ -49,7 +49,7 @@ impl Lowerer<'_> {
         let held = self.held.len();
         let start = self.argument(start, 0);
         self.hold(start);
-        let bound = self.expr(bound);
+        let bound = self.argument(Some(bound), 0);
         self.hold(bound);
         let given = step.is_some();
         let step = self.argument(step, 1);
@@ -148,11 +148,21 @@ impl Lowerer<'_> {
         self.again(header, &carried, counter);
     }
 
-    /// Returns the value of the optional `argument` of `range`, or the constant `default`
-    /// when it is absent.
+    /// Returns the value of the optional `argument` of `range`, an `int`, the `int` 0 or 1
+    /// of a `bool`, or the constant `default` when it is absent.
     fn argument(&mut self, argument: Option<&Expr>, default: u64) -> Lowered {
         match argument {
-            Some(argument) => self.expr(argument),
+            // A `bool` is the `int` 0 or 1 (TYP-46), as a member of a union of the two is.
+            Some(argument) => {
+                let value = self.expr(argument);
+                let taken =
+                    self.each_member(&[value], &mut |lowerer, members| lowerer.as_int(members[0]));
+                if taken.value == value.value {
+                    return value;
+                }
+                value.release(&mut self.builder);
+                taken
+            }
             None => Lowered::borrowed(self.builder.const_int(default.into())),
         }
     }

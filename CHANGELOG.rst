@@ -11,6 +11,11 @@ Unreleased
 Added
 ~~~~~
 
+- A ``bool`` is accepted where an ``int`` or a ``float`` is declared, and keeps its
+  class, as CPython keeps it: ``x: int = True`` prints ``True``, ``x + 1`` is ``2``,
+  and ``x & x`` is ``True``. ``True if c else 3``, ``True and 7``, ``int(True)``,
+  ``float(True)``, ``abs(True)``, ``min(True, 2)`` and ``range(True)`` give CPython's
+  results.
 - A ``bool`` is the ``int`` 0 or 1 in arithmetic, comparisons and indexes, as CPython
   takes it: ``True + 1`` is ``2``, ``-True`` is ``-1``, ``True < 2.5`` and
   ``'ab'[True]`` are ``True`` and ``'b'``, and ``&``, ``|`` and ``^`` of two ``bool``

@@ -41,16 +41,10 @@ fn read_for_its_truth_and_or_or_takes_the_truth_of_each_operand() {
 
 #[test]
 fn values_of_different_types_or_without_a_truth_are_planned() {
-    let cases = [
-        (
-            "x = 1 or None\n",
-            "values of type 'int | None' are planned for TyPy 0.6",
-        ),
-        (
-            "x = True and 1\n",
-            "values of type 'bool' where 'int' is expected are planned for TyPy 0.5",
-        ),
-    ];
+    let cases = [(
+        "x = 1 or None\n",
+        "values of type 'int | None' are planned for TyPy 0.6",
+    )];
     for (text, message) in cases {
         assert_eq!(
             refusal(text, &shipped()),

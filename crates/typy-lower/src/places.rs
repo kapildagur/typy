@@ -1,12 +1,17 @@
 //! The places a value is kept in between expressions: a module variable, a local or a
-//! parameter, a function's result, and the join of `a if c else b`, of `and` and `or`,
-//! and of `min` and `max`. A `float` place an `int` can reach holds either, a union
-//! told apart by its tag (ADR-0015). Which places do is found by lowering the module:
-//! a lowering records each `float` place it gives an `int`, or a union, and the module
-//! is lowered again with those places unions, until no lowering records one, as each
-//! place only ever goes from a `float` to a union.
+//! parameter, a function's result, and the join of `a if c else b` and of `and` and
+//! `or`. A place of a class another class goes into keeps that class too, as CPython
+//! keeps it: a `float` place an `int` reaches (ADR-0015, TYP-11), and an `int` or a
+//! `float` place a `bool` reaches (TYP-46), holds a union of the classes, told apart by
+//! its tag. Which places do is found by lowering the module: a lowering records each
+//! place it gives a value of a class the place does not hold yet, and the module is
+//! lowered again with those places holding it, until no lowering records one, as a
+//! place only ever gains classes.
 
-use std::collections::HashSet;
+#[cfg(test)]
+mod tests;
+
+use std::collections::HashMap;
 
 use typy_ir::Ty;
 
@@ -28,32 +33,56 @@ pub(crate) enum Place {
     Join(usize),
 }
 
-/// The union of an `int` and a `float`, which a `float` place an `int` reaches holds.
-pub(crate) fn number() -> Ty {
-    Ty::Union(vec![Ty::Int, Ty::Float])
+/// The order of the members of a union of numbers, so one set of classes is one type.
+const ORDER: [Ty; 3] = [Ty::Int, Ty::Float, Ty::Bool];
+
+/// Returns the type of a value of any of the types `types`, each a member or a union:
+/// the one type when they are one, else the union of their members in the order of
+/// `ORDER`.
+pub(crate) fn union_of<'ty>(types: impl IntoIterator<Item = &'ty Ty>) -> Ty {
+    let mut members: Vec<Ty> = Vec::new();
+    for ty in types {
+        for member in ty.members() {
+            if !members.contains(member) {
+                members.push(member.clone());
+            }
+        }
+    }
+    members.sort_by_key(|member| ORDER.iter().position(|ordered| ordered == member));
+    if members.len() == 1 {
+        return members.remove(0);
+    }
+    Ty::Union(members)
 }
 
-/// The places that hold a union.
+/// The classes places hold beyond the one each is declared to hold.
 #[derive(Debug, Clone, Default)]
 pub(crate) struct Plan {
-    unions: HashSet<Place>,
+    gained: HashMap<Place, Vec<Ty>>,
 }
 
 impl Plan {
-    /// Returns the TyIR type of `place`, whose value's class is held as `declared`: a
-    /// union for a `float` place an `int` reaches, else `declared` itself.
+    /// Returns the TyIR type of `place`, whose value's class is held as `declared`: the
+    /// union of `declared` and the classes the place gained, else `declared` itself.
     pub(crate) fn ty(&self, place: Place, declared: Ty) -> Ty {
-        if declared == Ty::Float && self.unions.contains(&place) {
-            number()
-        } else {
-            declared
+        match self.gained.get(&place) {
+            Some(gained) => union_of(std::iter::once(&declared).chain(gained)),
+            None => declared,
         }
     }
 
-    /// Adds `found` to the places that hold a union, and returns whether any is new.
-    pub(crate) fn widen(&mut self, found: impl IntoIterator<Item = Place>) -> bool {
-        let before = self.unions.len();
-        self.unions.extend(found);
-        self.unions.len() > before
+    /// Adds each class `found` gives a place, and returns whether any is new.
+    pub(crate) fn widen(&mut self, found: impl IntoIterator<Item = (Place, Ty)>) -> bool {
+        let mut new = false;
+        for (place, ty) in found {
+            let gained = self.gained.entry(place).or_default();
+            for member in ty.members() {
+                if !gained.contains(member) {
+                    gained.push(member.clone());
+                    new = true;
+                }
+            }
+        }
+        new
     }
 }

@@ -24,14 +24,6 @@ fn branches_of_different_types_are_planned_until_their_values_are() {
             "def f(s: str, n: int) -> None:\n    print(1 if n else s)\n",
             "values of type 'int | str' are planned for TyPy 0.8",
         ),
-        (
-            "x = True if 2 else 3\n",
-            "values of type 'bool' where 'int' is expected are planned for TyPy 0.5",
-        ),
-        (
-            "x = 3 if 2 else False\n",
-            "values of type 'bool' where 'int' is expected are planned for TyPy 0.5",
-        ),
     ];
     for (text, message) in cases {
         assert_eq!(

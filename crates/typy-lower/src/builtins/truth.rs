@@ -2,7 +2,7 @@
 //! `__len__` without one: `if`, `while`, `not`, `and`, `or` and `bool()` test it.
 
 use typy_check::MethodRef;
-use typy_ir::{Comparison, FunctionBuilder, Value};
+use typy_ir::{Comparison, FunctionBuilder, Ty, Value};
 use typy_types::TypeTable;
 
 use crate::lowerer::Lowerer;
@@ -79,6 +79,12 @@ pub(crate) fn truth_value(
     operand: Lowered,
 ) -> Lowered {
     lowerer.each_member(&[operand], &mut |lowerer, members| {
+        let boolean = members[0]
+            .value
+            .is_some_and(|held| *lowerer.builder.ty(held) == Ty::Bool);
+        if boolean {
+            return members[0];
+        }
         let method = if lowerer.is_number(members[0]) {
             lowerer.member_method(method, members[0])
         } else {

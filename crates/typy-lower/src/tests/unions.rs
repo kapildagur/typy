@@ -138,3 +138,36 @@ fn a_bool_operand_is_the_int_0_or_1_and_bool_s_bits_give_a_bool() {
         assert!(text.contains(part), "{part}{text}");
     }
 }
+
+#[test]
+fn a_bool_where_an_int_or_a_float_is_declared_keeps_its_class_in_a_union() {
+    let text = lowered(&format!(
+        "{NUMBER}x: int = True\nprint(x)\nif x:\n    print(x + 1)\nfor i in range(x):\n    pass\n\
+         y: float = 1\ny = True\ny = number(2)\nprint(y)\n"
+    ));
+    for part in [
+        "global @x: Union(Int, Bool)\n",
+        "global @y: Union(Int, Float, Bool)\n",
+        "str.from_bool %",
+        "int.from_bool %",
+        "union.wrap %",
+    ] {
+        assert!(text.contains(part), "{part}{text}");
+    }
+}
+
+#[test]
+fn a_union_place_that_gains_a_class_later_and_the_bits_of_two_bool_members() {
+    let text = lowered(
+        "def same(value: int) -> int:\n    return value\nz: float = 1\nz = same(True)\n\
+         x: int = True\nw = same(True)\nprint(x & w, 1 & x, x | 2)\n",
+    );
+    for part in [
+        "global @z: Union(Int, Float, Bool)\n",
+        "int.and %",
+        "int.truth %",
+        "int.or %",
+    ] {
+        assert!(text.contains(part), "{part}{text}");
+    }
+}

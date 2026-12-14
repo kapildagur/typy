@@ -58,6 +58,7 @@ pub(crate) fn text(lowerer: &mut Lowerer<'_>, value: Lowered, how: Text, at: u32
             let held = member.value.expect("a member has a value");
             let how = match lowerer.builder.ty(held) {
                 Ty::Int => Text::Int,
+                Ty::Bool => Text::Bool,
                 _ => Text::Float,
             };
             text(lowerer, member, how, at)

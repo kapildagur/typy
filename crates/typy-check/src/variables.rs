@@ -99,12 +99,6 @@ impl Checker<'_> {
     ) -> Option<Target> {
         let bound = self.bound(place);
         let (name, fixed) = (bound.name.clone(), bound.ty);
-        if let Some(refusal) = self.widening(ty, fixed, value.clone()) {
-            // The value is of the right kind, so a read of the variable is not reported
-            // again as unassigned (DIA-07).
-            self.assigned(place);
-            return self.refuse(refusal);
-        }
         if !self.types.is_assignable(ty, fixed) {
             let given = described(&self.types.display(ty));
             let message = format!(
@@ -129,33 +123,6 @@ impl Checker<'_> {
         let bound = self.bound_mut(place);
         bound.assigned = true;
         bound.assigned_at.get_or_insert(statement);
-    }
-
-    /// Returns the refusal of a value of `from` going to a place of `to`, written at
-    /// `span`, when the place is of a class the value's widens to: a `bool` where a class
-    /// it derives from, such as `int`, or a `float` is expected, as the place would write
-    /// `1` where CPython writes `True`. An `int` where a `float` is expected is accepted:
-    /// the place keeps it an `int`, as CPython does (ADR-0015).
-    pub(crate) fn widening(
-        &mut self,
-        from: TypeId,
-        to: TypeId,
-        span: Range<u32>,
-    ) -> Option<Diagnostic> {
-        let boolean = self.boolean()?;
-        let error = self.types.intern(Type::Error);
-        // An `int` where a `float` is expected keeps its own class (ADR-0015).
-        let bool_widens = from == boolean
-            && ![boolean, error].contains(&to)
-            && self.types.display(to) != "object";
-        bool_widens.then(|| {
-            let feature = format!(
-                "values of type '{}' where '{}' is expected are",
-                self.types.display(from),
-                self.types.display(to)
-            );
-            planned::planned(&feature, "0.5", typy_lexer::Span::new(span.start, span.end))
-        })
     }
 
     /// Returns the release that lets a value of `ty`, which this release does not hold,
