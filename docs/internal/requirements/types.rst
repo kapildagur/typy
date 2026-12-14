@@ -174,6 +174,14 @@
      - M
      - 0.11
    * - TYP-44
-     - The items of a list, set or dict display, the results of a comprehension and the two branches of a conditional expression that mix ``bool``, ``int`` and ``float`` shall take the wider type, ``int`` for ``bool`` and ``int`` and ``float`` once any is a ``float``, as mypy joins them.
+     - The items of a list, set or dict display and the results of a comprehension that mix ``bool``, ``int`` and ``float`` shall take the wider type, ``int`` for ``bool`` and ``int`` and ``float`` once any is a ``float``, as mypy joins them.
      - M
      - 0.11
+   * - TYP-45
+     - The two branches of a conditional expression and the values of ``and`` and ``or`` that mix ``bool``, ``int`` and ``float`` shall take the wider type, ``int`` for ``bool`` and ``int`` and ``float`` once any is a ``float``, as mypy joins them, each value keeping its own class, as CPython keeps it.
+     - M
+     - 0.5
+   * - TYP-46
+     - A ``bool`` value shall be accepted where an ``int`` or a ``float`` is declared, and shall keep its own class, as CPython keeps it: ``x: int = True`` prints ``True``, and ``x + 1`` is ``2``.
+     - M
+     - 0.5

@@ -51,7 +51,8 @@ impl Checker<'_> {
         name: &ast::ExprName,
     ) -> Option<Expr> {
         let Some(found) = self.find_method(class, "__new__") else {
-            return self.refuse(planned::planned("calls of classes are", "0.5", name.span));
+            // `object()` comes with LIB-57.
+            return self.refuse(planned::planned("calls of classes are", "0.11", name.span));
         };
         let owner = found.owner;
         let overloads: Vec<Signature> = found.overloads.iter().map(without_cls).collect();

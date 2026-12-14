@@ -33,7 +33,8 @@ impl Checker<'_> {
         let found = self.truth_of(operand.ty);
         let Some((method, given)) = found else {
             let feature = format!("the truth of '{}' values is", self.class_name(operand.ty));
-            return self.refuse(planned::planned(&feature, "0.5", span));
+            let release = self.later_release(operand.ty);
+            return self.refuse(planned::planned(&feature, release, span));
         };
         // A truth is a `bool`, also where `__len__` gives an `int` it is read from.
         let ty = self.boolean().unwrap_or(given);

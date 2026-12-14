@@ -202,6 +202,10 @@ Deprecated
 Fixed
 ~~~~~
 
+- A feature refused as planned names the release its requirement plans: ``object()``
+  0.11, a variable of ``T | None`` 0.6, of another union of classes 0.8, and the truth
+  of a class with neither ``__bool__`` nor ``__len__`` that class's release, where
+  each said 0.5.
 - The conformance suite runs the build that counts in ``/`` with an empty environment,
   three times, and takes the least peak resident memory of the three (ADR-0056), so
   recording and checking place its stack alike, and its peak no longer moves past the

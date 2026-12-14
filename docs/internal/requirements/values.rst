@@ -82,9 +82,9 @@
      - M
      - 0.11
    * - DAT-19
-     - Arithmetic on ``bool`` operands, and ``abs``, ``round`` and ``sum`` of them, shall give CPython's results, a ``bool`` taken as the ``int`` 0 or 1, such as ``True + 1 == 2`` and ``-True == -1``; ``~`` of a ``bool``, which CPython deprecates, shall be refused (LR 3.2.4).
+     - Arithmetic on ``bool`` operands, and ``abs`` of one, shall give CPython's results, a ``bool`` taken as the ``int`` 0 or 1, such as ``True + 1 == 2`` and ``-True == -1``; ``~`` of a ``bool``, which CPython deprecates, shall be refused; ``round`` and ``sum`` of them come with those functions (LR 3.2.4).
      - M
-     - 0.11
+     - 0.5
    * - DAT-20
      - ``frozenset`` shall be an immutable, hashable set with CPython's methods, operators, comparisons and text (LR 3.2.6).
      - M
@@ -103,5 +103,9 @@
      - 0.11
    * - DAT-24
      - ``str()``, ``repr()`` and ``print`` of an ``int`` of more than 4300 decimal digits, and ``int()`` of a ``str`` of more than 4300 digits in a base that is not a power of two, shall raise ``ValueError`` with CPython's message, as ``sys.get_int_max_str_digits()`` limits them by default.
+     - M
+     - 0.5
+   * - DAT-25
+     - A ``bool`` shall compare with an ``int`` or a ``float``, and index a ``str``, as the ``int`` 0 or 1, as CPython's do: ``True == 1``, ``True < 2.5`` and ``'ab'[True]`` (LR 3.2.4).
      - M
      - 0.5

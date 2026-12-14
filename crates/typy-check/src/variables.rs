@@ -17,7 +17,7 @@ use crate::typed::Target;
 const HELD: [&str; 5] = ["int", "bool", "float", "str", "NoneType"];
 
 /// The release that lets a variable hold a class of the stub not in `HELD`, by the
-/// class's name; any other waits for 0.5.
+/// class's name; any other waits for 0.11, with the rest of the built-in classes.
 const HELD_LATER: [(&str, &str); 2] = [("object", "0.11"), ("range", "0.7")];
 
 impl Checker<'_> {
@@ -158,6 +158,25 @@ impl Checker<'_> {
         })
     }
 
+    /// Returns the release that lets a value of `ty`, which this release does not hold,
+    /// be held: 0.6 for a union with `None` (TYP-08), 0.8 for another union of classes,
+    /// and for a class its release in `HELD_LATER`, else 0.11.
+    pub(crate) fn later_release(&mut self, ty: TypeId) -> &'static str {
+        let none = self.instance("NoneType");
+        if let Type::Union(members) = self.types.get(ty) {
+            return if members.contains(&none) {
+                "0.6"
+            } else {
+                "0.8"
+            };
+        }
+        let display = self.types.display(ty);
+        HELD_LATER
+            .iter()
+            .find(|(class, _)| *class == display)
+            .map_or("0.11", |&(_, release)| release)
+    }
+
     /// Returns the type of a `bool`, when the built-ins declare the class.
     pub(crate) fn boolean(&mut self) -> Option<TypeId> {
         let class = self.builtins.class("bool")?;
@@ -175,10 +194,7 @@ impl Checker<'_> {
             return ty;
         }
         let display = self.types.display(ty);
-        let release = HELD_LATER
-            .iter()
-            .find(|(class, _)| *class == display)
-            .map_or("0.5", |&(_, release)| release);
+        let release = self.later_release(ty);
         let feature = format!("variables of type '{display}' are");
         self.diagnostics
             .push(planned::planned(&feature, release, place));
