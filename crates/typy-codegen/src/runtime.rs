@@ -155,6 +155,7 @@ pub(crate) fn int_binary(operation: IntBinaryOperation) -> Signature {
         IntBinaryOperation::Xor => "typy_int_xor",
         IntBinaryOperation::Min => "typy_int_min",
         IntBinaryOperation::Max => "typy_int_max",
+        IntBinaryOperation::Pow => "typy_int_pow",
     };
     Signature {
         name,

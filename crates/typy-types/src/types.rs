@@ -85,6 +85,15 @@ impl TypeTable {
         id
     }
 
+    /// Returns the first class added of the name `name`, or `None` when none is.
+    #[must_use]
+    pub fn class_named(&self, name: &str) -> Option<ClassId> {
+        self.classes
+            .iter()
+            .position(|class| class.name() == name)
+            .map(|index| ClassId(number(index)))
+    }
+
     /// Returns the class of `id`.
     #[must_use]
     pub fn class(&self, id: ClassId) -> &Class {

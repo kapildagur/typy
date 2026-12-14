@@ -5,7 +5,7 @@
 use typy_check::{Constant, Expr, ExprKind, MethodRef};
 use typy_ir::{
     Comparison, FloatBinaryOperation, FloatUnaryOperation, FunctionBuilder, IntBinaryOperation,
-    IntUnaryOperation, RaisingOperation, Value,
+    IntUnaryOperation, RaisingOperation, Ty, Value,
 };
 use typy_types::{TypeId, TypeTable};
 
@@ -235,12 +235,13 @@ pub(crate) fn method(
         return Lowered::borrowed(builder.float_binary(operation, left, right));
     }
     if let Some(comparison) = row(&FLOAT_COMPARISONS, key) {
-        let (receiver, other, other_type) = if reflected {
-            (right, left, left_type)
+        let (receiver, other) = if reflected {
+            (right, left)
         } else {
-            (left, right, right_type)
+            (left, right)
         };
-        let compared = if is_int(types, other_type) {
+        // The value's own type, as a `float` place an `int` reaches gives an `int` too.
+        let compared = if *builder.ty(other) == Ty::Int {
             builder.float_int_compare(comparison, receiver, other)
         } else {
             builder.float_compare(comparison, receiver, other)
@@ -259,13 +260,6 @@ pub(crate) fn converts_int(types: &TypeTable, method: &MethodRef) -> bool {
         && !FLOAT_COMPARISONS
             .iter()
             .any(|&(_, name, ..)| name == method.name)
-}
-
-/// Returns whether `ty` is the type of an `int`.
-fn is_int(types: &TypeTable, ty: TypeId) -> bool {
-    types
-        .class_of(ty)
-        .is_some_and(|class| types.class(class).name() == "int")
 }
 
 /// Returns the value an operand of a method other than `==` and `!=` of a `str` holds.

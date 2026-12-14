@@ -3,7 +3,7 @@
 //! the value itself; and its `repr()`, the same text but for a `str`, which it quotes.
 
 use typy_check::Expr;
-use typy_ir::RaisingOperation;
+use typy_ir::{RaisingOperation, Ty};
 use typy_types::TypeId;
 
 use crate::lowerer::Lowerer;
@@ -51,6 +51,20 @@ pub(crate) fn how(lowerer: &Lowerer<'_>, ty: TypeId) -> Text {
 /// byte `at`, so the caller holds `value` until it returns; a constant for a `bool` or
 /// `None`; and the value itself, still owned as it was, for a `str`.
 pub(crate) fn text(lowerer: &mut Lowerer<'_>, value: Lowered, how: Text, at: u32) -> Lowered {
+    if lowerer.is_union(value) {
+        // A `float` place an `int` reaches writes each member as its own class does.
+        let text = lowerer.each_member(&[value], &mut |lowerer, members| {
+            let member = members[0];
+            let held = member.value.expect("a member has a value");
+            let how = match lowerer.builder.ty(held) {
+                Ty::Int => Text::Int,
+                _ => Text::Float,
+            };
+            text(lowerer, member, how, at)
+        });
+        value.release(&mut lowerer.builder);
+        return text;
+    }
     let text = match how {
         Text::Int => {
             let number = value.value.expect("an int has a value");

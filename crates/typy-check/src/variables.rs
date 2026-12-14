@@ -133,10 +133,9 @@ impl Checker<'_> {
 
     /// Returns the refusal of a value of `from` going to a place of `to`, written at
     /// `span`, when the place is of a class the value's widens to: a `bool` where a class
-    /// it derives from, such as `int`, or a `float` is expected, or an `int` where a
-    /// `float` is. The place would write `1` where CPython writes `True`, or hold a
-    /// double where CPython keeps the `int` (ADR-0015), until it can hold either, which
-    /// a later step of this release plans.
+    /// it derives from, such as `int`, or a `float` is expected, as the place would write
+    /// `1` where CPython writes `True`. An `int` where a `float` is expected is accepted:
+    /// the place keeps it an `int`, as CPython does (ADR-0015).
     pub(crate) fn widening(
         &mut self,
         from: TypeId,
@@ -145,16 +144,11 @@ impl Checker<'_> {
     ) -> Option<Diagnostic> {
         let boolean = self.boolean()?;
         let error = self.types.intern(Type::Error);
-        let instance = |checker: &mut Self, name: &str| {
-            let class = checker.builtins.class(name)?;
-            Some(checker.types.instance(class))
-        };
-        let (integer, float) = (instance(self, "int"), instance(self, "float"));
+        // An `int` where a `float` is expected keeps its own class (ADR-0015).
         let bool_widens = from == boolean
             && ![boolean, error].contains(&to)
             && self.types.display(to) != "object";
-        let int_widens = Some(from) == integer && Some(to) == float;
-        (bool_widens || int_widens).then(|| {
+        bool_widens.then(|| {
             let feature = format!(
                 "values of type '{}' where '{}' is expected are",
                 self.types.display(from),

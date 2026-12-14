@@ -8,12 +8,13 @@ use typy_ir::{Module, Ty};
 
 use crate::lowerer::Lowerer;
 use crate::ownership::Lowered;
+use crate::places::Place;
 
 impl Lowerer<'_> {
     /// Adds to `module` a global for each module variable whose type takes storage.
     pub(crate) fn declare(&self, module: &mut Module) {
-        for variable in self.variables {
-            let ty = self.representation(variable.ty());
+        for (index, variable) in self.variables.iter().enumerate() {
+            let ty = self.place_ty(Place::Global(index), variable.ty());
             if ty != Ty::None {
                 module.add_global(variable.name(), ty);
             }
@@ -22,7 +23,8 @@ impl Lowerer<'_> {
 
     /// Binds `value` to each of `targets` in order: the last target takes the reference
     /// the frame owns, and each other target, or every target of a value the frame
-    /// borrows, a reference of its own. A local releases the value it held, which it owns.
+    /// borrows, a reference of its own, each as its place keeps it. A local releases the
+    /// value it held, which it owns.
     pub(crate) fn assign(&mut self, targets: &[Target], value: Lowered) {
         let Some(held) = value.value else {
             return;
@@ -32,16 +34,36 @@ impl Lowerer<'_> {
             if !moves {
                 self.retain(held);
             }
+            let (place, ty) = self.place(target);
+            let kept = self.kept(place, &ty, Lowered::owned(held));
+            let stored = kept.value.expect("a kept value exists");
             match target {
                 Target::Global(index) => {
                     self.builder
-                        .global_store(self.variables[index].name(), held);
+                        .global_store(self.variables[index].name(), stored);
                 }
                 Target::Local(index) => {
-                    let owned = self.owning(held);
+                    let owned = self.owning(stored);
                     let old = std::mem::replace(&mut self.locals[index], owned);
                     old.release(&mut self.builder);
                 }
+            }
+        }
+    }
+
+    /// Returns the place of the variable `target` and its TyIR type.
+    fn place(&self, target: Target) -> (Place, Ty) {
+        match target {
+            Target::Global(index) => {
+                let place = Place::Global(index);
+                (place, self.place_ty(place, self.variables[index].ty()))
+            }
+            Target::Local(index) => {
+                let place = Place::Local {
+                    function: self.function,
+                    index,
+                };
+                (place, self.local_types[index].clone())
             }
         }
     }
@@ -56,7 +78,7 @@ impl Lowerer<'_> {
             },
             Target::Global(index) => {
                 let variable = &self.variables[index];
-                match self.representation(variable.ty()) {
+                match self.place_ty(Place::Global(index), variable.ty()) {
                     Ty::None => Lowered::NOTHING,
                     ty => Lowered::borrowed(self.builder.global_load(variable.name(), ty)),
                 }

@@ -75,3 +75,13 @@ fn the_public_api_is_the_documented_list_of_names() {
     documented.sort_unstable();
     assert_eq!(exported_names(), documented);
 }
+
+#[test]
+fn a_class_is_found_by_its_name() {
+    let mut table = TypeTable::new();
+    let object = table.add_class("object", None);
+    let int = table.add_class("int", Some(object));
+    assert_eq!(table.class_named("int"), Some(int));
+    assert_eq!(table.class_named("object"), Some(object));
+    assert_eq!(table.class_named("float"), None);
+}

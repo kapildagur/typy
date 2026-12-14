@@ -12,6 +12,7 @@ use typy_ir::{
 use crate::builtins::texts::{self, Text};
 use crate::lowerer::Lowerer;
 use crate::ownership::Lowered;
+use crate::places::number;
 
 /// A call of a built-in function: its arguments, what fills each parameter, and the byte
 /// of the source it is written at, which an operation that may raise names.
@@ -56,16 +57,17 @@ pub(crate) fn call(lowerer: &mut Lowerer<'_>, name: &str, call: Call<'_>) -> Low
 /// Lowers a call of `abs` with its argument, which fills its one parameter: `float.abs` of
 /// a `float`, or `int.abs` of an `int`, owned by the frame, with the argument released.
 fn abs(lowerer: &mut Lowerer<'_>, call: Call<'_>) -> Lowered {
-    let argument = call.argument(0);
-    let operand = lowerer.expr(argument);
-    let value = operand.value.expect("a number has a value");
-    if lowerer.representation(argument.ty()) == Ty::Float {
-        let result = lowerer.builder.float_unary(FloatUnaryOperation::Abs, value);
-        return Lowered::borrowed(result);
-    }
-    let result = lowerer.builder.int_unary(IntUnaryOperation::Abs, value);
+    let operand = lowerer.expr(call.argument(0));
+    let result = lowerer.each_member(&[operand], &mut |lowerer, members| {
+        let value = members[0].value.expect("a number has a value");
+        if *lowerer.builder.ty(value) == Ty::Float {
+            let result = lowerer.builder.float_unary(FloatUnaryOperation::Abs, value);
+            return Lowered::borrowed(result);
+        }
+        Lowered::owned(lowerer.builder.int_unary(IntUnaryOperation::Abs, value))
+    });
     operand.release(&mut lowerer.builder);
-    Lowered::owned(result)
+    result
 }
 
 /// Lowers a call of `len` with its argument, a `str`: `str.len` of it, an `int` held
@@ -139,23 +141,79 @@ fn extreme(
         .flat_map(Fill::indexes)
         .copied()
         .collect();
+    let held: Vec<Ty> = order
+        .iter()
+        .map(|&index| {
+            let value = values[index].value.expect("a value of min or max exists");
+            lowerer.builder.ty(value).clone()
+        })
+        .collect();
+    let all = |wanted: &Ty| held.iter().all(|ty| ty == wanted);
     let result = match texts::how(lowerer, call.arguments[order[0]].ty()) {
+        _ if all(&Ty::Int) => folded(lowerer, &values, &order, operation),
+        _ if all(&Ty::Float) => {
+            let compare = FunctionBuilder::float_compare;
+            chosen(lowerer, &values, &order, (comparison, compare))
+        }
         Text::Str => chosen(
             lowerer,
             &values,
             &order,
             (comparison, FunctionBuilder::str_compare),
         ),
-        Text::Float => {
-            let compare = FunctionBuilder::float_compare;
-            chosen(lowerer, &values, &order, (comparison, compare))
-        }
-        _ => folded(lowerer, &values, &order, operation),
+        _ => numbers(lowerer, &values, &order, comparison),
     };
     for value in values {
         value.release(&mut lowerer.builder);
     }
     result
+}
+
+/// Returns the one of the numbers `values`, in `order`, `int` and `float` values of
+/// `min` or `max` of a `float` an `int` reaches, that `comparison` chooses, as `chosen`
+/// chooses: each value made a union of an `int` and a `float`, compared exactly, and
+/// the one kept joined, so `min(1, 2.5)` is the `int` 1, as in CPython. The value
+/// chosen is retained, as the frame releases the arguments after.
+fn numbers(
+    lowerer: &mut Lowerer<'_>,
+    values: &[Lowered],
+    order: &[usize],
+    comparison: Comparison,
+) -> Lowered {
+    let union = number();
+    let wrapped: Vec<Value> = order
+        .iter()
+        .map(|&index| {
+            let value = values[index].value.expect("a number has a value");
+            if *lowerer.builder.ty(value) == union {
+                value
+            } else {
+                lowerer.builder.union_wrap(value, union.clone())
+            }
+        })
+        .collect();
+    let mut so_far = wrapped[0];
+    for &value in &wrapped[1..] {
+        let pair = (Lowered::borrowed(value), Lowered::borrowed(so_far));
+        let better = lowerer.compare_numbers(comparison, pair);
+        let builder = &mut lowerer.builder;
+        let (take, _) = builder.add_block(&[]);
+        let (keep, _) = builder.add_block(&[]);
+        let (join, parameters) = builder.add_block(std::slice::from_ref(&union));
+        builder.terminate(Terminator::Branch {
+            condition: better.value.expect("a comparison gives a bool"),
+            then: Successor::new(take, Vec::new()),
+            otherwise: Successor::new(keep, Vec::new()),
+        });
+        for (block, kept) in [(take, value), (keep, so_far)] {
+            builder.switch_to(block);
+            builder.terminate(Terminator::Jump(Successor::new(join, vec![kept])));
+        }
+        builder.switch_to(join);
+        so_far = parameters[0];
+    }
+    lowerer.retain(so_far);
+    lowerer.owning(so_far)
 }
 
 /// Returns `operation`, `int.min` or `int.max`, of the result so far and each of the

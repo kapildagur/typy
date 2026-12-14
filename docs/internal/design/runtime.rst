@@ -7,7 +7,7 @@ Detailed design of the runtime
    * - Document
      - Detailed design of the runtime
    * - Version
-     - 0.24
+     - 0.25
    * - Status
      - Draft
    * - Owner
@@ -248,6 +248,8 @@ does. The runtime takes the rest:
 - the order of two ints when either is a big integer: ``typy_int_compare`` returns a
   C ``int`` below, at or above zero, as ``memcmp`` does, which the code generator
   compares with zero, so one function serves the six comparisons; and
+  ``typy_int_pow``, an ``int`` to the power of one of zero or more, by squaring, as
+  CPython's ``long_pow`` does, which the generated code always calls;
   ``typy_int_min`` and ``typy_int_max``, which give the chosen operand itself with a
   new reference, the left of equal values, and so never allocate;
 - big integers: the four operations, floor division and modulo with Python's rounding

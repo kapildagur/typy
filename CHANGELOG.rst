@@ -11,6 +11,14 @@ Unreleased
 Added
 ~~~~~
 
+- An ``int`` is accepted where a ``float`` is declared, as the typing specification
+  has it, and keeps its own class, as CPython keeps it (ADR-0015): ``x: float = 1``,
+  ``f(2)`` for a ``float`` parameter, ``return 1`` from a function that returns a
+  ``float``, ``1 if c else 2.5`` and ``min(1, 2.5)``. ``print(x)`` writes ``1``, ``x +
+  y`` of two such places is an ``int``, ``x / y`` a ``float``, and each operation acts
+  on the value's own class. A place that may hold either carries a tag; a program that
+  never gives a ``float`` place an ``int`` is compiled as before. A ``bool`` where an
+  ``int`` or a ``float`` is expected stays planned.
 - ``==`` and ``!=`` compare values of any two classes, as CPython does when neither
   class's ``__eq__`` takes the other: by identity, so ``1.5 == None`` and ``1 == None``
   are ``False``, ``None == None`` is ``True``, and both operands are still evaluated.
@@ -154,6 +162,8 @@ Changed
   the runtime code it links and the constants the runtime shares, not with how an
   edit repartitions the crate. A program is 4 KiB smaller, and ``int()`` of a ``str``
   reads each ASCII character without a call.
+- ``typy-ir``: ``IntBinaryOperation::Pow``, ``int.pow``, an ``int`` to the power of one
+  of zero or more. ``typy-types``: ``TypeTable::class_named``.
 - ``typy-ir``: ``Ty::Union``, a value of one of its members told apart by a tag, with
   ``Ty::members`` and ``Ty::counted``; ``Instruction::UnionWrap`` and
   ``FunctionBuilder::union_wrap``, which make one, and ``Terminator::Match``, which goes

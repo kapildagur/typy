@@ -7,7 +7,7 @@ Detailed design of TyIR and its lowering
    * - Document
      - Detailed design of TyIR and its lowering
    * - Version
-     - 0.44
+     - 0.45
    * - Status
      - Draft
    * - Owner
@@ -373,12 +373,17 @@ The form is the same on every run (NFR-11), and ``--emit=tyir`` writes it.
 8.1 Representation of each place
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
-A place is a local, a parameter, a return, a global or a default. Its TyIR type is
-its checked type's, except where ADR-0015 tags it: before lowering, ``representation``
-finds each ``float`` place an ``int`` can reach, through a ``Widen`` from ``int`` into
-it or from another such place, through assignments, arguments and returns, until no
-place changes; each of them is ``Union(Int, Float)``. ``x: float = 1`` then holds the
-``int`` 1, and ``print(x)`` writes ``1``, as CPython does (TYP-11).
+A place is a local, a parameter, a function's result, a global, or the join of
+``a if c else b`` and of ``and`` and ``or``. Its TyIR type is its checked type's,
+except where ADR-0015 tags it: each ``float`` place an ``int`` can reach is
+``Union(Int, Float)``, so ``x: float = 1`` holds the ``int`` 1, and ``print(x)`` writes
+``1``, as CPython does (TYP-11). ``places.rs`` finds those places by lowering the
+module itself: a lowering that gives a bare ``float`` place an ``int``, or a union,
+records the place, and the module is lowered again with each place recorded a union,
+until a lowering records none. A place only ever goes from a ``float`` to a union, so
+this ends after one more lowering for each such place at most, and the rules that make
+a value an ``int`` live in the lowering alone, not in a second pass beside it. A
+program that never gives a ``float`` place an ``int`` is lowered once, with no tag.
 
 8.2 Expressions and statements
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
@@ -387,7 +392,16 @@ place changes; each of them is ``Union(Int, Float)``. ``x: float = 1`` then hold
 - A ``MethodCall`` of a built-in method lowers to the operation ``builtins/methods.rs`` names
   for it, such as ``builtins.int.__add__`` to ``int.add`` and ``builtins.str.__add__``
   to ``str.concat``; on a union operand, to a ``match`` on its tag, the member's
-  operation in each arm, and a block that joins their results. ``str.__eq__`` and
+  operation in each arm, and a block that joins their results, of one type when the
+  arms agree and a union otherwise (``unions.rs``). In an arm, a method of ``float``
+  acts as CPython's does on the classes there: ``int``'s for two ``int`` values, so
+  ``x + y`` of two places that hold an ``int`` stays an ``int``, and ``float``'s
+  reflected one for an ``int`` and a ``float``. ``x ** n`` of two ``int`` values, the
+  exponent no literal, is ``int.pow`` for an exponent of zero or more and the
+  ``float`` power for a negative one. ``min`` and ``max`` of an ``int`` and a
+  ``float`` compare them exactly and join the one chosen in a union, so ``min(1, 2.5)``
+  is the ``int`` 1. Text, truth, ``-x``, ``abs``, ``int()`` and ``float()`` act on
+  each member. ``str.__eq__`` and
   ``str.__ne__`` of a ``str`` and a value of another class, which ``1 == 'a'`` reaches
   reflected, lower to the constant ``False`` or ``True`` once both operands are
   evaluated, as ``str.__eq__`` gives no other answer; of two ``str`` values, to

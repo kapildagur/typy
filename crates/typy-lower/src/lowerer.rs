@@ -7,6 +7,7 @@ use typy_ir::{BlockId, FunctionBuilder, RuntimeFunction, Ty, Value};
 use typy_lexer::LineIndex;
 
 use crate::ownership::{Lowered, holds_reference};
+use crate::places::{Place, Plan};
 use typy_types::{TypeId, TypeTable};
 
 /// The text of the module's source and the index of its lines, which give the line of
@@ -54,6 +55,10 @@ pub(crate) fn representation(types: &TypeTable, ty: TypeId) -> Ty {
 /// as CPython clears a module an exception ends.
 pub(crate) struct Lowerer<'module> {
     pub(crate) types: &'module TypeTable,
+    pub(crate) plan: &'module Plan,
+    pub(crate) function: Option<usize>,
+    pub(crate) returns: Ty,
+    pub(crate) found: Vec<Place>,
     pub(crate) variables: &'module [Variable],
     pub(crate) functions: &'module [Function],
     pub(crate) source: Source<'module>,
@@ -78,18 +83,26 @@ pub(crate) struct Loop {
 }
 
 impl<'module> Lowerer<'module> {
-    /// Returns the lowering of a function of `module`, of the source `source`, named
-    /// `name`, which returns a value of `returns` and has a local of each of the types
-    /// `locals`.
+    /// Returns the lowering of a function of `module`, of the source `source`, with the
+    /// places `plan` makes unions, named `name`, the module's function of the index
+    /// `function`, or its code for none, which returns a value of `returns` and has a
+    /// local of each of the types `locals`.
     pub(crate) fn new(
-        module: &'module typy_check::TypedModule,
-        source: Source<'module>,
-        name: &str,
+        (module, source, plan): (
+            &'module typy_check::TypedModule,
+            Source<'module>,
+            &'module Plan,
+        ),
+        (name, function): (&str, Option<usize>),
         returns: Ty,
         locals: Vec<Ty>,
     ) -> Self {
         Self {
             types: module.types(),
+            plan,
+            function,
+            returns: returns.clone(),
+            found: Vec::new(),
             variables: module.variables(),
             functions: module.functions(),
             source,
@@ -136,6 +149,35 @@ impl<'module> Lowerer<'module> {
     /// `int` or a `str` does; a value of another type, such as a `float`, holds none.
     pub(crate) fn owning(&self, value: Value) -> Lowered {
         Lowered::of(value, self.builder.ty(value))
+    }
+
+    /// Returns the TyIR type of `place`, which holds values of `ty`: a union where the
+    /// plan has an `int` reach a `float` place.
+    pub(crate) fn place_ty(&self, place: Place, ty: TypeId) -> Ty {
+        self.plan.ty(place, self.representation(ty))
+    }
+
+    /// Returns `value` as the place `place` of the TyIR type `ty` keeps it: itself, or a
+    /// member made a union. A value the place cannot keep, an `int` or a union where a
+    /// bare `float` is, is recorded, so the module is lowered again with the place a
+    /// union, and this lowering, which is then not used, goes on with a `float`.
+    pub(crate) fn kept(&mut self, place: Place, ty: &Ty, value: Lowered) -> Lowered {
+        let Some(held) = value.value else {
+            return value;
+        };
+        let actual = self.builder.ty(held).clone();
+        if actual == *ty {
+            return value;
+        }
+        if ty.members().contains(&actual) {
+            let wrapped = self.builder.union_wrap(held, ty.clone());
+            return Lowered {
+                value: Some(wrapped),
+                owned: value.owned,
+            };
+        }
+        self.found.push(place);
+        Lowered::borrowed(self.builder.const_float(0.0))
     }
 
     /// Adds a reference to `value` when its type may hold one.

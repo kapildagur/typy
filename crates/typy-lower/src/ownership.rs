@@ -54,7 +54,7 @@ impl Lowered {
 }
 
 /// Returns whether a value of `ty` may hold a reference, which `retain` and `release`
-/// count: an `int` or a `str`.
-pub(crate) const fn holds_reference(ty: &Ty) -> bool {
-    matches!(ty, Ty::Int | Ty::Str)
+/// count: an `int`, a `str`, or a union of an `int` and a `float`.
+pub(crate) fn holds_reference(ty: &Ty) -> bool {
+    ty.counted()
 }

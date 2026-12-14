@@ -255,6 +255,8 @@ fn inline<'ctx>(
             let value = intrinsic(generator, name, &[left.into(), right.into()]).into_int_value();
             (value, generator.types.bit.const_zero())
         }
+        // A power has no inline path: the runtime always makes it.
+        IntBinaryOperation::Pow => (left, generator.types.bit.const_int(1, false)),
         IntBinaryOperation::And | IntBinaryOperation::Or | IntBinaryOperation::Xor => {
             let builder = &generator.builder;
             let value = match operation {

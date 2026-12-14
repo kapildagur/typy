@@ -122,11 +122,6 @@ fn a_variable_the_module_binds_hides_the_built_in_of_its_name() {
 fn an_annotation_of_a_planned_or_unknown_type_is_refused_and_silences_the_variable() {
     let cases = [
         (
-            "total: float = 1\nprint(total)\n",
-            "TY7000",
-            "values of type 'int' where 'float' is expected are planned for TyPy 0.5",
-        ),
-        (
             "total: int = True\nprint(total)\n",
             "TY7000",
             "values of type 'bool' where 'int' is expected are planned for TyPy 0.5",
