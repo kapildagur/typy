@@ -4,6 +4,7 @@
 mod blocks;
 mod floats;
 mod strings;
+mod unions;
 
 use crate::builder::FunctionBuilder;
 use crate::instructions::{Instruction, Successor, Terminator};

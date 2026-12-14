@@ -73,6 +73,10 @@ fn terminator(terminator: &Terminator) -> String {
         Terminator::Return(Some(value)) => format!("return {value}"),
         Terminator::Return(None) => "return".to_owned(),
         Terminator::Jump(target) => format!("jump {}", successor(target)),
+        Terminator::Match { value, arms } => {
+            let arms: Vec<String> = arms.iter().map(successor).collect();
+            format!("match {value}, {}", arms.join(", "))
+        }
         Terminator::Branch {
             condition,
             then,
@@ -228,6 +232,9 @@ fn text(instruction: &Instruction) -> String {
         Instruction::Retain { value } => format!("retain {value}"),
         Instruction::Release { value } => format!("release {value}"),
         Instruction::GlobalLoad { result, global } => format!("{result} = global.load @{global}"),
+        Instruction::UnionWrap { result, value, ty } => {
+            format!("{result} = union.wrap {value} into {ty}")
+        }
         Instruction::GlobalStore { global, value } => format!("global.store @{global}, {value}"),
         Instruction::GlobalClear { global } => format!("global.clear @{global}"),
     }

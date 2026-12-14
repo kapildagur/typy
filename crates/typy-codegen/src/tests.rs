@@ -11,6 +11,7 @@ mod floats;
 mod flow;
 mod integers;
 mod strings;
+mod unions;
 
 /// Returns a module of the functions `functions`.
 fn module(functions: Vec<Function>) -> Module {

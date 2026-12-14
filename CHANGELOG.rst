@@ -154,6 +154,11 @@ Changed
   the runtime code it links and the constants the runtime shares, not with how an
   edit repartitions the crate. A program is 4 KiB smaller, and ``int()`` of a ``str``
   reads each ASCII character without a call.
+- ``typy-ir``: ``Ty::Union``, a value of one of its members told apart by a tag, with
+  ``Ty::members`` and ``Ty::counted``; ``Instruction::UnionWrap`` and
+  ``FunctionBuilder::union_wrap``, which make one, and ``Terminator::Match``, which goes
+  to the arm of its member. A ``float`` place an ``int`` reaches will hold one
+  (ADR-0015).
 - ``typy-ir``: ``Terminator::Call``, which may raise, takes the place of
   ``Instruction::Call`` and ``FunctionBuilder::call``; its ``ok`` block takes the
   result as its first parameter. ``Terminator::Propagate`` passes an exception to the

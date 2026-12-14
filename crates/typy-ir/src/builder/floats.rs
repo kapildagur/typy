@@ -1,4 +1,5 @@
-//! The instructions on `float` values a `FunctionBuilder` adds.
+//! The instructions on `float` values a `FunctionBuilder` adds, and `union.wrap`, which
+//! makes a `float` place hold an `int` too (ADR-0015).
 
 use super::FunctionBuilder;
 use crate::instructions::Instruction;
@@ -6,6 +7,14 @@ use crate::operations::{Comparison, FloatBinaryOperation, FloatUnaryOperation};
 use crate::types::{Ty, Value};
 
 impl FunctionBuilder {
+    /// Adds `union.wrap value into ty` and returns the union, of type `ty`, which holds
+    /// `value`'s reference.
+    pub fn union_wrap(&mut self, value: Value, ty: Ty) -> Value {
+        let result = self.define(ty.clone());
+        self.push(Instruction::UnionWrap { result, value, ty });
+        result
+    }
+
     /// Adds `const.float value` and returns the `float`.
     pub fn const_float(&mut self, value: f64) -> Value {
         let result = self.define(Ty::Float);

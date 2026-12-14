@@ -77,5 +77,6 @@ fn successors(terminator: &Terminator) -> Vec<&Successor> {
         Terminator::Call { ok, error, .. } | Terminator::Raising { ok, error, .. } => {
             vec![ok, error]
         }
+        Terminator::Match { arms, .. } => arms.iter().collect(),
     }
 }
