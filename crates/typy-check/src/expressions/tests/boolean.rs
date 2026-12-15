@@ -68,7 +68,7 @@ fn and_or_of_a_class_with_neither_bool_nor_len_is_planned() {
         refusal("def f(s: str) -> str:\n    return s or s\n", &builtins),
         (
             "TY7000".to_owned(),
-            "the truth of 'str' values is planned for TyPy 0.5".to_owned()
+            "the truth of 'str' values is planned for TyPy 0.11".to_owned()
         )
     );
 }

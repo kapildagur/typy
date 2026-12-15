@@ -27,7 +27,8 @@ impl Checker<'_> {
             _ => {
                 let Some((method, _)) = self.truth_of(ty) else {
                     let feature = format!("the truth of '{}' values is", self.class_name(ty));
-                    return self.refuse(planned::planned(&feature, "0.5", span));
+                    let release = self.later_release(ty);
+                    return self.refuse(planned::planned(&feature, release, span));
                 };
                 Some(method)
             }
