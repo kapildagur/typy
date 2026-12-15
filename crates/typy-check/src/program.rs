@@ -17,6 +17,11 @@ use typy_types::{ClassId, Signature, TypeId, TypeTable};
 use crate::builtins::Builtins;
 use crate::typed::{TypedModule, Variable};
 
+/// The index the statements of the module count from, after the binding of `__name__`
+/// CPython makes before the first, so a call in the first statement is proved to find it
+/// bound (ADR-0049).
+pub(crate) const FIRST_STATEMENT: usize = 1;
+
 /// The state of a check: the built-ins, the resolver's table of the module's names, the
 /// table of the module's types, which starts as the built-ins' table, the module's
 /// variables and functions, the function whose body is being checked, the module
@@ -39,7 +44,8 @@ pub(crate) struct Checker<'check> {
 
 /// A variable as the check knows it: its name and type, the bytes of the binding that
 /// fixed the type, whether a statement checked so far assigned it, and, for a module
-/// variable, the index of the module statement that first assigned it.
+/// variable, the index of the module statement that first assigned it, from
+/// `FIRST_STATEMENT`, or 0 for the `__name__` CPython binds before the first.
 pub(crate) struct Bound {
     pub(crate) name: String,
     pub(crate) ty: TypeId,
@@ -49,7 +55,8 @@ pub(crate) struct Bound {
 }
 
 /// A function of the module as the check knows it: its name, its signature, or none when
-/// its `def` is refused, the index of its `def` among the module's statements, the bytes
+/// its `def` is refused, the index of its `def` among the module's statements, from
+/// `FIRST_STATEMENT`, the bytes
 /// of its name, and the module variables its body reads and the functions it calls.
 pub(crate) struct Declared {
     pub(crate) name: String,
@@ -145,10 +152,10 @@ pub fn check_module(
         calls: Vec::new(),
         diagnostics: Vec::new(),
     };
+    let mut body: Vec<_> = checker.module_name(table).into_iter().collect();
     checker.declare_functions(module);
-    let mut body = Vec::new();
     for (index, statement) in module.body.iter().enumerate() {
-        checker.statement = index;
+        checker.statement = FIRST_STATEMENT + index;
         body.extend(checker.statement(statement));
     }
     let functions = checker.check_bodies(module);

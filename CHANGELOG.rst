@@ -11,6 +11,9 @@ Unreleased
 Added
 ~~~~~
 
+- A module may read ``__name__``, a ``str`` that is ``'__main__'`` in the program
+  ``typy`` builds, as ``python file.py`` sets it, so ``if __name__ == '__main__':``
+  runs its body (STD-08). A module may bind it again to another ``str``.
 - ``typy build --emit tokens`` writes the tokens of a source, one a line, with the
   names CPython's ``tokenize`` gives them and their byte offsets, and ``--emit ast`` its
   syntax tree in the dump the parser's oracle writes of CPython's ``ast`` (CLI-04).
