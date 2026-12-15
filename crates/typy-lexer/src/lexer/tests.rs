@@ -596,3 +596,16 @@ fn an_escape_warning_of_f_string_text_follows_the_warning_about_its_brace() {
         ]
     );
 }
+
+#[test]
+fn the_text_of_the_tokens_is_a_line_each_with_cpython_s_name_offsets_and_quoted_text() {
+    let source = Source::new("x = 'é\"\\\\'\n").expect("a source");
+    assert_eq!(
+        tokenize(&source).text(&source),
+        "NAME 0..1 \"x\"\n\
+         OP 2..3 \"=\"\n\
+         STRING 4..11 \"'\\u{e9}\\u{22}\\u{5c}\\u{5c}'\"\n\
+         NEWLINE 11..12 \"\\u{a}\"\n\
+         ENDMARKER 12..12 \"\"\n"
+    );
+}

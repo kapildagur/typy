@@ -11,6 +11,11 @@ Unreleased
 Added
 ~~~~~
 
+- ``typy build --emit tokens`` writes the tokens of a source, one a line, with the
+  names CPython's ``tokenize`` gives them and their byte offsets, and ``--emit ast`` its
+  syntax tree in the dump the parser's oracle writes of CPython's ``ast`` (CLI-04).
+- ``typy-lexer``: ``Tokens::text``. ``typy-parser``: ``dump``, the text of a syntax
+  tree.
 - A parameter may have a default that is a constant, an ``int``, a ``float``, a ``str``,
   a ``bool`` or ``None``, as in ``def greet(name: str, greeting: str = 'Hello')``, and
   a call may leave it out (EXP-16). A default of another type than its parameter's is

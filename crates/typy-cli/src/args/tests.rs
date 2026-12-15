@@ -51,6 +51,8 @@ fn each_mode_flag_gives_its_mode() {
 #[test]
 fn each_emitted_stage_is_the_driver_s() {
     let cases = [
+        (Emit::Tokens, Stage::Tokens),
+        (Emit::Ast, Stage::Ast),
         (Emit::TypedAst, Stage::TypedAst),
         (Emit::Tyir, Stage::Tyir),
         (Emit::LlvmIr, Stage::LlvmIr),

@@ -14,6 +14,10 @@ use typy_codegen::Mode;
 pub enum Stage {
     /// Checking: every diagnostic, and nothing written.
     Check,
+    /// The tokens, as text.
+    Tokens,
+    /// The syntax tree, as text.
+    Ast,
     /// The typed tree, as text.
     TypedAst,
     /// TyIR, as text.
@@ -36,6 +40,8 @@ impl Stage {
     pub const fn suffix(self) -> Option<&'static str> {
         match self {
             Self::Check => None,
+            Self::Tokens => Some(".tokens"),
+            Self::Ast => Some(".ast"),
             Self::TypedAst => Some(".typed-ast"),
             Self::Tyir => Some(".tyir"),
             Self::LlvmIr => Some(".ll"),

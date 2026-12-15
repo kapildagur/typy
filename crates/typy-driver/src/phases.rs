@@ -13,8 +13,8 @@ use typy_check::{Builtins, TypedModule, check_module};
 use typy_codegen::{Emit, Mode, compile};
 use typy_diagnostics::Diagnostic;
 use typy_ir::Module;
-use typy_lexer::Source;
-use typy_parser::{ParseOptions, parse_module};
+use typy_lexer::{Source, tokenize};
+use typy_parser::{ParseOptions, dump, parse_module};
 use typy_resolve::resolve_module;
 
 use crate::diagnostics::{build, internal, syntax, warning};
@@ -64,15 +64,25 @@ fn phases(
             start..start + 1,
         )]
     })?;
+    // A source the lexer refuses is reported by the parser, as for every other stage.
+    let tokens = (request.stage() == Stage::Tokens).then(|| tokenize(&source));
+    if let Some(tokens) = tokens.filter(|tokens| !tokens.has_errors()) {
+        return written(request, tokens.text(&source).as_bytes());
+    }
     let parsed =
         parse_module(&source, ParseOptions::default()).map_err(|error| vec![syntax(&error)])?;
     found.extend(parsed.warnings().iter().map(warning));
+    if request.stage() == Stage::Ast {
+        return written(request, dump(parsed.module(), &source).as_bytes());
+    }
     let names = resolve_module(parsed.module(), &source).map_err(|error| vec![syntax(&error)])?;
     let builtins = Builtins::load().expect("the built-ins' stub, which typy-check tests, is valid");
     let typed = check_module(parsed.module(), &names, &builtins)?;
     let mode = request.mode();
     match request.stage() {
-        Stage::Check => Ok(()),
+        // Each returned above, the tokens when the lexer refuses nothing, the tree once
+        // the parser gives it.
+        Stage::Check | Stage::Tokens | Stage::Ast => Ok(()),
         Stage::TypedAst => written(request, typed.dump().as_bytes()),
         Stage::Tyir => written(request, tyir(&typed, request, text).text().as_bytes()),
         Stage::LlvmIr => written(

@@ -79,7 +79,9 @@ fn a_program_prints_what_cpython_prints_in_each_mode() {
 #[test]
 fn each_stage_writes_its_form() {
     let (folder, path) = source("sum.py", b"print(1 + 2)\n");
-    let cases: [(Stage, &[u8]); 5] = [
+    let cases: [(Stage, &[u8]); 7] = [
+        (Stage::Tokens, b"NAME 0..5 \"print\"\nOP 5..6 \"(\"\n"),
+        (Stage::Ast, b"Module\n  body: [\n"),
         (Stage::TypedAst, b"Expr"),
         (Stage::Tyir, b"source \""),
         (Stage::LlvmIr, b"; ModuleID = '__main__'"),
@@ -315,4 +317,14 @@ fn an_output_that_cannot_be_written_is_named_and_left_as_it_was() {
         );
     }
     assert_eq!(fs::read_dir(&directory).expect("a folder").count(), 1);
+}
+
+#[test]
+fn the_tokens_of_a_source_the_lexer_refuses_are_its_syntax_error() {
+    let (folder, path) = source("broken.py", b"x = 'open\n");
+    let output = folder.path().join("tokens");
+    let outcome = run(&Request::new(&path, Stage::Tokens).with_output(&output));
+    assert_eq!(outcome.status(), Status::Failure);
+    assert_eq!(outcome.diagnostics()[0].code().to_string(), "TY0001");
+    assert!(!output.exists());
 }

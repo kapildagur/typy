@@ -1,13 +1,15 @@
-//! Writes a syntax tree in the oracle's dump, which `tests/oracle/cpython_ast.py` describes.
+//! A syntax tree as text, the dump `tests/oracle/cpython_ast.py` writes of CPython's
+//! `ast`, so the tree of a source can be compared with CPython's line by line
+//! (ADR-0027): `typy build --emit ast` writes it (CLI-04).
 
-#[path = "dump.rs"]
+#[path = "generated/dump.rs"]
 #[rustfmt::skip]
-mod dump;
+mod generated;
 
 use std::fmt::Write as _;
 
+use crate::ast;
 use typy_lexer::{Number, Source, Span};
-use typy_parser::ast;
 
 /// A value the dump writes: a node, a list, or a field's scalar.
 pub(crate) trait Dump {
@@ -176,10 +178,8 @@ impl Dump for ast::ConstantValue {
     }
 }
 
-/// Returns the 64-bit FNV-1a hash of `text`, in hex, as the oracle script hashes a dump.
-pub(crate) fn fnv1a(text: &str) -> String {
-    let hash = text.bytes().fold(0xcbf2_9ce4_8422_2325_u64, |hash, byte| {
-        (hash ^ u64::from(byte)).wrapping_mul(0x0100_0000_01b3)
-    });
-    format!("{hash:016x}")
+/// Returns the dump of `module`, the tree of `source`.
+#[must_use]
+pub fn dump(module: &ast::ModModule, source: &Source<'_>) -> String {
+    Dumper::new(source).write(module)
 }

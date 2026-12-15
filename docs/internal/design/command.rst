@@ -7,7 +7,7 @@ Detailed design of the command and its driver
    * - Document
      - Detailed design of the command and its driver
    * - Version
-     - 0.12
+     - 0.13
    * - Status
      - Draft
    * - Owner
@@ -82,12 +82,18 @@ gives the exit status of CLI-06: ``Internal`` when a diagnostic is ``TY9000``, e
 ``Failure`` when one is an error, else ``Success``.
 
 A ``Request`` names the source and a ``Stage``: ``Check``, which writes nothing,
-``TypedAst``, ``Tyir``, ``LlvmIr``, ``Assembly``, ``Object`` or ``Program``. Its output
-is the path given, or else the source's name without ``.py``, with the stage's suffix,
-in the current folder. ``with_home`` names the TyPy home, which the conformance suite
-and the tests use; otherwise ``Home::locate`` finds it. The stages ``tokens`` and
-``ast`` of CLI-04 need the text forms of the lexer and the parser, which those crates
-gain later in 0.5.
+``Tokens``, ``Ast``, ``TypedAst``, ``Tyir``, ``LlvmIr``, ``Assembly``, ``Object`` or
+``Program``. Its output is the path given, or else the source's name without ``.py``,
+with the stage's suffix, in the current folder. ``with_home`` names the TyPy home,
+which the conformance suite and the tests use; otherwise ``Home::locate`` finds it.
+
+``Tokens`` writes ``Tokens::text``: a token a line, the name of its type in CPython's
+``tokenize``, its byte offsets and its text quoted, ``NAME 0..5 "print"``, once the
+lexer refuses nothing; a source it refuses goes on to the parser, which reports it as
+for every other stage. ``Ast`` writes ``typy_parser::dump``, the dump of the tree that
+``tests/oracle/cpython_ast.py --full`` writes of CPython's ``ast`` (ADR-0027), so the
+two compare line by line; it is written once the source parses, before names are
+resolved, as ``ast.parse`` gives a tree of a source whose names would not resolve.
 
 - **Source.** A source is a file whose name ends with ``.py``, read as UTF-8 (SRC-05).
   Another name is refused with ``TY1001``, and bytes that are not UTF-8 with
