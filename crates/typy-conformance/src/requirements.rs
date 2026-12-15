@@ -7,6 +7,7 @@ mod tests;
 use std::fs;
 use std::path::Path;
 
+use crate::credits::Credit;
 use crate::program::{Expect, Program};
 
 /// Returns the ID of each requirement of the tables of `text` whose last cell, its
@@ -66,9 +67,13 @@ pub fn planned(folder: &Path, release: &str) -> Vec<String> {
 }
 
 /// Returns a line for each of `requirements` that no program of `programs` runs or no
-/// program refuses.
+/// program refuses, and no credit of `credits` stands in for (ADR-0058).
 #[must_use]
-pub fn uncovered(requirements: &[String], programs: &[Program]) -> Vec<String> {
+pub fn uncovered(
+    requirements: &[String],
+    programs: &[Program],
+    credits: &[(String, Credit)],
+) -> Vec<String> {
     let mut lines = Vec::new();
     for requirement in requirements {
         for (kind, runs) in [("run", true), ("refused", false)] {
@@ -76,7 +81,14 @@ pub fn uncovered(requirements: &[String], programs: &[Program]) -> Vec<String> {
                 (program.expect == Expect::Runs) == runs
                     && program.requirements.contains(requirement)
             });
-            if !tested {
+            let credited = credits.iter().any(|(credited, credit)| {
+                credited == requirement
+                    && match credit {
+                        Credit::RunsOnly => !runs,
+                        Credit::Test { .. } => true,
+                    }
+            });
+            if !tested && !credited {
                 lines.push(format!("{requirement}: no {kind} program"));
             }
         }

@@ -1,12 +1,14 @@
 //! The conformance suite of TyPy: each program of `programs/` built in every mode and
 //! checked against CPython 3.15 for its behaviour, and against the figures recorded beside
 //! it for its memory, its instructions and its size (ADR-0046); and the surface of each
-//! built-in class, every member CPython gives it, run by a program or planned (ADR-0050).
+//! built-in class, every member CPython gives it, run by a program or planned (ADR-0050);
+//! and each requirement of the release, tested by a program or credited (ADR-0058).
 //!
 //! The suite is the crate's tests; this library holds what they run, and its API serves
 //! them alone.
 
 mod check;
+mod credits;
 mod figures;
 mod measure;
 mod program;
@@ -20,6 +22,7 @@ use std::sync::atomic::{AtomicUsize, Ordering};
 use std::thread;
 
 pub use check::{Settings, check};
+pub use credits::{Credit, check_credits, parse_credits};
 pub use figures::Figures;
 pub use measure::interpreter;
 pub use program::{Expect, Program, discover};

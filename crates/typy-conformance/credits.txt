@@ -1,0 +1,85 @@
+# The credits of the conformance suite (ADR-0058), which stand in for programs NFR-18
+# asks for. `ID runs-only` marks a requirement that refuses nothing, so it has no
+# refused program. `ID test PATH::NAME` names a test, from the repository's root, that
+# shows a requirement of the command, its diagnostics, its sources or its comparison
+# with the oracle, which no program of one Python file shows.
+
+# Values, which every program holds and none breaks.
+DAT-01 runs-only
+DAT-02 runs-only
+DAT-03 runs-only
+DAT-24 runs-only
+DAT-25 runs-only
+
+# Expressions whose results and errors CPython defines for every operand they take.
+EXP-01 runs-only
+EXP-03 runs-only
+EXP-10 runs-only
+EXP-30 runs-only
+
+# Calls, memory and the report of an uncaught exception.
+FUN-02 runs-only
+MEM-01 runs-only
+EXC-24 runs-only
+
+# A program runs as CPython runs it, its exception too, its statements in order.
+STD-05 runs-only
+STD-07 runs-only
+STD-08 runs-only
+STD-06 test crates/typy-conformance/src/check/tests.rs::the_depth_of_a_recursion_error_is_left_out_of_the_comparison
+STD-06 test crates/typy-conformance/src/check/tests.rs::cpython_s_traceback_is_compared_without_the_source_lines_it_quotes
+
+# A value carries no type beyond its heap object's and a union's tag.
+TYP-13 runs-only
+
+# The command.
+CLI-01 test crates/typy-cli/tests/command.rs::build_writes_the_program_named_after_the_source_in_the_current_folder
+CLI-01 test crates/typy-cli/tests/command.rs::a_program_with_errors_is_reported_with_status_1_and_not_run
+CLI-02 test crates/typy-cli/tests/command.rs::run_builds_the_program_runs_it_and_leaves_nothing_behind
+CLI-02 test crates/typy-cli/tests/command.rs::run_without_a_temporary_folder_writes_nothing_and_says_why
+CLI-03 test crates/typy-cli/tests/command.rs::check_of_a_valid_program_says_nothing
+CLI-03 test crates/typy-cli/tests/command.rs::a_program_with_errors_is_reported_with_status_1_and_not_run
+CLI-03 test crates/typy-driver/src/tests.rs::checking_writes_nothing
+CLI-03 test crates/typy-driver/src/tests.rs::a_warning_of_the_lexer_is_reported_before_the_errors_that_follow
+CLI-04 test crates/typy-cli/tests/command.rs::build_emit_writes_each_stage_with_its_suffix
+CLI-04 test crates/typy-driver/src/tests.rs::each_stage_writes_its_form
+CLI-04 test crates/typy-driver/src/tests.rs::the_tokens_of_a_source_the_lexer_refuses_are_its_syntax_error
+CLI-04 test crates/typy-build/tests/link.rs::a_program_links_to_the_same_bytes_each_time
+CLI-05 test crates/typy-cli/tests/command.rs::build_writes_the_program_named_after_the_source_in_the_current_folder
+CLI-05 test crates/typy-cli/src/args/tests.rs::each_mode_flag_gives_its_mode
+CLI-05 test crates/typy-cli/tests/command.rs::a_wrong_use_is_reported_by_clap_with_status_2_and_help_with_status_0
+CLI-06 test crates/typy-cli/tests/command.rs::build_writes_the_program_named_after_the_source_in_the_current_folder
+CLI-06 test crates/typy-cli/tests/command.rs::a_program_with_errors_is_reported_with_status_1_and_not_run
+CLI-06 test crates/typy-cli/tests/command.rs::a_wrong_use_is_reported_by_clap_with_status_2_and_help_with_status_0
+CLI-06 test crates/typy-cli/tests/command.rs::a_link_that_fails_is_an_internal_error_with_status_101
+CLI-06 test crates/typy-driver/src/outcome/tests.rs::each_status_is_an_exit_status_of_the_command
+CLI-11 test crates/typy-cli/src/args/tests.rs::colour_is_on_only_for_two_terminals_without_no_color
+CLI-11 test crates/typy-build/src/link/tests.rs::the_linker_driver_gets_path_alone_from_the_environment
+CLI-11 test crates/typy-build/src/home/tests.rs::typy_home_names_the_home_when_it_is_set
+CLI-42 test crates/typy-build/src/link/tests.rs::the_linker_driver_links_statically_and_drops_the_sections_no_one_uses
+CLI-44 test crates/typy-cli/tests/command.rs::a_home_without_the_runtime_is_an_error_of_the_installation_with_status_1
+CLI-44 test crates/typy-build/src/home/tests.rs::a_home_without_the_runtime_archive_is_refused
+CLI-44 test crates/typy-build/src/link/tests.rs::a_linker_driver_that_does_not_start_is_named
+CLI-44 test crates/typy-build/src/error/tests.rs::each_error_names_what_was_wrong_and_how_to_fix_it
+CLI-45 test crates/typy-cli/tests/command.rs::build_writes_to_the_path_given
+CLI-45 test crates/typy-driver/src/tests.rs::an_output_that_cannot_be_written_is_named_and_left_as_it_was
+CLI-45 test crates/typy-build/src/link/tests.rs::an_output_that_is_a_folder_is_named_and_left_as_it_was
+
+# Diagnostics.
+DIA-04 test crates/typy-diagnostics/src/code/tests.rs::a_code_is_written_ty_and_four_digits
+DIA-04 test crates/typy-diagnostics/src/render/tests.rs::the_example_of_the_design_is_written_as_the_design_shows_it
+DIA-04 test crates/typy-diagnostics/src/render/tests.rs::the_column_counts_code_points_and_underlines_follow_tabs
+DIA-05 test crates/typy-diagnostics/src/render/tests.rs::a_certain_fix_shows_the_corrected_line_under_the_help
+DIA-06 test crates/typy-diagnostics/src/code/tests.rs::the_first_digit_names_the_family
+DIA-06 test crates/typy-driver/src/tests.rs::an_error_of_the_parser_or_the_resolver_has_the_code_of_its_class
+DIA-07 test crates/typy-check/src/statements/tests.rs::an_annotated_value_refused_is_reported_once
+DIA-07 test crates/typy-check/src/functions/tests.rs::a_refused_argument_or_result_is_reported_once
+DIA-07 test crates/typy-check/src/statements/tests/iteration.rs::the_target_of_a_refused_iterable_is_not_reported_again
+DIA-09 test crates/typy-diagnostics/src/code/tests.rs::the_registry_holds_each_code_once_in_order_with_a_summary
+DIA-09 test crates/typy-diagnostics/tests/codes.rs::every_code_ever_given_keeps_its_meaning
+DIA-12 test crates/typy-check/src/expressions/tests.rs::a_built_in_of_python_the_stub_lacks_is_planned_with_its_release
+
+# Sources.
+SRC-05 test crates/typy-driver/src/tests.rs::a_source_whose_name_does_not_end_with_py_is_refused
+SRC-05 test crates/typy-driver/src/tests.rs::a_source_that_is_not_utf8_is_cpython_s_error_at_its_first_bad_byte
+SRC-06 test crates/typy-driver/src/tests.rs::a_source_that_cannot_be_read_is_named_with_the_reason

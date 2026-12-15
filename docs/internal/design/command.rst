@@ -7,13 +7,13 @@ Detailed design of the command and its driver
    * - Document
      - Detailed design of the command and its driver
    * - Version
-     - 0.13
+     - 0.14
    * - Status
      - Draft
    * - Owner
      - TyPy contributors
    * - Last updated
-     - 2026-12-13
+     - 2026-12-15
 
 1. Purpose and scope
 --------------------
@@ -181,9 +181,23 @@ program is a Python file whose first lines say what it tests:
    # expect: runs
 
 A program marked ``# expect: refused CODE`` is one TyPy refuses: the suite checks
-that ``typy check`` reports that code with status 1. Each requirement of 0.5 has at
-least one program of each kind (NFR-18); the suite writes the requirements without
-one to ``build/conformance/requirements.txt``, which the release checklist reads.
+that ``typy check`` reports that code with status 1. Each functional requirement of
+0.5 has at least one program of each kind, or a credit in ``credits.txt`` beside the
+programs (NFR-18, ADR-0058):
+
+.. code-block:: text
+
+   DAT-02 runs-only
+   SRC-06 test PATH::NAME
+
+``runs-only`` marks a requirement that refuses nothing, which needs no refused program.
+``test`` names a test function, from the repository's root, such as
+``crates/typy-driver/src/tests.rs::a_source_that_cannot_be_read_is_named_with_the_reason``, that shows a requirement of the command, its diagnostics, its
+sources or the comparison with the oracle in place of both programs; the suite fails
+when the file does not hold that test function, when the requirement is of another
+area, and when a refused program tests a requirement marked ``runs-only``. The suite
+writes each requirement that lacks a program and a credit to
+``build/conformance/requirements.txt`` and fails.
 
 5.2 What is checked
 ~~~~~~~~~~~~~~~~~~~

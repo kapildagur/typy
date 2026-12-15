@@ -2,6 +2,7 @@ use std::fs;
 use std::path::PathBuf;
 
 use super::{is_id, of_release, planned, uncovered};
+use crate::credits::Credit;
 use crate::program::{Expect, Program};
 
 const TABLE: &str = "\
@@ -78,11 +79,34 @@ fn a_requirement_lacking_a_run_or_a_refused_program_is_listed() {
     ];
     let requirements = ["EXP-01", "EXP-02", "EXP-03"].map(str::to_owned);
     assert_eq!(
-        uncovered(&requirements, &programs),
+        uncovered(&requirements, &programs, &[]),
         [
             "EXP-02: no refused program",
             "EXP-03: no run program",
             "EXP-03: no refused program"
         ]
+    );
+}
+
+#[test]
+fn a_credit_stands_for_the_program_it_names() {
+    let refused = Program {
+        path: PathBuf::from("p.py"),
+        requirements: vec!["EXP-01".to_owned()],
+        expect: Expect::Refused("TY2002".to_owned()),
+    };
+    let test = Credit::Test {
+        path: "t.rs".to_owned(),
+        name: "t".to_owned(),
+    };
+    let credits = [
+        ("EXP-01".to_owned(), Credit::RunsOnly),
+        ("EXP-02".to_owned(), Credit::RunsOnly),
+        ("CLI-01".to_owned(), test),
+    ];
+    let requirements = ["EXP-01", "EXP-02", "CLI-01"].map(str::to_owned);
+    assert_eq!(
+        uncovered(&requirements, &[refused], &credits),
+        ["EXP-01: no run program", "EXP-02: no run program"]
     );
 }

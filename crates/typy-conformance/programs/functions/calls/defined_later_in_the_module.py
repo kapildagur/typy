@@ -1,4 +1,4 @@
-# requirement: FUN-01
+# requirement: FUN-01, TYP-06, TYP-02
 # expect: runs
 def outer() -> int:
     return inner() + 1
