@@ -20,6 +20,11 @@ CARGO_FUZZ_VERSION := 0.13.2
 # the archive the base image comes from.
 LLVM_MAJOR := 19
 
+# Runs a fuzz target. cargo-fuzz builds for the target it was itself built for unless
+# told otherwise, and CI installs a static musl build of it, where the address sanitizer
+# cannot run, so the target is named.
+FUZZ = cargo +$(NIGHTLY) fuzz run --target x86_64-unknown-linux-gnu
+
 # The least share of lines, functions, regions and branches each crate's tests cover, in
 # percent (NFR-04).
 COVERAGE_FLOOR := 95
