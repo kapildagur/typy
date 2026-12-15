@@ -8,6 +8,14 @@ All notable changes to TyPy are recorded here. The format follows
 Unreleased
 ----------
 
+0.5.0 - 2026-12-15
+------------------
+
+TyPy 0.5 compiles typed programs into native programs for x86-64 Linux that run as
+CPython 3.15 runs them: ``int``, ``float``, ``bool``, ``str`` and ``None`` values,
+functions, ``if``, ``while`` and ``for`` over ``range``, and the traceback of an
+uncaught exception. This section lists what changed since 0.5.0-alpha.1.
+
 Added
 ~~~~~
 
