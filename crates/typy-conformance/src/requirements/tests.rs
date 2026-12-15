@@ -47,12 +47,17 @@ fn an_id_is_capitals_a_hyphen_and_digits() {
 }
 
 #[test]
-fn the_pages_of_the_specification_are_read_but_the_appendix_of_typy_lang() {
+fn the_pages_of_section_4_are_read_but_not_the_index_or_the_appendix_of_typy_lang() {
     let folder = tempfile::tempdir().expect("a folder");
     fs::write(folder.path().join("expressions.rst"), TABLE).expect("a page");
     fs::write(
         folder.path().join("typy-lang.rst"),
         TABLE.replace("EXP-01", "LEX-99"),
+    )
+    .expect("a page");
+    fs::write(
+        folder.path().join("index.rst"),
+        TABLE.replace("EXP-01", "NFR-98"),
     )
     .expect("a page");
     fs::write(folder.path().join("notes.txt"), TABLE).expect("a file");

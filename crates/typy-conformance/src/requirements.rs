@@ -1,5 +1,5 @@
-//! The requirements of a release that lack a run program or a refused one (NFR-18),
-//! read from the tables of the software requirements specification.
+//! The functional requirements of a release that lack a run program or a refused one
+//! (NFR-18), read from the tables of the software requirements specification.
 
 #[cfg(test)]
 mod tests;
@@ -39,8 +39,10 @@ fn is_id(cell: &str) -> bool {
     })
 }
 
-/// Returns the requirements of `release` in the specification's folder `folder`, its
-/// appendix of typy-lang's IDs left out, which maps IDs rather than states them.
+/// Returns the functional requirements of `release`, those of section 4, in the
+/// specification's folder `folder`: the rows of every page but its index, which holds
+/// the non-functional requirements, the constraints and the open issues, and its
+/// appendix of typy-lang's IDs, which maps IDs rather than states them.
 ///
 /// # Panics
 ///
@@ -51,7 +53,9 @@ pub fn planned(folder: &Path, release: &str) -> Vec<String> {
     for entry in fs::read_dir(folder).expect("the specification's folder") {
         let path = entry.expect("an entry").path();
         if path.extension().is_some_and(|extension| extension == "rst")
-            && path.file_stem().is_some_and(|stem| stem != "typy-lang")
+            && path
+                .file_stem()
+                .is_some_and(|stem| stem != "typy-lang" && stem != "index")
         {
             let text = fs::read_to_string(&path).expect("a page of the specification");
             found.extend(of_release(&text, release));
