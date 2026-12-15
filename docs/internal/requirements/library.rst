@@ -44,7 +44,7 @@
    * - LIB-09
      - Each standard library module TyPy provides shall be TyPy's own implementation, with the names and results the Python library documentation defines.
      - M
-     - 0.5
+     - 0.7
    * - LIB-10
      - ``str % values``, printf-style formatting of a string literal with a value, a tuple of values or a dict of named values, shall be accepted with Python's results, and a format that does not fit its values shall be refused with CPython's message.
      - S

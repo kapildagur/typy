@@ -7,13 +7,13 @@ Software requirements specification
    * - Document
      - Software requirements specification
    * - Version
-     - 0.32
+     - 0.33
    * - Status
      - Draft
    * - Owner
      - TyPy contributors
    * - Last updated
-     - 2026-12-13
+     - 2026-12-15
 
 
 1. Purpose and scope
@@ -573,7 +573,7 @@ benchmark suite, built for release, against the same programs written in C.
    * - 0.5
      - The first programs: functions, ``int``, ``float``, ``bool``, ``str`` and ``None``, ``if``, ``while``, ``for`` over ``range``, the operators; ``typy build``, ``run`` and ``check``; the runtime; Linux x86_64.
      - None; the benchmark suite is measured.
-     - STD-05 to STD-08, TYP-01 to TYP-06, TYP-11 to TYP-14, TYP-45 to TYP-46, SRC-05 to SRC-06, DAT-01 to DAT-05, DAT-19, DAT-24 to DAT-25, EXP-01 to EXP-06, EXP-09 to EXP-11, EXP-16, EXP-30, SMT-01, SMT-03, CST-01 to CST-02, FUN-01 to FUN-02, LIB-01, LIB-09, MEM-01, CLI-01 to CLI-06, CLI-11, CLI-42, CLI-44 to CLI-45, DIA-04 to DIA-07, DIA-09, DIA-12, EXC-24, NFR-10 to NFR-13, NFR-17 to NFR-18, NFR-22, NFR-41 to NFR-44
+     - STD-05 to STD-08, TYP-01 to TYP-06, TYP-11 to TYP-14, TYP-45 to TYP-46, SRC-05 to SRC-06, DAT-01 to DAT-05, DAT-19, DAT-24 to DAT-25, EXP-01 to EXP-06, EXP-09 to EXP-11, EXP-16, EXP-30, SMT-01, SMT-03, CST-01 to CST-02, FUN-01 to FUN-02, LIB-01, MEM-01, CLI-01 to CLI-06, CLI-11, CLI-42, CLI-44 to CLI-45, DIA-04 to DIA-07, DIA-09, DIA-12, EXC-24, NFR-10 to NFR-13, NFR-17 to NFR-18, NFR-22, NFR-41 to NFR-44
    * - 0.6
      - Containers and classes: lists, tuples, dicts, sets, bytes, slicing, comprehensions, f-strings, classes without inheritance; the user documentation.
      - None.
@@ -581,7 +581,7 @@ benchmark suite, built for release, against the same programs written in C.
    * - 0.7
      - Exceptions and modules: ``try``, ``raise``, ``with``, ``assert``, ``del``, ``global``, modules and packages, lazy imports, ``typy.toml``, ``sys``, ``math`` and ``open``.
      - None.
-     - EXC-01 to EXC-04, EXC-06 to EXC-11, EXC-13, EXC-25, SMT-04 to SMT-08, CST-04 to CST-05, CST-08 to CST-10, CLS-03, CLS-14, MOD-01 to MOD-13, DAT-13, DAT-16 to DAT-17, TYP-17, LIB-04 to LIB-05, LIB-08, LIB-10, LIB-61, CLI-07, CLI-10, CLI-12, DIA-08, DIA-10 to DIA-11
+     - EXC-01 to EXC-04, EXC-06 to EXC-11, EXC-13, EXC-25, SMT-04 to SMT-08, CST-04 to CST-05, CST-08 to CST-10, CLS-03, CLS-14, MOD-01 to MOD-13, DAT-13, DAT-16 to DAT-17, TYP-17, LIB-04 to LIB-05, LIB-08 to LIB-10, LIB-61, CLI-07, CLI-10, CLI-12, DIA-08, DIA-10 to DIA-11
    * - 0.8
      - Inheritance, generics and protocols: dataclasses, properties, operator methods, ``isinstance``, PEP 695 and ``TypeVar`` generics, protocols, narrowing, ``Final``, ``type`` aliases.
      - None.
