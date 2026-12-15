@@ -4,7 +4,7 @@ project = "TyPy"
 author = "TyPy contributors"
 copyright = "2026, TyPy contributors"
 version = "0.5"
-release = "0.5.0-alpha.1"
+release = "0.5.0"
 
 extensions: list[str] = []
 # The engineering documents are a project of their own and are not published.

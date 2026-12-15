@@ -3,7 +3,7 @@
 project = "TyPy engineering documents"
 author = "TyPy contributors"
 copyright = "2026, TyPy contributors"
-release = "0.5.0-alpha.1"
+release = "0.5.0"
 
 extensions: list[str] = []
 exclude_patterns = ["_build"]
