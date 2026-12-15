@@ -15,17 +15,18 @@ use typy_types::{Parameter, ParameterKind, Signature, Type, TypeId};
 
 use crate::annotations;
 use crate::planned;
-use crate::program::{Checker, Declared};
+use crate::program::{Checker, Declared, FIRST_STATEMENT};
 use crate::variables::fixed_here;
 
 impl Checker<'_> {
     /// Reads the signature of each `def` of the module, in order. Every `def` takes a
     /// place, a refused one too, so the bodies and the calls name them by index.
     pub(crate) fn declare_functions(&mut self, module: &ModModule) {
-        for (at, statement) in module.body.iter().enumerate() {
+        for (index, statement) in module.body.iter().enumerate() {
             let ast::Stmt::FunctionDef(def) = statement else {
                 continue;
             };
+            let at = FIRST_STATEMENT + index;
             let span = def.span.start()..def.span.end();
             let signature = match self.defined(&def.name) {
                 Some(first) => self.refuse(self.redefined(first, "defined again", span.clone())),

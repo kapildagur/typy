@@ -23,6 +23,7 @@ mod annotations;
 mod builtins;
 mod expressions;
 mod functions;
+mod module_name;
 mod order;
 mod planned;
 mod program;

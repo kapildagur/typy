@@ -169,8 +169,12 @@ impl Checker<'_> {
     }
 }
 
-/// Returns `diagnostic` with a label at `fixed`, the binding that fixed the type.
+/// Returns `diagnostic` with a label at `fixed`, the binding that fixed the type, unless
+/// CPython made the binding, which has no bytes in the source, as `__name__`'s has none.
 pub(crate) fn fixed_here(diagnostic: Diagnostic, fixed: Range<u32>) -> Diagnostic {
+    if fixed.is_empty() {
+        return diagnostic;
+    }
     diagnostic.with_label(fixed, "its type is fixed here")
 }
 
