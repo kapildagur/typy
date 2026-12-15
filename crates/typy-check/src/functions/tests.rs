@@ -88,12 +88,12 @@ fn a_part_of_a_signature_a_later_release_plans_is_refused() {
             "**kwargs parameters are planned for TyPy 0.6",
         ),
         (
-            "def f(x: int = 1) -> int:\n    return x\n",
-            "default values of parameters are planned for TyPy 0.5",
+            "def f(x: int = -1) -> int:\n    return x\n",
+            "default values other than constants are planned for TyPy 0.9",
         ),
         (
-            "def f(*, x: int = 1) -> int:\n    return x\n",
-            "default values of parameters are planned for TyPy 0.5",
+            "def f(*, x: int = len('a')) -> int:\n    return x\n",
+            "default values other than constants are planned for TyPy 0.9",
         ),
         (
             "def f(x: list[int]) -> int:\n    return 1\n",
@@ -318,4 +318,32 @@ fn a_refused_argument_or_result_is_reported_once() {
             "{text:?}"
         );
     }
+}
+
+#[test]
+fn a_constant_default_lets_a_call_leave_its_parameter_out() {
+    let text = "def f(a: int, b: float = 2, *, c: str = 'x', d: bool = True) -> None:\n    \
+                print(a, b, c, d)\n\
+                f(1)\nf(1, 2.5, c='y')\n";
+    let dump = check(text, &builtins()).expect("accepted");
+    for part in [
+        "Parameter a : int\n",
+        "Parameter b : float with a default\n",
+        "Parameter c : str with a default\n",
+        "fills 0, default, default, default\n",
+    ] {
+        assert!(dump.contains(part), "{part}{dump}");
+    }
+    assert_eq!(
+        refusals("def f(x: int = 'a') -> int:\n    return x\n"),
+        [(
+            "TY2001".to_owned(),
+            "the default of parameter 'x' of f() has type 'str', where 'int' is expected"
+                .to_owned()
+        )]
+    );
+    assert_eq!(
+        refusal("def f(x: int = 1j) -> int:\n    return x\n", &builtins()).0,
+        "TY7000"
+    );
 }

@@ -124,8 +124,19 @@ impl Lowerer<'_> {
                 index: parameter,
             };
             let ty = self.place_ty(place, ty);
+            // A parameter the call leaves out takes its default, a constant, which never
+            // changes, so it is the value CPython made once, when the function was defined.
+            let argument = if let [argument] = fill.indexes() {
+                lowered[*argument]
+            } else {
+                let functions = self.functions;
+                let default = functions[index]
+                    .default(parameter)
+                    .expect("the checker leaves out only a parameter with a default");
+                self.expr(default)
+            };
             // The union shares the argument's reference, which the frame releases after.
-            let given = self.kept(place, &ty, lowered[fill.indexes()[0]]);
+            let given = self.kept(place, &ty, argument);
             values.extend(given.value);
         }
         let function = &self.functions[index];

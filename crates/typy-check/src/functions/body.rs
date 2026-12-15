@@ -59,9 +59,15 @@ impl Checker<'_> {
                 .push(Diagnostic::error(Code::MISSING_RETURN, message, span));
         }
         let scope = self.scope.take().expect("the function being checked");
+        // A default is a constant, which the signature checked.
+        let defaults = defaults(def)
+            .into_iter()
+            .map(|default| default.and_then(|value| self.expression(value)))
+            .collect();
         Some(typed::Function {
             name: def.name.clone(),
             parameters: signature.parameters().len(),
+            defaults,
             locals: scope.locals.into_iter().map(variable).collect(),
             returns: signature.returns(),
             body,
@@ -87,6 +93,19 @@ fn table_of<'table>(module: &'table Table, def: &ast::StmtFunctionDef) -> &'tabl
 }
 
 /// Returns the parameters of `def`, in the order of its signature.
+/// Returns the default of each parameter of `def`, in the order `parameters` gives them,
+/// or none: the defaults of the positional parameters are those of the last of them,
+/// and each keyword-only parameter has its own or none.
+pub(crate) fn defaults(def: &ast::StmtFunctionDef) -> Vec<Option<&ast::Expr>> {
+    let arguments = &def.args;
+    let positional = arguments.posonlyargs.len() + arguments.args.len();
+    let without = positional - arguments.defaults.len();
+    let mut defaults: Vec<Option<&ast::Expr>> = vec![None; without];
+    defaults.extend(arguments.defaults.iter().map(Some));
+    defaults.extend(arguments.kw_defaults.iter().map(Option::as_ref));
+    defaults
+}
+
 fn parameters(def: &ast::StmtFunctionDef) -> impl Iterator<Item = &ast::Arg> {
     let arguments = &def.args;
     arguments

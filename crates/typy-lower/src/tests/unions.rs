@@ -190,3 +190,13 @@ fn identity_compares_one_type_bit_for_bit_a_shared_member_as_a_union_and_others_
         assert!(text.contains(part), "{part}{text}");
     }
 }
+
+#[test]
+fn a_parameter_a_call_leaves_out_takes_its_default_constant() {
+    let text = lowered(
+        "def scale(value: float, factor: float = 2, *, name: str = 'x') -> float:\n    \
+         return value * factor\nprint(scale(1.5), scale(1.5, 0.5, name='y'))\n",
+    );
+    assert!(text.contains("const.int 2"), "{text}");
+    assert!(text.contains("const.str \"x\""), "{text}");
+}

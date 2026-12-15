@@ -11,6 +11,11 @@ Unreleased
 Added
 ~~~~~
 
+- A parameter may have a default that is a constant, an ``int``, a ``float``, a ``str``,
+  a ``bool`` or ``None``, as in ``def greet(name: str, greeting: str = 'Hello')``, and
+  a call may leave it out (EXP-16). A default of another type than its parameter's is
+  ``TY2001``; one that is not a constant, such as ``-1`` or a call, is planned for 0.9
+  (EXP-20).
 - ``is`` and ``is not`` compare whether two values are one object (EXP-30): ``None``
   is ``None``, a value held without the heap is one object with another of its class
   and its bits, so ``0.0 is -0.0`` is ``False`` and a NaN is itself, and a ``str`` or a
@@ -178,6 +183,7 @@ Changed
   the runtime code it links and the constants the runtime shares, not with how an
   edit repartitions the crate. A program is 4 KiB smaller, and ``int()`` of a ``str``
   reads each ASCII character without a call.
+- ``typy-check``: ``Function::default``, the default of a parameter.
 - ``typy-check``: ``ExprKind::Chain`` takes a ``Link`` for each pair of neighbours,
   ``Link::Method`` with the method and whether it is reflected, which the pair was, or
   ``Link::Identity`` for ``is`` and ``is not``. ``typy-ir``: ``Instruction::Identical``

@@ -61,7 +61,12 @@ fn function_text(module: &TypedModule, function: &Function, out: &mut String) {
             "Local"
         };
         let ty = module.types.display(local.ty);
-        let _ = writeln!(out, "  {kind} {} : {ty}", local.name);
+        let default = if function.default(index).is_some() {
+            " with a default"
+        } else {
+            ""
+        };
+        let _ = writeln!(out, "  {kind} {} : {ty}{default}", local.name);
     }
     let names = Names {
         module,

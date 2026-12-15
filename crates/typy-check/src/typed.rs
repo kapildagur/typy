@@ -86,6 +86,7 @@ impl Variable {
 pub struct Function {
     pub(crate) name: String,
     pub(crate) parameters: usize,
+    pub(crate) defaults: Vec<Option<Expr>>,
     pub(crate) locals: Vec<Variable>,
     pub(crate) returns: TypeId,
     pub(crate) body: Vec<Stmt>,
@@ -102,6 +103,13 @@ impl Function {
     #[must_use]
     pub fn parameters(&self) -> &[Variable] {
         &self.locals[..self.parameters]
+    }
+
+    /// Returns the default of the parameter of the index `parameter`, a constant, or
+    /// `None` when it has none (EXP-16).
+    #[must_use]
+    pub fn default(&self, parameter: usize) -> Option<&Expr> {
+        self.defaults.get(parameter).and_then(Option::as_ref)
     }
 
     /// Returns the function's locals, its parameters first, which a `Local` names by its

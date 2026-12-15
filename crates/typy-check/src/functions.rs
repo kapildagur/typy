@@ -121,15 +121,6 @@ impl Checker<'_> {
                 "**kwargs parameters are",
                 "0.6",
             ),
-            (
-                arguments
-                    .defaults
-                    .first()
-                    .or_else(|| arguments.kw_defaults.iter().flatten().next())
-                    .map(ast::Expr::span),
-                "default values of parameters are",
-                "0.5",
-            ),
         ];
         let mut refused = false;
         for (span, feature, release) in planned_parts {
@@ -145,6 +136,7 @@ impl Checker<'_> {
             (&arguments.kwonlyargs, ParameterKind::KeywordOnly),
         ];
         let mut parameters = Vec::new();
+        let mut defaults = body::defaults(def).into_iter();
         for (arguments, kind) in kinds {
             for argument in arguments {
                 let missing = format!(
@@ -153,11 +145,60 @@ impl Checker<'_> {
                 );
                 let ty =
                     self.annotation_type(argument.annotation.as_deref(), argument.span, missing);
-                parameters.push(Parameter::new(argument.arg.clone(), kind, ty?, false));
+                let default = defaults.next().flatten();
+                let ty = ty?;
+                if let Some(default) = default {
+                    refused |= !self.default_fits(def, (&argument.arg, ty), default);
+                }
+                parameters.push(Parameter::new(
+                    argument.arg.clone(),
+                    kind,
+                    ty,
+                    default.is_some(),
+                ));
             }
         }
         let returns = self.returns(def)?;
         (!refused).then(|| Signature::new(parameters, returns))
+    }
+
+    /// Returns whether `default`, the default of the parameter `name` of type `ty` of
+    /// `def`, is one this release takes: a constant, an `int`, a `float`, a `str`, a
+    /// `bool` or `None`, of a type the parameter takes (EXP-16); any other is refused as
+    /// planned (EXP-20), and one of another type as CPython's checkers refuse it.
+    fn default_fits(
+        &mut self,
+        def: &ast::StmtFunctionDef,
+        (name, ty): (&str, TypeId),
+        default: &ast::Expr,
+    ) -> bool {
+        if !matches!(default, ast::Expr::Constant(_)) {
+            let planned = planned::planned(
+                "default values other than constants are",
+                "0.9",
+                default.span(),
+            );
+            self.diagnostics.push(planned);
+            return false;
+        }
+        let Some(value) = self.expression(default) else {
+            return false;
+        };
+        if self.types.is_assignable(value.ty, ty) {
+            return true;
+        }
+        let message = format!(
+            "the default of parameter '{name}' of {}() has type '{}', where '{}' is expected",
+            def.name,
+            self.types.display(value.ty),
+            self.types.display(ty)
+        );
+        self.diagnostics.push(Diagnostic::error(
+            Code::NOT_ASSIGNABLE,
+            message,
+            value.span(),
+        ));
+        false
     }
 
     /// Returns the type of the result `def` declares, or refuses a result without an
