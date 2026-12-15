@@ -74,6 +74,8 @@ fn build_writes_to_the_path_given() {
 fn build_emit_writes_each_stage_with_its_suffix() {
     let folder = folder_with("hello.py", "print(1 + 2)\n");
     for (stage, suffix) in [
+        ("tokens", "tokens"),
+        ("ast", "ast"),
         ("typed-ast", "typed-ast"),
         ("tyir", "tyir"),
         ("llvm-ir", "ll"),

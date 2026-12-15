@@ -88,6 +88,10 @@ impl Modes {
 /// A stage whose form `--emit` writes (CLI-04).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, ValueEnum)]
 pub(crate) enum Emit {
+    /// The tokens, as text.
+    Tokens,
+    /// The syntax tree, as text.
+    Ast,
     /// The typed tree, as text.
     TypedAst,
     /// TyIR, as text.
@@ -104,6 +108,8 @@ impl Emit {
     /// Returns the driver's stage.
     pub(crate) const fn stage(self) -> Stage {
         match self {
+            Self::Tokens => Stage::Tokens,
+            Self::Ast => Stage::Ast,
             Self::TypedAst => Stage::TypedAst,
             Self::Tyir => Stage::Tyir,
             Self::LlvmIr => Stage::LlvmIr,

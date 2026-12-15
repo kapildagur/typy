@@ -5,7 +5,7 @@ include ../../make/common.mk
 
 ASDL := grammar/Python.asdl
 AST := src/generated/ast.rs
-DUMP := tests/support/dump.rs
+DUMP := src/generated/dump.rs
 GRAMMAR := grammar/python.gram
 PARSER := src/generated/parser
 # The calculator grammar the engine's tests run.

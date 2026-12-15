@@ -28,6 +28,7 @@
 
 mod actions;
 pub mod ast;
+mod dump;
 mod engine;
 mod errors;
 mod parse;
@@ -36,5 +37,6 @@ mod tokens;
 #[cfg(test)]
 mod tests;
 
+pub use dump::dump;
 pub use errors::{ErrorClass, SyntaxError};
 pub use parse::{ParseOptions, Parsed, parse_module};

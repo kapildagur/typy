@@ -1,8 +1,9 @@
 //! Tests of the crate root: the public API is exactly the names the design documents.
 
 /// The names the crate root exports, which section 3 of the parser's design documents.
-const PUBLIC_NAMES: [&str; 3] = [
+const PUBLIC_NAMES: [&str; 4] = [
     "ast",
+    "dump::dump",
     "errors::{ErrorClass, SyntaxError}",
     "parse::{ParseOptions, Parsed, parse_module}",
 ];

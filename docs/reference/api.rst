@@ -82,6 +82,8 @@ The parser
      - The first error, as CPython reports it
    * - ``ast``
      - The nodes of CPython's ``ast`` module, each with its ``Span``
+   * - ``dump``
+     - A module's tree as text, as ``typy build --emit ast`` writes it
 
 The resolver
 ------------

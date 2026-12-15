@@ -8,8 +8,6 @@
 mod error_cases;
 #[path = "support/place.rs"]
 mod place;
-#[path = "support/tree.rs"]
-mod tree;
 
 use std::io::{BufRead, BufReader, Write};
 use std::path::{Path, PathBuf};
@@ -107,8 +105,8 @@ fn same_error(source: &Source<'_>, error: &SyntaxError, expected: &Value) -> boo
 /// or its error.
 fn parse(text: &str, options: ParseOptions) -> (Source<'_>, Result<String, SyntaxError>) {
     let source = Source::new(text).expect("a source within the limits");
-    let result = parse_module(&source, options)
-        .map(|parsed| tree::Dumper::new(&source).write(parsed.module()));
+    let result =
+        parse_module(&source, options).map(|parsed| typy_parser::dump(parsed.module(), &source));
     (source, result)
 }
 
@@ -177,7 +175,7 @@ fn difference(path: &Path, record: &Value, options: ParseOptions) -> Option<Stri
     let (source, result) = parse(&text, options);
     match (result, record.get("error")) {
         (Ok(dump), None) => {
-            if tree::fnv1a(&dump) == record["hash"].as_str().unwrap_or_default() {
+            if fnv1a(&dump) == record["hash"].as_str().unwrap_or_default() {
                 return None;
             }
             Some(first_difference(
@@ -392,4 +390,12 @@ fn error_cases_are_what_cpython_reports() {
         mismatches.len(),
         mismatches.join("\n")
     );
+}
+
+/// Returns the 64-bit FNV-1a hash of `text`, in hex, as the oracle script hashes a dump.
+fn fnv1a(text: &str) -> String {
+    let hash = text.bytes().fold(0xcbf2_9ce4_8422_2325_u64, |hash, byte| {
+        (hash ^ u64::from(byte)).wrapping_mul(0x0100_0000_01b3)
+    });
+    format!("{hash:016x}")
 }
