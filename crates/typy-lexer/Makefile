@@ -44,7 +44,7 @@ coverage: dev cpython-sources ## Measure coverage of every test; fail under COVE
 FUZZ_SECONDS ?= 60
 
 fuzz: dev ## Lex inputs libFuzzer mutates from the oracle cases for FUZZ_SECONDS seconds (NFR-06)
-	@$(EXEC) sh -c 'mkdir -p fuzz/corpus && cargo +$(NIGHTLY) fuzz run lex fuzz/corpus \
+	@$(EXEC) sh -c 'mkdir -p fuzz/corpus && $(FUZZ) lex fuzz/corpus \
 		tests/oracle/cases -- -max_total_time=$(FUZZ_SECONDS)'
 
 NAME_ALIASES := .cache/ucd-17.0.0/NameAliases.txt

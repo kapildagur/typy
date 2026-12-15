@@ -46,7 +46,7 @@ coverage: dev ## Measure coverage of every test; fail under COVERAGE_FLOOR perce
 		| $(PYTHON) ../../make/check-branch-coverage.py $(COVERAGE_FLOOR)'
 
 fuzz: dev ## Resolve inputs libFuzzer mutates from the scope cases and the parser's cases for FUZZ_SECONDS seconds (NFR-39)
-	@$(EXEC) sh -c '$(PYTHON) tests/oracle/scope_cases.py fuzz/corpus && cargo +$(NIGHTLY) fuzz run \
+	@$(EXEC) sh -c '$(PYTHON) tests/oracle/scope_cases.py fuzz/corpus && $(FUZZ) \
 		resolve fuzz/corpus ../typy-parser/tests/oracle/cases -- -max_total_time=$(FUZZ_SECONDS)'
 
 check: test ## Run the resolver's part of the commit gate

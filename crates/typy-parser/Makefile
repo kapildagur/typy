@@ -41,7 +41,7 @@ bench: dev ## Measure throughput in release mode on CPython's Lib against the bu
 	@$(EXEC) env TYPY_BENCH_CORPUS=$(HERE)/$(CPYTHON_SOURCES)/Lib cargo bench -p typy-parser --locked --bench throughput
 
 fuzz: dev ## Parse inputs libFuzzer mutates from the oracle cases for FUZZ_SECONDS seconds (NFR-36)
-	@$(EXEC) sh -c 'mkdir -p fuzz/corpus && cargo +$(NIGHTLY) fuzz run parse fuzz/corpus \
+	@$(EXEC) sh -c 'mkdir -p fuzz/corpus && $(FUZZ) parse fuzz/corpus \
 		tests/oracle/cases -- -max_total_time=$(FUZZ_SECONDS)'
 
 coverage: dev ## Measure coverage of every test; fail under COVERAGE_FLOOR percent of lines, functions, regions or branches
