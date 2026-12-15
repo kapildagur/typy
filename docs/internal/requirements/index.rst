@@ -304,8 +304,8 @@ Linux x86_64 and a warm file cache, unless a row says otherwise.
      - M
      - 0.5
    * - NFR-18
-     - Every requirement of section 4 shall have at least one accepted and one refused test program, and every run test shall run alike on each oracle version from its floor up.
-     - The conformance suite in CI
+     - Every requirement of section 4 shall have a run program and a refused program, or a credit in their place: none for the refused program of a requirement that refuses nothing, or the test that shows it for a requirement of the command, its diagnostics, its sources or the comparison with the oracle (ADR-0058); and every run program shall run alike on each oracle version from its floor up.
+     - The conformance suite in CI, which fails while a requirement of the release lacks one
      - M
      - 0.5
    * - NFR-19

@@ -1,4 +1,4 @@
-# requirement: TYP-04, SMT-01
+# requirement: TYP-04, SMT-01, TYP-05, TYP-12
 # expect: runs
 def grow(value: int) -> int:
     total = value

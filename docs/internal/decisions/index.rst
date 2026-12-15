@@ -255,6 +255,10 @@ accepted record is not rewritten; a later record supersedes it.
      - Mark a member TyPy refuses as a later CPython does
      - Accepted
      - 2026-12-14
+   * - :doc:`ADR-0058 <0058-credit-a-requirement-no-program-can-show-to-the-test-that-shows-it>`
+     - Credit a requirement no program can show to the test that shows it
+     - Accepted
+     - 2026-12-15
 
 .. toctree::
    :hidden:
