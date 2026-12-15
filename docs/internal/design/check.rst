@@ -7,7 +7,7 @@ Detailed design of the type checker
    * - Document
      - Detailed design of the type checker
    * - Version
-     - 0.33
+     - 0.34
    * - Status
      - Draft
    * - Owner
@@ -346,9 +346,13 @@ with a value".
 
 A ``def`` at module level binds its name to the function, whose type the ``def``
 fixes, so assigning or annotating the name after it, or a second ``def`` of it, is
-``TY2005``. A function's parameters are its first locals. A ``def`` in a function,
-decorators, type parameters, ``*args``, ``**kwargs`` and default values are refused as
-planned, with the release that plans each.
+``TY2005``. A function's parameters are its first locals. A default that is a
+constant, an ``int``, a ``float``, a ``str``, a ``bool`` or ``None``, is accepted when
+its type is the parameter's, else it is ``TY2001``, "the default of parameter 'x' of
+f() has type 'str', where 'int' is expected" (EXP-16). A ``def`` in a function,
+decorators, type parameters, ``*args``, ``**kwargs`` and a default other than a
+constant, such as ``-1`` (EXP-20), are refused as planned, with the release that plans
+each.
 
 8. Expressions
 --------------
@@ -444,7 +448,9 @@ arguments in order, then keywords by name, then defaults; a missing, a repeated 
 unknown argument is ``TY2006``, with CPython's words, such as "area() missing 1
 required positional argument: 'side'". Each argument must be assignable to its
 parameter (``TY2001``). A default is evaluated once, when the ``def`` runs, so the
-typed tree keeps it with the function. Calling a class calls its ``__new__``: the
+typed tree keeps it with the function, as ``Function::default`` gives it; a constant
+never changes, so the lowering gives a call that leaves the parameter out the constant
+itself. Calling a class calls its ``__new__``: the
 one the class finds, on itself or the nearest class it derives from that declares it,
 without its first parameter, ``cls``, which the class fills, and of its overloads the
 first that takes the arguments, as for a built-in function. So ``int(7)`` calls
