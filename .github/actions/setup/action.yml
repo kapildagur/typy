@@ -31,12 +31,12 @@ runs:
       run: rustup toolchain install "$NIGHTLY" --profile minimal --component llvm-tools-preview
     - name: Install cargo-llvm-cov
       if: inputs.coverage == 'true'
-      uses: taiki-e/install-action@6b1983e84476c97f6b18dcdbcd440e2c7b9cb579 # v2.91.0
+      uses: taiki-e/install-action@72c3ce8c13229c05980c8b8d810f42bc12148908 # v2.91.12
       with:
         tool: cargo-llvm-cov@${{ env.CARGO_LLVM_COV_VERSION }}
     - name: Install cargo-fuzz
       if: inputs.fuzz == 'true'
-      uses: taiki-e/install-action@6b1983e84476c97f6b18dcdbcd440e2c7b9cb579 # v2.91.0
+      uses: taiki-e/install-action@72c3ce8c13229c05980c8b8d810f42bc12148908 # v2.91.12
       with:
         tool: cargo-fuzz@${{ env.CARGO_FUZZ_VERSION }}
     - name: Cache the Cargo registry and build output
